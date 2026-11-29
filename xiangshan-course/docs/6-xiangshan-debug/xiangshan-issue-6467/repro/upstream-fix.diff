@@ -1,0 +1,23 @@
+commit a616c0a2d1573d8985df8de600bba7fcf07422d3
+Author: lwd <1045251744@qq.com>
+Date:   Tue Sep 8 15:47:48 2026 +0800
+
+    fix(StoreQueue): fix unexpected uncacheMove due to vector inactive element (#6474)
+
+    When there is a vector inactive entry, STA won't write to the entry, and
+    `handleFinish` won't be cleared, which leads to unexpected
+    `uncacheMove`.
+
+diff --git a/src/main/scala/xiangshan/mem/lsqueue/NewStoreQueue.scala b/src/main/scala/xiangshan/mem/lsqueue/NewStoreQueue.scala
+index 2d91d4d51..a77e8aceb 100644
+--- a/src/main/scala/xiangshan/mem/lsqueue/NewStoreQueue.scala
++++ b/src/main/scala/xiangshan/mem/lsqueue/NewStoreQueue.scala
+@@ -1277,7 +1277,7 @@ abstract class PhysicalStoreQueueBase(implicit p: Parameters) extends LSQModule
+       else v && (deqPtrVectorInactiveValid(i - 1) || deqPtrMoveFromSbuffer(i - 1).asBool)
+     })
+ 
+-    private val uncacheMove = VecInit(deqCtrlEntries.map(x => x.handleFinish && x.committed)).asUInt
++    private val uncacheMove = VecInit(deqCtrlEntries.map(x => x.handleFinish && x.committed && !x.vecInactive)).asUInt
+ 
+     // The credit vector needs one more cycle because storeQueue forwarding observes the entry for one additional cycle.
+     val deqCount = Cat(deqPtrMoveFromSbuffer.asUInt, deqPtrVectorInactiveMove, uncacheMove) // timing is ok ?
