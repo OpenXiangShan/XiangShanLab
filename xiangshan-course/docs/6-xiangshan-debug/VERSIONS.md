@@ -21,6 +21,7 @@
 | `xiangshan-issue-6137` | `kunminghu-v3` `3931c5112c` + V2 对照 `0fa7bb825` | 源码 + 波形 | 双基线并列，结论已分别标注 |
 | `xiangshan-issue-6149` | 回放分支 `debug-2fetch-base` `e85a929a3` + V2 对照 `0fa7bb82` | 源码 + 波形 | 同 6135 |
 | `xiangshan-issue-6265` | `kunminghu-v3` `b90dbba4`（2026-07-17）、`cfd6b141`（2026-03-23） | 源码 + 程序运行 | 两个提交都不是 `kunminghu-v2` 祖先，属 V3 期 |
+| `xiangshan-issue-6650` | `kunminghu-v3` `d2bf6e0481`（2026-11-25）+ 报告版本 `09453ff8f` | 源码 + 程序运行 + Verilator 修复对照 | 最新基线仍复现；完整补丁通过原始、回放和间隔扫描用例 |
 
 ### 2.2 昆明湖 V2 开发期（已补基线声明）
 

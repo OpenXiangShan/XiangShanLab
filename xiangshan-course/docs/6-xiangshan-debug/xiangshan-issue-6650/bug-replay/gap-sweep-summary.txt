@@ -1,0 +1,34 @@
+baseline: d2bf6e04818f9a3cbb175fb7b1ee4d47b4ddf81d
+program: vmacc.S, vmacc.vv, VL=16, e8/m1, ta/ma
+run: emu --no-diff -C 200000
+
+NOPs  baseline       fixed
+0     PASS           PASS
+1     PASS           PASS
+2     PASS           PASS
+4     PASS           PASS
+8     PASS           PASS
+12    PASS           PASS
+16    PASS           PASS
+20    PASS           PASS
+24    PASS           PASS
+28    PASS           PASS
+32    PASS           PASS
+36    PASS           PASS
+40    PASS           PASS
+41    PASS           PASS
+42    PASS           PASS
+43    PASS           PASS
+44    FAIL 02..20    PASS 03..30
+45    FAIL 02..20    PASS 03..30
+46    FAIL 02..20    PASS 03..30
+47    FAIL 02..20    PASS 03..30
+48    FAIL 02..20    PASS 03..30
+56    FAIL 02..20    PASS 03..30
+64    FAIL 02..20    PASS 03..30
+
+Baseline: 16 PASS, 7 FAIL
+Fixed:    23 PASS, 0 FAIL
+
+The 43/44 transition is an empirical timing boundary for this exact ELF,
+compiler layout and configuration, not an architectural constant.
