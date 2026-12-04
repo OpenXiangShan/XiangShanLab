@@ -36,6 +36,7 @@
 .section .text.init,"ax",@progbits
 .globl _start
 _start:
+  li sp, 0x80100000
   la t0, m_trap_default
   csrw mtvec, t0
   li t0, 0x6600
