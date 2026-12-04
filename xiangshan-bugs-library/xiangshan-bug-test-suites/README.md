@@ -38,3 +38,13 @@ MMU/TLB/PTW/PMA 归访存与缓存，CSR/异常/中断/调试/触发归控制与
 
 新增用例时，放入对应分类目录，不要放在本目录根部。空分类中的 `.gitkeep`
 仅用于保留目录结构。
+
+## 复现与波形工具
+
+`tool/` 存放复现测试程序与查询波形的脚本：
+
+- 编译/运行：`build_one.sh`、`run_one.sh`、`emu_has_fix.sh`
+- JTAG 调试：`run_jtag_test.sh`、`jtag_dmi_client.py`、`jtag_dmi_client_dcsr.py`、`jtag_sba_client.py`
+- 波形查询：`vcdtab.py`、`vcd_find.py`、`vcd_trace.py`、`vcd_index.py`、`vcdlib.py`、`wave_probe.py`、`wave_uart.py`
+
+用法见 [`tool/README.md`](tool/README.md)。
