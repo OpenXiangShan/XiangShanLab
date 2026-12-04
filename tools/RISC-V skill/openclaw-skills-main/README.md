@@ -7,9 +7,6 @@ Custom skills for [OpenClaw](https://github.com/openclaw/openclaw) - an AI assis
 ### riscv-spec
 Look up RISC-V ISA specification details using the local [riscv-unified-db](https://github.com/riscv/riscv-unified-db) repository. Covers extensions, instructions, encodings, CSR fields, and profile requirements.
 
-### english-word-card
-Generate illustrated English word learning cards for kids, with pronunciation, example sentences, and Chinese explanations.
-
 ## Installation
 
 These skills follow the standard [Agent Skills](https://docs.claude.com/en/docs/claude-code/skills) layout and work with any compatible host (Claude Code, OpenClaw, etc.).

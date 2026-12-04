@@ -38,7 +38,7 @@
 
 需要注意，两份 stdout 并非严格的单提交 A/B：correct 日志报告 SHA `222f993edf, dirty: 1`，wrong 日志报告 `e494448356, dirty: 0`，仿真 flash 配置也不同。因此，日志用来确认两种软件可见行为；“唯一因果改动”则由旧版 FST、旧版源码和以旧 HEAD 为唯一父提交的 PR diff 共同证明。本文没有把 correct stdout 当成 PR #4724 单提交仿真的充分证明。
 
-指定的代理 `172.38.10.247:8970` 已实际用于访问 PR 页面，但代理返回 `Proxy CONNECT aborted`。因此 PR 内容由旧 checkout 本地已有的 Git 对象复核：提交标题是 `fix(PMA): sc / amo should report af when !atomic (#4724)`，diff 只涉及 `PMA.scala` 和 `MMUBundle.scala`。报告仍保留 PR 网页链接，方便网络恢复后核对。
+指定的 SOCKS5 代理已实际用于访问 PR 页面，但代理返回 `Proxy CONNECT aborted`。因此 PR 内容由旧 checkout 本地已有的 Git 对象复核：提交标题是 `fix(PMA): sc / amo should report af when !atomic (#4724)`，diff 只涉及 `PMA.scala` 和 `MMUBundle.scala`。报告仍保留 PR 网页链接，方便网络恢复后核对。
 
 ## 3. 测试程序希望验证什么
 
