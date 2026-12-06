@@ -19,8 +19,10 @@ from typing import Sequence
 import zipfile
 
 
-USE_SOCKS5_RPOXY = True
-PROXY = "172.38.10.247:8970"
+# Optional SOCKS5 proxy (host:port) for GitHub access. Disabled unless the
+# SOCKS5_PROXY environment variable is set, as in fetch_xiangshan_bugs.py.
+PROXY = os.environ.get("SOCKS5_PROXY", "").strip()
+USE_SOCKS5_RPOXY = bool(PROXY)
 
 GITHUB_ISSUE_URL = "https://github.com/OpenXiangShan/XiangShan/issues/{issue_number}"
 EMU_BUILD_COMMAND = (
