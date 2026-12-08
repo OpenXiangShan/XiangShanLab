@@ -1,0 +1,387 @@
+
+PR_BUG/pr3494-yunsuan-cvt32-negof/pr3494_repro.elf:     file format elf64-littleriscv
+
+
+Disassembly of section .text:
+
+0000000080000000 <_start>:
+    80000000:	00001137          	lui	sp,0x1
+    80000004:	8011011b          	addiw	sp,sp,-2047 # 801 <MSTATUS_FS_VS-0x5dff>
+    80000008:	0152                	slli	sp,sp,0x14
+    8000000a:	00000297          	auipc	t0,0x0
+    8000000e:	48e28293          	addi	t0,t0,1166 # 80000498 <m_trap_default>
+    80000012:	30529073          	csrw	mtvec,t0
+    80000016:	6299                	lui	t0,0x6
+    80000018:	6002829b          	addiw	t0,t0,1536 # 6600 <MSTATUS_FS_VS>
+    8000001c:	3002a073          	csrs	mstatus,t0
+    80000020:	30002b73          	csrr	s6,mstatus
+    80000024:	00000517          	auipc	a0,0x0
+    80000028:	5bc50513          	addi	a0,a0,1468 # 800005e0 <msg_ms>
+    8000002c:	378000ef          	jal	800003a4 <puts>
+    80000030:	855a                	mv	a0,s6
+    80000032:	38a000ef          	jal	800003bc <puthex>
+    80000036:	00102b73          	frflags	s6
+    8000003a:	01fb7b13          	andi	s6,s6,31
+    8000003e:	00000517          	auipc	a0,0x0
+    80000042:	5ab50513          	addi	a0,a0,1451 # 800005e9 <msg_ff0>
+    80000046:	35e000ef          	jal	800003a4 <puts>
+    8000004a:	855a                	mv	a0,s6
+    8000004c:	370000ef          	jal	800003bc <puthex>
+    80000050:	cc847057          	vsetivli	zero,8,e16,m1,ta,ma
+    80000054:	c2102b73          	csrr	s6,vtype
+    80000058:	00000517          	auipc	a0,0x0
+    8000005c:	59c50513          	addi	a0,a0,1436 # 800005f4 <msg_vt>
+    80000060:	344000ef          	jal	800003a4 <puts>
+    80000064:	855a                	mv	a0,s6
+    80000066:	356000ef          	jal	800003bc <puthex>
+    8000006a:	c2002bf3          	csrr	s7,vl
+    8000006e:	00000517          	auipc	a0,0x0
+    80000072:	58d50513          	addi	a0,a0,1421 # 800005fb <msg_vl>
+    80000076:	32e000ef          	jal	800003a4 <puts>
+    8000007a:	855e                	mv	a0,s7
+    8000007c:	340000ef          	jal	800003bc <puthex>
+    80000080:	00000517          	auipc	a0,0x0
+    80000084:	57f50513          	addi	a0,a0,1407 # 800005ff <msg_begin>
+    80000088:	31c000ef          	jal	800003a4 <puts>
+    8000008c:	4c01                	li	s8,0
+    8000008e:	00000917          	auipc	s2,0x0
+    80000092:	49290913          	addi	s2,s2,1170 # 80000520 <val_m32768_0>
+    80000096:	cd147057          	vsetivli	zero,8,e32,m2,ta,ma
+    8000009a:	02096107          	vle32.v	v2,(s2)
+    8000009e:	cc847057          	vsetivli	zero,8,e16,m1,ta,ma
+    800000a2:	00101073          	fsflags	zero
+    800000a6:	4a2890d7          	vfncvt.x.f.w	v1,v2
+    800000aa:	00102b73          	frflags	s6
+    800000ae:	01fb7b13          	andi	s6,s6,31
+    800000b2:	00000997          	auipc	s3,0x0
+    800000b6:	58e98993          	addi	s3,s3,1422 # 80000640 <out16>
+    800000ba:	0209d0a7          	vse16.v	v1,(s3)
+    800000be:	0009db83          	lhu	s7,0(s3)
+    800000c2:	4c81                	li	s9,0
+    800000c4:	019b1663          	bne	s6,s9,800000d0 <_start+0xd0>
+    800000c8:	6ca1                	lui	s9,0x8
+    800000ca:	019b9363          	bne	s7,s9,800000d0 <_start+0xd0>
+    800000ce:	a011                	j	800000d2 <_start+0xd2>
+    800000d0:	0c05                	addi	s8,s8,1
+    800000d2:	00000517          	auipc	a0,0x0
+    800000d6:	53b50513          	addi	a0,a0,1339 # 8000060d <msg_case>
+    800000da:	2ca000ef          	jal	800003a4 <puts>
+    800000de:	4505                	li	a0,1
+    800000e0:	320000ef          	jal	80000400 <putdec>
+    800000e4:	00000517          	auipc	a0,0x0
+    800000e8:	52f50513          	addi	a0,a0,1327 # 80000613 <msg_ff>
+    800000ec:	2b8000ef          	jal	800003a4 <puts>
+    800000f0:	855a                	mv	a0,s6
+    800000f2:	2ca000ef          	jal	800003bc <puthex>
+    800000f6:	00000517          	auipc	a0,0x0
+    800000fa:	52250513          	addi	a0,a0,1314 # 80000618 <msg_res>
+    800000fe:	2a6000ef          	jal	800003a4 <puts>
+    80000102:	855e                	mv	a0,s7
+    80000104:	2b8000ef          	jal	800003bc <puthex>
+    80000108:	00000917          	auipc	s2,0x0
+    8000010c:	43890913          	addi	s2,s2,1080 # 80000540 <val_m32768_25>
+    80000110:	cd147057          	vsetivli	zero,8,e32,m2,ta,ma
+    80000114:	02096107          	vle32.v	v2,(s2)
+    80000118:	cc847057          	vsetivli	zero,8,e16,m1,ta,ma
+    8000011c:	00101073          	fsflags	zero
+    80000120:	4a2890d7          	vfncvt.x.f.w	v1,v2
+    80000124:	00102b73          	frflags	s6
+    80000128:	01fb7b13          	andi	s6,s6,31
+    8000012c:	00000997          	auipc	s3,0x0
+    80000130:	51498993          	addi	s3,s3,1300 # 80000640 <out16>
+    80000134:	0209d0a7          	vse16.v	v1,(s3)
+    80000138:	0009db83          	lhu	s7,0(s3)
+    8000013c:	4c85                	li	s9,1
+    8000013e:	019b1663          	bne	s6,s9,8000014a <_start+0x14a>
+    80000142:	6ca1                	lui	s9,0x8
+    80000144:	019b9363          	bne	s7,s9,8000014a <_start+0x14a>
+    80000148:	a011                	j	8000014c <_start+0x14c>
+    8000014a:	0c05                	addi	s8,s8,1
+    8000014c:	00000517          	auipc	a0,0x0
+    80000150:	4c150513          	addi	a0,a0,1217 # 8000060d <msg_case>
+    80000154:	250000ef          	jal	800003a4 <puts>
+    80000158:	4509                	li	a0,2
+    8000015a:	2a6000ef          	jal	80000400 <putdec>
+    8000015e:	00000517          	auipc	a0,0x0
+    80000162:	4b550513          	addi	a0,a0,1205 # 80000613 <msg_ff>
+    80000166:	23e000ef          	jal	800003a4 <puts>
+    8000016a:	855a                	mv	a0,s6
+    8000016c:	250000ef          	jal	800003bc <puthex>
+    80000170:	00000517          	auipc	a0,0x0
+    80000174:	4a850513          	addi	a0,a0,1192 # 80000618 <msg_res>
+    80000178:	22c000ef          	jal	800003a4 <puts>
+    8000017c:	855e                	mv	a0,s7
+    8000017e:	23e000ef          	jal	800003bc <puthex>
+    80000182:	00000917          	auipc	s2,0x0
+    80000186:	3de90913          	addi	s2,s2,990 # 80000560 <val_m32767_0>
+    8000018a:	cd147057          	vsetivli	zero,8,e32,m2,ta,ma
+    8000018e:	02096107          	vle32.v	v2,(s2)
+    80000192:	cc847057          	vsetivli	zero,8,e16,m1,ta,ma
+    80000196:	00101073          	fsflags	zero
+    8000019a:	4a2890d7          	vfncvt.x.f.w	v1,v2
+    8000019e:	00102b73          	frflags	s6
+    800001a2:	01fb7b13          	andi	s6,s6,31
+    800001a6:	00000997          	auipc	s3,0x0
+    800001aa:	49a98993          	addi	s3,s3,1178 # 80000640 <out16>
+    800001ae:	0209d0a7          	vse16.v	v1,(s3)
+    800001b2:	0009db83          	lhu	s7,0(s3)
+    800001b6:	4c81                	li	s9,0
+    800001b8:	019b1763          	bne	s6,s9,800001c6 <_start+0x1c6>
+    800001bc:	6ca1                	lui	s9,0x8
+    800001be:	2c85                	addiw	s9,s9,1 # 8001 <MSTATUS_FS_VS+0x1a01>
+    800001c0:	019b9363          	bne	s7,s9,800001c6 <_start+0x1c6>
+    800001c4:	a011                	j	800001c8 <_start+0x1c8>
+    800001c6:	0c05                	addi	s8,s8,1
+    800001c8:	00000517          	auipc	a0,0x0
+    800001cc:	44550513          	addi	a0,a0,1093 # 8000060d <msg_case>
+    800001d0:	1d4000ef          	jal	800003a4 <puts>
+    800001d4:	450d                	li	a0,3
+    800001d6:	22a000ef          	jal	80000400 <putdec>
+    800001da:	00000517          	auipc	a0,0x0
+    800001de:	43950513          	addi	a0,a0,1081 # 80000613 <msg_ff>
+    800001e2:	1c2000ef          	jal	800003a4 <puts>
+    800001e6:	855a                	mv	a0,s6
+    800001e8:	1d4000ef          	jal	800003bc <puthex>
+    800001ec:	00000517          	auipc	a0,0x0
+    800001f0:	42c50513          	addi	a0,a0,1068 # 80000618 <msg_res>
+    800001f4:	1b0000ef          	jal	800003a4 <puts>
+    800001f8:	855e                	mv	a0,s7
+    800001fa:	1c2000ef          	jal	800003bc <puthex>
+    800001fe:	00000917          	auipc	s2,0x0
+    80000202:	38290913          	addi	s2,s2,898 # 80000580 <val_m32769_0>
+    80000206:	cd147057          	vsetivli	zero,8,e32,m2,ta,ma
+    8000020a:	02096107          	vle32.v	v2,(s2)
+    8000020e:	cc847057          	vsetivli	zero,8,e16,m1,ta,ma
+    80000212:	00101073          	fsflags	zero
+    80000216:	4a2890d7          	vfncvt.x.f.w	v1,v2
+    8000021a:	00102b73          	frflags	s6
+    8000021e:	01fb7b13          	andi	s6,s6,31
+    80000222:	00000997          	auipc	s3,0x0
+    80000226:	41e98993          	addi	s3,s3,1054 # 80000640 <out16>
+    8000022a:	0209d0a7          	vse16.v	v1,(s3)
+    8000022e:	0009db83          	lhu	s7,0(s3)
+    80000232:	4cc1                	li	s9,16
+    80000234:	019b1663          	bne	s6,s9,80000240 <_start+0x240>
+    80000238:	6ca1                	lui	s9,0x8
+    8000023a:	019b9363          	bne	s7,s9,80000240 <_start+0x240>
+    8000023e:	a011                	j	80000242 <_start+0x242>
+    80000240:	0c05                	addi	s8,s8,1
+    80000242:	00000517          	auipc	a0,0x0
+    80000246:	3cb50513          	addi	a0,a0,971 # 8000060d <msg_case>
+    8000024a:	15a000ef          	jal	800003a4 <puts>
+    8000024e:	4511                	li	a0,4
+    80000250:	1b0000ef          	jal	80000400 <putdec>
+    80000254:	00000517          	auipc	a0,0x0
+    80000258:	3bf50513          	addi	a0,a0,959 # 80000613 <msg_ff>
+    8000025c:	148000ef          	jal	800003a4 <puts>
+    80000260:	855a                	mv	a0,s6
+    80000262:	15a000ef          	jal	800003bc <puthex>
+    80000266:	00000517          	auipc	a0,0x0
+    8000026a:	3b250513          	addi	a0,a0,946 # 80000618 <msg_res>
+    8000026e:	136000ef          	jal	800003a4 <puts>
+    80000272:	855e                	mv	a0,s7
+    80000274:	148000ef          	jal	800003bc <puthex>
+    80000278:	00000917          	auipc	s2,0x0
+    8000027c:	32890913          	addi	s2,s2,808 # 800005a0 <val_p32768_0>
+    80000280:	cd147057          	vsetivli	zero,8,e32,m2,ta,ma
+    80000284:	02096107          	vle32.v	v2,(s2)
+    80000288:	cc847057          	vsetivli	zero,8,e16,m1,ta,ma
+    8000028c:	00101073          	fsflags	zero
+    80000290:	4a2890d7          	vfncvt.x.f.w	v1,v2
+    80000294:	00102b73          	frflags	s6
+    80000298:	01fb7b13          	andi	s6,s6,31
+    8000029c:	00000997          	auipc	s3,0x0
+    800002a0:	3a498993          	addi	s3,s3,932 # 80000640 <out16>
+    800002a4:	0209d0a7          	vse16.v	v1,(s3)
+    800002a8:	0009db83          	lhu	s7,0(s3)
+    800002ac:	4cc1                	li	s9,16
+    800002ae:	019b1763          	bne	s6,s9,800002bc <_start+0x2bc>
+    800002b2:	6ca1                	lui	s9,0x8
+    800002b4:	3cfd                	addiw	s9,s9,-1 # 7fff <MSTATUS_FS_VS+0x19ff>
+    800002b6:	019b9363          	bne	s7,s9,800002bc <_start+0x2bc>
+    800002ba:	a011                	j	800002be <_start+0x2be>
+    800002bc:	0c05                	addi	s8,s8,1
+    800002be:	00000517          	auipc	a0,0x0
+    800002c2:	34f50513          	addi	a0,a0,847 # 8000060d <msg_case>
+    800002c6:	0de000ef          	jal	800003a4 <puts>
+    800002ca:	4515                	li	a0,5
+    800002cc:	134000ef          	jal	80000400 <putdec>
+    800002d0:	00000517          	auipc	a0,0x0
+    800002d4:	34350513          	addi	a0,a0,835 # 80000613 <msg_ff>
+    800002d8:	0cc000ef          	jal	800003a4 <puts>
+    800002dc:	855a                	mv	a0,s6
+    800002de:	0de000ef          	jal	800003bc <puthex>
+    800002e2:	00000517          	auipc	a0,0x0
+    800002e6:	33650513          	addi	a0,a0,822 # 80000618 <msg_res>
+    800002ea:	0ba000ef          	jal	800003a4 <puts>
+    800002ee:	855e                	mv	a0,s7
+    800002f0:	0cc000ef          	jal	800003bc <puthex>
+    800002f4:	00000917          	auipc	s2,0x0
+    800002f8:	2cc90913          	addi	s2,s2,716 # 800005c0 <val_m32768_75>
+    800002fc:	cd147057          	vsetivli	zero,8,e32,m2,ta,ma
+    80000300:	02096107          	vle32.v	v2,(s2)
+    80000304:	cc847057          	vsetivli	zero,8,e16,m1,ta,ma
+    80000308:	00101073          	fsflags	zero
+    8000030c:	4a2890d7          	vfncvt.x.f.w	v1,v2
+    80000310:	00102b73          	frflags	s6
+    80000314:	01fb7b13          	andi	s6,s6,31
+    80000318:	00000997          	auipc	s3,0x0
+    8000031c:	32898993          	addi	s3,s3,808 # 80000640 <out16>
+    80000320:	0209d0a7          	vse16.v	v1,(s3)
+    80000324:	0009db83          	lhu	s7,0(s3)
+    80000328:	4cc1                	li	s9,16
+    8000032a:	019b1663          	bne	s6,s9,80000336 <_start+0x336>
+    8000032e:	6ca1                	lui	s9,0x8
+    80000330:	019b9363          	bne	s7,s9,80000336 <_start+0x336>
+    80000334:	a011                	j	80000338 <_start+0x338>
+    80000336:	0c05                	addi	s8,s8,1
+    80000338:	00000517          	auipc	a0,0x0
+    8000033c:	2d550513          	addi	a0,a0,725 # 8000060d <msg_case>
+    80000340:	064000ef          	jal	800003a4 <puts>
+    80000344:	4519                	li	a0,6
+    80000346:	0ba000ef          	jal	80000400 <putdec>
+    8000034a:	00000517          	auipc	a0,0x0
+    8000034e:	2c950513          	addi	a0,a0,713 # 80000613 <msg_ff>
+    80000352:	052000ef          	jal	800003a4 <puts>
+    80000356:	855a                	mv	a0,s6
+    80000358:	064000ef          	jal	800003bc <puthex>
+    8000035c:	00000517          	auipc	a0,0x0
+    80000360:	2bc50513          	addi	a0,a0,700 # 80000618 <msg_res>
+    80000364:	040000ef          	jal	800003a4 <puts>
+    80000368:	855e                	mv	a0,s7
+    8000036a:	052000ef          	jal	800003bc <puthex>
+    8000036e:	00000517          	auipc	a0,0x0
+    80000372:	2b050513          	addi	a0,a0,688 # 8000061e <msg_bad>
+    80000376:	02e000ef          	jal	800003a4 <puts>
+    8000037a:	8562                	mv	a0,s8
+    8000037c:	084000ef          	jal	80000400 <putdec>
+    80000380:	000c1a63          	bnez	s8,80000394 <bad>
+    80000384:	00000517          	auipc	a0,0x0
+    80000388:	2a250513          	addi	a0,a0,674 # 80000626 <msg_pass>
+    8000038c:	018000ef          	jal	800003a4 <puts>
+    80000390:	1540006f          	j	800004e4 <halt>
+
+0000000080000394 <bad>:
+    80000394:	00000517          	auipc	a0,0x0
+    80000398:	29f50513          	addi	a0,a0,671 # 80000633 <msg_bug>
+    8000039c:	008000ef          	jal	800003a4 <puts>
+    800003a0:	1440006f          	j	800004e4 <halt>
+
+00000000800003a4 <puts>:
+    800003a4:	406002b7          	lui	t0,0x40600
+    800003a8:	2291                	addiw	t0,t0,4 # 40600004 <UART>
+    800003aa:	00054303          	lbu	t1,0(a0)
+    800003ae:	00030663          	beqz	t1,800003ba <puts+0x16>
+    800003b2:	00628023          	sb	t1,0(t0)
+    800003b6:	0505                	addi	a0,a0,1
+    800003b8:	bfcd                	j	800003aa <puts+0x6>
+    800003ba:	8082                	ret
+
+00000000800003bc <puthex>:
+    800003bc:	8f2a                	mv	t5,a0
+    800003be:	406002b7          	lui	t0,0x40600
+    800003c2:	2291                	addiw	t0,t0,4 # 40600004 <UART>
+    800003c4:	03000313          	li	t1,48
+    800003c8:	00628023          	sb	t1,0(t0)
+    800003cc:	07800313          	li	t1,120
+    800003d0:	00628023          	sb	t1,0(t0)
+    800003d4:	03c00393          	li	t2,60
+    800003d8:	007f5e33          	srl	t3,t5,t2
+    800003dc:	00fe7e13          	andi	t3,t3,15
+    800003e0:	4ea9                	li	t4,10
+    800003e2:	01de4463          	blt	t3,t4,800003ea <puthex+0x2e>
+    800003e6:	027e0e13          	addi	t3,t3,39
+    800003ea:	030e0e13          	addi	t3,t3,48
+    800003ee:	01c28023          	sb	t3,0(t0)
+    800003f2:	13f1                	addi	t2,t2,-4
+    800003f4:	fe03d2e3          	bgez	t2,800003d8 <puthex+0x1c>
+    800003f8:	4e29                	li	t3,10
+    800003fa:	01c28023          	sb	t3,0(t0)
+    800003fe:	8082                	ret
+
+0000000080000400 <putdec>:
+    80000400:	1101                	addi	sp,sp,-32
+    80000402:	406002b7          	lui	t0,0x40600
+    80000406:	2291                	addiw	t0,t0,4 # 40600004 <UART>
+    80000408:	4329                	li	t1,10
+    8000040a:	4381                	li	t2,0
+    8000040c:	c91d                	beqz	a0,80000442 <putdec+0x42>
+    8000040e:	02657e33          	remu	t3,a0,t1
+    80000412:	030e0e13          	addi	t3,t3,48
+    80000416:	00710f33          	add	t5,sp,t2
+    8000041a:	01cf0023          	sb	t3,0(t5)
+    8000041e:	0385                	addi	t2,t2,1
+    80000420:	02655533          	divu	a0,a0,t1
+    80000424:	f56d                	bnez	a0,8000040e <putdec+0xe>
+    80000426:	13fd                	addi	t2,t2,-1
+    80000428:	00710f33          	add	t5,sp,t2
+    8000042c:	000f4e03          	lbu	t3,0(t5)
+    80000430:	01c28023          	sb	t3,0(t0)
+    80000434:	fe0399e3          	bnez	t2,80000426 <putdec+0x26>
+    80000438:	4e29                	li	t3,10
+    8000043a:	01c28023          	sb	t3,0(t0)
+    8000043e:	6105                	addi	sp,sp,32
+    80000440:	8082                	ret
+    80000442:	03000e13          	li	t3,48
+    80000446:	01c28023          	sb	t3,0(t0)
+    8000044a:	4e29                	li	t3,10
+    8000044c:	01c28023          	sb	t3,0(t0)
+    80000450:	6105                	addi	sp,sp,32
+    80000452:	8082                	ret
+
+0000000080000454 <wave_begin>:
+    80000454:	1141                	addi	sp,sp,-16
+    80000456:	e406                	sd	ra,8(sp)
+    80000458:	c0002573          	rdcycle	a0
+    8000045c:	8faa                	mv	t6,a0
+    8000045e:	00000517          	auipc	a0,0x0
+    80000462:	0a250513          	addi	a0,a0,162 # 80000500 <str_wb>
+    80000466:	f3fff0ef          	jal	800003a4 <puts>
+    8000046a:	857e                	mv	a0,t6
+    8000046c:	f51ff0ef          	jal	800003bc <puthex>
+    80000470:	60a2                	ld	ra,8(sp)
+    80000472:	0141                	addi	sp,sp,16
+    80000474:	8082                	ret
+
+0000000080000476 <wave_end>:
+    80000476:	1141                	addi	sp,sp,-16
+    80000478:	e406                	sd	ra,8(sp)
+    8000047a:	c0002573          	rdcycle	a0
+    8000047e:	8faa                	mv	t6,a0
+    80000480:	00000517          	auipc	a0,0x0
+    80000484:	08450513          	addi	a0,a0,132 # 80000504 <str_we>
+    80000488:	f1dff0ef          	jal	800003a4 <puts>
+    8000048c:	857e                	mv	a0,t6
+    8000048e:	f2fff0ef          	jal	800003bc <puthex>
+    80000492:	60a2                	ld	ra,8(sp)
+    80000494:	0141                	addi	sp,sp,16
+    80000496:	8082                	ret
+
+0000000080000498 <m_trap_default>:
+    80000498:	00000517          	auipc	a0,0x0
+    8000049c:	07050513          	addi	a0,a0,112 # 80000508 <str_mtrap>
+    800004a0:	f05ff0ef          	jal	800003a4 <puts>
+    800004a4:	34202573          	csrr	a0,mcause
+    800004a8:	f15ff0ef          	jal	800003bc <puthex>
+    800004ac:	34102573          	csrr	a0,mepc
+    800004b0:	f0dff0ef          	jal	800003bc <puthex>
+    800004b4:	34302573          	csrr	a0,mtval
+    800004b8:	f05ff0ef          	jal	800003bc <puthex>
+    800004bc:	a025                	j	800004e4 <halt>
+
+00000000800004be <s_trap_default>:
+    800004be:	00000517          	auipc	a0,0x0
+    800004c2:	05650513          	addi	a0,a0,86 # 80000514 <str_strap>
+    800004c6:	edfff0ef          	jal	800003a4 <puts>
+    800004ca:	14202573          	csrr	a0,scause
+    800004ce:	eefff0ef          	jal	800003bc <puthex>
+    800004d2:	14102573          	csrr	a0,sepc
+    800004d6:	ee7ff0ef          	jal	800003bc <puthex>
+    800004da:	14302573          	csrr	a0,stval
+    800004de:	edfff0ef          	jal	800003bc <puthex>
+    800004e2:	a009                	j	800004e4 <halt>
+
+00000000800004e4 <halt>:
+    800004e4:	4501                	li	a0,0
+    800004e6:	0000006b          	.word	0x0000006b
+    800004ea:	bfed                	j	800004e4 <halt>

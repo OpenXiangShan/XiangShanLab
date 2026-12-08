@@ -1,0 +1,90 @@
+
+/nfs/home/yaoliping/xs_workspace/TASK/XiangShan-bug-pr-repro/bug_task/cases/issue-4094/case/build/pr4094_store_misalign_pmp.elf:     file format elf64-littleriscv
+
+
+Disassembly of section .text:
+
+0000000080000000 <_start>:
+    80000000:	00000297          	auipc	t0,0x0
+    80000004:	0ac28293          	addi	t0,t0,172 # 800000ac <trap_handler>
+    80000008:	30529073          	csrw	mtvec,t0
+    8000000c:	fff00293          	li	t0,-1
+    80000010:	3b029073          	csrw	pmpaddr0,t0
+    80000014:	01f00293          	li	t0,31
+    80000018:	3a029073          	csrw	pmpcfg0,t0
+    8000001c:	18001073          	csrw	satp,zero
+    80000020:	30201073          	csrw	medeleg,zero
+    80000024:	30301073          	csrw	mideleg,zero
+    80000028:	60301073          	csrw	hideleg,zero
+    8000002c:	101802b7          	lui	t0,0x10180
+    80000030:	3b029073          	csrw	pmpaddr0,t0
+    80000034:	101802b7          	lui	t0,0x10180
+    80000038:	4002829b          	addiw	t0,t0,1024 # 10180400 <_start-0x6fe7fc00>
+    8000003c:	3b129073          	csrw	pmpaddr1,t0
+    80000040:	fff00293          	li	t0,-1
+    80000044:	3b229073          	csrw	pmpaddr2,t0
+    80000048:	000f12b7          	lui	t0,0xf1
+    8000004c:	80f2829b          	addiw	t0,t0,-2033 # f080f <_start-0x7ff0f7f1>
+    80000050:	3a029073          	csrw	pmpcfg0,t0
+    80000054:	00000297          	auipc	t0,0x0
+    80000058:	02428293          	addi	t0,t0,36 # 80000078 <u_entry>
+    8000005c:	34129073          	csrw	mepc,t0
+    80000060:	300022f3          	csrr	t0,mstatus
+    80000064:	fffde337          	lui	t1,0xfffde
+    80000068:	7ff3031b          	addiw	t1,t1,2047 # fffffffffffde7ff <str_fix+0xffffffff7ffde6de>
+    8000006c:	0062f2b3          	and	t0,t0,t1
+    80000070:	30029073          	csrw	mstatus,t0
+    80000074:	30200073          	mret
+
+0000000080000078 <u_entry>:
+    80000078:	406002b7          	lui	t0,0x40600
+    8000007c:	0052829b          	addiw	t0,t0,5 # 40600005 <_start-0x3f9ffffb>
+    80000080:	00010337          	lui	t1,0x10
+    80000084:	5053031b          	addiw	t1,t1,1285 # 10505 <_start-0x7ffefafb>
+    80000088:	01031313          	slli	t1,t1,0x10
+    8000008c:	50530313          	addi	t1,t1,1285
+    80000090:	01031313          	slli	t1,t1,0x10
+    80000094:	50530313          	addi	t1,t1,1285
+    80000098:	00e31313          	slli	t1,t1,0xe
+    8000009c:	14130313          	addi	t1,t1,321
+    800000a0:	0062b023          	sd	t1,0(t0)
+    800000a4:	00000073          	ecall
+    800000a8:	0000006b          	.word	0x0000006b
+
+00000000800000ac <trap_handler>:
+    800000ac:	342022f3          	csrr	t0,mcause
+    800000b0:	3a001073          	csrw	pmpcfg0,zero
+    800000b4:	00600313          	li	t1,6
+    800000b8:	00628863          	beq	t0,t1,800000c8 <do_bug>
+    800000bc:	00700313          	li	t1,7
+    800000c0:	00628a63          	beq	t0,t1,800000d4 <do_fix>
+    800000c4:	01c0006f          	j	800000e0 <do_halt>
+
+00000000800000c8 <do_bug>:
+    800000c8:	00000597          	auipc	a1,0x0
+    800000cc:	04458593          	addi	a1,a1,68 # 8000010c <str_bug>
+    800000d0:	0140006f          	j	800000e4 <print_and_halt>
+
+00000000800000d4 <do_fix>:
+    800000d4:	00000597          	auipc	a1,0x0
+    800000d8:	04d58593          	addi	a1,a1,77 # 80000121 <str_fix>
+    800000dc:	0080006f          	j	800000e4 <print_and_halt>
+
+00000000800000e0 <do_halt>:
+    800000e0:	0000006b          	.word	0x0000006b
+
+00000000800000e4 <print_and_halt>:
+    800000e4:	406003b7          	lui	t2,0x40600
+    800000e8:	0043839b          	addiw	t2,t2,4 # 40600004 <_start-0x3f9ffffc>
+
+00000000800000ec <print_loop>:
+    800000ec:	0005ce03          	lbu	t3,0(a1)
+    800000f0:	000e0863          	beqz	t3,80000100 <print_done>
+    800000f4:	01c38023          	sb	t3,0(t2)
+    800000f8:	00158593          	addi	a1,a1,1
+    800000fc:	ff1ff06f          	j	800000ec <print_loop>
+
+0000000080000100 <print_done>:
+    80000100:	00a00e13          	li	t3,10
+    80000104:	01c38023          	sb	t3,0(t2)
+    80000108:	0000006b          	.word	0x0000006b
