@@ -147,3 +147,15 @@ OPIVIU=ZeroExt）再到 `VIntMisc64b` 的 6 位移位量，是一条纯组合的
 - 本目录的 emu 是 2024-11 批次（含 `EMU_TRACE` 的 `[PERF ]` 输出）；
 - 两版 emu 均启用 `EMU_TRACE=1`，日志末尾带约 4.8 MB `[PERF ]` 段，
   属正常输出。
+
+## difftest 判定（issue7132 口径）
+
+| 版本 | difftest | 关键证据 |
+|---|---|---|
+| 缺陷版 `emu-dd980d61d112e35067e0af32f17938e2700612c5` | `ABORT` | `     t2 different at pc = 0x0080000084, right= 0x0000000000000001, wrong = 0x0000000000000000` |
+| 对照版 `emu-6266af838c81401cf3b9c35cdb32ea3173b3c524` | 无分叉 | `Core 0: HIT GOOD TRAP at pc = 0x800002fa` |
+
+REF：`/nfs/home/yaoliping/rv-sims/riscv64-nemu-interpreter-so-xs2024`（md5 `72140ab829961cf8ed8ba10692813d1c`）。缺陷版日志见
+`log/pr3894_repro.baseline.difftest.log`，对照版见
+`log/pr3894_repro.fixed.difftest.log`。`--no-diff` 下的判定串仍保留，作为同一次
+复现的辅助证据；本案例的复现结论以 difftest 为准。

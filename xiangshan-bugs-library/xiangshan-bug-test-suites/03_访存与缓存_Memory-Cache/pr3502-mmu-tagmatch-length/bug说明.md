@@ -278,3 +278,15 @@ Trigger = C1 ∧ C2 ∧ C3 ∧ C4
   （它用到的 `wbhit` 就是这个缺陷函数）。本程序把所有访问的物理
   地址都控制在 2^36 以下（GPA3 的叶基址取 4GB 而不是 5GB），两版
   都能跑完并 `HIT GOOD TRAP`；
+
+## difftest 判定（issue7132 口径）
+
+| 版本 | difftest | 关键证据 |
+|---|---|---|
+| 缺陷版 `emu-d4078d6edbfb4611ba58c8b0d1d8236c9115dbfc` | `ABORT` | `     s3 different at pc = 0x00800002bc, right= 0x6666666666666666, wrong = 0x5555555555555555` |
+| 对照版 `emu-3adbf90601a6660c0cc6011da10967d5843e3a06` | 无分叉 | `Core 0: HIT GOOD TRAP at pc = 0x80000718` |
+
+REF：`/nfs/home/yaoliping/rv-sims/riscv64-nemu-interpreter-so-xs2024`（md5 `72140ab829961cf8ed8ba10692813d1c`）。缺陷版日志见
+`log/pr3502_repro.baseline.difftest.log`，对照版见
+`log/pr3502_repro.fixed.difftest.log`。`--no-diff` 下的判定串仍保留，作为同一次
+复现的辅助证据；本案例的复现结论以 difftest 为准。

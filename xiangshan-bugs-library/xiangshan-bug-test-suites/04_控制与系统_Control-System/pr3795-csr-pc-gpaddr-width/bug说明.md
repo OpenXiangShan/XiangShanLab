@@ -126,3 +126,15 @@ vs_root[1] = 0x8000000000CF # 1GB VS 叶, PPN = 0x2000000000 (bit37), V R W X A 
 `reproduced`：bug 版 htval = `0x3FFF800000000800`，fix 版
 htval = `0x0000800000000800`，与 diff 中去掉 `SignExt(in.trapPcGPA, XLEN)`
 （以及把取指 gpaddr 通路加宽到 `PAddrBitsMax`）的修复一一对应。
+
+## difftest 判定（issue7132 口径）
+
+| 版本 | difftest | 关键证据 |
+|---|---|---|
+| 缺陷版 `emu-b6cec436d1c7a7fd699df8d17f990d05b2a03d96` | `ABORT` | `  htval different at pc = 0x008000011c, right= 0x0000800000000800, wrong = 0x3fff800000000800` |
+| 对照版 `emu-dd980d61d112e35067e0af32f17938e2700612c5` | 无分叉 | `Core 0: HIT GOOD TRAP at pc = 0x8000036a` |
+
+REF：`/nfs/home/yaoliping/rv-sims/riscv64-nemu-interpreter-so-xs2024`（md5 `72140ab829961cf8ed8ba10692813d1c`）。缺陷版日志见
+`log/pr3795_repro.baseline.difftest.log`，对照版见
+`log/pr3795_repro.fixed.difftest.log`。`--no-diff` 下的判定串仍保留，作为同一次
+复现的辅助证据；本案例的复现结论以 difftest 为准。

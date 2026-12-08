@@ -191,3 +191,15 @@ DecodeUnit 的 `isFoldTo1_2/isFoldTo1_4` 上给出了与 diff 一一对应的改
   标识符相同）。分析脚本按“同名变量名出现即计入”的方式统计，未按索引逐个
   区分。
 - **复跑方法**：见 `复现说明.md`。
+
+## difftest 判定（issue7132 口径）
+
+| 版本 | difftest | 关键证据 |
+|---|---|---|
+| 缺陷版 `emu-16b5cf134f0d124427d40aa6a0e176ec1d31d305` | `ABORT` | ` v8_low different at pc = 0x0080000038, right= 0x4040000000000000, wrong = 0x4038000000000000` |
+| 对照版 `emu-48a212ae4d2f84ca7b1671ab61c5167fcf22a3a7` | 无分叉 | `Core 0: HIT GOOD TRAP at pc = 0x80000304` |
+
+REF：`/nfs/home/yaoliping/rv-sims/riscv64-nemu-interpreter-so-xs2024`（md5 `72140ab829961cf8ed8ba10692813d1c`）。缺陷版日志见
+`log/pr3430_repro.baseline.difftest.log`，对照版见
+`log/pr3430_repro.fixed.difftest.log`。`--no-diff` 下的判定串仍保留，作为同一次
+复现的辅助证据；本案例的复现结论以 difftest 为准。

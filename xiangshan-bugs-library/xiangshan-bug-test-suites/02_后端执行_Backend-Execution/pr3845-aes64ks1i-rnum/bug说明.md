@@ -102,3 +102,15 @@ Trigger = C1 ∧ C2 ∧ C3
 **`reproduced`**（已复现）：改前 `16534be3` 对保留 rnum 不报非法指令
 （trap 计数 0）；改后 `9c13e962` 合法 rnum 照常执行、两条保留 rnum 都报
 `mcause=2`（trap 计数 2）。
+
+## difftest 判定（issue7132 口径）
+
+| 版本 | difftest | 关键证据 |
+|---|---|---|
+| 缺陷版 `emu-16534be3dcd1810cf96b4ea5033d4fc72fc0bfac` | `ABORT` | `     a0 different at pc = 0x0080000048, right= 0x7c266e857c266e85, wrong = 0x857c266f857c266f` |
+| 对照版 `emu-9c13e9625dd5ed5520c98b7b287a5c1bfa21f5be` | 无分叉 | `Core 0: HIT GOOD TRAP at pc = 0x80000246` |
+
+REF：`/nfs/home/yaoliping/rv-sims/riscv64-nemu-interpreter-so-xs2024`（md5 `72140ab829961cf8ed8ba10692813d1c`）。缺陷版日志见
+`log/pr3845_repro.baseline.difftest.log`，对照版见
+`log/pr3845_repro.fixed.difftest.log`。`--no-diff` 下的判定串仍保留，作为同一次
+复现的辅助证据；本案例的复现结论以 difftest 为准。

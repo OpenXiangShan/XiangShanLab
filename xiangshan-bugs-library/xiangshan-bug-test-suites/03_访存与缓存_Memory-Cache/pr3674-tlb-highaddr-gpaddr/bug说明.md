@@ -128,3 +128,15 @@ Trigger = C1 ∧ C2 ∧ C3
   但 trap 携带的 `htval/stval` 已丢失高位；如果截断地址无映射，bug 侧
   会表现成另一次 walk 或停顿（不在本行判据内）。
 - `pr3674_repro.baseline.log` / `.fixed.log` 均来自上表所列 per-PR emu。
+
+## difftest 判定（issue7132 口径）
+
+| 版本 | difftest | 关键证据 |
+|---|---|---|
+| 缺陷版 `emu-18560912f7976a7be0ea5dbf9c240407df065ca1` | `ABORT` | `  stval different at pc = 0x0080000282, right= 0x8000000000000000, wrong = 0x0000000000000000` |
+| 对照版 `emu-a94d0ababb4052cef0681edf80cbd85cca04fd49` | 无分叉 | `Core 0: HIT GOOD TRAP at pc = 0x8000036a` |
+
+REF：`/nfs/home/yaoliping/rv-sims/riscv64-nemu-interpreter-so-xs2024`（md5 `72140ab829961cf8ed8ba10692813d1c`）。缺陷版日志见
+`log/pr3674_repro.baseline.difftest.log`，对照版见
+`log/pr3674_repro.fixed.difftest.log`。`--no-diff` 下的判定串仍保留，作为同一次
+复现的辅助证据；本案例的复现结论以 difftest 为准。

@@ -246,3 +246,15 @@ trap+重新取指而涨到 3 倍多。
 - `[PERF ]` 行的先后顺序在不同次运行间会变（perf 表遍历顺序），
   比较/复跑时不要整块 diff；关键输出行与 instrCnt/cycleCnt 稳定。
 - 未使用 2024-07 的 July emu。
+
+## difftest 判定（issue7132 口径）
+
+| 版本 | difftest | 关键证据 |
+|---|---|---|
+| 缺陷版 `emu-44f2941b36bd01d0dea9e5e076949f6438c0014d` | `ABORT` | `mstatus different at pc = 0x008000021c, right= 0x0000000a00000080, wrong = 0x0000000a00000180` |
+| 对照版 `emu-09223e007d6561f4cc9a7e5937676b08eb98eea5` | 无分叉 | `Core 0: HIT GOOD TRAP at pc = 0x8000057e` |
+
+REF：`/nfs/home/yaoliping/rv-sims/riscv64-nemu-interpreter-so-xs2024`（md5 `72140ab829961cf8ed8ba10692813d1c`）。缺陷版日志见
+`log/pr3629_repro.baseline.difftest.log`，对照版见
+`log/pr3629_repro.fixed.difftest.log`。`--no-diff` 下的判定串仍保留，作为同一次
+复现的辅助证据；本案例的复现结论以 difftest 为准。

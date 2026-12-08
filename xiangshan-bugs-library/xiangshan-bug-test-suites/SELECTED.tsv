@@ -1,0 +1,35 @@
+dir	baseline_marker	fixed_marker	readme_conclusion	size_bytes	category	rel_path
+issue7132-icache-mainpipe-ecc-stall	BUG 7132	-	reproduced	452344	前端（Frontend）	01_前端_Frontend/issue7132-icache-mainpipe-ecc-stall
+pr3492-icache-mshr-meta-codes	BUG pr3492	PASS pr3492	reproduced	44633	前端（Frontend）	01_前端_Frontend/pr3492-icache-mshr-meta-codes
+pr3719-icache-waylookup-gpf	BUG pr3719 instruction guest-page fault loses the pending gpaddr (htval = 0)	PASS pr3719 instruction guest-page fault carries the correct gpaddr (htval = 0x20000400)	reproduced	9892980	前端（Frontend）	01_前端_Frontend/pr3719-icache-waylookup-gpf
+pr3721-rvcdecoder-zcb-arith-illegal	BUG pr3721 Zcb arith instruction rejected/miscomputed	PASS pr3721 all Zcb arith instructions legal and correct	reproduced	9688812	前端（Frontend）	01_前端_Frontend/pr3721-rvcdecoder-zcb-arith-illegal
+pr3859-fp-predecode-fs-off	BUG pr3859 c.fp mtval is the expanded encoding instead of the original compressed instruction	PASS pr3859 c.fp illegal at predecode with FS=0, mtval is the original compressed encoding	reproduced	9654794	前端（Frontend）	01_前端_Frontend/pr3859-fp-predecode-fs-off
+pr3886-rvcdecoder-zcb-reserved	BUG pr3886 reserved Zcb arith trap has wrong mtval (expanded to 0)	PASS pr3886 reserved Zcb arith encoding illegal with original mtval	reproduced	9670528	前端（Frontend）	01_前端_Frontend/pr3886-rvcdecoder-zcb-reserved
+pr3803-atomics-trigger-aligned-amo	BUG pr3803 trigger on aligned AMO: AMO still executed before the breakpoint trap	PASS pr3803 trigger on aligned AMO: memory op suppressed, memory unchanged	reproduced	9664046	后端/执行（Backend/Execution）	02_后端执行_Backend-Execution/pr3803-atomics-trigger-aligned-amo
+pr3845-aes64ks1i-rnum	BUG pr3845 reserved aes64ks1i rnum not rejected in decode	PASS pr3845 reserved aes64ks1i rnum raises illegal, rnum 0xa legal	reproduced	9702899	后端/执行（Backend/Execution）	02_后端执行_Backend-Execution/pr3845-aes64ks1i-rnum
+pr3502-mmu-tagmatch-length	BUG pr3502	PASS pr3502	reproduced	200175	访存与缓存（Memory & Cache）	03_访存与缓存_Memory-Cache/pr3502-mmu-tagmatch-length
+pr3512-ptw-gstage-pte-load-perm	BUG pr3512	PASS pr3512	reproduced	193719	访存与缓存（Memory & Cache）	03_访存与缓存_Memory-Cache/pr3512-ptw-gstage-pte-load-perm
+pr3629-tlb-pre-exception-enable	BUG pr3629 spurious load access fault	PASS pr3629	reproduced	9732624	访存与缓存（Memory & Cache）	03_访存与缓存_Memory-Cache/pr3629-tlb-pre-exception-enable
+pr3639-exception-vaddr	BUG pr3639 stval is not the canonical faulting va	PASS pr3639	reproduced	9726722	访存与缓存（Memory & Cache）	03_访存与缓存_Memory-Cache/pr3639-exception-vaddr
+pr3674-tlb-highaddr-gpaddr	BUG pr3674 high-address exception lost its gpaddr (pre-check did not overwrite resp)	PASS pr3674 high-address guest page fault delivered with htval = fullva>>2	reproduced	9822519	访存与缓存（Memory & Cache）	03_访存与缓存_Memory-Cache/pr3674-tlb-highaddr-gpaddr
+pr3871-tlb-igpf-tval2-offset	BUG pr3871 iTLB gpaddr used fullva=0, IGPF mtval2 lost the 0x8 page offset (0x14000000)	PASS pr3871 iTLB gpaddr keeps the page offset for IGPF (mtval2=0x14000002)	reproduced	9854416	访存与缓存（Memory & Cache）	03_访存与缓存_Memory-Cache/pr3871-tlb-igpf-tval2-offset
+pr3515-newcsr-vsip-hvien-alias	BUG pr3515	PASS pr3515	control_structurally_absent	54348	控制与系统（Control & System）	04_控制与系统_Control-System/pr3515-newcsr-vsip-hvien-alias
+pr3547-aia-iprio-read-clobber	FAIL pr3547	PASS pr3547	reproduced	36288	控制与系统（Control & System）	04_控制与系统_Control-System/pr3547-aia-iprio-read-clobber
+pr3577-csr-mpp-mnpp-legalize	BUG pr3577 (illegal MPP/MNPP=2 stored)	PASS pr3577 (illegal MPP/MNPP=2 rejected, legal 1 kept)	reproduced	9637239	控制与系统（Control & System）	04_控制与系统_Control-System/pr3577-csr-mpp-mnpp-legalize
+pr3795-csr-pc-gpaddr-width	BUG pr3795 fetch-GPF htval sign-extended from GPAddrBits=50, bit49 treated as sign	PASS pr3795 fetch-GPF htval = zero-extended full GPA >> 2 (bit49 not a sign bit)	reproduced	9784695	控制与系统（Control & System）	04_控制与系统_Control-System/pr3795-csr-pc-gpaddr-width
+pr3827-mip-seip-mvien-ssie	BUG pr3827 mip.seip/mvip.seip alias gated on mvien.SSIE	PASS pr3827 mip.seip aliases mvip.seip when mvien.seie=0	reproduced	9629988	控制与系统（Control & System）	04_控制与系统_Control-System/pr3827-mip-seip-mvien-ssie
+pr3955-dbltrp-sdt-dte-mstatus	BUG pr3955 DTE=0 forces mstatus.SDT to 0 / sstatus alias write shadows mstatus.SDT	PASS pr3955 mstatus.SDT keeps its value with DTE=0 and the sstatus alias write is blocked	reproduced	9708353	控制与系统（Control & System）	04_控制与系统_Control-System/pr3955-dbltrp-sdt-dte-mstatus
+pr3966-csr-pma-shadow-write	BUG pr3966 illegal PMA CSR write modified the distributed PMA shadow	PASS pr3966 illegal PMA CSR write did not reach the distributed PMA shadow	reproduced	9710705	控制与系统（Control & System）	04_控制与系统_Control-System/pr3966-csr-pma-shadow-write
+pr3978-smstateen-custom-csr	BUG pr3978 every S-mode CSR access is illegal while mstateen0.C=0	PASS pr3978 S-mode sstatus access stays legal with mstateen0.C=0	reproduced	9720651	控制与系统（Control & System）	04_控制与系统_Control-System/pr3978-smstateen-custom-csr
+pr3208-vlsu-masked-unitstride-split	FAIL pr3208 case1 unaligned sparse masked load (element 8 not loaded)	PASS pr3208	reproduced	9320508	向量单元（Vector Unit）	05_向量单元_Vector-Unit/pr3208-vlsu-masked-unitstride-split
+pr3384-yunsuan-vfalu-fflags	FAIL pr3384	PASS pr3384	reproduced	9315183	向量单元（Vector Unit）	05_向量单元_Vector-Unit/pr3384-yunsuan-vfalu-fflags
+pr3399-vfalu-fflagsmask	BUG case1	PASS case1	reproduced	9332554	向量单元（Vector Unit）	05_向量单元_Vector-Unit/pr3399-vfalu-fflagsmask
+pr3430-vector-vfwredsum-lmul8	BUG pr3430	PASS pr3430	reproduced	9331992	向量单元（Vector Unit）	05_向量单元_Vector-Unit/pr3430-vector-vfwredsum-lmul8
+pr3494-yunsuan-cvt32-negof	BUG pr3494	PASS pr3494	reproduced	48912	向量单元（Vector Unit）	05_向量单元_Vector-Unit/pr3494-yunsuan-cvt32-negof
+pr3495-vec-vwredsum-oldvd	BUG pr3495	PASS pr3495	reproduced	92616	向量单元（Vector Unit）	05_向量单元_Vector-Unit/pr3495-vec-vwredsum-oldvd
+pr3658-vfalu-fflags-vl0	BUG pr3658	PASS pr3658	reproduced	9627081	向量单元（Vector Unit）	05_向量单元_Vector-Unit/pr3658-vfalu-fflags-vl0
+pr3894-vnclip-wi-uimm	BUG pr3894 vnclip.wi uimm sign-extended to 6-bit shift at SEW=32	PASS pr3894 vnclip.wi uimm zero-extended at SEW=32 (shamt 16/17)	reproduced	9649683	向量单元（Vector Unit）	05_向量单元_Vector-Unit/pr3894-vnclip-wi-uimm
+pr3948-vstart-oldvd	BUG pr3948 old vd eliminated although vstart!=0	PASS pr3948 vstart!=0 kept old vd for elements 0..vstart-1	reproduced	9662647	向量单元（Vector Unit）	05_向量单元_Vector-Unit/pr3948-vstart-oldvd
+pr3965-vector-dirtyvs-scalar-dest	BUG pr3965 vmv.x.s set mstatus.VS=Dirty	PASS pr3965 vmv.x.s did not set mstatus.VS=Dirty	reproduced	9701938	向量单元（Vector Unit）	05_向量单元_Vector-Unit/pr3965-vector-dirtyvs-scalar-dest
+pr4024-uopsplit-vec-mask-simple-split	BUG pr4024 vmand.mm committed without setting mstatus.VS Dirty	PASS pr4024 vmand.mm set mstatus.VS to Dirty	reproduced	9654820	向量单元（Vector Unit）	05_向量单元_Vector-Unit/pr4024-uopsplit-vec-mask-simple-split
+pr4094_store_misalign_pmp	ISSUE4094_BUG_CAUSE6	ISSUE4094_FIX_CAUSE7	reproduced	31115	其他模块（Other）	06_其他模块_Other/pr4094_store_misalign_pmp

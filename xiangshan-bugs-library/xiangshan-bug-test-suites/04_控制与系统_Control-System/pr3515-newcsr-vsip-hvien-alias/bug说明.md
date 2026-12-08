@@ -177,3 +177,15 @@ T2 是专门用来区分的：T1/T2 只交换 `hvien` 与 `mvien` 两个 bit，
 - 若要严格复现本 PR 的表达式缺陷，正确的对照应是
   `emu-253db1a4cf…`（含 NewCSR、旧表达式）对 `emu-60b1c0814f…`
   （含修复），用本程序的 T1/T2 即可直接区分。
+
+## difftest 判定（issue7132 口径）
+
+| 版本 | difftest | 关键证据 |
+|---|---|---|
+| 缺陷版 `emu-b6262ab36fd0bd3e6e6788f01741f204340624a4` | `ABORT` | `mstatus different at pc = 0x00800000c0, right= 0x0000000a00002200, wrong = 0x0000000a00003a00` |
+| 对照版 `emu-c1b28b66879239a5b3a44741376f3b002e8ac834` | 无分叉 | `Core 0: HIT GOOD TRAP at pc = 0x800007be` |
+
+REF：`/nfs/home/yaoliping/rv-sims/riscv64-nemu-interpreter-so-xs2024`（md5 `72140ab829961cf8ed8ba10692813d1c`）。缺陷版日志见
+`log/pr3515_repro.baseline.difftest.log`，对照版见
+`log/pr3515_repro.fixed.difftest.log`。`--no-diff` 下的判定串仍保留，作为同一次
+复现的辅助证据；本案例的复现结论以 difftest 为准。

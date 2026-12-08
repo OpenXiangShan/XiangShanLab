@@ -256,3 +256,15 @@ io_out_bits_res_fflags   = 00000
 导致掩码与正在写回的结果不匹配。后继非 fold 指令会把掩码退化为全 1，使被
 折叠 lane 的 NV 泄漏到架构 `fflags`。修复改为读取 `outVecCtrl`，使掩码与
 写回结果属于同一 uop；复现程序、difftest 和波形均验证了修复有效。
+
+## difftest 判定（issue7132 口径）
+
+| 版本 | difftest | 关键证据 |
+|---|---|---|
+| 缺陷版 `emu-a8810fc614fe940b6739ae18ca882a40a8599c4b` | `ABORT` | `fcsr different at pc = 0x008000005c, right= 0x0000000000000000, wrong = 0x0000000000000010` |
+| 对照版 `emu-03459344a42cb5769a45896f71fb0a5b82d3e038` | 无分叉 | `Core 0: HIT GOOD TRAP at pc = 0x8000024a` |
+
+REF：`/nfs/home/yaoliping/rv-sims/riscv64-nemu-interpreter-so-xs2024`（md5 `72140ab829961cf8ed8ba10692813d1c`）。缺陷版日志见
+`log/pr3399_repro.baseline.difftest.log`，对照版见
+`log/pr3399_repro.fixed.difftest.log`。`--no-diff` 下的判定串仍保留，作为同一次
+复现的辅助证据；本案例的复现结论以 difftest 为准。

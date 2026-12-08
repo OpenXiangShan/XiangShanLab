@@ -239,3 +239,15 @@ VCD 范围（bug 版与修复版分别抓取，`-b/-e` 窗口覆盖 11500–1600
   机制；这些是为了让所有写源都共用同一个合法性门，行为上不改变本程序的
   观测点。
 - 波形文件已删除；探针脚本只在 `/tmp/pr3577/` 下，未归档。
+
+## difftest 判定（issue7132 口径）
+
+| 版本 | difftest | 关键证据 |
+|---|---|---|
+| 缺陷版 `emu-9402431e2920d4fad5de788390f859dc120fbeb3` | `ABORT` | `mstatus different at pc = 0x0080000070, right= 0x0000000a00000000, wrong = 0x0000000a00001000` |
+| 对照版 `emu-45def856378a84ed7e93df3e1bf73537cb5c91e3` | 无分叉 | `Core 0: HIT GOOD TRAP at pc = 0x800002c6` |
+
+REF：`/nfs/home/yaoliping/rv-sims/riscv64-nemu-interpreter-so-xs2024`（md5 `72140ab829961cf8ed8ba10692813d1c`）。缺陷版日志见
+`log/pr3577_repro.baseline.difftest.log`，对照版见
+`log/pr3577_repro.fixed.difftest.log`。`--no-diff` 下的判定串仍保留，作为同一次
+复现的辅助证据；本案例的复现结论以 difftest 为准。

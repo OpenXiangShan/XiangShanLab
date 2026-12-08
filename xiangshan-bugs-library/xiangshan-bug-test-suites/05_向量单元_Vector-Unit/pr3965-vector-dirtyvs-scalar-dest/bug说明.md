@@ -96,3 +96,15 @@ trap handler 只对 ecall 加 `mepc+=4` 并 `mret`：
 **`reproduced`**（已复现）：同一份程序，改前 `7071df62` 在 `vmv.x.s`
 之后 `mstatus.VS=3`（Dirty，BUG）；改后 `547d96ac` 保持 `VS=1`
 （Initial，PASS）。
+
+## difftest 判定（issue7132 口径）
+
+| 版本 | difftest | 关键证据 |
+|---|---|---|
+| 缺陷版 `emu-7071df62b8073cb0ad5b948b6762ec099408c3d2` | `ABORT` | `mstatus different at pc = 0x0080000050, right= 0x0000000a00000280, wrong = 0x8000000a00000680` |
+| 对照版 `emu-547d96acd256eee44780b74685f60ab0981f9301` | 无分叉 | `Core 0: HIT GOOD TRAP at pc = 0x80000222` |
+
+REF：`/nfs/home/yaoliping/rv-sims/riscv64-nemu-interpreter-so-xs2024`（md5 `72140ab829961cf8ed8ba10692813d1c`）。缺陷版日志见
+`log/pr3965_repro.baseline.difftest.log`，对照版见
+`log/pr3965_repro.fixed.difftest.log`。`--no-diff` 下的判定串仍保留，作为同一次
+复现的辅助证据；本案例的复现结论以 difftest 为准。

@@ -35,9 +35,25 @@ src=$tc/$name.S
 [ -f "$src" ] || { echo "missing $src" >&2; exit 1; }
 [ -f "$ld" ] || { echo "missing $ld" >&2; exit 1; }
 
-GCC=${GCC:-riscv64-linux-gnu-gcc}
-OBJCOPY=${OBJCOPY:-riscv64-linux-gnu-objcopy}
-OBJDUMP=${OBJDUMP:-riscv64-linux-gnu-objdump}
+# 裸机交叉工具链默认用 riscv64-unknown-elf-*。它不一定在 PATH 中：
+# 可用 RISCV_TOOLCHAIN_BIN 指向工具链的 bin/，或直接设置 GCC/OBJCOPY/OBJDUMP。
+if [ -n "${RISCV_TOOLCHAIN_BIN:-}" ]; then
+    PATH=$RISCV_TOOLCHAIN_BIN:$PATH
+    export PATH
+fi
+
+GCC=${GCC:-riscv64-unknown-elf-gcc}
+OBJCOPY=${OBJCOPY:-riscv64-unknown-elf-objcopy}
+OBJDUMP=${OBJDUMP:-riscv64-unknown-elf-objdump}
+
+for tool in "$GCC" "$OBJCOPY" "$OBJDUMP"; do
+    command -v "$tool" >/dev/null 2>&1 || {
+        echo "missing $tool" >&2
+        echo "add the RISC-V bare-metal toolchain to PATH, or set" >&2
+        echo "RISCV_TOOLCHAIN_BIN=/path/to/toolchain/bin" >&2
+        exit 1
+    }
+done
 
 $GCC -nostdlib -nostartfiles -T "$ld" -I "$inc" \
      -march=rv64gcv -mabi=lp64d -fno-pie -no-pie -mcmodel=medany -O2 \

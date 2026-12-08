@@ -162,3 +162,15 @@ M trap handler（`0x8000_0114`）检查 `mcause==3` 且 `mepc==mr_amo`，
 fix 版（`b0a60050`）`MEMVAL 0x100` 并打印 `PASS`，AMO 被抑制、内存未被
 改写；两版都 `HIT GOOD TRAP`（pc 0x80000302），且 handler 内的
 `mcause==3 && mepc==mr_amo` 检查在两版均通过，排除误判。
+
+## difftest 判定（issue7132 口径）
+
+| 版本 | difftest | 关键证据 |
+|---|---|---|
+| 缺陷版 `emu-1aa5dabf406efe9cc6f166be1882188fe3ed1e24` | `ABORT` | `  mtval different at pc = 0x00800000fc, right= 0x0000000080100000, wrong = 0x458eda4a17db053b` |
+| 对照版 `emu-b0a600509b591311a6272a89ae266b38f6821614` | 无分叉 | `Core 0: HIT GOOD TRAP at pc = 0x80000302` |
+
+REF：`/nfs/home/yaoliping/rv-sims/riscv64-nemu-interpreter-so-xs2024`（md5 `72140ab829961cf8ed8ba10692813d1c`）。缺陷版日志见
+`log/pr3803_repro.baseline.difftest.log`，对照版见
+`log/pr3803_repro.fixed.difftest.log`。`--no-diff` 下的判定串仍保留，作为同一次
+复现的辅助证据；本案例的复现结论以 difftest 为准。

@@ -225,3 +225,15 @@ VCD 里 `frontend/icache/mainPipe`、`frontend/icache/prefetcher` 的
 - **为什么用 `fence.i` 开头**：本版本的 fence.i 只清 meta 的 valid
   位（不动 WayLookup/data），因此每圈都强制重新填充同一行，给
   “IPrefetch s1 处理 X 时正好 X 的填充返回”制造重复窗口。
+
+## difftest 判定（issue7132 口径）
+
+| 版本 | difftest | 关键证据 |
+|---|---|---|
+| 缺陷版 `emu-3adbf90601a6660c0cc6011da10967d5843e3a06` | `ABORT` | `     t3 different at pc = 0x00800000b8, right= 0x0000000000000017, wrong = 0x0000000000000018` |
+| 对照版 `emu-e1e27da75a3ac9fc714ef66498d596535446ce05` | 无分叉 | `Core 0: HIT GOOD TRAP at pc = 0x800003e0` |
+
+REF：`/nfs/home/yaoliping/rv-sims/riscv64-nemu-interpreter-so-xs2024`（md5 `72140ab829961cf8ed8ba10692813d1c`）。缺陷版日志见
+`log/pr3492_repro.baseline.difftest.log`，对照版见
+`log/pr3492_repro.fixed.difftest.log`。`--no-diff` 下的判定串仍保留，作为同一次
+复现的辅助证据；本案例的复现结论以 difftest 为准。

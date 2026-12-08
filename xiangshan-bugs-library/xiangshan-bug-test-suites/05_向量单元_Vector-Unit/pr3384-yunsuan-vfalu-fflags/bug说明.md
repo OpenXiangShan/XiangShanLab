@@ -176,3 +176,15 @@ VCD 已按要求删除。
   `wave_begin/wave_end` 打出的 cycle 是垃圾值，最终改为纯字符串标记 +
   `-C` 二分定位（`CASE1B` 在 9031–9062 拍之间出现），再用 `Vfalu.io_in_valid`
   在 VCD 里精确到 9107 拍。
+
+## difftest 判定（issue7132 口径）
+
+| 版本 | difftest | 关键证据 |
+|---|---|---|
+| 缺陷版 `emu-e600b1dd158d79ee2a5570f2c5291ed013762cc1` | `ABORT` | `   fcsr different at pc = 0x008000005a, right= 0x0000000000000000, wrong = 0x0000000000000010` |
+| 对照版 `emu-29ada0eac6963b608e0f22186280e65076025993` | 无分叉 | `Core 0: HIT GOOD TRAP at pc = 0x80000386` |
+
+REF：`/nfs/home/yaoliping/rv-sims/riscv64-nemu-interpreter-so-xs2024`（md5 `72140ab829961cf8ed8ba10692813d1c`）。缺陷版日志见
+`log/pr3384_repro.baseline.difftest.log`，对照版见
+`log/pr3384_repro.fixed.difftest.log`。`--no-diff` 下的判定串仍保留，作为同一次
+复现的辅助证据；本案例的复现结论以 difftest 为准。

@@ -128,3 +128,15 @@ Trigger = C1 ∧ C2 ∧ C3 ∧ C4
 **`reproduced`**（已复现）。改前 DTE=0 把 mstatus.SDT 的读视图强制成 0
 （A 读 0），且 sstatus 别名写仍然影子写入 reg.SDT（B 读 1）；改后 A 读 1、
 B 读 0，两条都符合修复后的语义。
+
+## difftest 判定（issue7132 口径）
+
+| 版本 | difftest | 关键证据 |
+|---|---|---|
+| 缺陷版 `emu-7b274d12ad6c4bdde91fe71af16d826ea11b7525` | `ABORT` | `mstatus different at pc = 0x008000004c, right= 0x0000000a01000000, wrong = 0x0000000a00000000` |
+| 对照版 `emu-5e3dd635f82f2dd78b18b2b2e57f134bd4018469` | 无分叉 | `Core 0: HIT GOOD TRAP at pc = 0x800002b2` |
+
+REF：`/nfs/home/yaoliping/rv-sims/riscv64-nemu-interpreter-so-xs2024`（md5 `72140ab829961cf8ed8ba10692813d1c`）。缺陷版日志见
+`log/pr3955_repro.baseline.difftest.log`，对照版见
+`log/pr3955_repro.fixed.difftest.log`。`--no-diff` 下的判定串仍保留，作为同一次
+复现的辅助证据；本案例的复现结论以 difftest 为准。

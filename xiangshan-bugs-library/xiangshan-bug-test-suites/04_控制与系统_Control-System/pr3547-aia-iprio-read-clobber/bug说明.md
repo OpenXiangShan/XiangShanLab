@@ -252,3 +252,15 @@ diff 里第 2 块（`miselect`/`siselect`/`vsiselect` 的 `isIllegal`、`inIMSIC
 - 反向对照 emu 与 bug 版之间只有一个与本程序无关的 VSegmentUnit 提交，
   排除了其它 RTL 差异的干扰；
 - diff 中的许可检查部分在本 emu 的 IMSIC 子模块版本下被掩盖，已单列说明。
+
+## difftest 判定（issue7132 口径）
+
+| 版本 | difftest | 关键证据 |
+|---|---|---|
+| 缺陷版 `emu-f018fe86fcd3ec4a66e67ed400d9cea2a008f7af` | `ABORT` | `     s4 different at pc = 0x0080000074, right= 0x000000005a000000, wrong = 0x0000000000001100` |
+| 对照版 `emu-cfebab2ae0aafb54e77d54334a0836151bb54f06` | 无分叉 | `Core 0: HIT GOOD TRAP at pc = 0x800002da` |
+
+REF：`/nfs/home/yaoliping/rv-sims/riscv64-nemu-interpreter-so-xs2024`（md5 `72140ab829961cf8ed8ba10692813d1c`）。缺陷版日志见
+`log/pr3547_repro.baseline.difftest.log`，对照版见
+`log/pr3547_repro.fixed.difftest.log`。`--no-diff` 下的判定串仍保留，作为同一次
+复现的辅助证据；本案例的复现结论以 difftest 为准。

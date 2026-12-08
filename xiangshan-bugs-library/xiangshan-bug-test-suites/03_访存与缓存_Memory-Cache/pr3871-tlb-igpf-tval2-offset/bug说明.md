@@ -170,3 +170,15 @@ GPA `0x50000008` → `g_root[1]` 无效 → IGPF。M 模式 trap handler
   `mtval2=0x20004000`（= VS 根页 GPA 0x80010000>>2）——即 stage-2 在
   页表 walk 的隐式访问上就 fault 了，到不了目标 `VA 0x40000008`。给该叶
   补上 `PTE_U` 后两版都走到目标位置，才得到上表的对比值。
+
+## difftest 判定（issue7132 口径）
+
+| 版本 | difftest | 关键证据 |
+|---|---|---|
+| 缺陷版 `emu-469db5707440242fa9ec1f06fb137d0f6cd926f3` | `ABORT` | ` mtval2 different at pc = 0x0080000086, right= 0x0000000014000002, wrong = 0x0000000014000000` |
+| 对照版 `emu-e3e0af7def8dee48c58d3c60b7d77fccdf848315` | 无分叉 | `Core 0: HIT GOOD TRAP at pc = 0x800002f4` |
+
+REF：`/nfs/home/yaoliping/rv-sims/riscv64-nemu-interpreter-so-xs2024`（md5 `72140ab829961cf8ed8ba10692813d1c`）。缺陷版日志见
+`log/pr3871_repro.baseline.difftest.log`，对照版见
+`log/pr3871_repro.fixed.difftest.log`。`--no-diff` 下的判定串仍保留，作为同一次
+复现的辅助证据；本案例的复现结论以 difftest 为准。

@@ -143,3 +143,15 @@ Trigger = C1 ∧ C2
   （U-custom 误判 → S 模式全部 CSR 非法）这一条，README 中如实标注；
 - **`mstateen0.C` 复位为 1**：测试先跑对照阶段并检查复位值，避免把
   “复位值不是 1”导致的差异误记成 bug。
+
+## difftest 判定（issue7132 口径）
+
+| 版本 | difftest | 关键证据 |
+|---|---|---|
+| 缺陷版 `emu-fad7803d97ed4a987a743036cec42d1c07b48e2e` | `ABORT` | `     t0 different at pc = 0x00800000d0, right= 0x0000000200000000, wrong = 0x00000000800000d4` |
+| 对照版 `emu-ad15bdb2988042cbc43f0618dff48e56b7812476` | 无分叉 | `Core 0: HIT GOOD TRAP at pc = 0x800002f2` |
+
+REF：`/nfs/home/yaoliping/rv-sims/riscv64-nemu-interpreter-so-xs2024`（md5 `72140ab829961cf8ed8ba10692813d1c`）。缺陷版日志见
+`log/pr3978_repro.baseline.difftest.log`，对照版见
+`log/pr3978_repro.fixed.difftest.log`。`--no-diff` 下的判定串仍保留，作为同一次
+复现的辅助证据；本案例的复现结论以 difftest 为准。

@@ -235,3 +235,15 @@ root[2]    -> g_l1 @0x80014000
 - 改前版本能“读” R=0 页的根因有两层：HPTW 的 `isGpf` 不做权限
   检查，且 LLPTW 的中间响应没有 TLB 那样的 `perm_check` 兜底；
   #3512 在 LLPTW/PTW 两处补的正是“按隐式 load 检查 R”。
+
+## difftest 判定（issue7132 口径）
+
+| 版本 | difftest | 关键证据 |
+|---|---|---|
+| 缺陷版 `emu-f0a51ebb6fbc6783613355431efe348ada857978` | `ABORT` | `   mode different at pc = 0x0080000130, right= 0x0000000000000001, wrong = 0x0000000000000003` |
+| 对照版 `emu-37e0d55e65a10cc9f9095de41a6ccf93da4b520b` | 无分叉 | `Core 0: HIT GOOD TRAP at pc = 0x800003c2` |
+
+REF：`/nfs/home/yaoliping/rv-sims/riscv64-nemu-interpreter-so-xs2024`（md5 `72140ab829961cf8ed8ba10692813d1c`）。缺陷版日志见
+`log/pr3512_repro.baseline.difftest.log`，对照版见
+`log/pr3512_repro.fixed.difftest.log`。`--no-diff` 下的判定串仍保留，作为同一次
+复现的辅助证据；本案例的复现结论以 difftest 为准。

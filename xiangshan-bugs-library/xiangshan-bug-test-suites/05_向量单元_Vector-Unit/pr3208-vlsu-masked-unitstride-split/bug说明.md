@@ -190,3 +190,15 @@ pat = 30..3f
 - 版本归属：`a75acccc` 比修复提交晚 15 个提交，但这 15 个提交都不碰
   `src/main/scala/xiangshan/mem/vector/`；整个 `9dd6371e..a75acccc` 区间内
   VSplit 的功能性变化只有 `9e76f4005` 这一处（`c8d442a6d` 为等价的取值重构）。
+
+## difftest 判定（issue7132 口径）
+
+| 版本 | difftest | 关键证据 |
+|---|---|---|
+| 缺陷版 `emu-9dd6371e6cfd1ffc29c023f2519a04826466800d` | `ABORT` | `v1_high different at pc = 0x008000005a, right= 0xaaaaaaaaaaaaaa18, wrong = 0xaaaaaaaaaaaaaaaa` |
+| 对照版 `emu-a75acccc5056b49c5823708ce77a2b09b865a5d0` | 无分叉 | `Core 0: HIT GOOD TRAP at pc = 0x80000338` |
+
+REF：`/nfs/home/yaoliping/rv-sims/riscv64-nemu-interpreter-so-xs2024`（md5 `72140ab829961cf8ed8ba10692813d1c`）。缺陷版日志见
+`log/pr3208_repro.baseline.difftest.log`，对照版见
+`log/pr3208_repro.fixed.difftest.log`。`--no-diff` 下的判定串仍保留，作为同一次
+复现的辅助证据；本案例的复现结论以 difftest 为准。

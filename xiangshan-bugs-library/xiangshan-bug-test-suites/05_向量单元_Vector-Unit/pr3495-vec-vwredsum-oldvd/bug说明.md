@@ -225,3 +225,15 @@ Trigger = C1 ∧ C2 ∧ C3
 - **触发配方很窄**：必须让 `vl` 的写回事件恰好落在 `vwredsum` 已在
   发射队列里等待、且旧 vd 生产者尚未写回的窗口内；本程序用
   “`vle64.v` 紧贴 `vsetivli`” 稳定命中该窗口，8/8 全中。
+
+## difftest 判定（issue7132 口径）
+
+| 版本 | difftest | 关键证据 |
+|---|---|---|
+| 缺陷版 `emu-7ffda93e4c2501ed31934c6b4933538f94559764` | `ABORT` | `v4_high different at pc = 0x0080000098, right= 0x0000000002000000, wrong = 0x30f7d1cf671a9ce8` |
+| 对照版 `emu-d4078d6edbfb4611ba58c8b0d1d8236c9115dbfc` | 无分叉 | `Core 0: HIT GOOD TRAP at pc = 0x80000d0e` |
+
+REF：`/nfs/home/yaoliping/rv-sims/riscv64-nemu-interpreter-so-xs2024`（md5 `72140ab829961cf8ed8ba10692813d1c`）。缺陷版日志见
+`log/pr3495_repro.baseline.difftest.log`，对照版见
+`log/pr3495_repro.fixed.difftest.log`。`--no-diff` 下的判定串仍保留，作为同一次
+复现的辅助证据；本案例的复现结论以 difftest 为准。

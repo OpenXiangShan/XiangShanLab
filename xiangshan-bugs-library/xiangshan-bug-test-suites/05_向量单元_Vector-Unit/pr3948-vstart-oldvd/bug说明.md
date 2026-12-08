@@ -149,3 +149,15 @@ Trigger = C1 ∧ C2 ∧ C3
 - 本目录的 emu 是 2024-11 批次（含 `EMU_TRACE` 的 `[PERF ]` 输出）；
 - 两版 emu 均启用 `EMU_TRACE=1`，日志末尾带约 4.8 MB `[PERF ]` 段，
   属正常输出。
+
+## difftest 判定（issue7132 口径）
+
+| 版本 | difftest | 关键证据 |
+|---|---|---|
+| 缺陷版 `emu-f6f8d1f71a8e862c5b6802ca64581daeffde4c4b` | `ABORT` | ` v1_low different at pc = 0x0080000064, right= 0x7777777777777777, wrong = 0x0000000000000000` |
+| 对照版 `emu-72090f4c350c870160342d3a899f4b466e2c0840` | 无分叉 | `Core 0: HIT GOOD TRAP at pc = 0x80000284` |
+
+REF：`/nfs/home/yaoliping/rv-sims/riscv64-nemu-interpreter-so-xs2024`（md5 `72140ab829961cf8ed8ba10692813d1c`）。缺陷版日志见
+`log/pr3948_repro.baseline.difftest.log`，对照版见
+`log/pr3948_repro.fixed.difftest.log`。`--no-diff` 下的判定串仍保留，作为同一次
+复现的辅助证据；本案例的复现结论以 difftest 为准。

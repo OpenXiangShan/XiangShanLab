@@ -130,3 +130,15 @@ Trigger = C1 ∧ C2 ∧ C3 ∧ C4
 - 测试刻意不使用 `vsetvli` 之后的 `csrw mstatus` 无串行化写法，
   因为乱序 CSR 读可能早于 vsetvli 的提交时 dirty 更新，造成
   “两版都读到 Dirty”的假象；ecall 串行化消除了这一竞争。
+
+## difftest 判定（issue7132 口径）
+
+| 版本 | difftest | 关键证据 |
+|---|---|---|
+| 缺陷版 `emu-98d2aaa11d31fd820f9b467430167c1d91eea340` | `ABORT` | `mstatus different at pc = 0x0080000048, right= 0x8000000a00000680, wrong = 0x0000000a00000280` |
+| 对照版 `emu-9cf1e44e91ce75be8c3ad0382ebd492ed24af96d` | 无分叉 | `Core 0: HIT GOOD TRAP at pc = 0x80000256` |
+
+REF：`/nfs/home/yaoliping/rv-sims/riscv64-nemu-interpreter-so-xs2024`（md5 `72140ab829961cf8ed8ba10692813d1c`）。缺陷版日志见
+`log/pr4024_repro.baseline.difftest.log`，对照版见
+`log/pr4024_repro.fixed.difftest.log`。`--no-diff` 下的判定串仍保留，作为同一次
+复现的辅助证据；本案例的复现结论以 difftest 为准。

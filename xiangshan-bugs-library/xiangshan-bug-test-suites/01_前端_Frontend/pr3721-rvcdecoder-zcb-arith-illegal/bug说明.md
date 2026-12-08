@@ -98,3 +98,15 @@ rejected/miscomputed` 以及 `mcause/mepc/mtval`；全部结果正确则
 **`reproduced`**（已复现）：改前 `adf97c94` 上 Zcb 算术指令被
 `RVCDecoder.q1_ill` 全部误判为非法（`mcause=2`、`mtval=0x9d61`）；
 改后 `a38d1eab` 上同一份程序全部指令合法执行、结果正确。
+
+## difftest 判定（issue7132 口径）
+
+| 版本 | difftest | 关键证据 |
+|---|---|---|
+| 缺陷版 `emu-adf97c9442a4c2f60b635842b9b24b1dce2e425c` | `ABORT` | `     a0 different at pc = 0x0080000022, right= 0x00000000000000ff, wrong = 0x00000000000001ff` |
+| 对照版 `emu-a38d1eab87777ed93b417106a7dfd58a062cee18` | 无分叉 | `Core 0: HIT GOOD TRAP at pc = 0x80000268` |
+
+REF：`/nfs/home/yaoliping/rv-sims/riscv64-nemu-interpreter-so-xs2024`（md5 `72140ab829961cf8ed8ba10692813d1c`）。缺陷版日志见
+`log/pr3721_repro.baseline.difftest.log`，对照版见
+`log/pr3721_repro.fixed.difftest.log`。`--no-diff` 下的判定串仍保留，作为同一次
+复现的辅助证据；本案例的复现结论以 difftest 为准。

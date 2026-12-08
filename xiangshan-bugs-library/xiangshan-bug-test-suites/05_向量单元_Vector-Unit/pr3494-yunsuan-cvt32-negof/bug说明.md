@@ -197,3 +197,15 @@ VCD；结果数据两版完全相同，也排除了“数值转换本身不同�
   `SEW=0`（e8）的浮点指令恒判非法，无法用该路径做对照。
 - **结果完全相同的含义**：只比较结果数据（不做 fflags 检查）的程序
   看不到这个缺陷；本程序必须读 `fflags` 才能区分两版。
+
+## difftest 判定（issue7132 口径）
+
+| 版本 | difftest | 关键证据 |
+|---|---|---|
+| 缺陷版 `emu-cf0e039fbcbae56a69ab874729dd733479dd8988` | `ABORT` | `   fcsr different at pc = 0x00800000a6, right= 0x0000000000000000, wrong = 0x0000000000000010` |
+| 对照版 `emu-052738a7cd4f154bf5fb0305a633a9849b9e3158` | 无分叉 | `Core 0: HIT GOOD TRAP at pc = 0x800004e6` |
+
+REF：`/nfs/home/yaoliping/rv-sims/riscv64-nemu-interpreter-so-xs2024`（md5 `72140ab829961cf8ed8ba10692813d1c`）。缺陷版日志见
+`log/pr3494_repro.baseline.difftest.log`，对照版见
+`log/pr3494_repro.fixed.difftest.log`。`--no-diff` 下的判定串仍保留，作为同一次
+复现的辅助证据；本案例的复现结论以 difftest 为准。
