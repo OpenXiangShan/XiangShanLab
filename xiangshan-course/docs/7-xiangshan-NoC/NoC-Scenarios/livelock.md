@@ -37,5 +37,3 @@ sequenceDiagram
 ```
 
 每轮结束时，A 和 B 都完成了各自的读请求和失败的写请求，两次独占更新却都没有完成。如果它们一直按同样的顺序重试，监视记录就会继续被交替覆盖。为 A、B 分别保留最小监视状态后，即使 B 复用了地址表项，A 仍可凭保留的状态通过本例中的独占检查，这条循环随之解除。
-
-协议依据为 Arm IHI 0050E.b §6.2.2（Additional address comparison）和 §6.3.1（Responses to exclusive requests）。
