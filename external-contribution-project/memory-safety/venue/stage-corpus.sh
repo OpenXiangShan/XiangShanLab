@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# stage-corpus.sh BENCH_DIR SCRATCH OUT_DIR
+# stage-corpus.sh BENCH_DIR SCRATCH OUT_DIR [--enable-flag enable_riscv64_cfi=<zicfiss|zicfilp|both>]
 #
 # Cross-build the cpu-sec-bench corpus for the riscv64 token and stage it
 # under OUT_DIR, never writing into the user's BENCH_DIR checkout:
@@ -10,11 +10,25 @@ set -euo pipefail
 #   OUT_DIR/test/<side>     the registry-referenced side files
 #   OUT_DIR/test/<support>  the declared plain-name support files
 #
-# Ported from cpu-sec-test-env scripts/common/stage_corpus.sh (2026-10-31),
-# specialised to this venue's single riscv64 token and stripped of the lane
-# lock: there is no shared bench worktree here - every build happens in
-# SCRATCH, a copy of the bench tree wiped at the start of every run, so a
-# second concurrent invocation would only waste CPU, not corrupt anything.
+# Ported from cpu-sec-test-env scripts/common/stage_corpus.sh (2026-10-31;
+# re-synced 2026-11-26 for the bench's CFI build class), specialised to this
+# venue's single riscv64 token and stripped of the lane lock: there is no
+# shared bench worktree here - every build happens in SCRATCH, a copy of the
+# bench tree wiped at the start of every run, so a second concurrent
+# invocation would only waste CPU, not corrupt anything.
+#
+# --enable-flag carries a NAME=VALUE pair selecting the bench build class:
+# enable_riscv64_cfi=zicfiss (the armed glibc class), =zicfilp (the static musl
+# LP class) or =both (the static musl both-edges class).  The bare flag name
+# (no `=`) and an empty value are usage errors - the class value is
+# load-bearing, and a silently defaulted class would build the wrong corpus.
+# The flag rides the corpus invocation's ENVIRONMENT because the runner's
+# child makes take no command-line flags; every other make in this script (the
+# scratch clean and the host runner) drops the flag BY NAME (`env -u NAME`,
+# whose operand cannot carry `=`) so a host-side build can never go armed and
+# the Makefile's own ARCH guard never fires.  The musl-backed values need the
+# shared musl-CFI staging exported as MUSL_CFI_ROOT (verified here, exported
+# into the corpus build's environment).
 #
 # The invariant is unchanged: the runner owns corpus keying and skip
 # handling.  This script never recomputes a key, never derives a registry and
@@ -27,11 +41,55 @@ set -euo pipefail
 # cross tools).  The venue's pins come from venue/pins.sh, sourced below.
 # Inputs from argv: the three directories, all absolute.
 
-if [ $# -ne 3 ]; then
-  echo "usage: $0 BENCH_DIR SCRATCH OUT_DIR" >&2
+ENABLE_FLAG_NAME=""
+ENABLE_FLAG_VALUE=""
+ARG_BENCH="" ARG_SCRATCH="" ARG_OUT=""
+# The parse slots are ARG_* on purpose: the driver exports BENCH_DIR (for
+# build-image/boot) into this script's environment, so a parse slot spelled
+# BENCH_DIR would see the exported value as an already-filled first
+# positional.
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --enable-flag)
+      [ $# -ge 2 ] || { echo "--enable-flag needs a NAME=VALUE pair" >&2; exit 2; }
+      pair=$2
+      case "$pair" in
+        "") echo "--enable-flag requires a non-empty NAME=VALUE pair" >&2; exit 2 ;;
+        *=*) ;;
+        *) echo "--enable-flag '$pair' carries no '=' - the class value is load-bearing (enable_riscv64_cfi=zicfiss|enable_riscv64_cfi=zicfilp|enable_riscv64_cfi=both)" >&2; exit 2 ;;
+      esac
+      # exactly one '=': split into NAME / VALUE and reject a second separator
+      case "${pair#*=}" in
+        *=*) echo "--enable-flag '$pair' carries more than one '=' (expected NAME=VALUE)" >&2; exit 2 ;;
+      esac
+      ENABLE_FLAG_NAME=${pair%%=*}
+      ENABLE_FLAG_VALUE=${pair#*=}
+      [ -n "$ENABLE_FLAG_NAME" ] || { echo "--enable-flag '$pair' has an empty name" >&2; exit 2; }
+      [ -n "$ENABLE_FLAG_VALUE" ] || { echo "--enable-flag '$pair' has an empty value" >&2; exit 2; }
+      case "$ENABLE_FLAG_NAME" in
+        enable_riscv64_cfi) ;;
+        *) echo "unknown --enable-flag name '$ENABLE_FLAG_NAME' (this venue accepts only enable_riscv64_cfi)" >&2; exit 2 ;;
+      esac
+      case "$ENABLE_FLAG_VALUE" in
+        zicfiss|zicfilp|both) ;;
+        *) echo "unknown --enable-flag value '$ENABLE_FLAG_VALUE' (enable_riscv64_cfi=zicfiss|enable_riscv64_cfi=zicfilp|enable_riscv64_cfi=both)" >&2; exit 2 ;;
+      esac
+      shift 2 ;;
+    -*) echo "unknown option '$1'" >&2; exit 2 ;;
+    *)
+      if [ -z "$ARG_BENCH" ]; then ARG_BENCH=$1
+      elif [ -z "$ARG_SCRATCH" ]; then ARG_SCRATCH=$1
+      elif [ -z "$ARG_OUT" ]; then ARG_OUT=$1
+      else echo "too many positional arguments" >&2; exit 2
+      fi
+      shift ;;
+  esac
+done
+if [ -z "$ARG_BENCH" ] || [ -z "$ARG_SCRATCH" ] || [ -z "$ARG_OUT" ]; then
+  echo "usage: $0 BENCH_DIR SCRATCH OUT_DIR [--enable-flag enable_riscv64_cfi=<zicfiss|zicfilp|both>]" >&2
   exit 2
 fi
-BENCH_DIR=$1 SCRATCH=$2 OUT_DIR=$3
+BENCH_DIR=$ARG_BENCH SCRATCH=$ARG_SCRATCH OUT_DIR=$ARG_OUT
 VENUE=$(cd -- "$(dirname -- "$0")" && pwd)
 # shellcheck source=pins.sh
 . "$VENUE/pins.sh"
@@ -61,7 +119,7 @@ tar -C "$BENCH_DIR" \
 # says nothing about them).  The clean recipe is `-rm -rf ...` -- the leading
 # dash makes make ignore a failing `rm` -- so its exit status cannot carry the
 # guarantee; assert the generated roots are actually gone instead.
-env -u MAKEFLAGS -u MFLAGS -u ARCH make -C "$SCRATCH" clean >/dev/null
+env -u MAKEFLAGS -u MFLAGS -u ARCH ${ENABLE_FLAG_NAME:+-u "$ENABLE_FLAG_NAME"} make -C "$SCRATCH" clean >/dev/null
 # The clean list is ARCH-scoped (lib/$(ARCH)/...), so a checkout cross-built
 # before keeps lib/riscv64/*.o across this host-ARCH clean -- exactly the
 # objects the corpus build would reuse.  Remove them directly; the assertion
@@ -71,6 +129,13 @@ rm -f "$SCRATCH"/lib/*/assembly.o "$SCRATCH"/lib/*/indepassembly*.o
 [ ! -e "$SCRATCH/lib/common/libcfi.so" ] || { di "inherited generated artifact $SCRATCH/lib/common/libcfi.so survived the scratch tree's clean"; exit 1; }
 stale_obj="$(find "$SCRATCH/lib" -name '*.o' -print -quit)"
 [ -z "$stale_obj" ] || { di "inherited generated artifact $stale_obj survived the scratch tree's clean"; exit 1; }
+# The tar above carries the checkout's build/ tree (only .git, tmp, test and
+# trace-log are excluded), so an inherited build/musl-cfi - the musl-backed
+# classes' toolchain cache - is exactly the "inherited generated artifact"
+# class this purge exists for.  The musl-backed corpus build must resolve
+# MUSL_CFI_ROOT to the shared staging, never a scratch-tree residue.
+rm -rf "$SCRATCH/build"
+[ ! -e "$SCRATCH/build" ] || { di "inherited generated artifact $SCRATCH/build survived the scratch tree's purge"; exit 1; }
 
 # ---- [2/5] host runner, the venue's skip token baked in ----
 # The host leg must not inherit the cross toolchain or stray make variables:
@@ -81,7 +146,8 @@ stale_obj="$(find "$SCRATCH/lib" -name '*.o' -print -quit)"
 # registry's rows are written in.
 echo "== stage-corpus: host runner (token $BENCH_TOKEN)"
 (cd "$SCRATCH" && env -u CXX -u CC -u ASM -u OBJDUMP -u CROSS_COMPILE -u READELF \
-    -u MAKEFLAGS -u MFLAGS -u ARCH make -B run-test CSB_TARGET_ARCH="$BENCH_TOKEN" >/dev/null)
+    -u MAKEFLAGS -u MFLAGS -u ARCH ${ENABLE_FLAG_NAME:+-u "$ENABLE_FLAG_NAME"} \
+    make -B run-test CSB_TARGET_ARCH="$BENCH_TOKEN" >/dev/null)
 machine=$(readelf -h "$SCRATCH/run-test" | awk -F: '/Machine:/{gsub(/^[ \t]+/,"",$2); print $2}')
 case "$machine" in
   *X86-64*) ;;
@@ -104,6 +170,21 @@ ln -sfn "$target" "$SHIM_DIR/objdump"
 cd "$SCRATCH"
 unset MAKEFLAGS MFLAGS ARCH
 export ARCH="$BENCH_ARCH"
+# The musl-backed classes (the zicfilp LP class and the both musl both-edges
+# class) resolve MUSL_CFI_ROOT; it must be the shared staging (the scratch
+# tree's own build/musl-cfi was just purged above).  A missing or incomplete
+# staging is refused here, naming the standalone build command - never a
+# silent fallback to an empty root.
+case "$ENABLE_FLAG_VALUE" in
+  zicfilp|both)
+    [ -n "${MUSL_CFI_ROOT:-}" ] ||
+      { di "the musl-backed class '$ENABLE_FLAG_VALUE' needs MUSL_CFI_ROOT exported (the shared musl-CFI staging); build it with: timeout \"$MUSL_CFI_BUILD_TIMEOUT\" bash \"$VENUE/stage-musl-cfi.sh\" <dest>"; exit 1; }
+    bash "$VENUE/stage-musl-cfi.sh" --verify "$MUSL_CFI_ROOT" ||
+      { di "the musl-CFI staging at $MUSL_CFI_ROOT is absent/incomplete; build it with: timeout \"$MUSL_CFI_BUILD_TIMEOUT\" bash \"$VENUE/stage-musl-cfi.sh\" \"$MUSL_CFI_ROOT\""; exit 1; }
+    export MUSL_CFI_ROOT
+    ;;
+esac
+if [ -n "$ENABLE_FLAG_NAME" ]; then export "$ENABLE_FLAG_NAME=$ENABLE_FLAG_VALUE"; fi
 export PATH="$SHIM_DIR:$PATH"
 set +e
 ./run-test corpus make-only exhausted-run 2>&1 | tee "$LOG"
