@@ -20,6 +20,15 @@
 # Publish policy: a timeout or a failed gate leaves the run dir with boot.log
 # only, and exits non-zero - the stamp the driver publishes stays an
 # evidence-only one; a complete run publishes the full run dir and exits 0.
+#
+# The extraction gate is a COMPLETENESS gate: it asserts the record count
+# (results == registry entries), the guest exit code (0) and the trap (HIT
+# GOOD TRAP).  It does NOT compare per-record expected codes and is
+# structurally blind to a class mismatch (the registry's expect-results key
+# set does not cover code 0, so a per-code gate is unsatisfiable).  The class
+# gates live on the deploy side (venue/build-image.sh's identity census) and,
+# for a prebuilt image, on the supply side (the runner's provenance-sidecar
+# assertion).
 
 set -euo pipefail
 
@@ -135,6 +144,16 @@ def sha(p):
 deploy = json.load(open(os.path.join(dest, "meta.deploy.json")))
 meta = {
     "platform": "cpu-sec-bench NEMU venue (XiangShanLab memory-safety)",
+    # the deployed feature set and corpus class, so a stamp is
+    # self-describing without its versions.txt
+    "feature_set": deploy.get("feature_set", "unknown"),
+    "dt_advertisement": deploy.get("dt_advertisement", "unknown"),
+    "corpus_class": deploy.get("corpus_class", "unknown"),
+    # defensive propagation: a lost deploy field yields the explicit unknown /
+    # null sentinel and NEVER aborts the evidence stamp
+    "cfi_extensions": deploy.get("cfi_extensions", "unknown"),
+    "musl_cfi_pinset": deploy.get("musl_cfi_pinset"),
+    "kernel_image_sha256": deploy.get("kernel_image_sha256", "unknown"),
     "bench_commit": deploy.get("bench_commit", "unknown"),
     # `-dirty` means the venue ran against an uncommitted bench tree: the
     # commit alone would not reproduce the scheduler that produced these
