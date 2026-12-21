@@ -1,1 +1,16 @@
-本目录用于统一存放 ACT4（[`riscv/riscv-arch-test`](https://github.com/riscv/riscv-arch-test)）相关的指南、规范说明、模板和参考资料。
+# ACT4 用户指南
+
+本目录存放 [RISC-V 架构认证测试（ACT4）](https://github.com/riscv/riscv-arch-test) 的指南、规范说明、模板和参考资料。
+
+## 从哪里开始
+
+- [ACT4 环境搭建指南](./ACT4-环境搭建指南.md) 带你编译 Hello ACT4，分别用 Sail 的默认配置和 ACT4 的 RV64 配置运行，检查交叉工具链和模拟器能否配合工作。
+- [在自己的 ysyx NPC 上运行 ACT4 RV32I](./npc运行ACT4指南.md) 适合已经跑通 CPU-tests 的同学。按自己的 NPC 配置生成 RV32I 测试，先跑 `ADD`，再试其他指令。
+
+## Hello ACT4 示例文件
+
+| 文件 | 用途 |
+| --- | --- |
+| [hello-act4.S](./examples/hello-act4/hello-act4.S) | 打印 `Hello ACT4!` 并退出 |
+| [link.ld](./examples/hello-act4/link.ld) | 将程序入口放在 `0x80000000` |
+| [Makefile](./examples/hello-act4/Makefile) | 在本目录执行 `make -C examples/hello-act4`，生成 `build/hello-act4/hello-act4.elf` |
