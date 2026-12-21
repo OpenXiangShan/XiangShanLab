@@ -1,0 +1,74 @@
+{
+  "number": 6068,
+  "title": "WFI does not resume execution when some interrupts become pending",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/6068",
+  "branch": "master (kunminghu-v2)",
+  "metadata": {
+    "number": 6068,
+    "title": "WFI does not resume execution when some interrupts become pending",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/6068",
+    "state": "open",
+    "labels": [
+      "type: bug/reported",
+      "module: unknown"
+    ],
+    "author": "ruc-jty",
+    "created_at": "2026-06-08T02:59:02Z",
+    "updated_at": "2026-06-08T09:32:42Z",
+    "has_comments": true,
+    "source_files": [
+      "issue-6068/source/wfi.gz.tar.gz"
+    ],
+    "archive_files": [
+      "issue-6068/source/wfi.gz.tar.gz"
+    ]
+  },
+  "commit_candidates": [
+    {
+      "sha": "ad21e8099ed6a16daa4858c29e300435abd56606",
+      "source": "description.md; source/wfi.gz.tar.gz:emu_xiangshan.log",
+      "reason": "Environment 指定 master (commit ad21e8099e)；附件 emu_xiangshan.log 的运行时 marker 为 'Core 0's Commit SHA is: ad21e8099e, dirty: 1'。"
+    },
+    {
+      "sha": "1acdfae775df0d9a610e84445545697a2d383e5a",
+      "source": "case/comments.md; local XiangShan git history",
+      "reason": "评论确认 PR #6067 已修复；该提交将 NewCSR.scala 的 wfiEvent 改为检查 mtopi/stopi/vstopi.IID != 0，用于缺陷确认和修复对照，不是复现所用 RTL 提交。"
+    }
+  ],
+  "expected_behavior": "WFI 在 hvictl.VTI=1 直接注入且 vstopi != 0 时应立即恢复执行（Spike 中 Case B 约 2 cycles），而不是依赖 mip & mie 才唤醒。",
+  "actual_behavior": "KunminghuV2Config no-diff EMU 中，Case A（mip/mie 路径）20 cycles 唤醒；Case B（hvictl.VTI 路径，vstopi=0x00100002）持续停顿直到 WFI 2^20 cycles 硬件超时（1048591 cycles）。",
+  "observed_failure_signature": "BUG: vstopi pending but WFI stalled 1048591 cycles to hardware timeout; vstopi=0x00100002; HIT GOOD TRAP",
+  "assertion_text": null,
+  "failing_pc": "0x80000254 (PoC WFI instruction in rebuilt image; matching instruction is also shown at 0x80000254 in the issue's spike_run.log)",
+  "reference_command": "XiangShan EMU KunminghuV2Config no-diff; program self-check plus independent Spike run shown in issue attachment logs.",
+  "configuration": {
+    "config": "KunminghuV2Config",
+    "config_source": "description.md",
+    "cores": 1,
+    "cores_source": "issue log shows Core 0 only; NUM_CORES is not stated explicitly, so 1 is inferred from single-core run and XiangShan default",
+    "diff_mode": "no-diff",
+    "diff_mode_source": "description.md: 'XiangShan emu (KunminghuV2Config, no-diff)'",
+    "original_marker_dirty": true,
+    "original_marker_evidence": "source/wfi.gz.tar.gz:emu_xiangshan.log: 'Core 0's Commit SHA is: ad21e8099e, dirty: 1'"
+  },
+  "reference": {
+    "model": "selfcheck",
+    "spike_comparison": {
+      "model": "spike",
+      "commit": "master (no commit hash stated in issue)",
+      "evidence": "case/logs/spike_summary.log: Case A mcycle delta=2, Case B mcycle delta=2, vstopi=0x00100002"
+    }
+  },
+  "issue_comments": [
+    {
+      "author": "wissygh",
+      "created_at": "2026-06-08T09:32:42Z",
+      "body": "You are right. I will fix it."
+    },
+    {
+      "author": "ChrisYzcc",
+      "created_at": "2026-09-09T04:22:03Z",
+      "body": "Fixed at https://github.com/OpenXiangShan/XiangShan/pull/6067."
+    }
+  ]
+}

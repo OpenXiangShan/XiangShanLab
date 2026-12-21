@@ -1,0 +1,121 @@
+{
+  "number": 6399,
+  "title": "`mtval` mismatch on scalar store access fault after a vector store access fault",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/6399",
+  "branch": "kunminghu-v2",
+  "metadata": {
+    "number": 6399,
+    "title": "`mtval` mismatch on scalar store access fault after a vector store access fault",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/6399",
+    "state": "closed",
+    "labels": [
+      "type: bug/confirmed",
+      "module: backend",
+      "module: memory",
+      "version: kunminghu-v2"
+    ],
+    "author": "lhb-sec",
+    "created_at": "2026-08-21T09:01:58Z",
+    "updated_at": "2026-09-20T09:14:34Z",
+    "submitted_at": "2026-08-21",
+    "source_files": [
+      "issue-6399/source/t_min.log",
+      "issue-6399/source/t_min.zip",
+      "issue-6399/source/program-01.txt",
+      "issue-6399/source/program-02.txt",
+      "issue-6399/source/program-03.txt"
+    ],
+    "archive_files": [
+      "issue-6399/source/t_min.log",
+      "issue-6399/source/t_min.zip"
+    ],
+    "branch": "kunminghu-v2",
+    "rtl_commit": "e12436c7cb",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": false,
+    "commit_log_files": [],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "commit_candidates": [
+    {
+      "sha": "e12436c7cba86b195deec24981976d78bc263661",
+      "source": "metadata.json:rtl_commit; description.md Environment; case/original_logs/t_min.log line 4",
+      "reason": "触发版本 RTL commit。description.md 的 Environment 明确给出 `XiangShan commit id: e12436c7cb`，原始 t_min.log 第 4 行为 `Core  0's Commit SHA is: e12436c7cb, dirty: 0`；本地 XiangShan 仓库解析为完整提交 e12436c7cba86b195deec24981976d78bc263661。"
+    },
+    {
+      "sha": "195b433c321c50f4db1417050adb619e29897816",
+      "source": "local XiangShan git history (origin/kunminghu-v2)",
+      "reason": "后续修复提交（不是触发版本）。2026-09-15 的 `fix(MemBlock): split VLS exception redirect by flush level (#6548)` 明确标注 `Fixes #6399, #6482, #6540`：VLS exception redirect 对 ExceptionBuffer 必须使用原始 flush level，否则旧异常地址记录会残留并污染后续同方向 fault 的 mtval/stval。"
+    },
+    {
+      "sha": "99e62ba9611235caa1faa56e7ad61cbdf21f56a2",
+      "source": "XiangShan e12436c7cba86b195deec24981976d78bc263661 submodule ready-to-run",
+      "reason": "触发版本对应的 ready-to-run 子模块提交，提供 `riscv64-nemu-interpreter-so`；其提交说明记录 NEMU commit 79b303160c8b64f940ce8a709edc1f456d713f2e。"
+    },
+    {
+      "sha": "79b303160c8b64f940ce8a709edc1f456d713f2e",
+      "source": "ready-to-run@99e62ba9611235caa1faa56e7ad61cbdf21f56a2 commit message",
+      "reason": "ready-to-run 中 `riscv64-nemu-interpreter-so` 对应的 NEMU 提交（非 XiangShan RTL 提交）；issue Environment 仅写明 NEMU commit id 为 bundled `riscv64-nemu-interpreter-so`，且 difftest 的实际参考行为由该子模块二进制提供。"
+    }
+  ],
+  "configuration": {
+    "branch": "kunminghu-v2",
+    "rtl_commit": "e12436c7cba86b195deec24981976d78bc263661",
+    "rtl_commit_source": "explicit",
+    "emu_config": "DefaultConfig",
+    "emu_config_source": "explicit: description.md Environment `Config: DefaultConfig`",
+    "cores": 1,
+    "cores_source": "inferred from Makefile default NUM_CORES=1, verified DefaultConfig/1-core EMU index row, and runtime single-Core-0 log",
+    "ram_size": "default (original t_min.log line 5 reports `Using simulated 8386560MB RAM`)",
+    "run_command": [
+      "build/emu",
+      "-b",
+      "0",
+      "-e",
+      "0",
+      "-i",
+      "case/programs/elf/t_min.elf",
+      "--diff",
+      "artifacts/references/ready-nemu.so"
+    ],
+    "difftest": true
+  },
+  "reference": "nemu",
+  "reference_command": "./build/emu -b 0 -e 0 -i t_min.elf --diff ready-to-run/riscv64-nemu-interpreter-so",
+  "difftest": true,
+  "selfcheck": false,
+  "expected_behavior": "在 0x8000102c 的 vsse32.v v11,(t4),s1 触发 Store/AMO access fault 并 mret 返回后，后续独立标量存储 0x8000105c 的 sb sp,-1918(t6)（t6=0x917af882bf50788e，有效地址 0x917af882bf507110）必须触发 Store/AMO access fault：mcause=0x0000000000000007、mtval=0x917af882bf507110，并与 NEMU 参考模型一致。",
+  "actual_behavior": "原始 RTL 日志中 0x8000102c 的 vsse32.v 先触发 mcause=0x0000000000000007、mtval=0x0000000000000000；trap handler 跳过该指令并 mret 后，0x8000105c 的 sb sp,-1918(t6) 同样触发 Store/AMO access fault，但 DUT 的 mtval=0x0000000000000000，而 NEMU 期望 mtval=0x917af882bf507110。difftest 报告 `mtval different at pc = 0x0010000008, right = 0x917af882bf507110, wrong = 0x0000000000000000`，随后 Core 0 在 0x10000008 ABORT，instrCnt=299、cycleCnt=8791。",
+  "assertion_text": "mtval different at pc = 0x0010000008, right = 0x917af882bf507110, wrong = 0x0000000000000000",
+  "target_pc": "0x8000105c",
+  "target_instruction": "8000105c: 882f8123 sb sp,-1918(t6); effective address 0x917af882bf507110",
+  "failing_pc": "0x8000105c",
+  "mismatch_pc": "0x10000008",
+  "preceding_fault_pc": "0x8000102c",
+  "preceding_fault_instruction": "8000102c: 0a9ee5a7 vsse32.v v11,(t4),s1",
+  "references": {
+    "expected_mtval": "0x917af882bf507110",
+    "observed_mtval": "0x0000000000000000",
+    "mcause": "0x0000000000000007",
+    "effective_address_calculation": "t6 = 0x917af882bf50788e; 0x917af882bf50788e - 1918 (0x77e) = 0x917af882bf507110"
+  },
+  "comments_count": 0,
+  "comments_note": "metadata.json 标明 has_comments=false；issue 目录无 comments.md/comments.json，未抓取 GitHub 评论。",
+  "evidence": {
+    "archive": "source/t_min.zip",
+    "program": "t_min.elf",
+    "program_sha256": "301cb0f6b735c535965c662a6574376aa37524f3d34a81eb5d9fa76a57c0446b",
+    "original_log": "case/original_logs/t_min.log",
+    "original_log_sha256": "59679bd0be297a36cf2b3326a30b33b056d17e852fa69c58662e0b5b2f1f7d8f",
+    "original_log_commit_marker": "Core  0's Commit SHA is: e12436c7cb, dirty: 0",
+    "original_log_vsse32_fault": "L52: [19] exception pc 000000008000102c inst 0a9ee5a7 cause 0000000000000007",
+    "original_log_sb_fault": "L64: [31] exception pc 000000008000105c inst 882f8123 cause 0000000000000007",
+    "original_log_diff": "L188: mtval different at pc = 0x0010000008, right = 0x917af882bf507110, wrong = 0x0000000000000000",
+    "original_log_ref_mtval": "L90: mcause: 0x0000000000000007 mepc: 0x000000008000105c mtval: 0x917af882bf507110",
+    "original_log_metrics": "L190: Core-0 instrCnt = 299, cycleCnt = 8,791, IPC = 0.034012"
+  }
+}

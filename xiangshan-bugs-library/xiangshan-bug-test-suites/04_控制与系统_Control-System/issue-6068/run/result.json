@@ -1,0 +1,303 @@
+{
+  "ai_triage": {
+    "alternate_explanation": "本次为 --no-diff 直接运行 DUT 自检程序，无参考模型配置或内存差异可解释该现象；instrCnt/cycleCnt 与 issue 原文的少量差异来自本机工具链生成的辅助 printf/_halt 布局相差 8 字节，关键触发指令与 Case A/B 周期签名完全一致。重建 EMU 的 dirty:0 与原始日志 dirty:1 差异也不影响判定：二者提交均为 ad21e8099e，且 RTL 缺陷代码和运行签名均匹配。",
+    "confidence": 0.99,
+    "evidence_lines": [
+      "L5: Core  0's Commit SHA is: ad21e8099e, dirty: 0",
+      "L8: [A] mip path: WFI resumed in 20 cycles",
+      "L9: [B] hvictl.VTI path: WFI resumed in 1048591 cycles (vstopi=0x00100002)",
+      "L10: BUG: vstopi pending but WFI stalled 1048591 cycles to hardware timeout",
+      "L27658: Core 0: HIT GOOD TRAP at pc = 0x800002b4",
+      "L27659: Core-0 instrCnt = 5434, cycleCnt = 1077678, IPC = 0.005042",
+      "case/logs/spike_summary.log: Case A delta=2 cycles, Case B delta=2 cycles, vstopi=0x00100002",
+      "RTL NewCSR.scala:1144 baseline wfiEvent expression; InterruptFilter.scala:288/L434-L446; Rob.scala:412-424",
+      "PR #6067 commit 1acdfae775df0d9a610e84445545697a2d383e5a: wfiEvent checks mtopi.IID/stopi.IID/vstopi.IID != 0"
+    ],
+    "issue_expected": "WFI 在 hvictl.VTI=1 直接注入且 vstopi != 0 时应立即恢复执行（issue 附带的 Spike 结果为 2 cycles）；Case A（mip/mie 路径）也应正常唤醒。",
+    "issue_validity": "valid",
+    "model": "selfcheck",
+    "observed": "在精确匹配 RTL ad21e8099e 的 KunminghuV2Config（1 core）EMU 上以 --no-diff 运行 PoC：Case A 输出 20 cycles；Case B 输出 vstopi=0x00100002 且 WFI 停顿 1048591 cycles，打印 BUG: vstopi pending but WFI stalled 1048591 cycles to hardware timeout，随后 HIT GOOD TRAP（instrCnt=5434, cycleCnt=1077678）。",
+    "program": "aia-wfi-vstopi-poc.bin",
+    "reason": "运行结果逐项命中 issue 的缺陷签名：Case A 短唤醒、Case B 在 vstopi=0x00100002 非零时仍停顿至 2^20 WFI hardware timeout。基线 NewCSR.scala:1144 的 wfiEvent 未检查 vstopi.IID，而 InterruptFilter.scala:288 的 Candidate5 在 hvictl.VTI=1 时生成 vstopi 但不改 mip/mie，导致 wfiEvent 保持 0 直到 Rob.scala:412-424 的 wfi_timeout；PR #6067 修复提交 1acdfae775df 将 wfiEvent 改为检查 mtopi/stopi/vstopi.IID 非零，直接确认了根因。",
+    "run_model": "codex",
+    "semantic_verdict": "matches_issue",
+    "status": "ok",
+    "verdict": "matches_issue"
+  },
+  "case": "case",
+  "commit": "ad21e8099ed6a16daa4858c29e300435abd56606",
+  "commit_evidence": {
+    "original_marker": "Core  0's Commit SHA is: ad21e8099e, dirty: 1",
+    "reason": "Issue Environment 明确给出 master (commit ad21e8099e)；附件 emu_xiangshan.log 的运行时 marker 为 \"Core  0's Commit SHA is: ad21e8099e, dirty: 1\"；隔离干净构建 marker 为 ad21e8099e, dirty: 0。",
+    "rebuilt_marker": "Core  0's Commit SHA is: ad21e8099e, dirty: 0",
+    "sha": "ad21e8099ed6a16daa4858c29e300435abd56606",
+    "source": "description.md; source/wfi.gz.tar.gz:emu_xiangshan.log"
+  },
+  "constructed": {
+    "sources": [],
+    "warnings": []
+  },
+  "deliver": true,
+  "deterministic_evidence": "Case A=20 cycles; Case B=1048591 cycles (vstopi=0x00100002); BUG: vstopi pending but WFI stalled 1048591 cycles to hardware timeout; HIT GOOD TRAP",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "commit_verified": true,
+    "config": "KunminghuV2Config",
+    "config_evidence_file": "artifacts/emulator/difftest_profile.json",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_verified": true,
+    "cores": "1",
+    "dirty": false,
+    "embedded_commit": "ad21e8099e",
+    "hash_matches_recorded": true,
+    "marker_status": "matched",
+    "observed_commit": "ad21e8099e",
+    "observed_config": "KunminghuV2Config",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-ad21e8099ed6a16daa4858c29e300435abd56606-KunminghuV2Config",
+    "required_commit": "ad21e8099ed6a16daa4858c29e300435abd56606",
+    "required_config": "KunminghuV2Config",
+    "required_cores": "1",
+    "sha": "ad21e8099ed6a16daa4858c29e300435abd56606",
+    "sha256": "a85ec9ecd73cd9c0dcef4874c75827fb71632d63a328b3cfbe31e8c0d43d35d3",
+    "status": "matched",
+    "target": "emu-ad21e8099ed6a16daa4858c29e300435abd56606-KunminghuV2Config"
+  },
+  "evidence": "selfcheck_mismatch",
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 6068,
+  "issue_validity": "valid",
+  "program_reproduced": true,
+  "programs": [
+    {
+      "assembly": "case/programs/src/aia-wfi-vstopi-poc.s",
+      "assembly_sha256": "554711f6ef9f4cd2f720db69b7e11d739bab4f4e8c61c21162780ee5296a5f9b",
+      "binary": "case/programs/bin/aia-wfi-vstopi-poc.bin",
+      "binary_sha256": "285fd7a49fb042afd90468c31e8ce218bdb803d9a265575aa8b70ae91fd0c0fc",
+      "disasm": "case/programs/disasm/aia-wfi-vstopi-poc.disasm",
+      "disasm_sha256": "4917a1ce1a019b5f0905d2ac91db11d767e713f60668766b824a96effec1cc4a",
+      "elf": "case/programs/elf/aia-wfi-vstopi-poc.elf",
+      "elf_sha256": "bd0f479a5c34aa5bb93dbc443e1a05761030bee3c3c5f23391e410c50a69a78d",
+      "kind": "built",
+      "name": "aia-wfi-vstopi-poc.bin",
+      "note": "Attachment contains only source (src/main.c, src/entry.S, Makefile), no prebuilt .bin/.elf. Built the attached PoC in an isolated directory with AM_HOME=/nfs/home/yaoliping/xs-env/nexus-am, ARCH=riscv64-xs and the Simular riscv64-unknown-elf-gcc toolchain. The rebuilt binary is the issue's raw program image; exact loadable bytes were converted into aia-wfi-vstopi-poc.s using per-instruction .half/.word directives with disassembly comments, then relinked with link.ld via build.sh. Rebuilding from aia-wfi-vstopi-poc.s produces a byte-identical BIN (cmp -s and SHA256 285fd7a49fb042afd90468c31e8ce218bdb803d9a265575aa8b70ae91fd0c0fc) and a deterministic ELF (two isolated rebuilds both SHA256 bd0f479a5c34aa5bb93dbc443e1a05761030bee3c3c5f23391e410c50a69a78d).",
+      "origin": "source/wfi.gz.tar.gz:aia-wfi-vstopi-poc",
+      "source": "case/programs/src/main.c"
+    }
+  ],
+  "reason": "在精确匹配 commit ad21e8099e、KunminghuV2Config（1 core）的 RTL EMU 上实际运行附件 PoC：Case A 在 20 cycles 唤醒，而 Case B 在 hvictl.VTI 注入使 vstopi=0x00100002 非零后仍停顿 1048591 cycles 至 2^20 WFI 硬件超时，精确复现 issue #6068 的运行时 RTL 缺陷。",
+  "reference": {
+    "model": "selfcheck",
+    "note": "Issue 运行的是 KunminghuV2Config no-diff 自检程序；附件同时提供独立 Spike 运行摘要（Case A/B 均 2 cycles），本次以 EMU 直接运行程序的 UART 自检输出作为证据。",
+    "spike_comparison": {
+      "evidence": "case/logs/spike_summary.log: Case A mcycle delta=2, Case B mcycle delta=2, vstopi=0x00100002",
+      "model": "spike"
+    }
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "程序在精确匹配提交 ad21e8099ed6a16daa4858c29e300435abd56606、KunminghuV2Config（1 core）的 RTL EMU 上实际执行并复现运行时缺陷：Case A（mip/mie 路径）WFI 20 cycles 唤醒；Case B 通过 hvictl.VTI=1、IID=16 注入后 vstopi=0x00100002 已非零，但 WFI 仍停顿 1048591 cycles 直到 2^20 WFI 硬件超时才恢复。基线 RTL NewCSR.scala:1144 的 wfiEvent 仅计算 debugIntr || (mie & mip).orR || nmip.orR，未覆盖 hvictl/VTI 路径产生的 vstopi（InterruptFilter.scala:288 Candidate5 在 hvictl.VTI=1 且 IID!=9 时有效，L434-L446 输出 vstopi.IID），故当 (mie & mip)==0 且 nmip==0 时 wfiEvent 恒为 0；Rob.scala:412-424 在 wfi_cycles 计满 2^20 后以 wfi_timeout 强制退出 WFI。维护者评论确认问题，PR #6067 修复提交 1acdfae775df0d9a610e84445545697a2d383e5a 将 wfiEvent 改为检查 mtopi.IID、stopi.IID、vstopi.IID 非零，直接印证该因果链，属于真实运行时 RTL bug。",
+  "run": "run",
+  "runs": [
+    {
+      "_run_dir": "aia-wfi-vstopi-poc-selfcheck",
+      "assertions": [],
+      "base_outcome": "good_trap",
+      "command": [
+        "artifacts/emulator/emu-ad21e8099ed6a16daa4858c29e300435abd56606-KunminghuV2Config",
+        "-i",
+        "case/programs/bin/aia-wfi-vstopi-poc.bin",
+        "--no-diff",
+        "-I",
+        "200000",
+        "-C",
+        "2000000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/aia-wfi-vstopi-poc-selfcheck.vcd"
+      ],
+      "cycleCnt": 1077678,
+      "diffs": [],
+      "difftest_enabled": false,
+      "duration_seconds": 6073.297,
+      "emu": {
+        "commit_verified": true,
+        "config": "KunminghuV2Config",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "embedded_commit": "ad21e8099e",
+        "marker_status": "matched",
+        "observed_commit": "ad21e8099e",
+        "observed_config": "KunminghuV2Config",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-ad21e8099ed6a16daa4858c29e300435abd56606-KunminghuV2Config",
+        "required_commit": "ad21e8099ed6a16daa4858c29e300435abd56606",
+        "required_config": "KunminghuV2Config",
+        "required_cores": "1",
+        "sha": "ad21e8099ed6a16daa4858c29e300435abd56606",
+        "sha256": "a85ec9ecd73cd9c0dcef4874c75827fb71632d63a328b3cfbe31e8c0d43d35d3",
+        "status": "matched",
+        "target": "emu-ad21e8099ed6a16daa4858c29e300435abd56606-KunminghuV2Config"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 5,
+          "text": "Core  0's Commit SHA is: ad21e8099e, dirty: 0"
+        },
+        {
+          "line": 10,
+          "text": "BUG: vstopi pending but WFI stalled 1048591 cycles to hardware timeout"
+        },
+        {
+          "line": 1494,
+          "text": "[PERF ][time=             1077682] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                  135"
+        },
+        {
+          "line": 6045,
+          "text": "[PERF ][time=             1077682] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 27658,
+          "text": "[PERF ][time=             1077682] SimTop.cpu.l_soc.core_with_l2.l2top.inner.l2cache.slices_Core 0: HIT GOOD TRAP at pc = 0x800002b4"
+        },
+        {
+          "line": 27659,
+          "text": "Core-0 instrCnt = 5434, cycleCnt = 1077678, IPC = 0.005042"
+        }
+      ],
+      "exit_code": 0,
+      "expected": {
+        "case_a_cycles": "prompt wakeup (<100000)",
+        "case_b_cycles": "prompt wakeup (<100000)",
+        "signature": "OK: both paths woke promptly",
+        "vstopi": "0x00100002"
+      },
+      "instrCnt": 5434,
+      "ipc": 0.005042,
+      "kind": "built",
+      "log": "run/runs/aia-wfi-vstopi-poc-selfcheck/emu.log",
+      "metrics": {
+        "cycleCnt": 1077678,
+        "instrCnt": 5434,
+        "pc": "0x800002b4",
+        "terminal_event": "HIT GOOD TRAP"
+      },
+      "model": "selfcheck",
+      "observed": {
+        "case_a_cycles": 20,
+        "case_b_cycles": 1048591,
+        "good_trap": true,
+        "signature": "BUG: vstopi pending but WFI stalled 1048591 cycles to hardware timeout",
+        "vstopi": "0x00100002"
+      },
+      "origin": "source/wfi.gz.tar.gz:aia-wfi-vstopi-poc",
+      "outcome": "good_trap",
+      "program": "case/programs/bin/aia-wfi-vstopi-poc.bin",
+      "reference": null,
+      "seconds": 6073.297,
+      "selfcheck": null,
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 7200.0,
+      "verified_embedded_commit": "ad21e8099e",
+      "verified_sha256": "a85ec9ecd73cd9c0dcef4874c75827fb71632d63a328b3cfbe31e8c0d43d35d3",
+      "wave": {
+        "full": {
+          "bytes": 181353190707,
+          "capture_command": [
+            "artifacts/emulator/emu-ad21e8099ed6a16daa4858c29e300435abd56606-KunminghuV2Config",
+            "-i",
+            "case/programs/bin/aia-wfi-vstopi-poc.bin",
+            "--no-diff",
+            "-I",
+            "200000",
+            "-C",
+            "2000000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/aia-wfi-vstopi-poc-selfcheck.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "path": "run/wave_full/aia-wfi-vstopi-poc-selfcheck.vcd",
+          "run_relative_path": "aia-wfi-vstopi-poc-selfcheck.vcd",
+          "sha256": "ddbecbfe87d21ba42fa69842a80b7191aef0fdc1af77df032e345fc5ce627673",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-20T10:03:45+08:00",
+          "purge_reason": "wave_analysis_report_written"
+        },
+        "purged": true,
+        "purged_at": "2026-12-20T10:03:45+08:00",
+        "purge_reason": "wave_analysis_report_written",
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "seconds": 6073.297,
+  "semantic_verdict": "matches_issue",
+  "short_commit": "ad21e8099e",
+  "verdict": "reproduced",
+  "warnings": [
+    "原始附件 wfi.gz.tar.gz 只含源码（aia-wfi-vstopi-poc/src/main.c、src/entry.S、Makefile）与控制台日志，没有预编译 .bin/.elf；本工作区使用隔离 nexus-am 与 Simular riscv64-unknown-elf-gcc 工具链重新编译 PoC。",
+    "本机工具链生成的辅助 printf/_halt 布局与 issue 日志相差 8 字节（good-trap 指令本构建在 0x800002b4，issue 为 0x800002ac），因此 instrCnt/cycleCnt 分别为 5434/1077678，issue 为 6132/1078022；关键触发序列 0x80000228-0x80000258 与 issue spike_run.log 逐条一致，Case A=20、Case B=1048591、vstopi=0x00100002 的缺陷签名完全相同。",
+    "共享 artifacts/emu 索引中 ad21e8099e 只有 DefaultConfig 为 verified（配置不匹配，未使用）；ad21e8099e + KunminghuV2Config 条目为 in_progress 且 binary missing。为满足严格配置一致性，在 /dev/shm/yaoliping-issue6068-ad21e8099e 的隔离 worktree 中从精确 commit 重建 KunminghuV2Config/1 core EMU；固定 build/ 与 artifacts/emu/ 未被修改。",
+    "issue 原始日志 marker 为 dirty: 1，而隔离 worktree 干净构建为 dirty: 0；issue 明确给出提交 ad21e8099e，且该提交的 NewCSR.scala:1144 仍包含缺陷表达式，重建运行也精确复现了同一缺陷签名。",
+    "可回编译源 case/programs/src/aia-wfi-vstopi-poc.s 经 build.sh 重建后 BIN 与保留 BIN 逐字节一致（cmp -s 通过，SHA256 285fd7a49fb042afd90468c31e8ce218bdb803d9a265575aa8b70ae91fd0c0fc）；重建 ELF 在两次隔离构建中逐字节确定（SHA256 bd0f479a5c34aa5bb93dbc443e1a05761030bee3c3c5f23391e410c50a69a78d）。",
+    "GitHub 评论直连超时后通过仓库 proxychains 成功抓取 2 条评论（wissygh: You are right. I will fix it.; ChrisYzcc: Fixed at PR #6067），保存于 case/comments.json 与 case/comments.md。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 181353190707,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "a85ec9ecd73cd9c0dcef4874c75827fb71632d63a328b3cfbe31e8c0d43d35d3",
+        "format": "vcd",
+        "path": "run/wave_full/aia-wfi-vstopi-poc-selfcheck.vcd",
+        "program": "aia-wfi-vstopi-poc.bin",
+        "purged": true,
+        "run": "aia-wfi-vstopi-poc-selfcheck",
+        "sha256": "ddbecbfe87d21ba42fa69842a80b7191aef0fdc1af77df032e345fc5ce627673",
+        "source_run": "run/runs/aia-wfi-vstopi-poc-selfcheck/emu.log",
+        "purged_at": "2026-12-20T10:03:45+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "purged": true,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/aia-wfi-vstopi-poc-selfcheck_window.vcd",
+    "window_waveforms": [
+      "run/wave/aia-wfi-vstopi-poc-selfcheck_window.vcd"
+    ],
+    "purged_at": "2026-12-20T10:03:45+08:00",
+    "purge_reason": "wave_analysis_report_written",
+    "purged_full_waveforms": [
+      "run/wave_full/aia-wfi-vstopi-poc-selfcheck.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1
+}

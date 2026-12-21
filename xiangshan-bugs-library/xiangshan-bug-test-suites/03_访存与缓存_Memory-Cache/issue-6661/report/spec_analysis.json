@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "issue_id": 6661,
+  "manual": {
+    "title": "RISC-V Instruction Set Manual, Volume II: Privileged Architecture",
+    "edition": "v20260120 Official Release",
+    "volume": "privileged",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf"
+  },
+  "overall_verdict": "violation",
+  "confidence": "medium",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "privileged",
+      "section": "12.2",
+      "title": "Supervisor Instructions",
+      "printed_page": 129,
+      "pdf_page": 136,
+      "requirement": "The specification permits caching PTEs whose V (Valid) bit is clear, but OS software must cope with the possibility that invalid PTEs are cached.",
+      "quote": "This specification permits the caching of PTEs whose V (Valid) bit is clear. Operating systems must be written to cope with this possibility, but implementers are reminded that eagerly caching invalid PTEs will reduce performance by causing additional page faults.",
+      "expected": "Caching the page fault caused by a V=0 PTE is permitted by itself; software must execute SFENCE.VMA when modifying the PTE to ensure stale cached translations are no longer used.",
+      "observed": "RTL PageTableCache caches the V=0 PTE fault in its L0 page-table cache; both programs repair the PTE and either execute ASID-qualified SFENCE.VMA (t47) or switch ASID (t49), yet the stale cached fault remains effective.",
+      "verdict": "compliant",
+      "reasoning": "The mere act of caching an invalid PTE is explicitly permitted by the manual, so the defect is not the caching itself. The non-compliance lies in the global tagging and cache matching/invalidation consequences recorded in F2-F4.",
+      "evidence_refs": [
+        "run/runs/t47-selfcheck/emu.log:3",
+        "run/runs/t49-selfcheck/emu.log:3",
+        "src/main/scala/xiangshan/cache/mmu/PageTableCache.scala:1009 @ 09453ff8f44e"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "privileged",
+      "section": "12.3 (Sv32 PTE format; applied to Sv39 by 12.4)",
+      "title": "Sv32: Page-Based 32-bit Virtual-Memory Systems; Sv39: Page-Based 39-bit Virtual-Memory System",
+      "printed_page": 131,
+      "pdf_page": 138,
+      "requirement": "When V=0, all other PTE bits are don't-cares and may be used freely by software. In Sv39, PTE bits 9-0 have the same meaning as in Sv32. The G bit designates a global mapping, and global mappings are those that exist in all address spaces.",
+      "quote": "The V bit indicates whether the PTE is valid; if it is 0, all other bits in the PTE are don't-cares and may be used freely by software. ... The G bit designates a global mapping. Global mappings are those that exist in all address spaces. For non-leaf PTEs, the global setting implies that all mappings in the subsequent levels of the page table are global.",
+      "expected": "For a V=0 target PTE, the G bit is a don't-care software-owned bit and cannot by itself establish a valid global mapping. Both workloads build valid ancestor PTEs with G=0; the invalid target PTE's raw G bit should not cause the cached fault to be treated as global.",
+      "observed": "In 09453ff8f44e, PageTableCache.scala:1009 computes l0g from memPtes.map(_.perm.g).andR without qualifying by PTE validity, and MMUBundle.scala:950-954 uses perm.get.g as is_global for cache hits. Consequently the V=0,G=1 PTE produces a cached global entry.",
+      "verdict": "violation",
+      "reasoning": "The manual defines G as designating a global mapping, but when V=0 the PTE does not describe a valid mapping and all other bits are explicitly don't-cares. Treating the raw G bit of an invalid PTE as establishing global ownership is inconsistent with that meaning and with the ancestor-global rule. Confidence is medium because the manual does not spell out a separate cache-tagging format for cached invalid PTEs; the inference rests on V=0 making G a don't-care rather than a mapping attribute.",
+      "evidence_refs": [
+        "run/runs/t47-selfcheck/emu.log:3",
+        "run/runs/t49-selfcheck/emu.log:3",
+        "case/programs/disasm/t47_pte_g_stale_fault.disasm:185-209",
+        "src/main/scala/xiangshan/cache/mmu/PageTableCache.scala:1009 @ 09453ff8f44e",
+        "src/main/scala/xiangshan/cache/mmu/MMUBundle.scala:950-954 @ 09453ff8f44e"
+      ]
+    },
+    {
+      "id": "F3",
+      "volume": "privileged",
+      "section": "12.2",
+      "title": "Supervisor Instructions",
+      "printed_page": 128,
+      "pdf_page": 135,
+      "requirement": "SFENCE.VMA with rs1=x0 and rs2!=x0 invalidates all address-translation cache entries matching the address space in rs2, except for entries containing global mappings.",
+      "quote": "If rs1=x0 and rs2!=x0, the fence orders all reads and writes made to any level of the page tables, but only for the address space identified by integer register rs2. Accesses to global mappings (see Section 12.3.1) are not ordered. The fence also invalidates all address-translation cache entries matching the address space identified by integer register rs2, except for entries containing global mappings.",
+      "expected": "In t47, after the M-mode handler repairs the PTE and executes `sfence.vma x0, asid1`, the cached non-global fault for ASID 1 must be invalidated so the retried load at 0x80000248 walks the valid PTE and succeeds (Spike: RESULT: 01 5a).",
+      "observed": "RTL PageTableCache.scala:1118 excludes `l0g` entries from the ASID-qualified invalidation mask, and PageTableCache.scala:1130 does the same for address+ASID invalidation. The cached fault is marked global from the invalid PTE's G bit, survives `sfence.vma x0, asid1`, and the retry faults again (RESULT: 02 00).",
+      "verdict": "violation",
+      "reasoning": "Because the V=0 PTE cannot designate a valid global mapping, the cached fault should not qualify for the global-mapping exception. Keeping it exempt from the ASID-qualified SFENCE.VMA leaves a stale invalid translation in use after software repaired the PTE, contrary to the required invalidation effect of SFENCE.VMA.",
+      "evidence_refs": [
+        "case/programs/disasm/t47_pte_g_stale_fault.disasm:194",
+        "case/programs/disasm/t47_pte_g_stale_fault.disasm:201-209",
+        "run/runs/t47-selfcheck/emu.log:3",
+        "run/t47_pte_g_stale_fault.spike.log:179",
+        "run/wave/text/t47_pte_g_stale_fault_events.txt",
+        "src/main/scala/xiangshan/cache/mmu/PageTableCache.scala:1118,1130 @ 09453ff8f44e"
+      ]
+    },
+    {
+      "id": "F4",
+      "volume": "privileged",
+      "section": "12.3",
+      "title": "Sv32: Page-Based 32-bit Virtual-Memory Systems (translation algorithm)",
+      "printed_page": 135,
+      "pdf_page": 142,
+      "requirement": "A cached address-translation entry may satisfy a subsequent page-table read only if the ASID associated with the entry matches the current ASID or if the entry is associated with a global mapping.",
+      "quote": "A cached ... address-translation cache may then satisfy subsequent step 2 reads if the ASID associated with the entry matches the ASID loaded in step 0 or if the entry is associated with a global mapping.",
+      "expected": "In t49, after the handler repairs the PTE as a valid non-global leaf and switches satp to ASID 2 with the same root table, a lookup under ASID 2 must not reuse an ASID-1 non-global cached translation; the valid PTE must be walked and the load at 0x80000248 must succeed (Spike: RESULT: 01 5a).",
+      "observed": "RTL marks the cached fault global from the invalid PTE's G bit (PageTableCache.scala:1009) and MMUBundle.scala:950-954 bypasses ASID comparison when is_global is true. Under ASID 2 the old cached fault satisfies the lookup and the retry faults again (RESULT: 02 00).",
+      "verdict": "violation",
+      "reasoning": "Global reuse across ASIDs is permitted only for entries associated with a global mapping. Since the fails are non-global (valid ancestors have G=0 and the invalid PTE's G is a don't-care), reusing the cached fault across ASIDs violates the specified matching condition. Confidence is medium because the manual does not explicitly define how an implementation tags cached invalid-PTE faults.",
+      "evidence_refs": [
+        "case/programs/disasm/t49_pte_g_cross_asid.disasm:194",
+        "run/runs/t49-selfcheck/emu.log:3",
+        "run/t49_pte_g_cross_asid.spike.log:179",
+        "src/main/scala/xiangshan/cache/mmu/PageTableCache.scala:1009 @ 09453ff8f44e",
+        "src/main/scala/xiangshan/cache/mmu/MMUBundle.scala:950-954 @ 09453ff8f44e"
+      ]
+    }
+  ],
+  "not_verified": [
+    "手册未逐字规定实现应如何为缓存下来的 V=0 PTE fault 打标签；本次判定基于 V=0 时 G 为 don't-care 以及 G 表示 global mapping 的组合推断。",
+    "本次仅核对 Sv39 路径；未单独运行 Sv32/Sv48/Sv57 测试用例。",
+    "未运行完整 RISC-V 架构合规测试套件，仅核对与本 issue 直接相关的 §12.2、§12.3、§12.4。"
+  ],
+  "references": [
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=135",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=136",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=138",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=139",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=142",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=144",
+    "https://github.com/OpenXiangShan/XiangShan/issues/6661",
+    "XiangShan 09453ff8f44e9d2b526e6149c60e1dc3f08c7192: src/main/scala/xiangshan/cache/mmu/PageTableCache.scala, src/main/scala/xiangshan/cache/mmu/MMUBundle.scala"
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "number": 6264,
+  "title": "Sequential fetch fall-through across Sv39 canonical boundary does not raise instruction page fault",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/6264",
+  "branch": "kunminghu-v2",
+  "state": "closed",
+  "labels": [
+    "type: bug/confirmed",
+    "module: frontend"
+  ],
+  "metadata": {
+    "number": 6264,
+    "title": "Sequential fetch fall-through across Sv39 canonical boundary does not raise instruction page fault",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/6264",
+    "state": "closed",
+    "labels": [
+      "type: bug/confirmed",
+      "module: frontend"
+    ],
+    "author": "ZhongYic00",
+    "created_at": "2026-07-21T09:16:28Z",
+    "updated_at": "2026-08-18T02:41:10Z",
+    "submitted_at": "2026-07-21",
+    "source_files": [
+      "issue-6264/source/xs-fetch-fallthrough-noncanonical.zip",
+      "issue-6264/source/program-01.txt",
+      "issue-6264/source/program-02.txt",
+      "issue-6264/source/program-03.txt",
+      "issue-6264/source/program-04.txt",
+      "issue-6264/source/program-05.txt",
+      "issue-6264/source/program-06.txt"
+    ],
+    "archive_files": [
+      "issue-6264/source/xs-fetch-fallthrough-noncanonical.zip"
+    ],
+    "branch": "kunminghu-v2",
+    "rtl_commit": "7be121c71f",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": false,
+    "commit_log_files": [],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "commit_candidates": [
+    {
+      "sha": "7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+      "source": "description.md (Environment) + case/original_logs/*.log",
+      "reason": "issue Environment 给出 XiangShan commit 7be121c71f (kmh v2)，原始 diff.log、kmhv2.log 均记录 Commit SHA is: 7be121c71f, dirty: 0；本地 XiangShan 仓库确认该提交位于 origin/kunminghu-v2，提交信息为 2026-05-19T11:20:53+08:00 submodule(CoupledL2): bump CoupledL2 (#5981)。"
+    },
+    {
+      "sha": "e79a6313ecb05b3beb85954baf555bcfe427eae9",
+      "source": "description.md (Environment/To Reproduce) + XiangShan 7be121c71f ready-to-run submodule",
+      "reason": "issue 的 To Reproduce 使用 ready-to-run/riscv64-nemu-interpreter-so；git ls-tree 7be121c71f 确认 ready-to-run 子模块指向 e79a6313ecb0，本次包内 artifacts/references/ready-nemu.so 取自该子模块。"
+    }
+  ],
+  "expected_behavior": "Sv39 页式翻译开启时，顺序取指从最后一个 canonical 虚拟地址 0x0000003FFFFFFFFFFF 落入非 canonical 地址 0x0000004000000000 时，必须触发 instruction page fault：mcause = 0xc（12），mepc = 0x4000000000，mtval = 0x4000000000（原始 nemu.log 实测 trap = 1, mcause = 12, mtval = 0x4000000000, mepc = 0x4000000000, alias flag = 0x0）。",
+  "actual_behavior": "RTL 未在 0x4000000000 取指时触发 page fault，而是经 ITLB 按 VPN 位索引到 root[256] 别名 PTE（PA 0x81200000）并执行 alias stub，写入 flag=0xfa 后 ecall 返回 M-mode；原始 kmhv2.log 记录 trap = 0, mcause = 0, mtval = 0x0, mepc = 0x0, alias flag = 0xfa，随后 HIT BAD TRAP at pc = 0x800004e4。原始 diff.log 在 commit pc 0x4000000000（lui t0,0x82010）后报告 mcause right = 0xc vs wrong = 0x0、mepc right = 0x4000000000 vs wrong = 0x800001cc、mtval right = 0x4000000000 vs wrong = 0x0，并在 mismatch pc 0x800003da ABORT（instrCnt = 6836, cycleCnt = 25724）。",
+  "assertion_text": "commit pc 0000004000000000 inst 820102b7; mcause different at pc = 0x00800003da, right = 0x000000000000000c, wrong = 0x0000000000000000; mepc different at pc = 0x00800003da, right = 0x0000004000000000, wrong = 0x00000000800001cc; mtval different at pc = 0x00800003da, right = 0x0000004000000000, wrong = 0x0000000000000000; Core 0: ABORT at pc = 0x800003da",
+  "failing_pc": "0x4000000000",
+  "mismatch_pc": "0x800003da",
+  "failing_instruction": "从 0x0000003FFFFFFFFFFF 顺序落到非 canonical 地址 0x0000004000000000 后，RTL 实际取到别名指令 0x820102b7 (lui t0,0x82010) 并继续执行，而规范要求对该取指触发 instruction page fault。",
+  "reference_command": "./build/emu -i bug-canonical-fetch-fallthrough-riscv64-xs.bin --diff ready-to-run/riscv64-nemu-interpreter-so --max-instr 50000",
+  "configuration": {
+    "configs": [
+      "DefaultConfig"
+    ],
+    "config": "DefaultConfig",
+    "config_source": "issue 未显式指定 CONFIG；description.md Environment 仅给出 XiangShan commit 7be121c71f (kmh v2)。同 commit 索引中 DefaultConfig 与 MinimalConfig 均有 1-core verified EMU；主记录选用 DefaultConfig（kmh2 默认配置），1 core，并在 run/version.json 记录该推断。",
+    "num_cores": 1,
+    "cores": 1,
+    "build_command": null,
+    "run_flags": [
+      "--ram-size=8386560MB",
+      "-I",
+      "100000",
+      "-C",
+      "30000"
+    ],
+    "issue_flags": [
+      "--diff",
+      "ready-to-run/riscv64-nemu-interpreter-so",
+      "--max-instr",
+      "50000"
+    ],
+    "reference_model": "NEMU",
+    "reference_commit": "e79a6313ecb05b3beb85954baf555bcfe427eae9",
+    "reference_library": "ready-to-run/riscv64-nemu-interpreter-so",
+    "reference_note": "issue To Reproduce 使用 ready-to-run/riscv64-nemu-interpreter-so；RTL 7be121c71f 的 ready-to-run 子模块指向 e79a6313ecb0。"
+  },
+  "comments": {
+    "count": 0,
+    "source": "metadata.json:has_comments=false（输入目录未提供评论文件）",
+    "summary": "metadata 标明 has_comments=false，未抓取 GitHub 评论；issue labels 包含 type: bug/confirmed 与 module: frontend，状态 closed。"
+  },
+  "semantic_note": "原始顺序取指跨 Sv39 canonical 边界未触发 IPF、执行 root[256] 别名代码并最终 HIT BAD TRAP 的现象在匹配 RTL 7be121c71f 与 NEMU ready-to-run 下可复现；RISC-V 特权规范 §12.4.1 明确要求非 canonical 取指触发 page fault，因此属于真实 RTL bug。上游提交 104ef2eb19（Fixes #6264）与 6a5925fb3d 明确修复了该问题。"
+}

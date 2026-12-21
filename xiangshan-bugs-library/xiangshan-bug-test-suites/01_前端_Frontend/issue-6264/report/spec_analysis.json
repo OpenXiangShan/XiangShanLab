@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "issue_id": 6264,
+  "manual": {
+    "title": "RISC-V Instruction Set Manual, Volume II: Privileged Architecture",
+    "edition": "v20260120 Official Release",
+    "volume": "privileged",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf"
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "privileged",
+      "section": "12.4.1",
+      "title": "Addressing and Memory Protection",
+      "printed_page": 136,
+      "pdf_page": 143,
+      "requirement": "In Sv39 mode, every 64-bit instruction fetch address must have bits 63-39 all equal to bit 38; otherwise an instruction page-fault exception must occur.",
+      "quote": "Instruction fetch addresses and load and store effective addresses, which are 64 bits, must have bits 63–39 all equal to bit 38, or else a page-fault exception will occur.",
+      "expected": "Sequential fetch from 0x0000003FFFFFFFFFFF to 0x0000004000000000 must raise an instruction page fault at 0x4000000000. Bits 63-39 of 0x4000000000 are 0 while bit 38 is 1, so the address is not canonical for Sv39.",
+      "observed": "RTL committed the instruction at 0x0000004000000000 retrieved through the root[256] alias PA 0x81200000, executed the alias stub, and subsequently reported trap = 0, mcause = 0, mtval = 0x0, mepc = 0x0, alias flag = 0xfa instead of taking a page fault.",
+      "verdict": "violation",
+      "reasoning": "The specification unconditionally requires a page-fault exception on a non-canonical Sv39 instruction fetch. The RTL instead allowed the sequential fetch to fall through the canonical boundary and translated the non-canonical VA via alias PTE bits, violating the mandatory fault requirement.",
+      "evidence_refs": [
+        "case/original_logs/kmhv2.log:11-15",
+        "case/original_logs/diff.log:63",
+        "case/original_logs/diff.log:145-152",
+        "case/original_logs/nemu.log:4-5",
+        "run/runs/bug-canonical-fetch-fallthrough-riscv64-xs.bin-nemu/emu.log:63",
+        "run/runs/bug-canonical-fetch-fallthrough-riscv64-xs.bin-nemu/emu.log:187-194",
+        "src/main/scala/xiangshan/cache/mmu/TLB.scala:205,464-478 @ 7be121c71f",
+        "src/main/scala/xiangshan/frontend/icache/IPrefetch.scala:174-181 @ 7be121c71f",
+        "src/main/scala/xiangshan/frontend/IFU.scala:871-881 @ 7be121c71f"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "privileged",
+      "section": "3.1.15",
+      "title": "Machine Cause (mcause) Register",
+      "printed_page": 50,
+      "pdf_page": 57,
+      "requirement": "Exception code 12 with interrupt bit 0 denotes Instruction page fault in mcause.",
+      "quote": "Exception Code 12, Description: Instruction page fault",
+      "expected": "When the non-canonical fetch at 0x4000000000 traps to M-mode, mcause should hold exception code 12 (0xc).",
+      "observed": "Difftest reference reported mcause = 0xc (12) while XiangShan reported mcause = 0x0; the selfcheck path similarly read mcause = 0 and alias flag = 0xfa.",
+      "verdict": "violation",
+      "reasoning": "Because no exception was raised on the non-canonical fetch, mcause remained 0 instead of recording the required instruction page fault code 12. This is a direct consequence of violating §12.4.1.",
+      "evidence_refs": [
+        "case/original_logs/diff.log:89",
+        "case/original_logs/diff.log:150",
+        "case/original_logs/kmhv2.log:11",
+        "run/runs/bug-canonical-fetch-fallthrough-riscv64-xs.bin-nemu/emu.log:192"
+      ]
+    },
+    {
+      "id": "F3",
+      "volume": "privileged",
+      "section": "3.1.14",
+      "title": "Machine Exception Program Counter (mepc) Register",
+      "printed_page": 49,
+      "pdf_page": 56,
+      "requirement": "When a trap is taken into M-mode, mepc is written with the virtual address of the instruction that was interrupted or that encountered the exception.",
+      "quote": "When a trap is taken into M-mode, mepc is written with the virtual address of the instruction that was interrupted or that encountered the exception.",
+      "expected": "If the non-canonical fetch raises an instruction page fault, the trap entry should record mepc = 0x4000000000.",
+      "observed": "Difftest reference reported mepc = 0x4000000000 while XiangShan reported mepc = 0x800001cc (the stale mret target written during setup, since no trap was taken on the falling-through fetch).",
+      "verdict": "violation",
+      "reasoning": "No trap was taken on the faulting instruction fetch, so mepc was not updated to the faulting virtual address 0x4000000000. This follows from the missing page fault required by §12.4.1.",
+      "evidence_refs": [
+        "case/original_logs/diff.log:89",
+        "case/original_logs/diff.log:148",
+        "run/runs/bug-canonical-fetch-fallthrough-riscv64-xs.bin-nemu/emu.log:190"
+      ]
+    },
+    {
+      "id": "F4",
+      "volume": "privileged",
+      "section": "3.1.16",
+      "title": "Machine Trap Value (mtval) Register",
+      "printed_page": 52,
+      "pdf_page": 59,
+      "requirement": "When mtval is written with a nonzero value for a page-fault exception on instruction fetch, it contains the faulting virtual address. The manual also allows a platform to set mtval to zero for exceptions where informative reporting is not required.",
+      "quote": "If mtval is written with a nonzero value when a breakpoint, address-misaligned, access-fault, page-fault, or hardware-error exception occurs on an instruction fetch, load, or store, then mtval will contain the faulting virtual address.",
+      "expected": "This platform's NEMU reference and the issue expectation are informative mtval = 0x4000000000 for the instruction page fault at the non-canonical fetch address.",
+      "observed": "Difftest reference reported mtval = 0x4000000000 while XiangShan reported mtval = 0x0; the selfcheck log likewise reads mtval = 0x0.",
+      "verdict": "implementation_defined",
+      "reasoning": "Whether mtval is written nonzero for a given exception is a platform choice per §3.1.16. Therefore mtval = 0 alone is weaker evidence than F1-F3; however, the configured reference platform expects the faulting VA, and the observed zero is a direct consequence of the missing page fault rather than a benign platform choice.",
+      "evidence_refs": [
+        "case/original_logs/diff.log:89",
+        "case/original_logs/diff.log:149",
+        "case/original_logs/kmhv2.log:11",
+        "case/original_logs/nemu.log:4",
+        "run/runs/bug-canonical-fetch-fallthrough-riscv64-xs.bin-nemu/emu.log:191"
+      ]
+    }
+  ],
+  "not_verified": [
+    "未对 Sv48/Sv48x4 路径单独运行测试用例；本次仅复现并核对 Sv39 canonical 边界。",
+    "未运行完整指令集合规套件，仅核对与本 issue 直接相关的 §12.4.1、§3.1.14、§3.1.15、§3.1.16。"
+  ],
+  "references": [
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=143",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=57",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=56",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=59",
+    "https://github.com/OpenXiangShan/XiangShan/issues/6264",
+    "XiangShan 7be121c71ff0534982ee0521e0b7fe8f2605a67c: src/main/scala/xiangshan/cache/mmu/TLB.scala, src/main/scala/xiangshan/frontend/IFU.scala, src/main/scala/xiangshan/frontend/icache/IPrefetch.scala, src/main/scala/xiangshan/frontend/NewFtq.scala, src/main/scala/xiangshan/Bundle.scala",
+    "Upstream fix commits: 104ef2eb1952d7ae7cfa1d79a12748c84024d6f4 (Fixes #6264), 6a5925fb3d9938f093765867f05f8c3da8ce64a6"
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "number": 6885,
+  "title": "[Bug] Kunminghu-v2: Incorrect mtval2/htval for implicit VS PTE fetch faults due to instruction-fetch offsets",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/6885",
+  "branch": "kunminghu-v2",
+  "metadata": {
+    "number": 6885,
+    "title": "[Bug] Kunminghu-v2: Incorrect mtval2/htval for implicit VS PTE fetch faults due to instruction-fetch offsets",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/6885",
+    "state": "open",
+    "labels": [
+      "type: bug/confirmed",
+      "module: frontend",
+      "module: backend"
+    ],
+    "author": "EasySilicon",
+    "created_at": "2026-11-07T17:01:23Z",
+    "updated_at": "2026-11-11T10:45:35Z",
+    "submitted_at": "2026-11-07",
+    "source_files": [
+      "issue-6885/source/program-01.sh",
+      "issue-6885/source/program-02.txt",
+      "issue-6885/source/program-03.txt",
+      "issue-6885/source/program-04.txt"
+    ],
+    "archive_files": [],
+    "branch": "kunminghu-v2",
+    "rtl_commit": "",
+    "has_comments": true,
+    "is_pull_request": false,
+    "has_commit_log": false,
+    "commit_log_files": [],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "commit_candidates": [
+    {
+      "sha": "1fd6f257469ba99a00004595c92a3e5d482e9619",
+      "source": "description.md",
+      "reason": "Environment 给出 XiangShan Kunminghu-v2 commit 1fd6f257、KunminghuV2Config、one core；原始日志和本次运行内嵌 marker 均为 1fd6f25746, dirty: 0"
+    },
+    {
+      "sha": "589f7a099a93e0e121159a42fe4e51399cd4ac70",
+      "source": "description.md",
+      "reason": "Environment 给出 Native Difftest commit 589f7a09；该提交为 XiangShan 1fd6f257 的 difftest 子模块版本"
+    },
+    {
+      "sha": "112f2fd1e68d1c8978f964f6a2846104dcd928e8",
+      "source": "description.md",
+      "reason": "Environment 给出 NEMU reference commit 112f2fd1"
+    }
+  ],
+  "expected_behavior": "跨页取指在 PC=0x80200000 触发隐式 VS-stage PTE 读取的 instruction guest-page fault（cause=20, xepc=0x80200000, xtval=0 或 0x80200000）。故障 PTE 的 GPA 为 0x8003f000；当 mtval2/htval 非零时，其值应为 0x8003f000 >> 2 = 0x2000fc00（规范也允许 0），且 mtinst/htinst 应为 RV64 implicit VS-stage read 伪指令 0x3000。",
+  "actual_behavior": "XiangShan 在相同隐式 PTE 读取异常上把 DUT 的 mtval2/htval 报告为 0x2000fbf1（对应 GPA 0x8003efc4，比真实故障 PTE 0x8003f000 低 60 字节），而参考模型为 0x2000fc00。M-route 首次差异为 mtval2，HS-route 首次差异为 htval，均发生在 pc=0x008020000e。",
+  "assertion_text": "mtval2 different at pc = 0x008020000e, right = 0x000000002000fc00, wrong = 0x000000002000fbf1\nhtval different at pc = 0x008020000e, right = 0x000000002000fc00, wrong = 0x000000002000fbf1",
+  "failing_pc": "0x80200000",
+  "failing_instruction": "跨页指令取指隐式 VS-stage PTE 读取产生 instruction guest-page fault（cause=20）；异常 EPC 为 0x80200000，difftest 打印的 cursor PC 0x8020000e 为独立诊断值",
+  "mismatch_pc": "0x008020000e",
+  "reference_command": "./emu -i IGPFOFF01.elf --diff=./riscv64-nemu-interpreter-so --flash=./boot.bin --ram-size=256MB --max-cycles=50000 --max-instr=20000 --no-squash --seed=1 (HS-route 将 IGPFOFF01.elf 替换为 IGPFOFF06.elf)",
+  "configuration": {
+    "config": "KunminghuV2Config",
+    "config_note": "issue Environment 要求 KunminghuV2Config（one core）；固定 build 中同 commit 仅有 DefaultConfig，未作为复现证据。已在隔离 worktree 从 commit 1fd6f257 精确重建 KunminghuV2Config/1 core EMU，构建日志、内嵌 marker 和 difftest_profile.json 均验证通过；使用该 EMU 运行 IGPFOFF01.elf 与 IGPFOFF06.elf 均复现 issue 的 mtval2/htval mismatch。",
+    "cores": 1,
+    "reference_model": "NEMU",
+    "reference_commit": "112f2fd1e68d1c8978f964f6a2846104dcd928e8",
+    "reference_library": "ready-nemu.so",
+    "difftest_commit": "589f7a099a93e0e121159a42fe4e51399cd4ac70",
+    "flags": [
+      "--flash=boot.bin",
+      "--ram-size=256MB",
+      "--max-cycles=50000",
+      "--max-instr=20000",
+      "--no-squash",
+      "--seed=1"
+    ]
+  }
+}

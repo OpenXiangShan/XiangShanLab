@@ -1,0 +1,373 @@
+{
+  "ai_triage": {
+    "alternate_explanation": "已排除程序自身逻辑错误与中断未使能：程序中启动了 mtimecmp=mtime+4 且使能 mie.MTIE/mstatus.MIE；mcause=0x8000000000000007 证实是 Machine timer interrupt；同样的 trap 在无 load 的对照路径（wfi;nop，见 issue 附件表与原始程序）为 mepc-wfi=+4 正常，说明差异仅来自 WFI 后继指令类别与 RTL interrupt_safe 门控。",
+    "confidence": 0.99,
+    "evidence_lines": [
+      "L5: Core  0's Commit SHA is: 2e148b41d5, dirty: 0",
+      "L8: RESULT: mcause=0x8000000000000007 mepc_wfi=6 ld_flag=0 BUG_REPRODUCED",
+      "L29830: Core 0: HIT BAD TRAP at pc = 0x8000011c",
+      "L29831: Core-0 instrCnt = 800, cycleCnt = 12079, IPC = 0.066231",
+      "RTL src/main/scala/xiangshan/backend/rob/Rob.scala:407-423,576,1137-1151 @ 2e148b4"
+    ],
+    "issue_expected": "当使能的中断在 WFI 停顿期间 pending 时，trap 必须在 WFI 的下一条指令上接收，mepc = wfi+4。对 `wfi`(0x8000004c) ; `c.ld a0,0(s0)`(0x80000050) ; `nop`(0x80000052)，期望 mepc=0x80000050，handler 先置 flag=1，随后 c.ld 读到 ld_flag=1。",
+    "issue_expected_summary": "WFI 被 enabled interrupt 唤醒时，trap 应发生在下一条指令（wfi+4），后继 load 不应在中断 handler 前执行。",
+    "issue_validity": "valid",
+    "model": "selfcheck",
+    "observed": "在匹配 RTL 2e148b41d5 的 DefaultConfig/1-core EMU 上，程序输出 `RESULT: mcause=0x8000000000000007 mepc_wfi=6 ld_flag=0 BUG_REPRODUCED`：c.ld 在 trap 前读取旧 flag=0，trap 落在 nop 上，mcause=0x8000000000000007、mepc=0x80000052（wfi+6）；随后在 0x8000011c 触发预期 bad trap，instrCnt=800、cycleCnt=12079。",
+    "program": "wfi-ld-min.bin",
+    "reason": "issue 描述的 WFI 后继 load 抢跑、mepc=wfi+6、load 读到旧 flag=0 三个关键现象均由构造的最小程序在匹配 2e148b4 EMU 上精确复现；RTL Rob.scala 的 hasWFI 清除与 intrEnable/interrupt_safe 门控结构直接解释了该行为；规范 §3.3.3 明确给出 mepc = pc + 4 的要求，因此判定为有效且真实的运行时 RTL bug。",
+    "run_model": "codex",
+    "semantic_verdict": "valid_issue_confirmed",
+    "status": "ok",
+    "verdict": "matches_issue"
+  },
+  "attempts": [
+    {
+      "emulator": {
+        "available": true,
+        "commit_verified": true,
+        "config_match": true,
+        "config_verified": true,
+        "dirty": false,
+        "embedded_commit": "2e148b41d5",
+        "hash_matches_recorded": true,
+        "observed_config": "DefaultConfig",
+        "observed_cores": 1,
+        "path": "artifacts/emulator/emu-2e148b41d52307bb90d0e7812462dacd90bc8b33",
+        "required_config": "DefaultConfig",
+        "required_cores": 1,
+        "sha256": "a3b90572eae792981dbf62a65cd1ef21bffbec8d641002e868af75d17e8baed2",
+        "status": "matched"
+      },
+      "reason": "Issue-specified RTL commit 2e148b4 with exact DefaultConfig/1-core verified trace-enabled EMU; self-check run reproduced mepc=wfi+6 and stale load flag=0.",
+      "resolved": "2e148b41d52307bb90d0e7812462dacd90bc8b33",
+      "sha": "2e148b41d52307bb90d0e7812462dacd90bc8b33",
+      "source": {
+        "available": true,
+        "branch": "origin/kunminghu-v2",
+        "commit_info": "2026-03-16 17:45:57 +0800 submodule(ready-to-run): bump nemu ref in ready-to-run (#5678)",
+        "commit_verified": true,
+        "repository": "/nfs/home/yaoliping/xs-env/XiangShan"
+      },
+      "usable": true
+    }
+  ],
+  "case": "case",
+  "commit": "2e148b41d52307bb90d0e7812462dacd90bc8b33",
+  "commit_evidence": {
+    "full_sha": "2e148b41d52307bb90d0e7812462dacd90bc8b33",
+    "reason": "description.md Environment 明确给出 XiangShan kunminghu-v2 commit 2e148b4 (2026-03-16) 与 DefaultConfig (--issue E.b)；匹配的 verified DefaultConfig/1-core EMU 内嵌 marker 为 `Core  0's Commit SHA is: 2e148b41d5, dirty: 0`，build.log L12896-12897 为 `[CommitIDModule] SHA=2e148b41d5` / `dirty=0`，本地仓库解析为完整提交 2e148b41d52307bb90d0e7812462dacd90bc8b33。原始附件日志 marker 为 2acbf327cf，作为附件来源差异单列。",
+    "sha": "2e148b4",
+    "source": "description.md Environment; runtime EMU marker; artifacts/emulator/build.log:12896-12897"
+  },
+  "constructed": {
+    "sources": [
+      "case/programs/src/wfi-ld-min.s",
+      "case/programs/src/link.ld",
+      "case/programs/src/build.sh"
+    ],
+    "warnings": [
+      "构造的最小程序仅覆盖 issue 的 `wfi ; ld ; nop` 核心场景（2 字节压缩 c.ld），不逐一覆盖原始附件程序的 sd/csrr/fence/ld x3/delay sweep；原始附件程序与原始日志完整保留在 case/ 中。",
+      "未使用参考模型 diff；自检期望值来自 RISC-V Privileged ISA §3.3.3 与 issue 的 Expected behavior。"
+    ]
+  },
+  "deliver": true,
+  "deterministic_evidence": "selfcheck_bad_trap",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "L11328: === 2026-12-18T08:35:47+08:00 make config=DefaultConfig threads=0 trace=1 difftest=1 chisel=1 jobs=8 ldflags=-static",
+      "L11332: --target-dir build/rtl --config DefaultConfig --issue E.b ...",
+      "L11333: --num-cores 1 --with-chiseldb ... --enable-difftest --full-stacktrace",
+      "L12896: [860] [CommitIDModule] SHA=2e148b41d5",
+      "L12897: [860] [CommitIDModule] dirty=0",
+      "L15929: === 2026-12-18T08:57:01+08:00 make complete",
+      "L15930: ### 2026-12-18T08:57:03+08:00 unshare/make rc=0 timeout=False",
+      "emu binary embedded marker: Core  0's Commit SHA is: 2e148b41d5, dirty: 0"
+    ],
+    "commit_verified": true,
+    "config": "DefaultConfig",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_source": "explicit: description.md Environment `DefaultConfig (--issue E.b)`; cores inferred from verified DefaultConfig/1-core EMU index, build.log `--num-cores 1`, runtime single-Core-0 log, and Makefile default NUM_CORES=1",
+    "config_verified": true,
+    "cores": "1",
+    "dirty": false,
+    "embedded_commit": "2e148b41d5",
+    "embedded_commit_marker": "Core  0's Commit SHA is: 2e148b41d5, dirty: 0",
+    "hash_matches_recorded": true,
+    "marker_status": "matched",
+    "observed_commit": "2e148b41d5",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-2e148b41d52307bb90d0e7812462dacd90bc8b33",
+    "required_commit": "2e148b41d52307bb90d0e7812462dacd90bc8b33",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "sha": "2e148b41d52307bb90d0e7812462dacd90bc8b33",
+    "sha256": "a3b90572eae792981dbf62a65cd1ef21bffbec8d641002e868af75d17e8baed2",
+    "size_bytes": 284135448,
+    "status": "matched",
+    "target": "emu-2e148b41d52307bb90d0e7812462dacd90bc8b33"
+  },
+  "evidence": "selfcheck_bad_trap",
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 6500,
+  "issue_validity": "valid",
+  "program_reproduced": true,
+  "programs": [
+    {
+      "assembly": "case/programs/src/csr-misc-poc-riscv64-xs.s",
+      "assembly_sha256": "c893486c639cba5d967e9badb3d9177dbcb78e06b8e7e2c6743d94bd23c3ad88",
+      "binary": "case/programs/bin/csr-misc-poc-riscv64-xs.bin",
+      "binary_sha256": "68dfe4d0ddde65eaefb3135dbb5e3df40fecb291af829b50d894a3ed83cd4eed",
+      "disasm": "case/programs/disasm/csr-misc-poc-riscv64-xs.disasm",
+      "disasm_sha256": "8c10f676de764e2ae48ecdac82feb01d266065a69b8dbbf9fb9fab03fbe48152",
+      "elf": "case/programs/elf/csr-misc-poc-riscv64-xs.elf",
+      "elf_sha256": "7c12c7fd44706e2e92e779e3375a7513d3d8682f36260c59db9061d12dca00b9",
+      "kind": "raw",
+      "name": "csr-misc-poc-riscv64-xs.bin",
+      "origin": "source/wfi-mepc-poc-results.zip:wfi-mepc-poc-results/build/csr-misc-poc-riscv64-xs.bin",
+      "source": "case/programs/src/csr-misc-poc-original-main.c",
+      "source_sha256": "0cd18072816269e6f783ac3e4bc4f80b928f1be038d0b01147b7ed04abfcc8fe"
+    },
+    {
+      "assembly": "case/programs/src/wfi-ld-min.s",
+      "assembly_sha256": "6dd794b13e38f051a570913f3efda72c1c02ba86ec41e21566e3a04d3829eeb6",
+      "binary": "case/programs/bin/wfi-ld-min.bin",
+      "binary_sha256": "5fafa8792b4f979fbb3de64f4a0563b921a264e6f25b1cd0754d35b162295358",
+      "disasm": "case/programs/disasm/wfi-ld-min.disasm",
+      "disasm_sha256": "4d08df793078fab912967b2c8e20f204f66e2b3f00eb06253c1681ce626cf529",
+      "elf": "case/programs/elf/wfi-ld-min.elf",
+      "elf_sha256": "5644aa913b32d8920fdfa762fe86b05911e2e35736ef140bda89802b175a3aab",
+      "kind": "raw",
+      "name": "wfi-ld-min.bin",
+      "origin": "constructed:case/programs/src/wfi-ld-min.s",
+      "source": "case/programs/src/wfi-ld-min.s"
+    }
+  ],
+  "reason": "issue #6500 在精确匹配 RTL 提交 2e148b41d52307bb90d0e7812462dacd90bc8b33、issue 声明 DefaultConfig、1 core 的 verified trace-enabled EMU 上复现：构造的最小自检程序执行 `wfi`（0x8000004c）后，定时器中断唤醒 WFI，但紧随其后的 2 字节 `c.ld a0,0(s0)`（0x80000050）在 trap 前提交并读取旧 flag=0；trap 落在 0x80000052 的 nop 上，形成 mcause=0x8000000000000007、mepc=0x80000052（mepc-wfi=+6），程序输出 `RESULT: mcause=0x8000000000000007 mepc_wfi=6 ld_flag=0 BUG_REPRODUCED` 并以预期 bad trap 结束（0x8000011c，instrCnt=800，cycleCnt=12079）。该行为与 issue 描述的 WFI 后继指令先于中断 trap 执行、mepc != wfi+4 完全一致；RTL Rob.scala 的唤醒与中断入口解耦（hasWFI 仅清除、intrEnable 依赖 deqPtrEntry.interrupt_safe，而 load/store/CSR/fence/vset/AMO 被标记为 non-interrupt-safe），因此是真实运行时 RTL 缺陷，verdict=reproduced、is_rtl_bug=true、deliver=true。",
+  "reference": {
+    "classification": "selfcheck",
+    "model": "selfcheck",
+    "note": "issue 使用 --no-diff；本次以 --no-diff 运行构造的最小自检程序 wfi-ld-min.bin，由 RESULT 行与随后的预期 HIT BAD TRAP 判定。未使用 NEMU/Spike 参考库；difftest 本身也不比较中断 take-point（issue 说明 ArchEventChecker 侧也会跟随 DUT 的 mepc）。",
+    "selfcheck": true
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "在 RTL 提交 2e148b41d52307bb90d0e7812462dacd90bc8b33 中，Rob.scala:407-423 的 hasWFI 在采到 io.csr.wfiEvent（由 NewCSR.scala:1142 在已使能中断 pending 时置起）后仅执行 hasWFI := false.B，未把该中断与 WFI 后继指令绑定；中断仍走普通路径，Rob.scala:576 的 intrEnable 要求 deqPtrEntry.interrupt_safe，而 Rob.scala:1137-1151 的 allow_interrupts 明确将 load/store、fence、CSR、vset 与 AMO 标记为 interrupt_safe=false。因此当 WFI 后继指令为 c.ld 时，ROB 先提交该 load（读取 handler 尚未写入的旧 flag=0），直到后面的 nop（interrupt_safe=true）才接收中断，导致 mepc=0x80000052（wfi+6）而非规范要求的 wfi+4=0x80000050。运行日志 L8 实测 `RESULT: mcause=0x8000000000000007 mepc_wfi=6 ld_flag=0 BUG_REPRODUCED`，L29830 在 0x8000011c 触发预期 bad trap；原始 issue 附件程序也报告 wfi;ld/sd +6、wfi;csrr/fence +8、wfi;ld x3 +10。",
+  "run": "run",
+  "runs": [
+    {
+      "_run_dir": "wfi-ld-min-selfcheck",
+      "assertions": [],
+      "base_outcome": "bad_trap",
+      "command": [
+        "artifacts/emulator/emu-2e148b41d52307bb90d0e7812462dacd90bc8b33",
+        "-i",
+        "case/programs/bin/wfi-ld-min.bin",
+        "--no-diff",
+        "--ram-size=8386560MB",
+        "-I",
+        "5000",
+        "-C",
+        "20000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/wfi-ld-min-selfcheck.vcd"
+      ],
+      "cycleCnt": 12079,
+      "diffs": [],
+      "difftest_enabled": false,
+      "duration_seconds": 219.328,
+      "emu": {
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "embedded_commit": "2e148b41d5",
+        "marker_status": "matched",
+        "observed_commit": "2e148b41d5",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-2e148b41d52307bb90d0e7812462dacd90bc8b33",
+        "required_commit": "2e148b41d52307bb90d0e7812462dacd90bc8b33",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "2e148b41d52307bb90d0e7812462dacd90bc8b33",
+        "sha256": "a3b90572eae792981dbf62a65cd1ef21bffbec8d641002e868af75d17e8baed2",
+        "status": "matched",
+        "target": "emu-2e148b41d52307bb90d0e7812462dacd90bc8b33"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 5,
+          "text": "Core  0's Commit SHA is: 2e148b41d5, dirty: 0"
+        },
+        {
+          "line": 8,
+          "text": "RESULT: mcause=0x8000000000000007 mepc_wfi=6 ld_flag=0 BUG_REPRODUCED"
+        },
+        {
+          "line": 1612,
+          "text": "[PERF ][time=               12083] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    5"
+        },
+        {
+          "line": 6163,
+          "text": "[PERF ][time=               12083] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 29830,
+          "text": "[PERF ][time=               Core 0: HIT BAD TRAP at pc = 0x8000011c"
+        },
+        {
+          "line": 29831,
+          "text": "Core-0 instrCnt = 800, cycleCnt = 12079, IPC = 0.066231"
+        }
+      ],
+      "exit_code": 1,
+      "instrCnt": 800,
+      "kind": "raw",
+      "log": "run/runs/wfi-ld-min-selfcheck/emu.log",
+      "metrics": {
+        "cycleCnt": 12079,
+        "instrCnt": 800,
+        "pc": "0x8000011c",
+        "terminal_event": "HIT BAD TRAP"
+      },
+      "model": "selfcheck",
+      "origin": "constructed:case/programs/src/wfi-ld-min.s",
+      "outcome": "bad_trap",
+      "program": "case/programs/bin/wfi-ld-min.bin",
+      "reference": null,
+      "seconds": 219.328,
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [],
+          "outcomes": [
+            "bad_trap"
+          ],
+          "regexes": [
+            "^RESULT: mcause=0x8000000000000007 mepc_wfi=6 ld_flag=0 BUG_REPRODUCED"
+          ],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [
+            "^RESULT: mcause=0x8000000000000007 mepc_wfi=6 ld_flag=0 BUG_REPRODUCED"
+          ],
+          "missing_regexes": [],
+          "outcome": "bad_trap"
+        }
+      },
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 12000.0,
+      "verified_embedded_commit": "2e148b41d5",
+      "verified_sha256": "a3b90572eae792981dbf62a65cd1ef21bffbec8d641002e868af75d17e8baed2",
+      "wave": {
+        "full": {
+          "bytes": 2403902046,
+          "capture_command": [
+            "artifacts/emulator/emu-2e148b41d52307bb90d0e7812462dacd90bc8b33",
+            "-i",
+            "case/programs/bin/wfi-ld-min.bin",
+            "--no-diff",
+            "--ram-size=8386560MB",
+            "-I",
+            "5000",
+            "-C",
+            "20000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/wfi-ld-min-selfcheck.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/wfi-ld-min-selfcheck.vcd",
+          "path": "run/wave_full/wfi-ld-min-selfcheck.vcd",
+          "run_relative_path": "wfi-ld-min-selfcheck.vcd",
+          "sha256": "5a06ebb3d0b98f4697e462038056584dff3ee16137942dd5ff822cb3a50870d1",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-20T16:03:50+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-20T16:03:50+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "seconds": 219.328,
+  "semantic_verdict": "valid_issue_confirmed",
+  "short_commit": "2e148b41d5",
+  "verdict": "reproduced",
+  "warnings": [
+    "原始附件 emu_nodiff_trimmed.log 的 Commit SHA marker 为 2acbf327cf，与 issue Environment 声明的 2e148b4 不同；本次匹配并验证的 EMU 为 2e148b41d5（build.log 与运行时 marker 一致），已重新运行复现同一缺陷；原始日志保留为附件来源证据。",
+    "issue 未显式给出 NUM_CORES；按 verified DefaultConfig/1-core EMU index 行、build.log --num-cores 1、运行时单 Core 0 与 XiangShan 默认 NUM_CORES=1 采用 1 core。",
+    "原始附件程序完整运行原始日志为 182,769 instr / 531,111 cycles / host 449,405 ms；本次保留原程序与源码但未重跑完整 531k 周期程序，而是执行构造的最小自检程序 wfi-ld-min.bin（800 instr / 12,079 cycles，完整 VCD 2,403,902,033 bytes）。",
+    "wfi-ld-min.bin 为按 issue 触发条件构造的最小复现程序，非 issue 附件原样程序；原始 issue 程序、C 源码、Makefile 与日志均保留。",
+    "issue 未提供原始 ELF；保留原始 raw BIN 及由反汇编重建的可回编译 .s，rebuild-original.sh 已验证原始 BIN 逐字节一致；wfi-ld-min.elf/disasm 亦通过固定 .o 名与相对 objdump 头实现确定性重建并验证 cmp -s。",
+    "采用 --no-diff 自检，不使用 NEMU/Spike 参考库；difftest 不比较中断 take-point。",
+    "metadata.json 标明 has_comments=false；未抓取或伪造 GitHub 评论。",
+    "独立环境复验 validation/reproduce.json 初始状态为 not_run，尚未执行脱离原仓库的独立验收。",
+    "完整波形 run/wave_full/ 仅保留在 workplace；deliver 只包含派生关键窗口 run/wave/ 与报告。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 2403902046,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "a3b90572eae792981dbf62a65cd1ef21bffbec8d641002e868af75d17e8baed2",
+        "format": "vcd",
+        "path": "run/wave_full/wfi-ld-min-selfcheck.vcd",
+        "program": "wfi-ld-min.bin",
+        "purged": true,
+        "sha256": "5a06ebb3d0b98f4697e462038056584dff3ee16137942dd5ff822cb3a50870d1",
+        "source_run": "run/runs/wfi-ld-min-selfcheck/emu.log",
+        "purged_at": "2026-12-20T16:03:50+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/wfi-ld-min_window.vcd",
+    "window_waveforms": [
+      "run/wave/wfi-ld-min_window.vcd"
+    ],
+    "purged": true,
+    "purged_at": "2026-12-20T16:03:50+08:00",
+    "purge_reason": "analysis_and_report_complete",
+    "purged_full_waveforms": [
+      "run/wave_full/wfi-ld-min-selfcheck.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1
+}

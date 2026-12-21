@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "issue_id": 6502,
+  "manual": {
+    "title": "RISC-V Instruction Set Manual, Volume II: Privileged Architecture",
+    "edition": "v20260120 Official Release",
+    "volume": "privileged",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf"
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "privileged",
+      "section": "3.1.6.2",
+      "title": "Double Trap Control in mstatus Register",
+      "printed_page": 33,
+      "pdf_page": 40,
+      "requirement": "The unexpected-trap/critical-error rule for mnstatus.NMIE=0 is restricted to a trap that occurs while executing in M-mode (and the surrounding text covers traps to be taken into M-mode). It does not classify a delegated S-mode exception as an unexpected trap merely because NMIE=0.",
+      "quote": "However, a trap that occurs when executing in M-mode with mnstatus.NMIE set to 0 is an unexpected trap.",
+      "expected": "With mnstatus.NMIE=0, medeleg[9]=1 and stvec set, an S-mode ecall is delegated to the S-mode trap handler; it is not executing in M-mode and must not trigger the NMIE=0 unexpected-trap critical-error path.",
+      "observed": "In the RTL 2acbf327cf waveform, cycle 10419 shows mnstatus.regOut_NMIE=0, trapToHS=1, handleTrapUnderHS=1, trapEntryHSEvent_valid_isModeHS=1, in_causeNO_ExceptionCode=0x9 and in_trapPc=0x800000e4, but trapEntryHSEvent.valid=0. At cycle 10420 criticalErrorState=1 and rob.io_csr_criticalErrorState=1, freezing ROB commit through cycle 12000.",
+      "verdict": "violation",
+      "reasoning": "The specification limits the NMIE=0 unexpected-trap condition to execution in M-mode. XiangShan instead applies !mnstatus.NMIE to all trap sources via the global criticalErrors predicate in NewCSR.scala:1519-1522, causing a delegated S-mode ecall to become a critical error.",
+      "evidence_refs": [
+        "case/attachments/issue-6502/description.md",
+        "report/wave_analysis.json:W5,C6",
+        "run/runs/nmie0_deleg_minimal.bin-selfcheck/emu.log:5,8-9,29831-29832",
+        "XiangShan 2acbf327cf7fb514593acc00d4c41117ec499e08: src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala:802-805,1519-1522"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "privileged",
+      "section": "3.1.8",
+      "title": "Machine Trap Delegation (medeleg and mideleg) Registers",
+      "printed_page": 42,
+      "pdf_page": 49,
+      "requirement": "Setting a bit in medeleg delegates the corresponding trap, when occurring in S-mode or U-mode, to the S-mode trap handler. When delegated to S-mode, scause is written with the trap cause and sepc with the virtual address of the trapping instruction.",
+      "quote": "In harts with S-mode, the medeleg and mideleg registers must exist, and setting a bit in medeleg or mideleg will delegate the corresponding trap, when occurring in S-mode or U-mode, to the S-mode trap handler. ... When a trap is delegated to S-mode, the scause register is written with the trap cause; the sepc register is written with the virtual address of the instruction that took the trap;",
+      "expected": "For the phase2 S-mode ecall at PC 0x800000e4 with medeleg[9]=1, the hart should enter the S-mode trap handler at stvec=0x80000170, write scause=0x9 and sepc=0x800000e4, then return via sret and continue to print RESULT: OK.",
+      "observed": "The waveform at cycle 10419 already has the correct cause 0x9 and trap PC 0x800000e4 at trapEntryHSEvent inputs, but trapEntryHSEvent.valid=0 and out_scause_valid/out_sepc_valid=0. The endpoint CSR retains the phase1 values scause=0x9, sepc=0x8000005c through cycles 10424..12004, and UART outputs only P1:OK\\nP2:NMIE=0\\n with no RESULT: OK.",
+      "verdict": "violation",
+      "reasoning": "With medeleg[9]=1 and an S-mode ecall (exception code 9 per §3.1.15), the architecture requires S-mode delegation and updates to scause/sepc. The RTL gates trapEntryHSEvent.valid with mnstatus.regOut.NMIE, suppressing the delegated trap and preventing the architectural CSR updates.",
+      "evidence_refs": [
+        "case/programs/disasm/nmie0_deleg_minimal.disasm:73",
+        "report/wave_analysis.json:W2,W5,W6,C6,C7",
+        "XiangShan 2acbf327cf7fb514593acc00d4c41117ec499e08: src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala:804",
+        "XiangShan 2acbf327cf7fb514593acc00d4c41117ec499e08: src/main/scala/xiangshan/backend/fu/NewCSR/TrapHandleModule.scala:70,86-90"
+      ]
+    },
+    {
+      "id": "F3",
+      "volume": "privileged",
+      "section": "8.3",
+      "title": "RNMI CSRs",
+      "printed_page": 92,
+      "pdf_page": 99,
+      "requirement": "mnstatus.NMIE is the global enable for non-maskable interrupts; clearing NMIE disables interrupts. The specification does not turn an ordinary delegated synchronous exception in S-mode into a critical error.",
+      "quote": "When NMIE=1, non-maskable interrupts are enabled. When NMIE=0, all interrupts are disabled.",
+      "expected": "Phase2 executes a synchronous ecall in S-mode with NMIE=0. Since no RNMI is involved and the trap is delegated to S-mode, NMIE=0 should not block delivery of the synchronous exception.",
+      "observed": "The RTL sets criticalErrorState=1 at cycle 10420 immediately after the phase2 ecall at 0x800000e4 with NMIE=0, despite trapToHS=1 and no M-mode trap being taken.",
+      "verdict": "violation",
+      "reasoning": "The NMIE bit controls non-maskable interrupts, not S-mode synchronous traps. XiangShan's criticalErrors predicate treats !NMIE && hasTrap as an M-mode double-trap condition regardless of source privilege.",
+      "evidence_refs": [
+        "report/wave_analysis.json:W3,W5,C6",
+        "XiangShan 2acbf327cf7fb514593acc00d4c41117ec499e08: src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala:1519-1522"
+      ]
+    },
+    {
+      "id": "F4",
+      "volume": "privileged",
+      "section": "8.5",
+      "title": "RNMI Operation",
+      "printed_page": 93,
+      "pdf_page": 100,
+      "requirement": "The special exception behavior with mnstatus.NMIE clear is explicitly scoped to an exception encountered while executing in M-mode; in that case the program counter is redirected to the RNMI exception handler. It does not apply to an S-mode exception delegated to the S-mode handler.",
+      "quote": "If the hart encounters an exception while executing in M-mode with the mnstatus.NMIE bit clear, the actions taken are the same as if the exception had occurred while mnstatus.NMIE were set, except that the program counter is set to the RNMI exception trap handler address.",
+      "expected": "The phase2 ecall executes in S-mode (privilegeMode=1), so §8.5 does not redirect it to an M-mode/RNMI handler or critical-error path; it should follow normal medeleg delegation to stvec.",
+      "observed": "The waveform at cycle 10419 shows privilegeMode is S-mode in endpoint CSR, trapToHS=1 and handleTrapUnderHS=1, yet the NMIE gate drops trapEntryHSEvent and sets criticalErrorState at cycle 10420.",
+      "verdict": "violation",
+      "reasoning": "The manual's M-mode scoping is explicit in both §3.1.6.2 and §8.5. XiangShan's global NMIE gate on trapEntryHSEvent and its privilege-unqualified criticalErrors predicate violate that scoping for S-mode delegated exceptions.",
+      "evidence_refs": [
+        "report/wave_analysis.json:W3,W5",
+        "run/runs/nmie0_deleg_minimal.bin-selfcheck/emu.log:5,8-9,29831-29832",
+        "XiangShan 2acbf327cf7fb514593acc00d4c41117ec499e08: src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala:802-805,1519-1522"
+      ]
+    }
+  ],
+  "not_verified": [
+    "未在 Spike 上重跑本最小程序；Spike 行为仅取自 issue 描述，本次规范结论直接依据本地 v20260120 Official Release 手册原文。",
+    "未覆盖 M-mode 中 NMIE=0 触发 critical error 的预期路径，也未覆盖非委托 S/U→M 异常、U-mode 或 VS-mode 路径。",
+    "本次只针对 S-mode ecall（cause=9）与 medeleg[9]=1 的最小场景；未运行完整 RISC-V 合规套件。"
+  ],
+  "references": [
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=40",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=49",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=99",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=100",
+    "https://github.com/OpenXiangShan/XiangShan/issues/6502",
+    "XiangShan 2acbf327cf7fb514593acc00d4c41117ec499e08: src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala, src/main/scala/xiangshan/backend/fu/NewCSR/TrapHandleModule.scala, src/main/scala/xiangshan/backend/rob/Rob.scala"
+  ]
+}

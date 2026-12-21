@@ -1,0 +1,59 @@
+{
+  "programs": [
+    {
+      "name": "bug-6126-hlv-spvp-pmp-riscv64-xs.bin",
+      "kind": "raw",
+      "origin": "source/hlv-spvp-variant.zip:bug-6126-hlv-spvp-pmp-riscv64-xs.bin",
+      "binary": "case/programs/bin/bug-6126-hlv-spvp-pmp-riscv64-xs.bin",
+      "disasm": "case/programs/disasm/bug-6126-hlv-spvp-pmp-riscv64-xs.disasm",
+      "assembly": "case/programs/src/bug-6126-hlv-spvp-pmp-riscv64-xs.s",
+      "note": "Prebuilt raw 7116-byte AM program from issue attachment hlv-spvp-variant.zip; loaded at 0x80000000. The attachment contained no ELF or original source; the retained ELF is rebuilt from the reconstructed .s with case/programs/src/build.sh (SHA256 7f25c21121bafc75294dcc010bf096445e44bec38cb2da02a605dbba63b0446d) and is not claimed to match any original ELF. Rebuildable assembly uses per-instruction .half/.word directives with objdump comments for 0x80000000..0x8000157c, 16-byte .byte rows for .rodata at 0x80001580..0x80001baf, and 28-byte zero .bss at 0x80001bb0..0x80001bcc. Isolated rebuild with case/programs/src/build.sh reproduces the retained BIN byte-for-byte: cmp -s passed and both SHA256 are 431a91bdfe724cfb5ed3b8f5638cab056d970f8afb1a47e3c7cd8c729cdb8f9d.",
+      "binary_sha256": "431a91bdfe724cfb5ed3b8f5638cab056d970f8afb1a47e3c7cd8c729cdb8f9d",
+      "disasm_sha256": "c99333d6c582189fefda80b5061486ec99e58a0d3c0791f90b331f290a47b20f",
+      "assembly_sha256": "f1fda63d9fde8ef123427f1ab83065a81b3a105525e35b754417fbd22b577b6e",
+      "rebuild": {
+        "toolchain": "/nfs/home/yaoliping/.local/xPacks/riscv-none-elf-gcc/xpack-riscv-none-elf-gcc-15.2.0-1/bin",
+        "march": "rv64imafdc_zicsr_zifencei",
+        "mabi": "lp64d",
+        "source": "case/programs/src/bug-6126-hlv-spvp-pmp-riscv64-xs.s",
+        "linker_script": "case/programs/src/link.ld",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh /tmp/issue-6259-build.XXXXXX",
+        "rebuilt_bin_sha256": "431a91bdfe724cfb5ed3b8f5638cab056d970f8afb1a47e3c7cd8c729cdb8f9d",
+        "rebuilt_elf_sha256": "7f25c21121bafc75294dcc010bf096445e44bec38cb2da02a605dbba63b0446d",
+        "cmp_s": true,
+        "byte_identical": true,
+        "elf_rebuilt_from_source": true,
+        "retained_elf_matches_rebuild": true,
+        "elf_note": "Original attachment contained no ELF; the retained ELF is the deterministic rebuild output from the reconstructed .s and is not claimed to match any original ELF."
+      },
+      "key_addresses": {
+        "trap_handler": "0x8000012c",
+        "clear_spvp": "0x800001d2",
+        "pmp_setup_unlocked": "0x800001f2-0x8000020a",
+        "m_mode_lw_control": "0x80000244-0x8000026a",
+        "hlvwu_spvp_vu_test": "0x8000029a",
+        "pmp_lock_control_setup": "0x800002e4-0x800002f0",
+        "hlvwu_locked_pmp_control": "0x80000320",
+        "bug_reproduced_halt": "0x800003c2"
+      },
+      "elf": "case/programs/elf/bug-6126-hlv-spvp-pmp-riscv64-xs.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "rebuilt from case/programs/src/bug-6126-hlv-spvp-pmp-riscv64-xs.s with case/programs/src/build.sh",
+      "elf_sha256": "7f25c21121bafc75294dcc010bf096445e44bec38cb2da02a605dbba63b0446d"
+    }
+  ],
+  "warnings": [
+    "hlv-spvp-variant.zip 仅含原始 raw BIN 与 difftest.log，没有原始 ELF 或原始源码；原始 difftest.log 保留在 case/original_logs/difftest.log，现有 case/programs/elf/bug-6126-hlv-spvp-pmp-riscv64-xs.elf 为由重建 .s 经 build.sh 生成的确定性重建产物。",
+    "原始 raw BIN 的 .s 由实际字节与 objdump 反汇编恢复，使用逐指令 .half/.word 指令及 .byte/.zero 数据段；隔离重建的 BIN 与原 BIN 逐字节一致（cmp -s 通过，SHA256 均为 431a91bdfe724cfb5ed3b8f5638cab056d970f8afb1a47e3c7cd8c729cdb8f9d）。原附件未提供 ELF；现有 case/programs/elf/bug-6126-hlv-spvp-pmp-riscv64-xs.elf 为由重建 .s 与 build.sh 生成的确定性重建 ELF（SHA256 7f25c21121bafc75294dcc010bf096445e44bec38cb2da02a605dbba63b0446d），不声称与原缺失 ELF 一致。",
+    "issue 未显式给出 CONFIG/NUM_CORES；采用 7be121c71f Makefile 默认值 DefaultConfig、NUM_CORES=1，并由 verified EMU index 与成功 build log 交叉验证。索引中另有 MinimalConfig/1-core 候选，未用于本次复现。",
+    "issue 明确说明 ready-to-run NEMU reference 同样存在最终 PMP 检查忽略 hstatus.SPVP 的缺陷，因此本次 difftest 未报 mismatch 符合预期；复现依据是 PoC 自身打印的 BUG REPRODUCED 自检失败标记及随后的 HIT BAD TRAP。",
+    "metadata.json 标明 has_comments=false；issue 无评论文件，未抓取 GitHub 评论。"
+  ],
+  "constructed": {
+    "sources": [],
+    "warnings": [
+      "未构造新的最小复现；直接使用 issue 附件中的原始 raw BIN 执行复现，并为其补全可回编译 .s 与构建脚本。"
+    ]
+  }
+}

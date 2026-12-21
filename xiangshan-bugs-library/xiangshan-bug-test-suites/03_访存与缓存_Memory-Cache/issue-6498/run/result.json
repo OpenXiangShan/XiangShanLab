@@ -1,0 +1,321 @@
+{
+  "ai_triage": {
+    "alternate_explanation": "已排除测试程序或参考模型问题：同一 BIN 的 T1 非 canonical 起始地址在原始 harness 中能正确触发 cause=15/tval=0x4000000000；NEMU 对 T3 不提交 store 与规范一致；RTL 中 `StoreUnit.scala:217` 对 `s0_use_flow_ma` 关闭 `checkfullva`，且 `StoreMisalignBuffer.scala:494-504` 在 50-bit VAddr 中计算 `req.vaddr + 4.U`，`TLB.scala:205-225` 因 `checkfullva=false` 不置 `prepf`，完整解释了高半部无 page fault 并别名写入 `P_HI` 的现象。",
+    "confidence": 0.99,
+    "evidence_lines": [
+      "run/runs/misalign-canon-min-riscv64-xs.bin-nemu/emu.log L5: Core  0's Commit SHA is: 2e148b41d5, dirty: 0",
+      "run/runs/misalign-canon-min-riscv64-xs.bin-nemu/emu.log L12-L16: Store Commit Event; Mismatch for store commits; REF commits ... pc 0x800003a8; DUT commits addr 0x0000000080008ff8, data 0x4433221100000000, mask 0x00f0, pc 0x00000000800003de, robidx 0x1a",
+      "run/runs/misalign-canon-min-riscv64-xs.bin-nemu/emu.log L17-L18: Core 0: ABORT at pc = 0x80001f72; Core-0 instrCnt = 7973, cycleCnt = 18872",
+      "case/attachments/misalign-canon-poc-results/run_nodiff.log: T3 sd @3ffffffffc traps=0 cause=0 tval=0; P_HI[0..7] = 55 66 77 88 22 22 22 22; BUG CONFIRMED",
+      "case/attachments/misalign-canon-poc-results/run_diff_nemu.log: NEMU does not commit any store instruction; Store Commit Event mismatch at T3",
+      "RTL 2e148b41d5: src/main/scala/xiangshan/mem/pipeline/StoreUnit.scala:113-117,189-197,214-229; src/main/scala/xiangshan/mem/lsqueue/StoreMisalignBuffer.scala:349-364,452-504; src/main/scala/xiangshan/cache/mmu/TLB.scala:145-150,200-225,464-478"
+    ],
+    "issue_expected": "Sv39 开启时，位于 0x0000003FFFFFF_FFFC 的 `sd` 跨入非 canonical 区域；其第二半部有效地址 0x0000004000000000 的 bits 63-39 不全等于 bit 38，应触发 Store/AMO page fault（cause 15），不得向低半页或映射到上半天空间的别名页写入。",
+    "issue_validity": "valid",
+    "model": "nemu",
+    "observed": "最小复现运行在匹配 RTL 2e148b41d5 的 DefaultConfig 1-core EMU 上执行到 T3（PC 0x800003de，`sd a5,0(a4)`，a4=0x3ffffff_ffc）。difftest 输出 `Store Commit Event`/`Mismatch for store commits`：DUT 提交 addr=0x80008ff8, data=0x4433221100000000, mask=0x00f0, pc=0x800003de, robidx=0x1a；REF 侧未提交该 T3 store，打印的上一条 pc=0x800003a8 是初始化 P_LOW 尾部的成功匹配 store。随后 Core 0 ABORT at pc=0x80001f72，instrCnt=7973, cycleCnt=18872。",
+    "program": "misalign-canon-min-riscv64-xs.bin",
+    "reason": "目标 PC 0x800003de、地址 0x3ffffff_ffc、split 后第一笔 4-byte sub-store 的物理地址 0x80008ff8 与数据 0x4433221100000000/mask 0x00f0 均与 RTL StoreMisalignBuffer 的 SD offset=b100 拆分路径一致；NEMU 在 T3 因非 canonical 后半部应触发 page fault 而不提交 store，DUT 却提交了该 store，导致 difftest 失配。RTL 在 misalign-buffer 流上把 `checkfullva` 置为 false，跳过 TLB 的 `prepf`，高半部经 50-bit 地址截断别名到上半天空间映射，违反 RISC-V Privileged §12.4.1，因此属于真实运行时 RTL bug。",
+    "run_model": "codex",
+    "semantic_verdict": "valid_issue_confirmed",
+    "status": "ok",
+    "verdict": "matches_issue"
+  },
+  "attempts": [
+    {
+      "config": "DefaultConfig",
+      "config_match": true,
+      "emulator_status": "matched",
+      "reason": "精确 commit + DefaultConfig + 1 core 的 verified trace-enabled EMU；内嵌 marker 2e148b41d5, dirty: 0；构建日志记录 --config DefaultConfig、--num-cores 1、rc=0；实际运行复现目标 T3 store 的 Store Commit Event 失配。",
+      "resolved": "2e148b41d52307bb90d0e7812462dacd90bc8b33",
+      "sha": "2e148b41d52307bb90d0e7812462dacd90bc8b33",
+      "source": "case/attachments/misalign-canon-poc-results/ISSUE.md (Environment); run_nodiff.log; run_diff_nemu.log",
+      "usable_for_difftest": true
+    }
+  ],
+  "case": "case",
+  "commit": "2e148b41d52307bb90d0e7812462dacd90bc8b33",
+  "commit_evidence": {
+    "full_sha": "2e148b41d52307bb90d0e7812462dacd90bc8b33",
+    "reason": "原 issue Environment 指定 branch kunminghu-v2、commit 2e148b41d5；附件两份日志与本次运行日志均打印 `Core  0's Commit SHA is: 2e148b41d5, dirty: 0`；本地仓库确认完整提交为 2e148b41d52307bb90d0e7812462dacd90bc8b33，位于 origin/kunminghu-v2。",
+    "sha": "2e148b41d5",
+    "source": "case/attachments/misalign-canon-poc-results/ISSUE.md (Environment); case/attachments/misalign-canon-poc-results/run_nodiff.log; run_diff_nemu.log; local XiangShan git object; runtime EMU marker"
+  },
+  "constructed": {
+    "bin_byte_identical": true,
+    "reason": "原始附件 harness 同时包含预期触发的 T1 非 canonical 起始地址 trap，会干扰波形关键 PC/trap 自动锚定；构造的最小程序仅初始化 Sv39 页表后执行目标 T3 store，使失败点唯一定位到 PC 0x800003de。",
+    "rebuild_verified": true,
+    "sources": [
+      "case/programs/src/minimal/main.c",
+      "case/programs/src/minimal/Makefile",
+      "case/programs/src/misalign-canon-min-riscv64-xs.s",
+      "case/programs/src/link.ld",
+      "case/programs/src/build.sh"
+    ]
+  },
+  "deliver": true,
+  "deterministic_evidence": "diff_mismatch",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "L11328: === 2026-12-18T08:35:47+08:00 make config=DefaultConfig threads=0 trace=1 difftest=1 chisel=1 jobs=8 ldflags=-static",
+      "L11332: --target-dir build/rtl --config DefaultConfig --issue E.b --firtool-opt \"--repl-seq-mem --repl-seq-mem-file=SimTop.sv.conf\"",
+      "L11333: --num-cores 1 --with-chiseldb --target systemverilog ... --enable-difftest --full-stacktrace",
+      "L15929: === 2026-12-18T08:57:01+08:00 make complete",
+      "L15930: ### 2026-12-18T08:57:03+08:00 unshare/make rc=0 timeout=False",
+      "emu binary embedded marker: Core  0's Commit SHA is: 2e148b41d5, dirty: 0"
+    ],
+    "commit_verified": true,
+    "config": "DefaultConfig",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_source": "inferred: issue 未显式指定 CONFIG/NUM_CORES；原始附件为单核 Core 0，按 kmh2 默认配置采用同 commit DefaultConfig 1-core verified EMU，构建日志与运行时 marker 一致",
+    "config_verified": true,
+    "cores": "1",
+    "dirty": false,
+    "embedded_commit": "2e148b41d5",
+    "embedded_commit_marker": "Core  0's Commit SHA is: 2e148b41d5, dirty: 0",
+    "forced_commit": null,
+    "forced_config": null,
+    "forced_cores": null,
+    "hash_matches_recorded": true,
+    "marker_status": "matched",
+    "observed_commit": "2e148b41d5",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-2e148b41d52307bb90d0e7812462dacd90bc8b33",
+    "required_commit": "2e148b41d52307bb90d0e7812462dacd90bc8b33",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "sha": "2e148b41d52307bb90d0e7812462dacd90bc8b33",
+    "sha256": "a3b90572eae792981dbf62a65cd1ef21bffbec8d641002e868af75d17e8baed2",
+    "size_bytes": 284135448,
+    "status": "matched",
+    "target": "emu-2e148b41d52307bb90d0e7812462dacd90bc8b33"
+  },
+  "evidence": "diff_mismatch (Store Commit Event: `Mismatch for store commits` at target PC 0x800003de; run_emu.py classified the raw log as unknown_exit because its parser does not recognize this store-commit signature)",
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 6498,
+  "issue_validity": "valid",
+  "program_reproduced": true,
+  "programs": [
+    {
+      "assembly": "case/programs/src/misalign-canon-min-riscv64-xs.s",
+      "assembly_sha256": "9335521cb497b4a29d8d7aec95fe76c655d35888690da99fc6b9be50a0c0238c",
+      "binary": "case/programs/bin/misalign-canon-min-riscv64-xs.bin",
+      "binary_sha256": "0913bb2aeb4f60355444aa32dca1eccb63337e2638f3d75da76d9bcbb98c33b8",
+      "disasm": "case/programs/disasm/misalign-canon-min-riscv64-xs.disasm",
+      "disasm_sha256": "f62f26c53c87565269b6a0a255701d67bf167b86f452f40e67eefcbf0a31a034",
+      "elf": "case/programs/elf/misalign-canon-min-riscv64-xs.elf",
+      "elf_sha256": "fde543a4aff26725fbb6ca2504087fb246cda984725d1cbdeae549f8813e1c0e",
+      "kind": "raw",
+      "name": "misalign-canon-min-riscv64-xs.bin",
+      "origin": "constructed minimal reproducer for issue #6498 from a hand-built Sv39 page table and one misaligned store at 0x3FFFFFF_FFFC; compiled from case/programs/src/minimal/main.c with the nexus-am riscv64-xs application flow",
+      "source": "case/programs/src/minimal/main.c"
+    }
+  ],
+  "reason": "issue #6498 所描述的 Sv39 misaligned store 高半部跨入 noncanonical hole 不 page fault 且别名到上半天空间映射，在匹配 RTL 2e148b41d5 的 DefaultConfig 1-core EMU 与 NEMU ready-to-run 下由最小程序直接触发：difftest 在 T3（PC 0x800003de）报告 Store Commit Event mismatch，原始附件的无 diff 日志也显示 P_HI 被错误写入且 traps=0。RTL 根因与 issue 报告一致，规范要求明确，因此判定 reproduced、is_rtl_bug=true、deliver=true。",
+  "reference": {
+    "commit": "",
+    "commit_source": "",
+    "commit_verified": false,
+    "model": "nemu",
+    "nemu_commit": "67da68a2590e3402d81729c7f9103fb1041fff80",
+    "path": "artifacts/references/ready-nemu.so",
+    "sha256": "4cf138520da175976d603b2b619dd216813fe2ac2b9a7dc73ddca11dbe090657",
+    "sha256_verified": false,
+    "size_bytes": 563312
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "在匹配 RTL 提交 2e148b41d52307bb90d0e7812462dacd90bc8b33 的 DefaultConfig 1-core EMU 上，Sv39 开启时位于 0x0000003FFFFFF_FFFC 的 misaligned `sd`（PC 0x800003de）未对跨入非 canonical 区域的高半部 0x0000004000000000 触发 Store/AMO page fault。StoreMisalignBuffer 将该 SD offset=b100 拆成低半 SW 和高半 SW；高半地址在 50-bit VAddrBits 中计算，0x3ffffff_ffc + 4 截断为 0，与 Sv39 三級 VPN 索引的上半天空间别名 0xffffffffc000000000 相同。StoreUnit.scala:217 对来自 misalign buffer 的流设置 `checkfullva := s0_use_flow_rs || s0_use_flow_vec`，即 `s0_use_flow_ma` 时为 false；TLB.scala:205-225 仅在 `checkfullva` 为真时计算 `prepf := pf39/pf48`，因此规范要求的非 canonical page fault 被跳过，TLB.scala:464-478 的 `excp.pf.st` 也不会置位。结果是低半写入 P_LOW，高半别名写入映射在 0xffffffffc000000000 的 P_HI。本包最小运行中 difftest 在 T3 报 `Mismatch for store commits`：DUT 提交了 addr=0x80008ff8/mask=0x00f0/pc=0x800003de 的 4-byte store，而 NEMU 不提交该 store；原始 no-diff 日志显示 T3 traps=0 cause=0 tval=0 且 P_HI 被写入 55 66 77 88。该行为直接违反 RISC-V Privileged Architecture §12.4.1 对 Sv39 有效地址 canonical 性的强制要求。",
+  "run": "run",
+  "runs": [
+    {
+      "_run_dir": "misalign-canon-min-riscv64-xs.bin-nemu",
+      "assertions": [],
+      "base_outcome": "unknown_exit",
+      "command": [
+        "artifacts/emulator/emu-2e148b41d52307bb90d0e7812462dacd90bc8b33",
+        "-i",
+        "case/programs/bin/misalign-canon-min-riscv64-xs.bin",
+        "--diff",
+        "artifacts/references/ready-nemu.so",
+        "-I",
+        "100000",
+        "-C",
+        "100000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/misalign-canon-min-riscv64-xs.bin-nemu.vcd"
+      ],
+      "cycleCnt": 18872,
+      "diffs": [],
+      "difftest_enabled": true,
+      "duration_seconds": 216.203,
+      "emu": {
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "embedded_commit": "2e148b41d5",
+        "marker_status": "matched",
+        "observed_commit": "2e148b41d5",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-2e148b41d52307bb90d0e7812462dacd90bc8b33",
+        "required_commit": "2e148b41d52307bb90d0e7812462dacd90bc8b33",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "2e148b41d52307bb90d0e7812462dacd90bc8b33",
+        "sha256": "a3b90572eae792981dbf62a65cd1ef21bffbec8d641002e868af75d17e8baed2",
+        "status": "matched",
+        "target": "emu-2e148b41d52307bb90d0e7812462dacd90bc8b33"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 5,
+          "text": "Core  0's Commit SHA is: 2e148b41d5, dirty: 0"
+        },
+        {
+          "line": 17,
+          "text": "Core 0: ABORT at pc = 0x80001f72"
+        },
+        {
+          "line": 18,
+          "text": "Core-0 instrCnt = 7973, cycleCnt = 18872, IPC = 0.422478"
+        }
+      ],
+      "exit_code": 1,
+      "instrCnt": 7973,
+      "kind": "raw",
+      "log": "run/runs/misalign-canon-min-riscv64-xs.bin-nemu/emu.log",
+      "metrics": {
+        "cycleCnt": 18872,
+        "instrCnt": 7973,
+        "pc": "0x80001f72",
+        "terminal_event": "ABORT"
+      },
+      "model": "nemu",
+      "origin": "constructed minimal reproducer for issue #6498",
+      "outcome": "unknown_exit",
+      "program": "case/programs/bin/misalign-canon-min-riscv64-xs.bin",
+      "reference": {
+        "commit": "",
+        "commit_source": "",
+        "commit_verified": false,
+        "model": "nemu",
+        "path": "artifacts/references/ready-nemu.so",
+        "sha256": "4cf138520da175976d603b2b619dd216813fe2ac2b9a7dc73ddca11dbe090657",
+        "sha256_verified": false,
+        "size_bytes": 563312
+      },
+      "seconds": 216.203,
+      "selfcheck": null,
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 12000.0,
+      "verified_embedded_commit": "2e148b41d5",
+      "verified_sha256": "a3b90572eae792981dbf62a65cd1ef21bffbec8d641002e868af75d17e8baed2",
+      "wave": {
+        "full": {
+          "bytes": 4205720786,
+          "capture_command": [
+            "artifacts/emulator/emu-2e148b41d52307bb90d0e7812462dacd90bc8b33",
+            "-i",
+            "case/programs/bin/misalign-canon-min-riscv64-xs.bin",
+            "--diff",
+            "artifacts/references/ready-nemu.so",
+            "-I",
+            "100000",
+            "-C",
+            "100000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/misalign-canon-min-riscv64-xs.bin-nemu.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/misalign-canon-min-riscv64-xs.bin-nemu.vcd",
+          "path": "run/wave_full/misalign-canon-min-riscv64-xs.bin-nemu.vcd",
+          "run_relative_path": "misalign-canon-min-riscv64-xs.bin-nemu.vcd",
+          "sha256": "40d5558204a5716e5831e6ea669527e24b75f814c234e3970012bf3d4455d282",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-20T15:51:37+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-20T15:51:37+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "seconds": 216.203,
+  "semantic_verdict": "valid_issue_confirmed",
+  "short_commit": "2e148b41d5",
+  "verdict": "reproduced",
+  "warnings": [
+    "issue 未显式指定 CONFIG 或 NUM_CORES；原始附件日志为单核 Core 0，本次按 kmh2 默认配置使用同 commit DefaultConfig verified 1-core EMU，MinimalConfig 未单独运行。",
+    "最小复现场景为本次构造程序（case/programs/src/minimal/main.c），用于隔离目标 T3 store；原始附件 harness 与源码保留在 case/attachments/ 与 case/programs/src/original/，本次未重新构建或运行原 harness。",
+    "最小复现仅实跑 store 路径（以及原始附件 no-diff 日志中的 store/load 现象）；本次波形与 difftest 运行未单独执行 load 路径。",
+    "NEMU 参考库来自 RTL 2e148b41d5 的 ready-to-run 子模块 e79a6313ecb0；库 SHA256 已校验，但 NEMU 二进制自身 commit 67da68a2590e3402d81729c7f9103fb1041fff80 无法从独立 NEMU 仓库对象验证。",
+    "run_emu.py 将本次退出判定为 unknown_exit，原因是其日志解析器未识别 `Store Commit Event`/`Mismatch for store commits` 字符串；原始逐次运行记录保留 outcome=unknown_exit，不篡改，语义判定依据 emu.log 中明确的 store commit mismatch 与 ABORT。",
+    "issue metadata 标明 has_comments=false；未抓取或伪造 GitHub 评论。",
+    "独立环境复验 validation/reproduce.json 初始状态为 not_run，尚未执行脱离原仓库的独立验收。",
+    "完整波形 run/wave_full/ 仅保留在 workplace；deliver 只包含派生关键窗口 run/wave/ 与报告。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 4205720786,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "a3b90572eae792981dbf62a65cd1ef21bffbec8d641002e868af75d17e8baed2",
+        "format": "vcd",
+        "path": "run/wave_full/misalign-canon-min-riscv64-xs.bin-nemu.vcd",
+        "program": "misalign-canon-min-riscv64-xs.bin",
+        "purged": true,
+        "sha256": "40d5558204a5716e5831e6ea669527e24b75f814c234e3970012bf3d4455d282",
+        "source_run": "run/runs/misalign-canon-min-riscv64-xs.bin-nemu/emu.log",
+        "purged_at": "2026-12-20T15:51:37+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/misalign-canon-min-riscv64-xs_window.vcd",
+    "window_waveforms": [
+      "run/wave/misalign-canon-min-riscv64-xs_window.vcd"
+    ],
+    "purged": true,
+    "purged_at": "2026-12-20T15:51:37+08:00",
+    "purge_reason": "analysis_and_report_complete",
+    "purged_full_waveforms": [
+      "run/wave_full/misalign-canon-min-riscv64-xs.bin-nemu.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1
+}

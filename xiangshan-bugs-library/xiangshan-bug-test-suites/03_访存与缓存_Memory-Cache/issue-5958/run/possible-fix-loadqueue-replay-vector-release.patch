@@ -1,0 +1,113 @@
+diff --git a/src/main/scala/xiangshan/mem/lsqueue/LoadQueueReplay.scala b/src/main/scala/xiangshan/mem/lsqueue/LoadQueueReplay.scala
+index 49b2daed6..94cc709e0 100644
+--- a/src/main/scala/xiangshan/mem/lsqueue/LoadQueueReplay.scala
++++ b/src/main/scala/xiangshan/mem/lsqueue/LoadQueueReplay.scala
+@@ -334,6 +334,26 @@ class LoadQueueReplay(implicit p: Parameters) extends XSModule
+     stDataDeqVec(i) := allocated(i) && storeDataValidVec(i)
+   })
+ 
++  // Vector load replay entries are owned by the same robIdx/uopIdx as the
++  // corresponding VL merge-buffer entry. Once the merge buffer commits or
++  // flushes that vector load, any stale replay entry for the same uop must be
++  // released instead of being replayed again.
++  val vecLdReleasetmp = Wire(Vec(LoadQueueReplaySize, Vec(VecLoadPipelineWidth, Bool())))
++  val vecLdRelease = Wire(Vec(LoadQueueReplaySize, Bool()))
++  for (i <- 0 until LoadQueueReplaySize) {
++    val fbk = io.vecFeedback
++    for (j <- 0 until VecLoadPipelineWidth) {
++      vecLdReleasetmp(i)(j) := allocated(i) &&
++        fbk(j).valid &&
++        (fbk(j).bits.isFlush || fbk(j).bits.isCommit) &&
++        uop(i).robIdx === fbk(j).bits.robidx &&
++        uop(i).uopIdx === fbk(j).bits.uopidx
++    }
++    vecLdRelease(i) := vecLdReleasetmp(i).reduce(_ || _)
++    XSError(vecLdRelease(i) && !vecReplay(i).isvec,
++      s"LoadQueueReplay: non-vector replay entry $i matched vector feedback.\n")
++  }
++
+   // update blocking condition
+   (0 until LoadQueueReplaySize).map(i => {
+     // case C_MA
+@@ -400,7 +420,7 @@ class LoadQueueReplay(implicit p: Parameters) extends XSModule
+   // l2 hint wakes up cache missed load
+   // l2 will send GrantData in next 2/3 cycle, wake up the missed load early and sent them to load pipe, so them will hit the data in D channel or mshr in load S1
+   val s0_loadHintWakeMask = VecInit((0 until LoadQueueReplaySize).map(i => {
+-    allocated(i) && !scheduled(i) && cause(i)(LoadReplayCauses.C_DM) && blocking(i) && missMSHRId(i) === io.l2_hint.bits.sourceId && io.l2_hint.valid
++    allocated(i) && !vecLdRelease(i) && !scheduled(i) && cause(i)(LoadReplayCauses.C_DM) && blocking(i) && missMSHRId(i) === io.l2_hint.bits.sourceId && io.l2_hint.valid
+   })).asUInt
+   // l2 will send 2 beats data in 2 cycles, so if data needed by this load is in first beat, select it this cycle, otherwise next cycle
+   // when isKeyword = 1, s0_loadHintSelMask need overturn
+@@ -427,12 +447,12 @@ class LoadQueueReplay(implicit p: Parameters) extends XSModule
+   // 3. lower priority load
+   val s0_loadHigherPriorityReplaySelMask = VecInit((0 until LoadQueueReplaySize).map(i => {
+     val hasHigherPriority = cause(i)(LoadReplayCauses.C_DM) || cause(i)(LoadReplayCauses.C_FF)
+-    allocated(i) && !scheduled(i) && !blocking(i) && hasHigherPriority
++    allocated(i) && !vecLdRelease(i) && !scheduled(i) && !blocking(i) && hasHigherPriority
+   })).asUInt // use uint instead vec to reduce verilog lines
+   val s0_remLoadHigherPriorityReplaySelMask = VecInit((0 until LoadPipelineWidth).map(rem => getRemBits(s0_loadHigherPriorityReplaySelMask)(rem)))
+   val s0_loadLowerPriorityReplaySelMask = VecInit((0 until LoadQueueReplaySize).map(i => {
+     val hasLowerPriority = !cause(i)(LoadReplayCauses.C_DM) && !cause(i)(LoadReplayCauses.C_FF)
+-    allocated(i) && !scheduled(i) && !blocking(i) && hasLowerPriority
++    allocated(i) && !vecLdRelease(i) && !scheduled(i) && !blocking(i) && hasLowerPriority
+   })).asUInt // use uint instead vec to reduce verilog lines
+   val s0_remLoadLowerPriorityReplaySelMask = VecInit((0 until LoadPipelineWidth).map(rem => getRemBits(s0_loadLowerPriorityReplaySelMask)(rem)))
+   val s0_loadNormalReplaySelMask = s0_loadLowerPriorityReplaySelMask | s0_loadHigherPriorityReplaySelMask | s0_loadHintSelMask
+@@ -503,7 +523,8 @@ class LoadQueueReplay(implicit p: Parameters) extends XSModule
+   for (i <- 0 until LoadPipelineWidth) {
+     val s0_can_go = s1_can_go(i) ||
+                     uop(s1_oldestSel(i).bits).robIdx.needFlush(io.redirect) ||
+-                    uop(s1_oldestSel(i).bits).robIdx.needFlush(RegNext(io.redirect))
++                    uop(s1_oldestSel(i).bits).robIdx.needFlush(RegNext(io.redirect)) ||
++                    vecLdRelease(s1_oldestSel(i).bits)
+     val s0_oldestSelIndexOH = s0_oldestSel(i).bits // one-hot
+     s1_oldestSel(i).valid := RegEnable(s0_oldestSel(i).valid, false.B, s0_can_go)
+     s1_oldestSel(i).bits := RegEnable(OHToUInt(s0_oldestSel(i).bits), s0_can_go)
+@@ -517,7 +538,8 @@ class LoadQueueReplay(implicit p: Parameters) extends XSModule
+   val s2_cancelReplay = Wire(Vec(LoadPipelineWidth, Bool()))
+   for (i <- 0 until LoadPipelineWidth) {
+     val s1_cancel = uop(s1_oldestSel(i).bits).robIdx.needFlush(io.redirect) ||
+-                    uop(s1_oldestSel(i).bits).robIdx.needFlush(RegNext(io.redirect))
++                    uop(s1_oldestSel(i).bits).robIdx.needFlush(RegNext(io.redirect)) ||
++                    vecLdRelease(s1_oldestSel(i).bits)
+     val s1_oldestSelV = s1_oldestSel(i).valid && !s1_cancel
+     s1_can_go(i)          := replayCanFire(i) && (!s2_oldestSel(i).valid || replay_req(i).fire) || s2_cancelReplay(i)
+     s2_oldestSel(i).valid := RegEnable(Mux(s1_can_go(i), s1_oldestSelV, false.B), false.B, (s1_can_go(i) || replay_req(i).fire))
+@@ -537,10 +559,11 @@ class LoadQueueReplay(implicit p: Parameters) extends XSModule
+     val s2_replayCauses = RegEnable(cause(s1_replayIdx), s1_can_go(i))
+     val s2_replayCarry = RegEnable(replayCarryReg(s1_replayIdx), s1_can_go(i))
+     val s2_replayCacheMissReplay = RegEnable(trueCacheMissReplay(s1_replayIdx), s1_can_go(i))
+-    s2_cancelReplay(i) := s2_replayUop.robIdx.needFlush(io.redirect)
++    s2_cancelReplay(i) := s2_replayUop.robIdx.needFlush(io.redirect) ||
++                          vecLdRelease(s2_oldestSel(i).bits)
+ 
+     s2_can_go(i) := DontCare
+-    replay_req(i).valid             := s2_oldestSel(i).valid
++    replay_req(i).valid             := s2_oldestSel(i).valid && !s2_cancelReplay(i)
+     replay_req(i).bits              := DontCare
+     replay_req(i).bits.uop          := s2_replayUop
+     replay_req(i).bits.uop.exceptionVec(loadAddrMisaligned) := false.B
+@@ -731,19 +754,12 @@ class LoadQueueReplay(implicit p: Parameters) extends XSModule
+ 
+   // vector load, all replay entries of same robidx and uopidx
+   // should be released when vlmergebuffer commit or flush
+-  val vecLdCanceltmp = Wire(Vec(LoadQueueReplaySize, Vec(VecLoadPipelineWidth, Bool())))
+-  val vecLdCancel = Wire(Vec(LoadQueueReplaySize, Bool()))
+-  val vecLdCommittmp = Wire(Vec(LoadQueueReplaySize, Vec(VecLoadPipelineWidth, Bool())))
+-  val vecLdCommit = Wire(Vec(LoadQueueReplaySize, Bool()))
+   for (i <- 0 until LoadQueueReplaySize) {
+-    val fbk = io.vecFeedback
+-    for (j <- 0 until VecLoadPipelineWidth) {
+-      vecLdCanceltmp(i)(j) := allocated(i) && fbk(j).valid && fbk(j).bits.isFlush && uop(i).robIdx === fbk(j).bits.robidx && uop(i).uopIdx === fbk(j).bits.uopidx
+-      vecLdCommittmp(i)(j) := allocated(i) && fbk(j).valid && fbk(j).bits.isCommit && uop(i).robIdx === fbk(j).bits.robidx && uop(i).uopIdx === fbk(j).bits.uopidx
++    when (vecLdRelease(i)) {
++      allocated(i) := false.B
++      scheduled(i) := false.B
++      freeMaskVec(i) := true.B
+     }
+-    vecLdCancel(i) := vecLdCanceltmp(i).reduce(_ || _)
+-    vecLdCommit(i) := vecLdCommittmp(i).reduce(_ || _)
+-    XSError(((vecLdCancel(i) || vecLdCommit(i)) && allocated(i)), s"vector load, should not have replay entry $i when commit or flush.\n")
+   }
+ 
+   // misprediction recovery / exception redirect

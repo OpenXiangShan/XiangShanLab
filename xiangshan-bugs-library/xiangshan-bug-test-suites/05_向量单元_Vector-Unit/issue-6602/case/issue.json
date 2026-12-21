@@ -1,0 +1,105 @@
+{
+  "number": 6602,
+  "title": "vl=0 unit-stride vector loads (vle8/16/32/64.v, masked and unmasked) wrongly set mstatus.VS to Dirty on kunminghu-v2 — residual load path of #6561",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/6602",
+  "branch": "kunminghu-v2",
+  "metadata": {
+    "number": 6602,
+    "title": "vl=0 unit-stride vector loads (vle8/16/32/64.v, masked and unmasked) wrongly set mstatus.VS to Dirty on kunminghu-v2 — residual load path of #6561",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/6602",
+    "state": "open",
+    "labels": [
+      "type: bug/reported",
+      "module: unknown",
+      "version: kunminghu-v2"
+    ],
+    "author": "msuadOf",
+    "created_at": "2026-09-20T08:48:15Z",
+    "updated_at": "2026-09-21T02:45:59Z",
+    "submitted_at": "2026-09-20",
+    "source_files": [
+      "issue-6602/source/program-01.txt",
+      "issue-6602/source/program-02.txt",
+      "issue-6602/source/program-03.S",
+      "issue-6602/source/program-04.txt"
+    ],
+    "archive_files": [],
+    "branch": "kunminghu-v2",
+    "rtl_commit": "f86f50b834c26597426b5ede7c25afaff84d11ce",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": false,
+    "commit_log_files": [],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "comments_note": "metadata.json 标明 has_comments=false；未抓取或伪造 GitHub 评论。",
+  "commit_candidates": [
+    {
+      "sha": "f86f50b834c26597426b5ede7c25afaff84d11ce",
+      "source": "metadata.json:rtl_commit; description.md Environment; runtime EMU marker",
+      "reason": "触发版本 RTL commit；description.md Environment 明确给出 f86f50b834c26597426b5ede7c25afaff84d11ce，本次运行 marker 为 f86f50b834, dirty: 0。"
+    },
+    {
+      "sha": "5a63554d67d7a73b404938f80c1b8e92476f7638",
+      "source": "XiangShan f86f50b834 submodule ready-to-run",
+      "reason": "触发版本的 ready-to-run 子模块，提供 riscv64-nemu-interpreter-so。"
+    },
+    {
+      "sha": "b9801f058e14d28a860ef32d0d692fedce46ed67",
+      "source": "ready-to-run@5a63554d commit message",
+      "reason": "NEMU 参考模型提交（非 XiangShan RTL 提交）。"
+    }
+  ],
+  "configuration": {
+    "branch": "kunminghu-v2",
+    "rtl_commit": "f86f50b834c26597426b5ede7c25afaff84d11ce",
+    "rtl_commit_source": "explicit: metadata.json:rtl_commit; description.md Environment; runtime EMU marker",
+    "emu_config": "MinimalConfig",
+    "emu_config_source": "explicit: description.md Environment `NOOP_HOME=$(pwd) make emu CONFIG=MinimalConfig EMU_THREADS=4 -j112`",
+    "cores": 1,
+    "cores_source": "inferred: NUM_CORES not stated in issue; verified MinimalConfig/1-core EMU index row, build log `--num-cores 1`, and single Core 0 runtime log",
+    "ram_size": "256MB (run_emu 参数；程序访问范围 0x80000000-0x80001000，RAM 大小不影响 mstatus.VS 行为)",
+    "run_command": [
+      "artifacts/emulator/emu-f86f50b834c26597426b5ede7c25afaff84d11ce-MinimalConfig",
+      "-i",
+      "case/programs/elf/poc.elf",
+      "--diff",
+      "artifacts/references/ready-nemu.so",
+      "--ram-size=256MB",
+      "-I",
+      "100000",
+      "-C",
+      "100000",
+      "--dump-wave-full",
+      "--wave-path=run/wave_full/poc.elf-nemu.vcd"
+    ]
+  },
+  "target_pc": "0x80000038",
+  "target_instruction": "vle64.v v0,(t1)",
+  "preceding_instruction": "0x80000034: csrw sstatus,t0",
+  "failing_pc": "0x80000038",
+  "mismatch_pc": "0xffff2efa24e3c5ae",
+  "abort_pc": "0xffff2efa24e3c5ae",
+  "difftest": {
+    "model": "nemu",
+    "reference_commit": "b9801f058e14d28a860ef32d0d692fedce46ed67",
+    "ready_to_run_submodule": "5a63554d67d7a73b404938f80c1b8e92476f7638",
+    "expected_log_signature": "mismatch at pc=0xffff2efa24e3c5ae: mstatus right 0x0000000a00000400 / wrong 0x8000000a00000600; sstatus right 0x0000000200000400 / wrong 0x8000000200000600; ABORT at pc=0xffff2efa24e3c5ae; instrCnt=21 cycleCnt=1488"
+  },
+  "expected_behavior": "Per RISC-V Privileged Specification, mstatus.VS becomes Dirty only when a vector register or vector CSR is written. A unit-stride vector load executed with vl=0 writes no vector register and no vector CSR, so under precise tracking mstatus.VS must remain Clean (10) and SD must remain 0. Expected mstatus=0x0000000a00000400 and sstatus=0x0000000200000400.",
+  "actual_behavior": "XiangShan f86f50b834 reports mstatus=0x8000000a00000600 (wrong) and sstatus=0x8000000200000600 (wrong), whereas NEMU reports right mstatus=0x0000000a00000400 and sstatus=0x0000000200000400 for the vl=0 vle64.v at PC 0x80000038. The difference is 0x8000000000000200 (SD=1 and VS=Clean->Dirty). Difftest reports the mismatch at pc=0xffff2efa24e3c5ae and then ABORT at pc=0xffff2efa24e3c5ae, instrCnt=21, cycleCnt=1488. A separate --no-diff run reaches HIT GOOD TRAP at pc=0x80000054 (exit B, the in-program check for VS became Dirty), confirming the RTL transition independent of NEMU.",
+  "assertion_text": "mstatus different at pc = 0xffff2efa24e3c5ae, right = 0x0000000a00000400, wrong = 0x8000000a00000600; sstatus different at pc = 0xffff2efa24e3c5ae, right = 0x0000000200000400, wrong = 0x8000000200000600",
+  "reference_command": "artifacts/emulator/emu-f86f50b834c26597426b5ede7c25afaff84d11ce-MinimalConfig -i case/programs/elf/poc.elf --diff artifacts/references/ready-nemu.so -I 100000 -C 100000 --ram-size=256MB --dump-wave-full --wave-path=run/wave_full/poc.elf-nemu.vcd",
+  "selfcheck": {
+    "run": "run/runs/poc.elf-nodiff/emu.log",
+    "mode": "good_trap_exit_pc",
+    "expect": "HIT GOOD TRAP at pc = 0x80000054",
+    "observed": "HIT GOOD TRAP at pc = 0x80000054",
+    "outcome": "good_trap",
+    "matches_expected": true,
+    "note": "exit B (0x80000054) 是程序自身的 VS=Dirty 分支；exit A (0x80000050) 才是 VS 保持 Clean 分支。"
+  }
+}

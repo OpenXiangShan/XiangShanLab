@@ -1,0 +1,145 @@
+{
+  "number": 6497,
+  "title": "mip.LCOFIP counter-overflow request is dropped when it coincides with a CSR write to mip/sip (mhpmevent.OF=1 but LCOFIP never set)",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/6497",
+  "branch": "kunminghu-v2",
+  "metadata": {
+    "number": 6497,
+    "title": "mip.LCOFIP counter-overflow request is dropped when it coincides with a CSR write to mip/sip (mhpmevent.OF=1 but LCOFIP never set)",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/6497",
+    "state": "closed",
+    "labels": [
+      "type: bug/confirmed",
+      "module: backend"
+    ],
+    "author": "oChunCai",
+    "created_at": "2026-09-05T20:50:44Z",
+    "updated_at": "2026-09-11T01:43:52Z",
+    "submitted_at": "2026-09-05",
+    "source_files": [
+      "issue-6497/source/lcofip-lost-poc-results.zip",
+      "issue-6497/source/program-01.scala",
+      "issue-6497/source/program-02.txt",
+      "issue-6497/source/program-03.S",
+      "issue-6497/source/program-04.txt"
+    ],
+    "archive_files": [
+      "issue-6497/source/lcofip-lost-poc-results.zip"
+    ],
+    "branch": "kunminghu-v2",
+    "rtl_commit": "2e148b41d52307bb90d0e7812462dacd90bc8b33",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": true,
+    "commit_log_files": [
+      "issue-6497/commit-log.md"
+    ],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "commit_candidates": [
+    {
+      "sha": "2e148b41d52307bb90d0e7812462dacd90bc8b33",
+      "source": "metadata.json:rtl_commit; description.md Environment; case/original_logs/emu_diff_nemu.log:3; runtime EMU marker",
+      "reason": "触发版本 RTL commit。description.md 的 Environment 明确给出 `XiangShan commit id: 2e148b41d52307bb90d0e7812462dacd90bc8b33`；原始 emu_diff_nemu.log 第 3 行与本次运行日志第 5 行均为 `Core  0's Commit SHA is: 2e148b41d5, dirty: 0`。"
+    },
+    {
+      "sha": "280b54bda8fbe9a0c544ecdec9a576371b6c1150",
+      "source": "local XiangShan git history (origin/kunminghu-v2); issue commit-log.md Related PR #6522",
+      "reason": "后续修复提交 `fix(CSR): prevent LCOFIP loss during CSR RMW (#6522)`（不是触发版本）。改动 `MachineLevel.scala`，增加 `lcofiReqHold = lcofiReq || RegNext(lcofiReq, false.B)` 并在 `lcofiReqHold` 时优先置位 `reg.LCOFIP`；另有 cherry-pick d76ee7f8902f86cce8a0b938cf7f7a9a3b8432af（PR #6551）。"
+    },
+    {
+      "sha": "e79a6313ecb05b3beb85954baf555bcfe427eae9",
+      "source": "XiangShan 2e148b41d52307bb90d0e7812462dacd90bc8b33 submodule ready-to-run",
+      "reason": "触发版本对应的 ready-to-run 子模块提交，提供 `riscv64-nemu-interpreter-so`；该提交信息记录 NEMU commit 67da68a2590e3402d81729c7f9103fb1041fff80。"
+    },
+    {
+      "sha": "67da68a2590e3402d81729c7f9103fb1041fff80",
+      "source": "description.md Environment; ready-to-run@e79a6313ecb0 commit message",
+      "reason": "NEMU 参考模型提交（非 XiangShan RTL 提交），与 issue Environment 的 NEMU commit id 一致。"
+    },
+    {
+      "sha": "7b5fc3bb296df9de5621a373304de963e15fe88b",
+      "source": "description.md Environment (difftest 7b5fc3bb2); XiangShan submodule difftest",
+      "reason": "difftest 子模块提交。"
+    },
+    {
+      "sha": "fcb82239ad34510a22de26452a872ad7779fdcb4",
+      "source": "description.md Environment (utility fcb82239); XiangShan submodule utility",
+      "reason": "utility 子模块提交。"
+    }
+  ],
+  "configuration": {
+    "branch": "kunminghu-v2",
+    "rtl_commit": "2e148b41d52307bb90d0e7812462dacd90bc8b33",
+    "rtl_commit_source": "explicit: metadata.json:rtl_commit; description.md Environment",
+    "emu_config": "DefaultConfig",
+    "emu_config_source": "explicit: description.md Environment `XiangShan config: DefaultConfig`",
+    "cores": 1,
+    "cores_source": "inferred: NUM_CORES not stated in issue; verified DefaultConfig/1-core EMU index row, build log `--num-cores 1`, and single Core 0 runtime log",
+    "ram_size": "default (runtime log reports `Using simulated 8386560MB RAM`)",
+    "run_command": [
+      "artifacts/emulator/emu-2e148b41d52307bb90d0e7812462dacd90bc8b33",
+      "-i",
+      "case/programs/bin/lcofip-lost-poc-riscv64-xs.bin",
+      "--diff",
+      "artifacts/references/ready-nemu.so",
+      "-I",
+      "60000",
+      "-C",
+      "60000",
+      "--dump-wave-full",
+      "--wave-path=run/wave_full/lcofip-lost-poc-riscv64-xs.bin-nemu.vcd"
+    ],
+    "difftest": true
+  },
+  "reference": "nemu",
+  "reference_command": "artifacts/emulator/emu-2e148b41d52307bb90d0e7812462dacd90bc8b33 -i case/programs/bin/lcofip-lost-poc-riscv64-xs.bin --diff artifacts/references/ready-nemu.so -I 60000 -C 60000 --dump-wave-full --wave-path=run/wave_full/lcofip-lost-poc-riscv64-xs.bin-nemu.vcd",
+  "difftest": true,
+  "selfcheck": false,
+  "expected_behavior": "在 Sscofpmf 语义下，当 hpmcounter 在对应 mhpmeventN.OF=0 时发生无符号溢出，必须产生 count overflow interrupt request；OF 被置 1 后，LCOFIP 最终必须被置 1（mip/sip.LCOFIP=1），除非软件在 LCOFIP 置位后显式将其写 0。若软件对 mip/sip 执行 RMW（如 `csrrc x0, mip, SSIP`，仅清除 SSIP 且读到的 LCOFIP=0）与该溢出同拍或与写回同拍发生，不得永久丢弃该硬件请求；最终 mhpmevent11.OF=1 时 mip.LCOFIP 必须为 1，与 NEMU 参考模型一致（right mip=0x0000000000002000）。",
+  "actual_behavior": "在匹配 RTL 2e148b41d52307bb90d0e7812462dacd90bc8b33 的 DefaultConfig 1-core EMU 与 NEMU 参考模型下，mhpmevent11 选择 backend event 4（decoder_utilization），在 sweeps 中 mhpmevent11.OF 已置 1 但 mip.LCOFIP 仍为 0；difftest 在 PC 0x8000013e（`csrrc mip,a2`）报告 `mip different at pc = 0x008000013e, right = 0x0000000000002000, wrong = 0x0000000000000000`，即 NEMU 期望 mip=0x0000000000002000（bit 13 LCOFIP=1），DUT 实际 mip=0x0000000000000000（LCOFIP 丢失）。随后 Core 0 ABORT at 0x800002a8，instrCnt=12657、cycleCnt=43547。原始 emu_diff_nemu.log 记录相同的 PC、right/wrong 与 instrCnt/cycleCnt。",
+  "assertion_text": "mip different at pc = 0x008000013e, right = 0x0000000000002000, wrong = 0x0000000000000000",
+  "target_pc": "0x8000013e",
+  "target_instruction": "8000013e: 34463073 csrc mip,a2",
+  "failing_pc": "0x8000013e",
+  "mismatch_pc": "0x8000013e",
+  "abort_pc": "0x800002a8",
+  "preceding_overflow_pc": "0x8000013a",
+  "preceding_overflow_instruction": "8000013a: b0b59073 csrw mhpmcounter11,a1 (counter armed to wrap after 43 events)",
+  "references": {
+    "expected_mip": "0x0000000000002000",
+    "observed_mip": "0x0000000000000000",
+    "expected_lcofip": "1",
+    "observed_lcofip": "0",
+    "mhpmevent11_of": "1",
+    "event_selector": "mhpmevent11 EVENT0=4 (decoder_utilization)",
+    "first_lost_k": 43,
+    "rtl_root_cause": [
+      "src/main/scala/xiangshan/backend/fu/NewCSR/MachineLevel.scala:294-305 (mip bit 13 LCOFIP write priority over lcofiReq)",
+      "src/main/scala/xiangshan/backend/fu/NewCSR/MachineLevel.scala:350-364 (mhpmevent toMhpmeventOF is a one-cycle pulse)",
+      "src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala:1271-1304 (lcofiReqVec = ofFromPerfCnt && !OF; lcofiReq is one-cycle)",
+      "src/main/scala/xiangshan/backend/fu/wrapper/CSR.scala:71-93,104-112 (RMW reads regOut at T0 and writes stale wdataReg at T1)"
+    ],
+    "fix_pr": "https://github.com/OpenXiangShan/XiangShan/pull/6522"
+  },
+  "comments_count": 0,
+  "comments_note": "metadata.json 标明 has_comments=false；issue 目录无 comments.md/comments.json，未抓取 GitHub 评论。",
+  "evidence": {
+    "archive": "source/lcofip-lost-poc-results.zip",
+    "program": "lcofip-lost-poc-riscv64-xs.bin",
+    "program_sha256": "23e404d75883e8f371438dc9a32995b516ae18b3438702176a683f2d14d1572e",
+    "elf_sha256": "cc5328711ee154f00b263d4e1fb5d8fa1341232bd49d57980f3b57ab94a3c8c0",
+    "original_log": "case/original_logs/emu_diff_nemu.log",
+    "original_log_sha256": "7f497e827fdb5bf1d028de007a2fb3f56e571bbd896ce42fa59f8b372b265cf0",
+    "original_log_commit_marker": "L3: Core  0's Commit SHA is: 2e148b41d5, dirty: 0",
+    "original_log_diff": "L189: mip different at pc = 0x008000013e, right = 0x0000000000002000, wrong = 0x0000000000000000",
+    "original_log_abort": "L190: Core 0: ABORT at pc = 0x800002a8",
+    "original_log_metrics": "L191: Core-0 instrCnt = 12,657, cycleCnt = 43,547, IPC = 0.290651",
+    "original_selfcheck_log": "case/original_logs/emu_nodiff_selfcheck_trimmed.log",
+    "original_selfcheck_signature": "BUG CONFIRMED: 104 overflow requests lost to same-cycle mip/sip writes; HIT BAD TRAP",
+    "rtl_fix_commit": "280b54bda8fbe9a0c544ecdec9a576371b6c1150"
+  }
+}

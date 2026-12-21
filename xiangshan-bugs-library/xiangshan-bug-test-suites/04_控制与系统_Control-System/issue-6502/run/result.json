@@ -1,0 +1,332 @@
+{
+  "ai_triage": {
+    "confidence": "high",
+    "expected": "With mnstatus.NMIE=0, medeleg[9]=1 and stvec set, a delegated S-mode ecall should enter stvec, update scause/sepc, and return via sret so the program prints RESULT: OK.",
+    "matches_issue": true,
+    "observed": "NMIE=1 control pass printed P1:OK; after clearing NMIE, the S-mode delegated ecall at PC 0x800000e4 caused criticalErrorState=1 and ROB blockCommit, freezing commit until the 12,000-cycle limit with no RESULT: OK."
+  },
+  "attempts": [
+    {
+      "config": "DefaultConfig",
+      "config_match": true,
+      "emulator_status": "matched",
+      "reason": "Issue-reported RTL commit with exact DefaultConfig/1-core verified trace-enabled EMU.",
+      "resolved": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+      "sha": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+      "source": {
+        "available": true,
+        "commit_info": "2026-06-24 14:24:27 +0800 fix(MemBlock): `vSegmentUnit` needs to connect `ready` to `IQ` (#6123)",
+        "commit_verified": true,
+        "repository": "/nfs/home/yaoliping/xs-env/XiangShan"
+      },
+      "usable": true,
+      "usable_for_selfcheck": true
+    }
+  ],
+  "case": "case",
+  "commit": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+  "commit_evidence": "description.md Environment commit 2acbf327c; case/original_logs/nmie0-deleg-poc_nodiff.log:5 and runtime log line 5 both report `Core  0's Commit SHA is: 2acbf327cf, dirty: 0`.",
+  "deliver": true,
+  "deterministic_evidence": "Minimal self-checking program at RTL 2acbf327cf prints P1:OK for NMIE=1 delegated ecall, clears NMIE, then at PC 0x800000e4 executes delegated ecall and latches criticalErrorState with ROB blockCommit; the 12,000-cycle run ends at limit with instrCnt=220 and no RESULT: OK, matching the issue's frozen-hart behavior.",
+  "deterministic_verdict": "consistent",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "L9929: === 2026-12-18T08:36:52+08:00 make config=DefaultConfig threads=0 trace=1 difftest=1 chisel=1 jobs=12 ldflags=-static",
+      "L9933: --target-dir build/rtl --config DefaultConfig --issue E.b --firtool-opt \"--repl-seq-mem --repl-seq-mem-file=SimTop.sv.conf\"",
+      "L9934: --num-cores 1 --with-chiseldb --target systemverilog ... --enable-difftest --full-stacktrace",
+      "L11503: [860] [CommitIDModule] SHA=2acbf327cf",
+      "L11504: [860] [CommitIDModule] dirty=0",
+      "L12416: === 2026-12-18T09:11:54+08:00 make complete",
+      "L12417: ### 2026-12-18T09:11:56+08:00 unshare/make rc=0 timeout=False",
+      "emu binary embedded marker: Core  0's Commit SHA is: 2acbf327cf, dirty: 0"
+    ],
+    "commit_verified": true,
+    "config": "DefaultConfig",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_note": "description.md Environment 明确给出 DefaultConfig (`--issue E.b`)；NUM_CORES 未显式给出，按 verified DefaultConfig/1-core EMU 索引行、build.log `--num-cores 1` 与单 Core 0 运行日志采用 1 core。",
+    "config_source": "explicit: description.md Environment `DefaultConfig`; cores inferred from verified EMU index, build log and single-Core-0 runtime log",
+    "config_verified": true,
+    "cores": "1",
+    "dirty": false,
+    "embedded_commit": "2acbf327cf",
+    "embedded_commit_marker": "Core  0's Commit SHA is: 2acbf327cf, dirty: 0",
+    "hash_matches_recorded": true,
+    "marker_status": "matched",
+    "observed_commit": "2acbf327cf",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08",
+    "required_commit": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "sha": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+    "sha256": "646257d6364c4ea9ddc7386f4a2e69bb7087eb3d6af1d0df62bc78f47c5ba6fb",
+    "size_bytes": 284704056,
+    "status": "matched",
+    "target": "emu-2acbf327cf7fb514593acc00d4c41117ec499e08"
+  },
+  "evidence": "selfcheck_signature_matched: P1:OK; P2:NMIE=0; forbidden RESULT: OK absent; outcome=limit at 12,000 cycles",
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 6502,
+  "issue_validity": "valid",
+  "program_reproduced": true,
+  "programs": [
+    {
+      "assembly": "case/programs/src/nmie0_deleg_minimal.s",
+      "assembly_sha256": "4531612c9c94840d90ba767ee0b736225563078bab83810b13c9afa405306a1c",
+      "binary": "case/programs/bin/nmie0_deleg_minimal.bin",
+      "binary_sha256": "fe37585ee5dc3f382e4faa1cad9aa3df18bc2b4316262b9b92c2e4974eb03f30",
+      "disasm": "case/programs/disasm/nmie0_deleg_minimal.disasm",
+      "disasm_sha256": "85c7c123c8475b9260c2e1659cf31fd4a4882e5c047c5b1c5d4f8114fcd7c09b",
+      "elf": "case/programs/elf/nmie0_deleg_minimal.elf",
+      "elf_sha256": "35ff892e0a718d0c9d8bfb74252681d46213eecdc5b73fb565d577eabb510e91",
+      "key_addresses": {
+        "entry": "0x80000000",
+        "m_trap": "0x80000120",
+        "phase1_ecall": "0x80000058",
+        "phase2_ecall": "0x800000e4",
+        "puts": "0x800001a8",
+        "result_ok": "0x80000224",
+        "s_trap": "0x80000170"
+      },
+      "kind": "built",
+      "name": "nmie0_deleg_minimal.bin",
+      "note": "Minimal bare-metal reproducer. Phase 1 with NMIE=1 verifies delegated S-mode ecall reaches stvec and sret returns; phase 2 clears mnstatus.NMIE and executes the same delegated ecall. On the buggy RTL, phase 2 latches criticalErrorState and freezes ROB commit instead of printing RESULT: OK. Original nmie0-deleg-poc-riscv64-xs.bin and its ZIP/source/log are preserved under case/attachments/issue-6502/source/.",
+      "origin": "constructed/issue-6502: minimal M/S-mode self-checking program using the attached nmie0-deleg-poc sequence (PMP allow-all, medeleg[9]=1, stvec=s_trap, NMIE control pass, clear NMIE, delegated S-mode ecall)",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "cmp_s_elf": true,
+        "command": "case/programs/src/build.sh /tmp/issue-6502-build-check",
+        "elf_byte_identical": true,
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64d",
+        "march": "rv64imafdcv_zicsr_zifencei_zfh_zbb_zbc_zbkb_zbkx_zbs_zknd_zkne_zknh",
+        "rebuilt_bin_sha256": "fe37585ee5dc3f382e4faa1cad9aa3df18bc2b4316262b9b92c2e4974eb03f30",
+        "rebuilt_elf_sha256": "35ff892e0a718d0c9d8bfb74252681d46213eecdc5b73fb565d577eabb510e91",
+        "source": "case/programs/src/nmie0_deleg_minimal.s",
+        "toolchain": "xPack GNU RISC-V Embedded GCC 15.2.0 (riscv64-unknown-elf-gcc wrapper)"
+      },
+      "source": "case/programs/src/nmie0_deleg_minimal.s"
+    }
+  ],
+  "reason": "在匹配 RTL 提交 2acbf327cf7fb514593acc00d4c41117ec499e08 的 DefaultConfig 1-core trace-enabled EMU 上运行最小程序：NMIE=1 时 delegated S-mode ecall 正常进入 stvec 并输出 P1:OK；清 NMIE 后，在 PC 0x800000e4 执行 delegated ecall 时 TrapHandleModule 已判定为 HS trap，但 trapEntryHSEvent.valid 被 NMIE=0 门控为 0，criticalErrorState 锁存并使 ROB blockCommit 持续为 1，最终在 12,000 周期上限时冻结（instrCnt=220），未输出 RESULT: OK。与 issue 描述的 NMIE=0 委托异常导致 hart 停住完全一致。",
+  "reference": {
+    "model": "selfcheck",
+    "note": "issue 明确说明 NEMU 对 `!nmie && trap` 具有与 XiangShan 相同的偏差（`intr.c:114`），difftest 无法可靠捕获；因此采用带明确阶段签名和 limit outcome 的 --no-diff selfcheck。规范参考为 RISC-V Privileged v20260120 §3.1.6.2、§8.3、§8.5 与 §3.1.8。",
+    "path": null
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "RTL 提交 2acbf327cf7fb514593acc00d4c41117ec499e08 的 NewCSR.scala:804 把 `trapEntryHSEvent.valid` 全局门控在 `mnstatus.regOut.NMIE` 上，且 NewCSR.scala:1520 的 `csr_dbltrp_inMN` 条件仅检查 `!mnstatus.regOut.NMIE && hasTrap && !entryDebugMode`，没有限定 trap 必须来自 M-mode 或进入 M-mode。TrapHandleModule.scala:70 已正确把 S-mode delegated ecall 分类为 `handleTrapUnderHS`，第 89 行也得到 `trapToHS=1`；但 NMIE=0 使 trapEntryHSEvent.valid 被压成 0，导致 scause/sepc 不更新，并由 criticalErrors 触发 criticalErrorState。Rob.scala:769-770 随后因 criticalErrorState 置 blockCommit，ROB 停止提交。规范 v20260120 §3.1.6.2（printed p33 / PDF p40）只把“进入 M-mode 且 MDT=1”或“M-mode 执行中且 NMIE=0”的 trap 定义为 unexpected trap；§8.3（p92 / PDF p99）只规定 NMIE=0 禁用所有中断；§8.5（p93 / PDF p100）同样仅针对 M-mode 执行中的异常。delegated S-mode ecall 既不在 M-mode 触发也不进入 M-mode，按 §3.1.8（p42 / PDF p49）应进入 S-mode trap handler，因此这是运行时 RTL 缺陷。",
+  "run": "run",
+  "runs": [
+    {
+      "_run_dir": "nmie0_deleg_minimal.bin-selfcheck",
+      "assertions": [],
+      "base_outcome": "limit",
+      "command": [
+        "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08",
+        "-i",
+        "case/programs/bin/nmie0_deleg_minimal.bin",
+        "--no-diff",
+        "-I",
+        "100000",
+        "-C",
+        "12000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/nmie0_deleg_minimal.bin-selfcheck.vcd"
+      ],
+      "cycleCnt": 12000,
+      "diffs": [],
+      "difftest_enabled": false,
+      "duration_seconds": 181.693,
+      "emu": {
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "embedded_commit": "2acbf327cf",
+        "marker_status": "matched",
+        "observed_commit": "2acbf327cf",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08",
+        "required_commit": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+        "sha256": "646257d6364c4ea9ddc7386f4a2e69bb7087eb3d6af1d0df62bc78f47c5ba6fb",
+        "status": "matched",
+        "target": "emu-2acbf327cf7fb514593acc00d4c41117ec499e08"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 5,
+          "text": "Core  0's Commit SHA is: 2acbf327cf, dirty: 0"
+        },
+        {
+          "line": 1615,
+          "text": "[PERF ][time=               12005] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    5"
+        },
+        {
+          "line": 6166,
+          "text": "[PERF ][time=               12005] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 29831,
+          "text": "[PERF ][time=               12005] SimTop.cpu.l_soc.core_with_l2.l2top.inner.Core 0: EXCEEDING CYCLE/INSTR LIMIT at pc = 0x800001d4"
+        },
+        {
+          "line": 29832,
+          "text": "Core-0 instrCnt = 220, cycleCnt = 12,000, IPC = 0.018333"
+        }
+      ],
+      "exit_code": 0,
+      "instrCnt": 220,
+      "kind": "built",
+      "log": "run/runs/nmie0_deleg_minimal.bin-selfcheck/emu.log",
+      "metrics": {
+        "cycleCnt": 12000,
+        "instrCnt": 220,
+        "pc": "0x800001d4",
+        "terminal_event": "EXCEEDING CYCLE/INSTR LIMIT"
+      },
+      "model": "selfcheck",
+      "origin": "constructed/issue-6502: minimal M/S-mode self-checking program using the attached nmie0-deleg-poc sequence",
+      "outcome": "limit",
+      "program": "case/programs/bin/nmie0_deleg_minimal.bin",
+      "reference": null,
+      "seconds": 181.693,
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [
+            "RESULT: OK"
+          ],
+          "outcomes": [
+            "limit"
+          ],
+          "regexes": [
+            "P2:NMIE=0"
+          ],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [
+            "P2:NMIE=0"
+          ],
+          "missing_regexes": [],
+          "outcome": "limit"
+        }
+      },
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 12000.0,
+      "verified_embedded_commit": "2acbf327cf",
+      "verified_sha256": "646257d6364c4ea9ddc7386f4a2e69bb7087eb3d6af1d0df62bc78f47c5ba6fb",
+      "wave": {
+        "full": {
+          "bytes": 2399491842,
+          "capture_command": [
+            "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08",
+            "-i",
+            "case/programs/bin/nmie0_deleg_minimal.bin",
+            "--no-diff",
+            "-I",
+            "100000",
+            "-C",
+            "12000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/nmie0_deleg_minimal.bin-selfcheck.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/nmie0_deleg_minimal.bin-selfcheck.vcd",
+          "path": "run/wave_full/nmie0_deleg_minimal.bin-selfcheck.vcd",
+          "run_relative_path": "nmie0_deleg_minimal.bin-selfcheck.vcd",
+          "sha256": "ba4e7a246971d9268029f60e43c57e32f214dc6782f54ff71a5c73ad8d770e94",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-20T16:16:48+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-20T16:16:48+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "seconds": 181.693,
+  "semantic_verdict": "matches_issue",
+  "short_commit": "2acbf327cf",
+  "verdict": "reproduced",
+  "warnings": [
+    "issue 原始附件 nmie0-deleg-poc-results.zip 提供的是 nexus-am 编译的 nmie0-deleg-poc-riscv64-xs.bin，原始日志记录 300,000 周期上限；直接抓取该长度完整波形会超出本地磁盘容量。本次构造等效的最小程序 nmie0_deleg_minimal，在 12,000 周期上限内完成 NMIE=1 控制通过、清 NMIE、进入 S-mode 执行 delegated ecall 并复现 core 冻结；原始附件完整保留在 case/attachments/issue-6502/source/。",
+    "NUM_CORES 未在 issue 中显式给出；按 verified DefaultConfig/1-core EMU 索引行、build.log `--num-cores 1` 与单 Core 0 运行日志采用 1 core。",
+    "description.md 说明 NEMU 对该 NMIE 门控存在相同偏差，difftest 无法可靠区分；因此采用带阶段签名和 limit outcome 的 --no-diff selfcheck。",
+    "运行日志的 terminal PC 0x800001d4 是 ROB 被 criticalErrorState 阻塞后前端在 UART 轮询循环中的推测 PC；ROB 队头与冻结指令是 PC 0x800000e4 的 ecall。",
+    "metadata.json 标明 has_comments=false；未抓取或伪造 GitHub 评论。",
+    "独立环境复验 validation/reproduce.json 初始状态为 not_run，尚未执行脱离原仓库的独立验收。",
+    "完整波形 run/wave_full/ 仅保留在 workplace；deliver 只包含派生关键窗口 run/wave/ 与报告。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 2399491842,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "646257d6364c4ea9ddc7386f4a2e69bb7087eb3d6af1d0df62bc78f47c5ba6fb",
+        "format": "vcd",
+        "path": "run/wave_full/nmie0_deleg_minimal.bin-selfcheck.vcd",
+        "program": "nmie0_deleg_minimal.bin",
+        "purged": true,
+        "sha256": "ba4e7a246971d9268029f60e43c57e32f214dc6782f54ff71a5c73ad8d770e94",
+        "source_run": "run/runs/nmie0_deleg_minimal.bin-selfcheck/emu.log",
+        "purged_at": "2026-12-20T16:16:48+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/nmie0_deleg_minimal_window.vcd",
+    "window_waveforms": [
+      "run/wave/nmie0_deleg_minimal_window.vcd"
+    ],
+    "purged": true,
+    "purged_at": "2026-12-20T16:16:48+08:00",
+    "purge_reason": "analysis_and_report_complete",
+    "purged_full_waveforms": [
+      "run/wave_full/nmie0_deleg_minimal.bin-selfcheck.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1
+}

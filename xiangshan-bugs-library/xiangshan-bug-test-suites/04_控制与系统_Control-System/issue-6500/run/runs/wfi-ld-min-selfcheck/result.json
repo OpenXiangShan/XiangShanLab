@@ -1,0 +1,146 @@
+{
+  "exit_code": 1,
+  "timed_out": false,
+  "timeout_seconds": 12000.0,
+  "startup_error": false,
+  "duration_seconds": 219.328,
+  "outcome": "bad_trap",
+  "base_outcome": "bad_trap",
+  "events": [
+    {
+      "line": 5,
+      "text": "Core  0's Commit SHA is: 2e148b41d5, dirty: 0"
+    },
+    {
+      "line": 8,
+      "text": "RESULT: mcause=0x8000000000000007 mepc_wfi=6 ld_flag=0 BUG_REPRODUCED"
+    },
+    {
+      "line": 1612,
+      "text": "[PERF ][time=               12083] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    5"
+    },
+    {
+      "line": 6163,
+      "text": "[PERF ][time=               12083] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+    },
+    {
+      "line": 29830,
+      "text": "[PERF ][time=               Core 0: HIT BAD TRAP at pc = 0x8000011c"
+    },
+    {
+      "line": 29831,
+      "text": "Core-0 instrCnt = 800, cycleCnt = 12079, IPC = 0.066231"
+    }
+  ],
+  "diffs": [],
+  "assertions": [],
+  "metrics": {
+    "instrCnt": 800,
+    "cycleCnt": 12079,
+    "terminal_event": "HIT BAD TRAP",
+    "pc": "0x8000011c"
+  },
+  "selfcheck": {
+    "expected": {
+      "regexes": [
+        "^RESULT: mcause=0x8000000000000007 mepc_wfi=6 ld_flag=0 BUG_REPRODUCED"
+      ],
+      "forbidden_regexes": [],
+      "outcomes": [
+        "bad_trap"
+      ],
+      "selfcheck_mismatch": false
+    },
+    "observed": {
+      "matched_regexes": [
+        "^RESULT: mcause=0x8000000000000007 mepc_wfi=6 ld_flag=0 BUG_REPRODUCED"
+      ],
+      "missing_regexes": [],
+      "forbidden_hits": [],
+      "outcome": "bad_trap"
+    },
+    "expected_mismatch": false,
+    "matches_expected": true
+  },
+  "command": [
+    "artifacts/emulator/emu-2e148b41d52307bb90d0e7812462dacd90bc8b33",
+    "-i",
+    "case/programs/bin/wfi-ld-min.bin",
+    "--no-diff",
+    "--ram-size=8386560MB",
+    "-I",
+    "5000",
+    "-C",
+    "20000",
+    "--dump-wave-full",
+    "--wave-path=run/wave_full/wfi-ld-min-selfcheck.vcd"
+  ],
+  "emu": {
+    "target": "emu-2e148b41d52307bb90d0e7812462dacd90bc8b33",
+    "sha": "2e148b41d52307bb90d0e7812462dacd90bc8b33",
+    "config": "DefaultConfig",
+    "cores": "1",
+    "status": "matched",
+    "path": "artifacts/emulator/emu-2e148b41d52307bb90d0e7812462dacd90bc8b33",
+    "sha256": "a3b90572eae792981dbf62a65cd1ef21bffbec8d641002e868af75d17e8baed2",
+    "embedded_commit": "2e148b41d5",
+    "marker_status": "matched",
+    "required_commit": "2e148b41d52307bb90d0e7812462dacd90bc8b33",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "observed_commit": "2e148b41d5",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "commit_verified": true,
+    "config_verified": true,
+    "config_match": true
+  },
+  "verified_sha256": "a3b90572eae792981dbf62a65cd1ef21bffbec8d641002e868af75d17e8baed2",
+  "verified_embedded_commit": "2e148b41d5",
+  "reference": null,
+  "program": "case/programs/bin/wfi-ld-min.bin",
+  "log": "run/runs/wfi-ld-min-selfcheck/emu.log",
+  "env": {},
+  "wave_policy_version": 1,
+  "wave": {
+    "policy_version": 1,
+    "required": true,
+    "status": "captured",
+    "trace_supported": true,
+    "trace_info": {
+      "supported": true,
+      "format": "vcd",
+      "vcd": true,
+      "fst": false
+    },
+    "full": {
+      "path": "run/wave_full/wfi-ld-min-selfcheck.vcd",
+      "run_relative_path": "wfi-ld-min-selfcheck.vcd",
+      "package_path": "run/wave_full/wfi-ld-min-selfcheck.vcd",
+      "format": "vcd",
+      "capture_command": [
+        "artifacts/emulator/emu-2e148b41d52307bb90d0e7812462dacd90bc8b33",
+        "-i",
+        "case/programs/bin/wfi-ld-min.bin",
+        "--no-diff",
+        "--ram-size=8386560MB",
+        "-I",
+        "5000",
+        "-C",
+        "20000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/wfi-ld-min-selfcheck.vcd"
+      ],
+      "bytes": 2403902046,
+      "sha256": "5a06ebb3d0b98f4697e462038056584dff3ee16137942dd5ff822cb3a50870d1",
+      "complete": true,
+      "truncated": false,
+      "purged": true,
+      "purged_at": "2026-12-20T16:03:50+08:00",
+      "purge_reason": "analysis_and_report_complete"
+    },
+    "purged": true,
+    "purged_at": "2026-12-20T16:03:50+08:00",
+    "purge_reason": "analysis_and_report_complete"
+  }
+}

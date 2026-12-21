@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "issue_id": 6851,
+  "manual": {
+    "title": "RISC-V Instruction Set Manual, Volume II: Privileged Architecture",
+    "edition": "v20260120 Official Release",
+    "edition_status": "latest_verified",
+    "volume": "privileged",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/"
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "privileged",
+      "section": "3.1.16",
+      "title": "Machine Trap Value (mtval) Register",
+      "printed_page": 52,
+      "pdf_page": 59,
+      "requirement": "If mtval is written with a nonzero value when a breakpoint, address-misaligned, access-fault, page-fault, or hardware-error exception occurs on an instruction fetch, load, or store, then mtval contains the faulting virtual address.",
+      "quote": "If mtval is written with a nonzero value when a breakpoint, address-misaligned, access-fault, page-fault, or hardware-error exception occurs on an instruction fetch, load, or store, then mtval will contain the faulting virtual address.",
+      "expected": "For vector load/store trigger cases B-F, the trap is taken on the matching vector element (mcause=3) and the architectural element index is vstart. mtval must equal the virtual address of that matching element: B buf+0x8, C buf+0x18, D buf+0x8, E buf+0x8, F buf+0x8, and the scalar control G buf+0x8.",
+      "observed": "On the exact matched RTL EMU (commit e7bab53e66dfb3c4a1d11cf9519b0396f8576cae, KunminghuV2Config, 1 core), vtrig.bin reports A/G ok but B/C/D/E/F WRONG with mcause=0x3 and correct vstart while mtval is the flow-first address: B/E/F=buf+0x0, C=buf+0x10, D=buf+0x4. The program prints FAIL and HIT BAD TRAP at pc=0x80000302 with instrCnt=9823 and cycleCnt=71770.",
+      "verdict": "violation",
+      "reasoning": "The trap is caused by a vector load/store element access trigger, and the implementation's own mcause=3 and vstart values identify the exact matching element. Therefore the architectural faulting address for the breakpoint is the matching element's virtual address, not the first active byte of the containing flow. The RTL already computes the correct trigger offset for vstart in LoadUnit/StoreUnit, but LoadUnit.scala:1864 and VMergeBuffer.scala use the flow base/first-unmasked address on the exception path. A/G passing and the B-F pattern isolate an architectural mtval reporting defect.",
+      "evidence_refs": [
+        "run/runs/vtrig-selfcheck/emu.log:3-10,27872,27875-27876",
+        "case/programs/disasm/vtrig.disasm",
+        "src/main/scala/xiangshan/mem/pipeline/LoadUnit.scala:1150-1154,1431,1864",
+        "src/main/scala/xiangshan/mem/pipeline/StoreUnit.scala:405-409",
+        "src/main/scala/xiangshan/mem/pipeline/VMergeBuffer.scala:123,285-287,299",
+        "report/wave_analysis.json:C6"
+      ]
+    }
+  ],
+  "not_verified": [
+    "未逐条独立复核 Sdtrig/mcontrol6 的完整扩展规范文本；本次主要依据 Privileged Architecture §3.1.16 的 mtval faulting virtual address 要求、程序自检的 mcause/vstart/mtval 对照以及附件给出的原始期望表。",
+    "未在本次会话重新运行附件 Sail 模拟器；包内保留的 Sail 输出仅作为 issue 原始期望对照。",
+    "未运行完整 RISC-V 架构合规测试套件，也未在修复后的 RTL commit 上重建 EMU 做回归验证。",
+    "波形关键窗口只采样有限 PC/CSR/UART 信号；C5（bad-trap PC 不是异常 mepc）和 C7（无 UART 信号）为 unknown。"
+  ],
+  "references": [
+    "https://docs.riscv.org/reference/isa/v20260120/",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=59",
+    "https://github.com/OpenXiangShan/XiangShan/issues/6851"
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "programs": [
+    {
+      "name": "minstret_write_minimal.bin",
+      "kind": "built",
+      "origin": "constructed/issue-6501: minimal M-mode self-checking sequence `csrw minstret, 0x1000; csrr t1, minstret` derived from description.md",
+      "binary": "case/programs/bin/minstret_write_minimal.bin",
+      "elf": "case/programs/elf/minstret_write_minimal.elf",
+      "disasm": "case/programs/disasm/minstret_write_minimal.disasm",
+      "source": "case/programs/src/minstret_write_minimal.s",
+      "assembly": "case/programs/src/minstret_write_minimal.s",
+      "note": "Minimal bare-metal M-mode reproducer: disables mcountinhibit, writes minstret=0x1000, reads minstret on the next instruction, and reports RESULT: BUG minstret=X+1 when the value is 0x1001. The minimal program replaces the long-running original nexus-am POC so the full waveform fits the audit environment; the original compiler binary and attachment are preserved under case/attachments/issue-6501/source/.",
+      "binary_sha256": "caad3bdbcfc9cc8563b19476b4c514496a48955492fdeff3b97a18e14ecf8022",
+      "elf_sha256": "6a19aaf487fbfb82eb67164e16befb4316ddac71fc13d2441372b08147c4693b",
+      "disasm_sha256": "da8b16f2d05cb0b7ebabb8bf931687efc1e7af3724448a7fa52cdba228412713",
+      "assembly_sha256": "6ea65e00f038e1fbca6d1f676dd916b3eb3d6483f99f97ccf3cbbdcf4e3324d0",
+      "rebuild": {
+        "toolchain": "xPack GNU RISC-V Embedded GCC 15.2.0 (riscv-none-elf-gcc)",
+        "march": "rv64imafdcv_zicsr_zifencei_zfh_zbb_zbc_zbkb_zbkx_zbs_zknd_zkne_zknh",
+        "mabi": "lp64d",
+        "source": "case/programs/src/minstret_write_minimal.s",
+        "linker_script": "case/programs/src/link.ld",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh /tmp/issue-6501-build-check",
+        "rebuilt_bin_sha256": "caad3bdbcfc9cc8563b19476b4c514496a48955492fdeff3b97a18e14ecf8022",
+        "rebuilt_elf_sha256": "6a19aaf487fbfb82eb67164e16befb4316ddac71fc13d2441372b08147c4693b",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true,
+        "cmp_s_elf": true,
+        "elf_byte_identical": true
+      },
+      "key_addresses": {
+        "entry": "0x80000000",
+        "csrw_minstret": "0x80000008",
+        "csrr_minstret": "0x8000000c",
+        "bug_bad_trap": "0x8000002c",
+        "ok_bad_trap": "0x80000048"
+      }
+    }
+  ],
+  "warnings": [
+    "issue 原始附件为 nexus-am 编译的 minstret-write-poc-riscv64-xs.bin，完整运行在原始日志中耗时 157,672 cycles 且会生成超大波形；本次构造最小 M-mode 程序 minstret_write_minimal 在 10,715 cycles 内触发同一 RESULT: BUG minstret=X+1 行为，原始二进制仍保存在 case/attachments/issue-6501/source/。",
+    "NUM_CORES 未在 issue 中显式给出；按 verified DefaultConfig/1-core EMU 索引行、build.log `--num-cores 1` 与单 Core 0 运行日志采用 1 core。",
+    "NEMU 对该问题存在相同 X+1 偏差，difftest 不比较 minstret，因此采用带明确期望签名的 --no-diff selfcheck 运行；规范参考为 RISC-V Privileged v20260120 与 issue 引用的 Spike 行为。",
+    "metadata.json 标明 has_comments=false；未抓取或伪造 GitHub 评论。"
+  ]
+}

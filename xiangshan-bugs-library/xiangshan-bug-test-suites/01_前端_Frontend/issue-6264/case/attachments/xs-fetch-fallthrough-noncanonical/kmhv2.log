@@ -1,0 +1,20 @@
+Running in mode=sim
+fuzzer compiled at Jul  3 2026, 07:19:55
+[INFO] init for constantin: loaded from init.
+Using simulated 32768B flash
+Core  0's Commit SHA is: 7be121c71f, dirty: 0
+Using simulated 8386560MB RAM
+The image is /media/bugcandidates/xs-ifetch-noncanonical/bug-canonical-fetch-fallthrough-riscv64-xs.bin
+=== bug: fetch fall-through across canonical boundary ===
+[test] entering S-mode, jr 0x3FFFFFFFC0 (NOP sled), fall-through ...
+[test] back in M, ecall mcause = 9
+[test] trap = 0, mcause = 0, mtval = 0x0, mepc = 0x0, alias flag = 0xfa
+BUG REPRODUCED: fetch crossed canonical boundary without
+  fault and executed aliased code at PA 0x81200000
+Core 0: [31mHIT BAD TRAP at pc = 0x800004e4
+[0m[35mCore-0 instrCnt = 13073, cycleCnt = 48689, IPC = 0.268500
+[0mSimMemory: img_size 882, req_all 2264, req_in_range 602
+[34mSeed=0 Guest cycle spent: 48694 (this will be different from cycleCnt if emu loads a snapshot)
+[0m[34mHost time spent: 34108ms
+[0m[32mCOVERAGE: branch, 258398, 67953, 67953
+[0m

@@ -1,0 +1,107 @@
+{
+  "number": 6561,
+  "title": "Incorrect `mstatus.VS` Dirty update for `vl=0` vector memory instructions",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/6561",
+  "branch": "kunminghu-v2",
+  "metadata": {
+    "number": 6561,
+    "title": "Incorrect `mstatus.VS` Dirty update for `vl=0` vector memory instructions",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/6561",
+    "state": "closed",
+    "labels": [
+      "type: bug/confirmed",
+      "module: backend",
+      "version: kunminghu-v2"
+    ],
+    "author": "lhb-sec",
+    "created_at": "2026-09-11T12:31:16Z",
+    "updated_at": "2026-09-20T09:11:03Z",
+    "submitted_at": "2026-09-11",
+    "source_files": [
+      "issue-6561/source/seeds_28_.log",
+      "issue-6561/source/seeds_28_.zip",
+      "issue-6561/source/program-01.S",
+      "issue-6561/source/program-02.txt"
+    ],
+    "archive_files": [
+      "issue-6561/source/seeds_28_.log",
+      "issue-6561/source/seeds_28_.zip"
+    ],
+    "branch": "kunminghu-v2",
+    "rtl_commit": "b36a1a2a57",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": true,
+    "commit_log_files": [
+      "issue-6561/commit-log.md"
+    ],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "comments_note": "metadata.json 标明 has_comments=false；未抓取或伪造 GitHub 评论。",
+  "commit_candidates": [
+    {
+      "sha": "b36a1a2a575b4a531e98c89b734c7f5bbbe5e81b",
+      "source": "metadata.json:rtl_commit; description.md Environment; original log line 4; runtime EMU marker",
+      "reason": "触发版本 RTL commit；description.md Environment 明确给出 b36a1a2a57，原始日志与本次运行 marker 均为 b36a1a2a57, dirty: 0。"
+    },
+    {
+      "sha": "db2a9c26b424ba7733abe11a66db83835548a5a4",
+      "source": "commit-log.md Related PR #6570; local XiangShan git history",
+      "reason": "后续修复提交 fix(rename): avoid dirtying vector state for vector store helper uops (#6570)，不是触发版本。"
+    },
+    {
+      "sha": "5a63554d67d7a73b404938f80c1b8e92476f7638",
+      "source": "XiangShan b36a1a2a57 submodule ready-to-run",
+      "reason": "触发版本的 ready-to-run 子模块，提供 riscv64-nemu-interpreter-so。"
+    },
+    {
+      "sha": "b9801f058e14d28a860ef32d0d692fedce46ed67",
+      "source": "ready-to-run@5a63554d commit message",
+      "reason": "NEMU 参考模型提交（非 XiangShan RTL 提交）。"
+    }
+  ],
+  "configuration": {
+    "branch": "kunminghu-v2",
+    "rtl_commit": "b36a1a2a575b4a531e98c89b734c7f5bbbe5e81b",
+    "rtl_commit_source": "explicit: metadata.json:rtl_commit; description.md Environment; original log line 4",
+    "emu_config": "DefaultConfig",
+    "emu_config_source": "explicit: description.md Environment `Config: DefaultConfig`",
+    "cores": 1,
+    "cores_source": "inferred: NUM_CORES not stated in issue; verified DefaultConfig/1-core EMU index row, build log `--num-cores 1`, and single Core 0 runtime log",
+    "ram_size": "256MB (run_emu 参数；原始日志为默认 8386560MB RAM，本测试程序访问范围 0x80000000-0x80102000，RAM 大小不影响 mstatus.VS 行为)",
+    "run_command": [
+      "artifacts/emulator/emu-b36a1a2a575b4a531e98c89b734c7f5bbbe5e81b",
+      "-i",
+      "case/programs/elf/seeds_28_.elf",
+      "--diff",
+      "artifacts/references/ready-nemu.so",
+      "--ram-size=256MB",
+      "-I",
+      "100000",
+      "-C",
+      "100000",
+      "--dump-wave-full",
+      "--wave-path=run/wave_full/seeds_28_.elf-nemu.vcd"
+    ]
+  },
+  "target_pc": "0x80001034",
+  "target_instruction": "vsseg4e32.v v13,(t6),v0.t",
+  "preceding_instruction": "0x80001030: csrrw t2,sstatus,s7",
+  "failing_pc": "0x80001034",
+  "mismatch_pc": "0x80000154",
+  "abort_pc": "0x80000154",
+  "difftest": {
+    "model": "nemu",
+    "reference_commit": "b9801f058e14d28a860ef32d0d692fedce46ed67",
+    "ready_to_run_submodule": "5a63554d67d7a73b404938f80c1b8e92476f7638",
+    "expected_log_signature": "mstatus/sstatus different at pc = 0x0080000154; ABORT at pc = 0x80000154; instrCnt=350 cycleCnt=9397"
+  },
+  "expected_behavior": "Per RISC-V Privileged Specification, when a vector register or vector CSR is written, mstatus.VS obtains 3 (Dirty). vsseg4e32.v executed with vl=0 writes no vector register and no vector CSR, so mstatus.VS must remain Clean (10) and SD must remain 0. Expected mstatus=0x0000000a0004058a and sstatus=0x0000000200040502.",
+  "actual_behavior": "XiangShan b36a1a2a57 reports mstatus=0x8000000a0004078a (wrong) and sstatus=0x8000000200040702 (wrong), differing from NEMU right values mstatus=0x0000000a0004058a and sstatus=0x0000000200040502 by 0x8000000000000200 (SD=1 and VS=Clean->Dirty) at difftest pc=0x0080000154, then ABORT at pc=0x80000154, instrCnt=350, cycleCnt=9397.",
+  "assertion_text": "mstatus different at pc = 0x0080000154, right = 0x0000000a0004058a, wrong = 0x8000000a0004078a; sstatus different at pc = 0x0080000154, right = 0x0000000200040502, wrong = 0x8000000200040702",
+  "reference_command": "artifacts/emulator/emu-b36a1a2a575b4a531e98c89b734c7f5bbbe5e81b -i case/programs/elf/seeds_28_.elf --diff artifacts/references/ready-nemu.so -I 100000 -C 100000 --ram-size=256MB --dump-wave-full --wave-path=run/wave_full/seeds_28_.elf-nemu.vcd",
+  "selfcheck": null
+}

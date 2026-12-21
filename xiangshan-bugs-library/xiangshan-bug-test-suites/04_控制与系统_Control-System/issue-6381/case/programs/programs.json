@@ -1,0 +1,81 @@
+{
+  "programs": [
+    {
+      "name": "sstatus_dte0_sdt1.bin",
+      "kind": "raw",
+      "origin": "constructed:case/programs/src/sstatus_dte0_sdt1.s",
+      "binary": "case/programs/bin/sstatus_dte0_sdt1.bin",
+      "elf": "case/programs/elf/sstatus_dte0_sdt1.elf",
+      "disasm": "case/programs/disasm/sstatus_dte0_sdt1.disasm",
+      "source": "case/programs/src/sstatus_dte0_sdt1.s",
+      "assembly": "case/programs/src/sstatus_dte0_sdt1.s",
+      "selfcheck": {
+        "mode": "uart_result_bytes",
+        "expected": [
+          0,
+          1,
+          1,
+          1,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "ncheck": 7,
+        "source": "case/programs/src/sstatus_dte0_sdt1.s"
+      },
+      "note": "Constructed minimal self-check program for issue-6381 (issue input has only source snippets and no prebuilt .bin/.elf). Run in M-mode with menvcfg.DTE=0: case 1 sets mstatus.SDT=1 then writes sstatus.SIE=1 and records sstatus.SIE/mstatus.SIE/mstatus.SDT/sstatus.SDT; case 2 clears mstatus.SDT and SIE then repeats the sstatus.SIE=1 write as a control. RESULT bytes[0..6] expected 00 01 01 01 00 01 01; buggy RTL yields 00 00 00 01 00 01 01 (case 1 SIE cleared, control still works). Isolated rebuild with case/programs/src/build.sh reproduces BIN, ELF, and disasm byte-for-byte (cmp -s passed).",
+      "binary_sha256": "150d92df1b218394e5e10ceff3efeaa63fa25fa7dc2f3bbdc91d283f70562a3d",
+      "elf_sha256": "24603236eab3e7b7272a4fce212c876733d47398f9d88d5f3bdd80d8c3a470b5",
+      "disasm_sha256": "ecd1d1134441c40713e0373abe16d425be42725f7658199e444b331b8353fd54",
+      "key_addresses": {
+        "set_mstatus_sdt": "0x8000001c",
+        "trigger_sstatus_sie_write": "0x80000022",
+        "read_sstatus_after_trigger": "0x80000026",
+        "read_mstatus_after_trigger": "0x8000002a",
+        "control_clear_mstatus_sdt_sie": "0x80000054",
+        "control_sstatus_sie_write": "0x8000005a",
+        "selfcheck_halt": "0x80000122"
+      },
+      "rebuild": {
+        "toolchain": "/nfs/home/yaoliping/xs_workspace/TASK/Simular/riscv-toolchain/bin",
+        "gcc_version": "16.1.0",
+        "march": "rv64imafdc_zicsr_zifencei",
+        "mabi": "lp64d",
+        "source": "case/programs/src/sstatus_dte0_sdt1.s",
+        "linker_script": "case/programs/src/link.ld",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh /tmp/issue6381-build",
+        "rebuilt_bin_sha256": "150d92df1b218394e5e10ceff3efeaa63fa25fa7dc2f3bbdc91d283f70562a3d",
+        "rebuilt_elf_sha256": "24603236eab3e7b7272a4fce212c876733d47398f9d88d5f3bdd80d8c3a470b5",
+        "rebuilt_disasm_sha256": "ecd1d1134441c40713e0373abe16d425be42725f7658199e444b331b8353fd54",
+        "cmp_s": true,
+        "byte_identical": true
+      },
+      "assembly_sha256": "c357b9afdf3e710212f875e28bd175ffa5155f22e753cb1e584b894140567e3c"
+    }
+  ],
+  "warnings": [
+    "issue-6381 输入仅包含源码片段 program-01..06 与描述，没有预编译 .bin/.elf；已依据 issue 的复现片段和 RTL 构造纯汇编最小自检程序 sstatus_dte0_sdt1.s。",
+    "重建一致性：在临时目录重新执行 build.sh，sstatus_dte0_sdt1.bin、sstatus_dte0_sdt1.elf 与 sstatus_dte0_sdt1.disasm 均与保留文件逐字节一致（cmp -s 通过，SHA256 相同）。",
+    "issue 描述指出 NEMU 与 Spike 参考模型也可能存在同类 SDT/SIE 问题，因此本次采用 --no-diff 程序内自检，不以 difftest mismatch 判定。"
+  ],
+  "constructed": {
+    "sources": [
+      "case/programs/src/sstatus_dte0_sdt1.s",
+      "case/programs/src/link.ld",
+      "case/programs/src/build.sh"
+    ],
+    "warnings": [
+      "未使用参考模型 diff；自检期望值来自 RISC-V Ssdbltrp 规范与 issue 的 Expected behavior。"
+    ]
+  }
+}

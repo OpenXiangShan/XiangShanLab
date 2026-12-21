@@ -1,0 +1,23 @@
+{
+  "programs": [
+    {
+      "name": "aia-sei-riscv64-xs",
+      "kind": "built",
+      "origin": "aia-sei.zip:aia-sei/{Makefile,src/entry.S,src/main.c}",
+      "binary": "case/programs/bin/aia-sei-riscv64-xs.bin",
+      "note": "Built from the issue attachment source with an isolated nexus-am copy and riscv64-unknown-linux-gnu- toolchain (ARCH=riscv64-xs); self-checking POC. ELF entry 0x80000000; key instruction 0x80000180: csrr a0,stopi. Rebuildable assembly aia-sei-riscv64-xs.s + link.ld + build.sh rebuilds the BIN byte-for-byte (SHA256 a8cf1d5a43fbdf888174b46a17aad426ec0f1ce45a435fe2f097716eb81c0062); the rebuilt ELF differs in debug/attribute metadata (SHA256 925161a313750db4a59ae1f430050eda89da8a1e0d66c939df71794a3a60e97c vs original 07ae978abc46e53ba1f9430546361c10427e1206da8279d5cabc0fd658bf6edd).",
+      "disasm": "case/programs/disasm/aia-sei-riscv64-xs.disasm",
+      "elf": "case/programs/elf/aia-sei-riscv64-xs.elf",
+      "source": "case/programs/src/aia-sei/src/main.c",
+      "assembly": "case/programs/src/aia-sei-riscv64-xs.s",
+      "binary_sha256": "a8cf1d5a43fbdf888174b46a17aad426ec0f1ce45a435fe2f097716eb81c0062",
+      "elf_sha256": "07ae978abc46e53ba1f9430546361c10427e1206da8279d5cabc0fd658bf6edd",
+      "disasm_sha256": "3ef9502cca5218f98277fd52263a96652fc7bc13fb22a45f12ead68ac529c195",
+      "assembly_sha256": "884122608e07bc81840b0947950f47ebe90f641c7122bf7504b5ee1e366d9e25"
+    }
+  ],
+  "warnings": [
+    "aia-sei.zip 仅含源码（Makefile、src/entry.S、src/main.c），无预编译 .elf/.bin；已按附件 Makefile 使用隔离的 nexus-am 副本与 riscv64-unknown-linux-gnu- 工具链本地构建。",
+    "6001 的原始 ELF 含调试/属性元数据；由 ELF/BIN 恢复的 aia-sei-riscv64-xs.s 经 build.sh 重建后导出 BIN 与原 BIN 逐字节一致（SHA256 a8cf1d5a43fbdf888174b46a17aad426ec0f1ce45a435fe2f097716eb81c0062），但重建 ELF 不与原 ELF 逐字节一致（重建 925161a313750db4a59ae1f430050eda89da8a1e0d66c939df71794a3a60e97c vs 原 07ae978abc46e53ba1f9430546361c10427e1206da8279d5cabc0fd658bf6edd）。"
+  ]
+}

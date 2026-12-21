@@ -1,0 +1,563 @@
+{
+  "ai_triage": {
+    "alternate_explanation": "已排除程序自身错误：同一程序在 NEMU 参考模型下正确触发 mcause=12、mepc=mtval=0x4000000000、alias flag=0x0；原始 nemu.log 与本次 difftest 的 right 侧均给出相同结果。RTL 7be121c71f 中 ITLB 请求未携带完整 VA canonical 检查（IPrefetch/IFU 路径），TLB 又将 excp.pf/gpf/af.instr 固定为 false.B，且 backendIPF 仅覆盖 redirect 目标，无法覆盖 sequential fall-through。",
+    "confidence": 0.99,
+    "evidence_lines": [
+      "run/runs/bug-canonical-fetch-fallthrough-riscv64-xs.bin-nemu/emu.log L5: Core  0's Commit SHA is: 7be121c71f, dirty: 0",
+      "run/runs/bug-canonical-fetch-fallthrough-riscv64-xs.bin-nemu/emu.log L63: [31] commit pc 0000004000000000 inst 820102b7 wen 1 dst 05 data ffffffff82010000 <--",
+      "run/runs/bug-canonical-fetch-fallthrough-riscv64-xs.bin-nemu/emu.log L190-L192: mepc/mtval/mcause different at pc=0x0080000ff4 (right=|0x4000000000,0x4000000000,0xc; wrong=|0x800001cc,0x0,0x0)",
+      "run/runs/bug-canonical-fetch-fallthrough-riscv64-xs.bin-nemu/emu.log L193-L194: ABORT at pc=0x80000ff4; instrCnt=6836 cycleCnt=23464",
+      "run/runs/bug-canonical-fetch-fallthrough-riscv64-xs.bin-selfcheck/emu.log L11-L12: trap = 0, mcause = 0, mtval = 0x0, mepc = 0x0, alias flag = 0xfa; BUG REPRODUCED",
+      "run/runs/bug-canonical-fetch-fallthrough-riscv64-xs.bin-selfcheck/emu.log L29835-L29836: HIT BAD TRAP at pc=0x800004e4; instrCnt=13073 cycleCnt=44838",
+      "case/original_logs/diff.log L63,L145-L152: 原始日志同样在 commit pc 0x4000000000 后报告 mcause=12 vs 0、mepc/mtval=0x4000000000 vs 0x800001cc/0x0 并 ABORT",
+      "case/original_logs/kmhv2.log L11-L15: 原始自检 trap=0, alias flag=0xfa, BUG REPRODUCED, HIT BAD TRAP at pc=0x800004e4",
+      "case/original_logs/nemu.log L4-L5: trap=1, mcause=12, mtval=0x4000000000, mepc=0x4000000000, alias flag=0x0; CORRECT",
+      "RTL 7be121c71f: src/main/scala/xiangshan/cache/mmu/TLB.scala:205,464-478; src/main/scala/xiangshan/frontend/icache/IPrefetch.scala:174-181; src/main/scala/xiangshan/frontend/IFU.scala:871-881; src/main/scala/xiangshan/frontend/NewFtq.scala:559-577"
+    ],
+    "issue_expected": "Sv39 下顺序取指跨过 0x3FFFFFFFFFFF 落入 0x4000000000 应触发 instruction page fault：mcause=12、mepc=mtval=0x4000000000，别名代码不执行（alias flag=0x0）。",
+    "issue_validity": "valid",
+    "model": "nemu",
+    "observed": "在匹配 RTL 7be121c71f 的 DefaultConfig 1-core EMU 与 NEMU ready-to-run 下，commit trace 在 0x4000000000 执行了指令 0x820102b7，随后 difftest 报告 mcause right=0xc/wrong=0x0、mepc right=0x4000000000/wrong=0x800001cc、mtval right=0x4000000000/wrong=0x0，并在 0x80000ff4 ABORT；无 diff 自检同样得到 trap=0, mcause=0, mtval=0x0, mepc=0x0, alias flag=0xfa。",
+    "program": "bug-canonical-fetch-fallthrough-riscv64-xs.bin",
+    "reason": "原始 issue 报告的跨 Sv39 canonical 边界顺序取指未触发 IPF、执行 root[256] 别名代码并写入 flag=0xfa 的现象完全复现，且与 RISC-V 特权规范 §12.4.1 的强制要求矛盾；issue 标签为 type: bug/confirmed，上游提交 104ef2eb19 明确 Fixes #6264。因此属于真实 RTL bug，结论 matches_issue 且 issue_validity=valid。",
+    "run_model": "codex",
+    "semantic_verdict": "valid_issue_confirmed",
+    "status": "ok",
+    "verdict": "matches_issue"
+  },
+  "attempts": [
+    {
+      "config": "DefaultConfig",
+      "config_match": true,
+      "emulator_status": "matched",
+      "reason": "精确 commit + DefaultConfig + 1 core 的 verified EMU，内嵌 marker 7be121c71f, dirty: 0，构建日志记录 --config DefaultConfig、--num-cores 1、rc=0；实际运行复现原始 diff_mismatch 与 selfcheck bad trap。",
+      "resolved": "7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+      "sha": "7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+      "source": "description.md (Environment); case/original_logs/diff.log; case/original_logs/kmhv2.log",
+      "usable_for_difftest": true
+    }
+  ],
+  "case": "case",
+  "commit": "7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+  "commit_evidence": {
+    "full_sha": "7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+    "reason": "issue Environment 给出 XiangShan commit 7be121c71f (kmh v2)，原始 diff.log/kmhv2.log 均记录 Commit SHA is: 7be121c71f, dirty: 0；本地 XiangShan 仓库确认完整提交位于 origin/kunminghu-v2，运行时 EMU 也打印相同 marker。",
+    "sha": "7be121c71f",
+    "source": "description.md (Environment); case/original_logs/diff.log; case/original_logs/kmhv2.log; runtime EMU marker"
+  },
+  "deliver": true,
+  "deterministic_evidence": "diff_mismatch",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "L7058: === 2026-12-18T08:36:49+08:00 make config=DefaultConfig threads=0 trace=1 difftest=1 chisel=1 jobs=12 ldflags=-static",
+      "L7062: --target-dir build/rtl --config DefaultConfig --issue E.b --firtool-opt \"--repl-seq-mem --repl-seq-mem-file=SimTop.sv.conf\"",
+      "L7063: --num-cores 1 --with-chiseldb --target systemverilog ... --enable-difftest --full-stacktrace",
+      "L9544: === 2026-12-18T08:59:40+08:00 make complete",
+      "L9545: ### 2026-12-18T08:59:48+08:00 unshare/make rc=0 timeout=False",
+      "emu binary embedded marker: Core  0's Commit SHA is: 7be121c71f, dirty: 0"
+    ],
+    "commit_verified": true,
+    "config": "DefaultConfig",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_note": "issue 未显式指定 CONFIG；同 commit 索引中 DefaultConfig 与 MinimalConfig 均为 1-core verified EMU。主记录选用 DefaultConfig（kmh2 默认配置）。",
+    "config_source": "issue 未显式指定 CONFIG；按 kmh v2 默认配置推断为 DefaultConfig，同 commit verified EMU 索引与 build.log 佐证",
+    "config_verified": true,
+    "cores": "1",
+    "dirty": false,
+    "embedded_commit": "7be121c71f",
+    "embedded_commit_marker": "Core  0's Commit SHA is: 7be121c71f, dirty: 0",
+    "hash_matches_recorded": true,
+    "marker_status": "matched",
+    "observed_commit": "7be121c71f",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+    "required_commit": "7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "sha": "7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+    "sha256": "440c23b59a7057a29f1bb98c98ce29f29d73aabbaa4c267e8d0d88011e4d1b18",
+    "size_bytes": 284821400,
+    "status": "matched",
+    "target": "emu-7be121c71ff0534982ee0521e0b7fe8f2605a67c"
+  },
+  "evidence": "diff_mismatch",
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 6264,
+  "issue_validity": "valid",
+  "program_reproduced": true,
+  "programs": [
+    {
+      "assembly": "case/programs/src/bug-canonical-fetch-fallthrough-riscv64-xs.s",
+      "assembly_sha256": "d74cf30823c98dc1d1b07b9c668998e892ce35e28ba3619f001b7a58f20f418a",
+      "binary": "case/programs/bin/bug-canonical-fetch-fallthrough-riscv64-xs.bin",
+      "binary_sha256": "2abd2acf7eec70c761bc1e6299495126b6814813146ba3879c07b9cf4b8afa27",
+      "disasm": "case/programs/disasm/bug-canonical-fetch-fallthrough-riscv64-xs.disasm",
+      "disasm_sha256": "33eee6188d6e8f0ad2460018dc904bc76456c296a2dcf1e9de5f45e12e9bf9b5",
+      "elf": "case/programs/elf/bug-canonical-fetch-fallthrough-riscv64-xs.elf",
+      "elf_sha256": "651a2609dccc2333dbf40d45c7baa920eae4a2b44cad90624b84dc14f2a2358b",
+      "kind": "raw",
+      "name": "bug-canonical-fetch-fallthrough-riscv64-xs.bin",
+      "origin": "source/xs-fetch-fallthrough-noncanonical.zip:bug-canonical-fetch-fallthrough-riscv64-xs.bin",
+      "source": "case/programs/src/bug-canonical-fetch-fallthrough-riscv64-xs.s"
+    }
+  ],
+  "reason": "issue #6264 的跨 Sv39 canonical 边界顺序取指不触发 IPF、执行 root[256] 别名代码并最终 HIT BAD TRAP 在 RTL 7be121c71f + DefaultConfig 1-core + NEMU ready-to-run 下完整复现；difftest 失败签名与 issue 原始 diff.log 一致，独立自检也匹配 BUG REPRODUCED/alias flag=0xfa；规范与上游修复均确认其为真实 RTL bug，因此 verdict=reproduced、is_rtl_bug=true、deliver=true。",
+  "reference": {
+    "commit": "e79a6313ecb05b3beb85954baf555bcfe427eae9",
+    "commit_source": "user_supplied_unverified",
+    "commit_verified": false,
+    "model": "nemu",
+    "path": "artifacts/references/ready-nemu.so",
+    "sha256": "4cf138520da175976d603b2b619dd216813fe2ac2b9a7dc73ddca11dbe090657",
+    "sha256_verified": true,
+    "size_bytes": 563312
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "在匹配 RTL 提交 7be121c71f 的 DefaultConfig 1-core EMU 上，顺序取指从 canonical 地址 0x3FFFFFFFFE/0x3FFFFFFFFFF... 跨过 Sv39 边界落入非 canonical 地址 0x4000000000 时，RTL 未上升 instruction page fault，而是经 ITLB 按 VPN 位索引 root[256] 别名 PTE 并取到 PA 0x81200000 的指令 0x820102b7 (lui t0,0x82010) 继续执行。与 NEMU ready-to-run 参考库 difftest 直接报告 mcause right=0xc vs wrong=0x0、mepc right=0x4000000000 vs wrong=0x800001cc、mtval right=0x4000000000 vs wrong=0x0、mode right=3 vs wrong=1；无参考模型的独立自检同样得到 trap=0, mcause=0, mtval=0x0, mepc=0x0, alias flag=0xfa 并打印 BUG REPRODUCED、随后 HIT BAD TRAP。RISC-V 特权规范 §12.4.1 明确要求非 canonical Sv39 取指触发 page fault，issue labels 为 type: bug/confirmed，上游提交 104ef2eb19（Fixes #6264）与 6a5925fb3d 修复了该问题。",
+  "run": "run",
+  "runs": [
+    {
+      "_run_dir": "bug-canonical-fetch-fallthrough-riscv64-xs.bin-nemu",
+      "assertions": [],
+      "base_outcome": "diff_mismatch",
+      "command": [
+        "artifacts/emulator/emu-7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+        "-i",
+        "case/programs/bin/bug-canonical-fetch-fallthrough-riscv64-xs.bin",
+        "--diff",
+        "artifacts/references/ready-nemu.so",
+        "--ram-size=8386560MB",
+        "-I",
+        "100000",
+        "-C",
+        "30000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/bug-canonical-fetch-fallthrough-riscv64-xs.bin-nemu.vcd"
+      ],
+      "cycleCnt": 23464,
+      "diffs": [
+        {
+          "pc": "0x0080000ff4",
+          "register": "t0",
+          "right": "0x0000003fffffffc0",
+          "wrong": "0xffffffff82010000"
+        },
+        {
+          "pc": "0x0080000ff4",
+          "register": "mode",
+          "right": "0x0000000000000003",
+          "wrong": "0x0000000000000001"
+        },
+        {
+          "pc": "0x0080000ff4",
+          "register": "mstatus",
+          "right": "0x8000040a00006800",
+          "wrong": "0x8000000a00006080"
+        },
+        {
+          "pc": "0x0080000ff4",
+          "register": "mepc",
+          "right": "0x0000004000000000",
+          "wrong": "0x00000000800001cc"
+        },
+        {
+          "pc": "0x0080000ff4",
+          "register": "mtval",
+          "right": "0x0000004000000000",
+          "wrong": "0x0000000000000000"
+        },
+        {
+          "pc": "0x0080000ff4",
+          "register": "mcause",
+          "right": "0x000000000000000c",
+          "wrong": "0x0000000000000000"
+        }
+      ],
+      "difftest_enabled": true,
+      "duration_seconds": 497.895,
+      "emu": {
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "embedded_commit": "7be121c71f",
+        "marker_status": "matched",
+        "observed_commit": "7be121c71f",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+        "required_commit": "7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+        "sha256": "440c23b59a7057a29f1bb98c98ce29f29d73aabbaa4c267e8d0d88011e4d1b18",
+        "status": "matched",
+        "target": "emu-7be121c71ff0534982ee0521e0b7fe8f2605a67c"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 5,
+          "text": "Core  0's Commit SHA is: 7be121c71f, dirty: 0"
+        },
+        {
+          "line": 187,
+          "text": "     t0 different at pc = 0x0080000ff4, right = 0x0000003fffffffc0, wrong = 0xffffffff82010000"
+        },
+        {
+          "line": 188,
+          "text": "   mode different at pc = 0x0080000ff4, right = 0x0000000000000003, wrong = 0x0000000000000001"
+        },
+        {
+          "line": 189,
+          "text": "mstatus different at pc = 0x0080000ff4, right = 0x8000040a00006800, wrong = 0x8000000a00006080"
+        },
+        {
+          "line": 190,
+          "text": "   mepc different at pc = 0x0080000ff4, right = 0x0000004000000000, wrong = 0x00000000800001cc"
+        },
+        {
+          "line": 191,
+          "text": "  mtval different at pc = 0x0080000ff4, right = 0x0000004000000000, wrong = 0x0000000000000000"
+        },
+        {
+          "line": 192,
+          "text": " mcause different at pc = 0x0080000ff4, right = 0x000000000000000c, wrong = 0x0000000000000000"
+        },
+        {
+          "line": 193,
+          "text": "Core 0: ABORT at pc = 0x80000ff4"
+        },
+        {
+          "line": 194,
+          "text": "Core-0 instrCnt = 6836, cycleCnt = 23464, IPC = 0.291340"
+        }
+      ],
+      "exit_code": 1,
+      "instrCnt": 6836,
+      "kind": "raw",
+      "log": "run/runs/bug-canonical-fetch-fallthrough-riscv64-xs.bin-nemu/emu.log",
+      "metrics": {
+        "cycleCnt": 23464,
+        "instrCnt": 6836,
+        "pc": "0x80000ff4",
+        "terminal_event": "ABORT"
+      },
+      "model": "nemu",
+      "origin": "source/xs-fetch-fallthrough-noncanonical.zip:bug-canonical-fetch-fallthrough-riscv64-xs.bin",
+      "outcome": "diff_mismatch",
+      "program": "case/programs/bin/bug-canonical-fetch-fallthrough-riscv64-xs.bin",
+      "reference": {
+        "commit": "e79a6313ecb05b3beb85954baf555bcfe427eae9",
+        "commit_source": "user_supplied_unverified",
+        "commit_verified": false,
+        "model": "nemu",
+        "path": "artifacts/references/ready-nemu.so",
+        "sha256": "4cf138520da175976d603b2b619dd216813fe2ac2b9a7dc73ddca11dbe090657",
+        "sha256_verified": true,
+        "size_bytes": 563312
+      },
+      "seconds": 497.895,
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [],
+          "outcomes": [
+            "diff_mismatch"
+          ],
+          "regexes": [],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "expected_marker": "BUG REPRODUCED: fetch crossed canonical boundary without",
+        "failure_signature": "BUG REPRODUCED: fetch crossed canonical boundary without",
+        "program_selfcheck_failed": true,
+        "reproduction_expectation_matched": true,
+        "result_line": "[test] trap = 0, mcause = 0, mtval = 0x0, mepc = 0x0, alias flag = 0xfa",
+        "trap_outcome": "bad_trap",
+        "trap_pc": "0x800004e4",
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [],
+          "missing_regexes": [],
+          "outcome": "diff_mismatch"
+        }
+      },
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 3600.0,
+      "verified_embedded_commit": "7be121c71f",
+      "verified_sha256": "440c23b59a7057a29f1bb98c98ce29f29d73aabbaa4c267e8d0d88011e4d1b18",
+      "wave": {
+        "full": {
+          "bytes": 4885858299,
+          "capture_command": [
+            "artifacts/emulator/emu-7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+            "-i",
+            "case/programs/bin/bug-canonical-fetch-fallthrough-riscv64-xs.bin",
+            "--diff",
+            "artifacts/references/ready-nemu.so",
+            "--ram-size=8386560MB",
+            "-I",
+            "100000",
+            "-C",
+            "30000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/bug-canonical-fetch-fallthrough-riscv64-xs.bin-nemu.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/bug-canonical-fetch-fallthrough-riscv64-xs.bin-nemu.vcd",
+          "path": "run/wave_full/bug-canonical-fetch-fallthrough-riscv64-xs.bin-nemu.vcd",
+          "run_relative_path": "bug-canonical-fetch-fallthrough-riscv64-xs.bin-nemu.vcd",
+          "sha256": "e269644394cc11e72f02d67e348497aca0ea67a829adc61f319e33d83900908c",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-20T13:30:42+08:00",
+          "purge_reason": "wave_analysis_report_written"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-20T13:30:42+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      },
+      "wave_policy_version": 1
+    },
+    {
+      "_run_dir": "bug-canonical-fetch-fallthrough-riscv64-xs.bin-selfcheck",
+      "assertions": [],
+      "base_outcome": "bad_trap",
+      "command": [
+        "artifacts/emulator/emu-7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+        "-i",
+        "case/programs/bin/bug-canonical-fetch-fallthrough-riscv64-xs.bin",
+        "--no-diff",
+        "--ram-size=8386560MB",
+        "-I",
+        "100000",
+        "-C",
+        "50000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/bug-canonical-fetch-fallthrough-riscv64-xs.bin-selfcheck.vcd"
+      ],
+      "cycleCnt": 44838,
+      "diffs": [],
+      "difftest_enabled": false,
+      "duration_seconds": 949.931,
+      "emu": {
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "embedded_commit": "7be121c71f",
+        "marker_status": "matched",
+        "observed_commit": "7be121c71f",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+        "required_commit": "7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+        "sha256": "440c23b59a7057a29f1bb98c98ce29f29d73aabbaa4c267e8d0d88011e4d1b18",
+        "status": "matched",
+        "target": "emu-7be121c71ff0534982ee0521e0b7fe8f2605a67c"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 5,
+          "text": "Core  0's Commit SHA is: 7be121c71f, dirty: 0"
+        },
+        {
+          "line": 1619,
+          "text": "[PERF ][time=               44843] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    9"
+        },
+        {
+          "line": 6170,
+          "text": "[PERF ][time=               44843] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 29835,
+          "text": "[PERF ][time=               44843] SimTop.cpu.l_soc.core_with_l2.l2top.inner.Core 0: HIT BAD TRAP at pc = 0x800004e4"
+        },
+        {
+          "line": 29836,
+          "text": "Core-0 instrCnt = 13073, cycleCnt = 44838, IPC = 0.291561"
+        }
+      ],
+      "exit_code": 1,
+      "instrCnt": 13073,
+      "kind": "raw",
+      "log": "run/runs/bug-canonical-fetch-fallthrough-riscv64-xs.bin-selfcheck/emu.log",
+      "metrics": {
+        "cycleCnt": 44838,
+        "instrCnt": 13073,
+        "pc": "0x800004e4",
+        "terminal_event": "HIT BAD TRAP"
+      },
+      "model": "selfcheck",
+      "origin": "source/xs-fetch-fallthrough-noncanonical.zip:bug-canonical-fetch-fallthrough-riscv64-xs.bin",
+      "outcome": "bad_trap",
+      "program": "case/programs/bin/bug-canonical-fetch-fallthrough-riscv64-xs.bin",
+      "reference": null,
+      "seconds": 949.931,
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [],
+          "outcomes": [
+            "bad_trap"
+          ],
+          "regexes": [
+            "BUG REPRODUCED",
+            "alias flag = 0xfa"
+          ],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [
+            "BUG REPRODUCED",
+            "alias flag = 0xfa"
+          ],
+          "missing_regexes": [],
+          "outcome": "bad_trap"
+        }
+      },
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 3600.0,
+      "verified_embedded_commit": "7be121c71f",
+      "verified_sha256": "440c23b59a7057a29f1bb98c98ce29f29d73aabbaa4c267e8d0d88011e4d1b18",
+      "wave": {
+        "full": {
+          "bytes": 9305089180,
+          "capture_command": [
+            "artifacts/emulator/emu-7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+            "-i",
+            "case/programs/bin/bug-canonical-fetch-fallthrough-riscv64-xs.bin",
+            "--no-diff",
+            "--ram-size=8386560MB",
+            "-I",
+            "100000",
+            "-C",
+            "50000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/bug-canonical-fetch-fallthrough-riscv64-xs.bin-selfcheck.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/bug-canonical-fetch-fallthrough-riscv64-xs.bin-selfcheck.vcd",
+          "path": "run/wave_full/bug-canonical-fetch-fallthrough-riscv64-xs.bin-selfcheck.vcd",
+          "run_relative_path": "bug-canonical-fetch-fallthrough-riscv64-xs.bin-selfcheck.vcd",
+          "sha256": "15f14237d4efe5558845de390d4ed15eefb4d1cad568e7dabda261bf434f7640",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-20T13:30:42+08:00",
+          "purge_reason": "wave_analysis_report_written"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-20T13:30:42+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "seconds": 1447.826,
+  "semantic_verdict": "valid_issue_confirmed",
+  "short_commit": "7be121c71f",
+  "verdict": "reproduced",
+  "warnings": [
+    "issue 未显式指定 CONFIG；按 kmh2 默认配置选择同 commit DefaultConfig verified 1-core EMU，MinimalConfig 未单独运行。",
+    "程序为 raw RV64 image；case/programs/src/bug-canonical-fetch-fallthrough-riscv64-xs.s 由实际二进制反汇编编码重建，已通过 build.sh 重建并与原 BIN 逐字节一致。原始 main.c/Makefile 依赖 AM_HOME 未直接重跑。",
+    "NEMU 参考库来自 RTL 7be121c71f 的 ready-to-run 子模块 e79a6313ecb0，无法从独立 NEMU 仓库对象验证其内嵌 commit。",
+    "完整波形 run/wave_full/ 在波形分析报告完成后已清理，保留路径、字节数、SHA256 与清理元数据；deliver 仅包含派生关键窗口 run/wave/ 与报告。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 4885858299,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "440c23b59a7057a29f1bb98c98ce29f29d73aabbaa4c267e8d0d88011e4d1b18",
+        "format": "vcd",
+        "path": "run/wave_full/bug-canonical-fetch-fallthrough-riscv64-xs.bin-nemu.vcd",
+        "program": "bug-canonical-fetch-fallthrough-riscv64-xs.bin",
+        "purged": true,
+        "run": "bug-canonical-fetch-fallthrough-riscv64-xs.bin-nemu",
+        "sha256": "e269644394cc11e72f02d67e348497aca0ea67a829adc61f319e33d83900908c",
+        "source_run": "run/runs/bug-canonical-fetch-fallthrough-riscv64-xs.bin-nemu/emu.log",
+        "purged_at": "2026-12-20T13:30:42+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      },
+      {
+        "bytes": 9305089180,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "440c23b59a7057a29f1bb98c98ce29f29d73aabbaa4c267e8d0d88011e4d1b18",
+        "format": "vcd",
+        "path": "run/wave_full/bug-canonical-fetch-fallthrough-riscv64-xs.bin-selfcheck.vcd",
+        "program": "bug-canonical-fetch-fallthrough-riscv64-xs.bin",
+        "purged": true,
+        "run": "bug-canonical-fetch-fallthrough-riscv64-xs.bin-selfcheck",
+        "sha256": "15f14237d4efe5558845de390d4ed15eefb4d1cad568e7dabda261bf434f7640",
+        "source_run": "run/runs/bug-canonical-fetch-fallthrough-riscv64-xs.bin-selfcheck/emu.log",
+        "purged_at": "2026-12-20T13:30:42+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "purge_reason": "wave_analysis_report_written",
+    "purged": true,
+    "purged_at": "2026-12-20T13:30:42+08:00",
+    "purged_full_waveforms": [
+      "run/wave_full/bug-canonical-fetch-fallthrough-riscv64-xs.bin-nemu.vcd",
+      "run/wave_full/bug-canonical-fetch-fallthrough-riscv64-xs.bin-selfcheck.vcd"
+    ],
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/bug-canonical-fetch-fallthrough-riscv64-xs.bin-nemu_window.vcd",
+    "window_waveforms": [
+      "run/wave/bug-canonical-fetch-fallthrough-riscv64-xs.bin-nemu_window.vcd",
+      "run/wave/bug-canonical-fetch-fallthrough-riscv64-xs.bin-selfcheck_window.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1
+}

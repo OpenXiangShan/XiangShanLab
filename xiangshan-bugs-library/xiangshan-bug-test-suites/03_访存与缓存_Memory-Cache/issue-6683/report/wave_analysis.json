@@ -1,0 +1,500 @@
+{
+  "bug_consistency": {
+    "checks": [
+      {
+        "detail": "reproduced=true 且 is_rtl_bug=true，触发强制波形分析",
+        "evidence": [],
+        "id": "C1",
+        "name": "reproduced_and_rtl_bug",
+        "status": "pass"
+      },
+      {
+        "detail": "目标 PC 0x800000cc 由 issue 失败 PC 与运行日志共同确认",
+        "evidence": [
+          "case/issue.json:failing_pc=0x800000cc",
+          "case/issue.json:issue_reported_pc=0x800000cc",
+          "run/runs/uncache_pma-selfcheck/emu.log:L10: Core 0: ABORT at pc = 0x800000cc"
+        ],
+        "id": "C2",
+        "name": "target_pc_resolved",
+        "status": "pass"
+      },
+      {
+        "detail": "反汇编 case/programs/disasm/uncache_pma.disasm: 800000cc:\t00000913          \tli\ts2,0",
+        "evidence": [
+          "case/programs/disasm/uncache_pma.disasm"
+        ],
+        "id": "C3",
+        "name": "target_pc_in_disasm",
+        "status": "pass"
+      },
+      {
+        "detail": "cycle 4456 在 ROB item 1 观察到目标 PC 0x800000cc（commit_v=1, commit_w=0, commitValid_0=0），说明已进入 ROB 但尚未退休；随后在断言前中止",
+        "evidence": [
+          "cycle=4456 rob.io_commits_info_1_debug_pc[49:0]=0x800000cc",
+          "cycle=4456 rob.io_commits_info_1_commit_v=1",
+          "cycle=4456 rob.io_commits_info_1_commit_w=0",
+          "cycle=4456 rob.io_commits_commitValid_0=0",
+          "cycle=4456 rob.io_commits_info_0_debug_pc[49:0]=0x800000c8"
+        ],
+        "id": "C4",
+        "name": "target_pc_in_waveform",
+        "status": "pass"
+      },
+      {
+        "detail": "本次为 RTL 内部 NCB assertion abort（非 trap 异常），C5 不适用；波形中未观测到与目标 PC 对应的 trap CSR 更新，保留 unknown，不构成矛盾",
+        "evidence": [
+          "run/runs/uncache_pma-selfcheck/emu.log:L14-L15 Assertion failed: illegal MemAttr asserted: Device"
+        ],
+        "id": "C5",
+        "name": "trap_mepc_matches_target",
+        "status": "unknown"
+      },
+      {
+        "detail": "波形 cycle 4475/4476 在 memory NCB uNCB200/RXREQ 观测到 Addr=0x80100000、Opcode=0x1c（WriteNoSnpPtl，Size=3/8B）、MemAttr=0x2（Device），并在 RXREQ 置 debug_IllegalMemAttr=1 与 debug_IllegalMemAttr_Device=1；与 run log L14-L15 的 `illegal MemAttr asserted: Device` 及 issue 报告完全一致",
+        "evidence": [
+          "cycle=4475 uNCB200.io_chi_rxreq_flitv=1",
+          "cycle=4475 uNCB200.io_chi_rxreq_flit_Addr=0x80100000",
+          "cycle=4475 uNCB200.io_chi_rxreq_flit_Opcode=0x1c",
+          "cycle=4475 uNCB200.io_chi_rxreq_flit_MemAttr=0x2",
+          "cycle=4475 uNCB200.io_chi_rxreq_flit_Size=3",
+          "cycle=4476 uRXREQ.regRXREQ_flitv=1, regRXREQ_flit_Addr=0x80100000, regRXREQ_flit_Opcode=0x1c, regRXREQ_flit_MemAttr=0x2, regRXREQ_flit_Size=3",
+          "cycle=4476 uRXREQ.debug_IllegalMemAttr=1, debug_IllegalMemAttr_Device=1",
+          "run/runs/uncache_pma-selfcheck/emu.log:L14-L15: Assertion failed: illegal MemAttr asserted: Device",
+          "case/issue.json:expected_behavior"
+        ],
+        "id": "C6",
+        "name": "reported_actual_matches_waveform",
+        "status": "pass"
+      },
+      {
+        "detail": "程序在自检打印 HIT GOOD TRAP 之前被 assertion 中止，日志与波形均无自检 RESULT/UART 输出；C7 不适用并保留 unknown，不构成矛盾",
+        "evidence": [],
+        "id": "C7",
+        "name": "uart_matches_run_result",
+        "status": "unknown"
+      }
+    ],
+    "confidence": "high",
+    "contradictions": [],
+    "unverified": [
+      "C5 trap_mepc_matches_target: 本次为 RTL 内部 NCB assertion abort，不是 trap/异常路径，波形无对应 trap CSR 更新；不适用并保留 unknown",
+      "C7 uart_matches_run_result: 程序在 HIT GOOD TRAP 前被 assertion 中止，无自检 RESULT / UART 输出；不适用并保留 unknown",
+      "未验证修复后行为、放宽 acceptMemAttrDevice 或调整 PMB/memBackTypeMM 编码的副作用，也未运行完整 RISC-V 合规测试",
+      "未对完整 ROB/StoreUnit/MMIOBridge 流水线逐级全信号打点；RTL 根因由波形 NCB/RXREQ 直接证据与源码交叉印证"
+    ],
+    "verdict": "consistent"
+  },
+  "clock": "TOP.clock",
+  "covered": {
+    "programs": [
+      "uncache_pma.bin"
+    ],
+    "signals": [
+      "TOP.clock",
+      "TOP.SimTop.cpu.l_soc.chi_llcBridge_opt.uNCB200.io_chi_rxreq_flit_Addr",
+      "TOP.SimTop.cpu.l_soc.chi_llcBridge_opt.uNCB200.io_chi_rxreq_flit_MemAttr",
+      "TOP.SimTop.cpu.l_soc.chi_llcBridge_opt.uNCB200.io_chi_rxreq_flit_Opcode",
+      "TOP.SimTop.cpu.l_soc.chi_llcBridge_opt.uNCB200.io_chi_rxreq_flit_Size",
+      "TOP.SimTop.cpu.l_soc.chi_llcBridge_opt.uNCB200.io_chi_rxreq_flitv",
+      "TOP.SimTop.cpu.l_soc.chi_llcBridge_opt.uNCB200.uRXREQ.debug_IllegalMemAttr",
+      "TOP.SimTop.cpu.l_soc.chi_llcBridge_opt.uNCB200.uRXREQ.debug_IllegalMemAttr_Device",
+      "TOP.SimTop.cpu.l_soc.chi_llcBridge_opt.uNCB200.uRXREQ.regRXREQ_flit_Addr",
+      "TOP.SimTop.cpu.l_soc.chi_llcBridge_opt.uNCB200.uRXREQ.regRXREQ_flit_MemAttr",
+      "TOP.SimTop.cpu.l_soc.chi_llcBridge_opt.uNCB200.uRXREQ.regRXREQ_flit_Opcode",
+      "TOP.SimTop.cpu.l_soc.chi_llcBridge_opt.uNCB200.uRXREQ.regRXREQ_flit_Size",
+      "TOP.SimTop.cpu.l_soc.chi_llcBridge_opt.uNCB200.uRXREQ.regRXREQ_flitv",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_commitValid_0",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_commit_v",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_commit_w",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_commit_v",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_commit_w",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+      "TOP.SimTop.difftest_uart_out_ch[7:0]",
+      "TOP.SimTop.difftest_uart_out_valid",
+      "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_valid",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]"
+    ],
+    "time_windows": [
+      {
+        "end_cycle": 4477,
+        "end_time": 8954,
+        "start_cycle": 4440,
+        "start_time": 8880
+      }
+    ]
+  },
+  "disasm": "case/programs/disasm/uncache_pma.disasm",
+  "findings": [
+    {
+      "claim": "目标 PC 0x800000cc 于 cycle 4456 出现在 ROB item 1，但尚未退休",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 4456,
+          "detail": "ROB item 1 debug_pc",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+          "value": "0x800000cc"
+        },
+        {
+          "cycle": 4456,
+          "detail": "ROB item 1 commit valid",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_commit_v",
+          "value": "0x1"
+        },
+        {
+          "cycle": 4456,
+          "detail": "ROB item 1 not write-ready",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_commit_w",
+          "value": "0x0"
+        },
+        {
+          "cycle": 4456,
+          "detail": "no instruction retires at ROB head in this cycle",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_commitValid_0",
+          "value": "0x0"
+        },
+        {
+          "cycle": 4456,
+          "detail": "ROB item 0 is older lbu; target PC is not at head",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x800000c8"
+        }
+      ],
+      "id": "W1"
+    },
+    {
+      "claim": "cycles 4458..4477 ROB head 停在 0x800000b0（sd t3,0(s0)），等待该非缓存 store 完成；commitValid_0 持续为 0",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 4458,
+          "detail": "ROB head = first non-cacheable store after PMA c=0",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x800000b0"
+        },
+        {
+          "cycle": 4458,
+          "detail": "ROB head valid",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_commit_v",
+          "value": "0x1"
+        },
+        {
+          "cycle": 4458,
+          "detail": "store not yet complete/write-ready",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_commit_w",
+          "value": "0x0"
+        },
+        {
+          "cycle": 4458,
+          "detail": "no retirement while store pending",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_commitValid_0",
+          "value": "0x0"
+        },
+        {
+          "cycle": 4472,
+          "detail": "transient younger speculative entry; commitValid_0 remains 0",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x80000108"
+        },
+        {
+          "cycle": 4477,
+          "detail": "ROB head returns to blocking store; commit_v=1, commit_w=0, commitValid_0=0",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x800000b0"
+        }
+      ],
+      "id": "W2"
+    },
+    {
+      "claim": "cycle 4475 memory NCB uNCB200 收到 Addr=0x80100000、Opcode=0x1c（WriteNoSnpPtl）、MemAttr=0x2（Device）、Size=3（8B）的 CHI 写请求",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 4475,
+          "detail": "CHI RXREQ flit valid",
+          "signal": "TOP.SimTop.cpu.l_soc.chi_llcBridge_opt.uNCB200.io_chi_rxreq_flitv",
+          "value": "0x1"
+        },
+        {
+          "cycle": 4475,
+          "detail": "target DRAM page (not low 2 GiB MMIO)",
+          "signal": "TOP.SimTop.cpu.l_soc.chi_llcBridge_opt.uNCB200.io_chi_rxreq_flit_Addr[47:0]",
+          "value": "0x80100000"
+        },
+        {
+          "cycle": 4475,
+          "detail": "WriteNoSnpPtl (CHISNFOpcodesREQ.scala:20)",
+          "signal": "TOP.SimTop.cpu.l_soc.chi_llcBridge_opt.uNCB200.io_chi_rxreq_flit_Opcode[6:0]",
+          "value": "0x1c"
+        },
+        {
+          "cycle": 4475,
+          "detail": "bit1 Device=1 (CHIFieldMemAttr.scala:36-37)",
+          "signal": "TOP.SimTop.cpu.l_soc.chi_llcBridge_opt.uNCB200.io_chi_rxreq_flit_MemAttr[3:0]",
+          "value": "0x2"
+        },
+        {
+          "cycle": 4475,
+          "detail": "Size8B (8-byte store)",
+          "signal": "TOP.SimTop.cpu.l_soc.chi_llcBridge_opt.uNCB200.io_chi_rxreq_flit_Size[2:0]",
+          "value": "0x3"
+        }
+      ],
+      "id": "W3"
+    },
+    {
+      "claim": "cycle 4476 RXREQ 寄存同一请求并置 debug_IllegalMemAttr=1 与 debug_IllegalMemAttr_Device=1，与日志 assertion 完全对应",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 4476,
+          "detail": "RXREQ registered request valid",
+          "signal": "TOP.SimTop.cpu.l_soc.chi_llcBridge_opt.uNCB200.uRXREQ.regRXREQ_flitv",
+          "value": "0x1"
+        },
+        {
+          "cycle": 4476,
+          "detail": "registered request address",
+          "signal": "TOP.SimTop.cpu.l_soc.chi_llcBridge_opt.uNCB200.uRXREQ.regRXREQ_flit_Addr[47:0]",
+          "value": "0x80100000"
+        },
+        {
+          "cycle": 4476,
+          "detail": "WriteNoSnpPtl",
+          "signal": "TOP.SimTop.cpu.l_soc.chi_llcBridge_opt.uNCB200.uRXREQ.regRXREQ_flit_Opcode[6:0]",
+          "value": "0x1c"
+        },
+        {
+          "cycle": 4476,
+          "detail": "Device",
+          "signal": "TOP.SimTop.cpu.l_soc.chi_llcBridge_opt.uNCB200.uRXREQ.regRXREQ_flit_MemAttr[3:0]",
+          "value": "0x2"
+        },
+        {
+          "cycle": 4476,
+          "detail": "8B",
+          "signal": "TOP.SimTop.cpu.l_soc.chi_llcBridge_opt.uNCB200.uRXREQ.regRXREQ_flit_Size[2:0]",
+          "value": "0x3"
+        },
+        {
+          "cycle": 4476,
+          "detail": "NCB illegal MemAttr detected",
+          "signal": "TOP.SimTop.cpu.l_soc.chi_llcBridge_opt.uNCB200.uRXREQ.debug_IllegalMemAttr",
+          "value": "0x1"
+        },
+        {
+          "cycle": 4476,
+          "detail": "illegal because MemAttr=Device and acceptMemAttrDevice=false",
+          "signal": "TOP.SimTop.cpu.l_soc.chi_llcBridge_opt.uNCB200.uRXREQ.debug_IllegalMemAttr_Device",
+          "value": "0x1"
+        },
+        {
+          "cycle": 4476,
+          "detail": "日志断言与波形 debug_IllegalMemAttr_Device=1 一致",
+          "signal": "run/runs/uncache_pma-selfcheck/emu.log:L14-L15",
+          "value": "illegal MemAttr asserted: Device"
+        }
+      ],
+      "id": "W4"
+    },
+    {
+      "claim": "反汇编确认目标 PC 0x800000cc 对应 li s2,0，而失败前阻塞在 ROB 的 0x800000b0 对应首个非缓存 store",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 4456,
+          "detail": "800000cc: li s2,0 (issue-reported ABORT PC)",
+          "signal": "case/programs/disasm/uncache_pma.disasm:L59",
+          "value": "00000913"
+        },
+        {
+          "cycle": 4458,
+          "detail": "800000b0: sd t3,0(s0) (PMA c=0 后首个非缓存 store)",
+          "signal": "case/programs/disasm/uncache_pma.disasm:L52",
+          "value": "01c43023"
+        }
+      ],
+      "id": "W5"
+    }
+  ],
+  "full_waveforms": [
+    {
+      "bytes": 873289271,
+      "complete": true,
+      "delivery_included": false,
+      "emu_sha256": "d5bb009a32bb1dfc29117135b1785f4d36f4fb9c217058809517d7b4a18a7381",
+      "format": "vcd",
+      "path": "run/wave_full/uncache_pma-selfcheck.vcd",
+      "program": "uncache_pma.bin",
+      "purged": true,
+      "sha256": "c75f9ee06a1704dcecc631f80677187b73a6f4a08ecb1acb1f1d5d6c7491a424",
+      "source_run": "run/runs/uncache_pma-selfcheck/emu.log",
+      "purged_at": "2026-12-20T17:22:46+08:00",
+      "purge_reason": "analysis_and_report_complete"
+    }
+  ],
+  "generated_at": "2026-12-20T17:20:00+08:00",
+  "issue_id": 6683,
+  "not_covered": [
+    "仅覆盖当前程序 uncache_pma.bin 与失败点附近 cycles 4440..4477；未验证其它程序或其他 PMA 配置",
+    "C5 trap CSR 匹配不适用：本次为 RTL 内部 NCB assertion abort，不是 trap/异常路径",
+    "C7 UART 自检行不适用：程序在打印 HIT GOOD TRAP 前被 assertion 中止，无自检 RESULT 输出",
+    "未验证修复后行为、放宽 acceptMemAttrDevice 或调整 PMB/memBackTypeMM 编码的副作用，也未运行完整 RISC-V 合规测试",
+    "未对完整 ROB/StoreUnit/MMIOBridge 流水线逐级打点；RTL 根因由波形 NCB/RXREQ 直接证据与源码交叉印证",
+    "关键窗口为选定信号派生的 VCD；完整波形位于 run/wave_full/，分析/报告完成后按策略清理并保留路径、字节数、SHA256 与清理元数据"
+  ],
+  "notes": [
+    "wavekit 0.8.3 解析 873,289,271 bytes 完整 VCD；按 TOP.clock posedge 采样，关键窗口 cycles 4440..4477（time 8880..8954，38 个采样点）。",
+    "关键窗口包含 57 个显式信号，覆盖 ROB commit item、NCB RXREQ、UART 与 CSR/HCSR；窗口由完整波形派生而非二进制截断。",
+    "`io_commits_info_*` 是 ROB 提交项快照，不能单独判定退休；退休需同周期 `io_commits_commitValid_0=1`。本例 cycle 4456 目标 PC 0x800000cc 仅在 item 1，且 commitValid_0=0，未退休。",
+    "cycle 4475 memory NCB 请求 Opcode=0x1c 对应 WriteNoSnpPtl（非 WriteNoSnpFull），Size=3 为 8B，与 0x800000b0 的 `sd` 一致；MemAttr=0x2 的 bit1 为 Device。",
+    "完整波形 `run/wave_full/uncache_pma-selfcheck.vcd` 在波形分析与报告完成后已按策略清理，保留路径、字节数、SHA256、complete 与清理元数据；交付包只包含 `run/wave/uncache_pma_window.vcd` 与 `run/wave/text/uncache_pma_events.txt`。",
+    "Chisel 来源（commit 42f87803d10bc21bbc5df2807a2fc07db6c9dc89，coupledL2 55d8e69c，openLLC 9e6f7820）：src/main/scala/xiangshan/backend/fu/PMA.scala:217、src/main/scala/xiangshan/mem/pipeline/StoreUnit.scala:469-470、LoadUnit.scala:1223、coupledL2/src/main/scala/coupledL2/tl2chi/MMIOBridge.scala:119,264-268、src/main/scala/top/Top.scala:123-157,521-524、openLLC/openNCB/src/main/scala/openncb/NCBParameters.scala:193、openLLC/openNCB/src/main/scala/openncb/logical/NCBUpstreamRXREQ.scala:1045-1059、openLLC/openNCB/src/main/scala/openncb/chi/field/CHIFieldMemAttr.scala:36-37。"
+  ],
+  "programs": [
+    "uncache_pma.bin"
+  ],
+  "sampling_edge": "posedge",
+  "schema_version": 2,
+  "source_runs": [
+    "run/runs/uncache_pma-selfcheck/emu.log"
+  ],
+  "status": "pass",
+  "target_candidates": [
+    {
+      "source": "case/issue.json:failing_pc",
+      "value": "0x800000cc"
+    },
+    {
+      "source": "case/issue.json:issue_reported_pc",
+      "value": "0x800000cc"
+    },
+    {
+      "source": "run/runs/uncache_pma-selfcheck/emu.log:L10 ABORT at pc",
+      "value": "0x800000cc"
+    },
+    {
+      "source": "cli:--target-pc",
+      "value": "0x800000cc"
+    }
+  ],
+  "target_instruction": "li\ts2,0",
+  "target_pc": "0x800000cc",
+  "tool": {
+    "name": "wavekit",
+    "version": "0.8.3"
+  },
+  "wave_policy_version": 1,
+  "window_waveforms": [
+    {
+      "bytes": 11234,
+      "derived": true,
+      "format": "vcd",
+      "notes": "selected-signal window derived from full waveform using wavekit; not a binary truncation of the full file",
+      "path": "run/wave/uncache_pma_window.vcd",
+      "sha256": "095952811d8ca46635ed2311a4f626e70b054e06ab6b6ab06e98261469630ffa",
+      "signals": [
+        "TOP.clock",
+        "TOP.SimTop.cpu.l_soc.chi_llcBridge_opt.uNCB200.io_chi_rxreq_flit_Addr",
+        "TOP.SimTop.cpu.l_soc.chi_llcBridge_opt.uNCB200.io_chi_rxreq_flit_MemAttr",
+        "TOP.SimTop.cpu.l_soc.chi_llcBridge_opt.uNCB200.io_chi_rxreq_flit_Opcode",
+        "TOP.SimTop.cpu.l_soc.chi_llcBridge_opt.uNCB200.io_chi_rxreq_flit_Size",
+        "TOP.SimTop.cpu.l_soc.chi_llcBridge_opt.uNCB200.io_chi_rxreq_flitv",
+        "TOP.SimTop.cpu.l_soc.chi_llcBridge_opt.uNCB200.uRXREQ.debug_IllegalMemAttr",
+        "TOP.SimTop.cpu.l_soc.chi_llcBridge_opt.uNCB200.uRXREQ.debug_IllegalMemAttr_Device",
+        "TOP.SimTop.cpu.l_soc.chi_llcBridge_opt.uNCB200.uRXREQ.regRXREQ_flit_Addr",
+        "TOP.SimTop.cpu.l_soc.chi_llcBridge_opt.uNCB200.uRXREQ.regRXREQ_flit_MemAttr",
+        "TOP.SimTop.cpu.l_soc.chi_llcBridge_opt.uNCB200.uRXREQ.regRXREQ_flit_Opcode",
+        "TOP.SimTop.cpu.l_soc.chi_llcBridge_opt.uNCB200.uRXREQ.regRXREQ_flit_Size",
+        "TOP.SimTop.cpu.l_soc.chi_llcBridge_opt.uNCB200.uRXREQ.regRXREQ_flitv",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_commitValid_0",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_commit_v",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_commit_w",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_commit_v",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_commit_w",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+        "TOP.SimTop.difftest_uart_out_ch[7:0]",
+        "TOP.SimTop.difftest_uart_out_valid",
+        "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_valid",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]"
+      ],
+      "source_full": "run/wave_full/uncache_pma-selfcheck.vcd",
+      "source_full_sha256": "c75f9ee06a1704dcecc631f80677187b73a6f4a08ecb1acb1f1d5d6c7491a424",
+      "window": {
+        "end_cycle": 4477,
+        "end_time": 8954,
+        "start_cycle": 4440,
+        "start_time": 8880
+      }
+    }
+  ]
+}

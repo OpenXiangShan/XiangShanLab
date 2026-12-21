@@ -1,0 +1,354 @@
+{
+  "ai_triage": {
+    "alternate_explanation": "无。NEMU 不建模动态 PMA CSR 更新，因此 difftest 未报 mismatch 可由参考模型限制解释，不影响 PoC 自检结论；本次使用匹配 commit 的干净 EMU，排除了构建版本差异。",
+    "confidence": 0.99,
+    "evidence_lines": [
+      "L10: trap_count=0 mcause=0 mtval=0x0 mtval2=0x0 htval=0x0 hlvx=0xc33ca55a",
+      "L11: FAIL hlvx bypassed PMA execute permission",
+      "L12: Assertion fail at /nfs/home/zhangyuxin/saas_auto/xs-it/XiangShan/build/bug-hunt/session-002/cases/hlvx-pma-xperm/main.c:124",
+      "L27920: Core 0: HIT BAD TRAP at pc = 0x800002ca",
+      "L27921: Core-0 instrCnt = 7956, cycleCnt = 38136, IPC = 0.208622",
+      "800001fe: 6835c573 .word 0x6835c573 (hlvx.wu a0, (a1))",
+      "800002ca: 0005006b .word 0x0005006b (AM _halt(1) trap)",
+      "TLB.scala@4d1d56db L436: val ldPermFail = !(modeCheck && Mux(hlvx, perm.x, perm.r || mxr(idx) && perm.x))",
+      "TLB.scala@4d1d56db L614-L616: perm_check(..., req_out(idx).hlvx, ...) then pmp_check(..., req_out(idx).cmd, ...)",
+      "PMP.scala@4d1d56db L369-L378: PMPReqBundle only has addr/size/cmd (no hlvx)",
+      "PMA.scala@4d1d56db L211-L215 and PMP.scala@4d1d56db L405-L409: pma_check/pmp_check only test cmd"
+    ],
+    "issue_expected": "对配置为 R=1, X=0 的最终物理 PMA/PMP 区域执行 HLVX.HU/WU 时应产生 load access fault（mcause=5），不得返回数据；修复后 PoC 应输出 trap_count=1 mcause=5 mtval=0x80002000 hlvx=0x15、hlvx-pma-xperm pass、HIT GOOD TRAP。",
+    "model": "nemu",
+    "observed": "匹配 EMU 运行 PoC 输出 trap_count=0 mcause=0 mtval=0x0 mtval2=0x0 htval=0x0 hlvx=0xc33ca55a、FAIL hlvx bypassed PMA execute permission，并在 main.c:124 assert(0) 后以 HIT BAD TRAP at pc = 0x800002ca 退出（exit code 1）；difftest 已启用但未报 mismatch。",
+    "program": "hlvx-pma-xperm-riscv64-xs.elf",
+    "reason": "PoC 目标页写入 5a a5 3c c3，HLVX 返回 0xc33ca55a 且未触发任何 trap，直接证明 HLVX 绕过 R=1、X=0 PMA 区域的执行权限要求；随后程序按预期打印 FAIL 并 trap。观察到的失败签名与 Issue 的 Actual behavior 逐项一致。RTL 在 TLB 页表权限检查中保留了 hlvx，但最终 PMA/PMP 请求链路仅传 cmd，导致 pma_check/pmp_check 只检查 R 不检查 X。",
+    "run_model": "codex",
+    "status": "ok",
+    "verdict": "matches_issue"
+  },
+  "case": "case",
+  "commit": "4d1d56db9374d8163c1475e0ebf41265ec85d240",
+  "commit_evidence": {
+    "reason": "Environment section lists the XiangShan commit id used to reproduce the bug",
+    "sha": "4d1d56db93",
+    "source": "description.md"
+  },
+  "constructed": {
+    "sources": [],
+    "warnings": [
+      "未新构造最小复现；直接使用 issue 附件中预编译的可运行 .bin/.elf 和源码。"
+    ]
+  },
+  "deliver": true,
+  "deterministic_evidence": "selfcheck_assertion",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "build_options": {
+      "chisel": true,
+      "config": "XSNoCTopConfig",
+      "difftest": true,
+      "ldflags": "-static",
+      "num_cores": 1,
+      "threads": 16,
+      "trace": true
+    },
+    "commit_verified": true,
+    "config": "XSNoCTopConfig",
+    "config_evidence": [
+      "build.log line 2: config=XSNoCTopConfig threads=16 trace=1 difftest=1 chisel=1",
+      "build.log line 685: --config XSNoCTopConfig",
+      "build.log line 686: --num-cores 1 --with-chiseldb ... --enable-difftest",
+      "build.log lines 2239-2240: [CommitIDModule] SHA=4d1d56db93, dirty=0"
+    ],
+    "config_expected": "XSNoCTopConfig --enable-difftest",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_note": "Verified from artifacts/emulator/build.log: CONFIG=XSNoCTopConfig, NUM_CORES=1, EMU_TRACE=1, WITH_CHISELDB=1, difftest enabled, linked with -static.",
+    "config_verified": true,
+    "cores": "1",
+    "dirty": false,
+    "embedded_commit": "4d1d56db93",
+    "hash_matches_recorded": false,
+    "historical_sha256": "2bbe8ec99a0c5d76dc2e2c9c8eeebf76315896fc5f8e992f56df0439fbad6ea4",
+    "marker_status": "matched",
+    "observed_commit": "4d1d56db93",
+    "observed_config": "XSNoCTopConfig",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-4d1d56db9374d8163c1475e0ebf41265ec85d240",
+    "required_commit": "4d1d56db9374d8163c1475e0ebf41265ec85d240",
+    "required_config": "XSNoCTopConfig",
+    "required_cores": "1",
+    "sha": "4d1d56db9374d8163c1475e0ebf41265ec85d240",
+    "sha256": "590ed1b2a56a9cbc9f42503d0d0090796bbeb062ee89b02009b5d9226aa30cc8",
+    "sha256_origin": "computed_from_packaged_binary",
+    "status": "matched",
+    "target": "emu-4d1d56db9374d8163c1475e0ebf41265ec85d240"
+  },
+  "evidence": "selfcheck_assertion",
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 5995,
+  "programs": [
+    {
+      "assembly": "case/programs/src/hlvx-pma-xperm-riscv64-xs.s",
+      "assembly_sha256": "5b4fe6f0c65ca8d452c33fee77417b42100867ef27d6a3138eef504d88813574",
+      "binary": "case/programs/bin/hlvx-pma-xperm-riscv64-xs.bin",
+      "binary_sha256": "f0ce97dfc0278301f760669bf6daf5ec2442368c44331ee50a54566968e06ca8",
+      "disasm": "case/programs/disasm/hlvx-pma-xperm-riscv64-xs.disasm",
+      "disasm_sha256": "989ce6f495894edee5c18b97836018ba2f9b5d63f08457e6fcba2f171e843631",
+      "elf": "case/programs/elf/hlvx-pma-xperm-riscv64-xs.elf",
+      "elf_sha256": "4b611f98e510835819578f6a265d36dd15c2721719688b8d5ca6e6decd2993db",
+      "kind": "elf",
+      "name": "hlvx-pma-xperm-riscv64-xs.elf",
+      "note": "Prebuilt ELF and BIN from issue attachment. SHA256 matches binaries/SHA256SUMS.txt. Original source tree preserved for provenance. Rebuildable assembly hlvx-pma-xperm-riscv64-xs.s + link.ld + build.sh rebuilds the BIN byte-for-byte (SHA256 f0ce97dfc0278301f760669bf6daf5ec2442368c44331ee50a54566968e06ca8); the rebuilt ELF differs only in debug/symbol/attribute metadata (SHA256 dd7e48a291e800024faab12bd1a059fdae3b23ad535177ff9697ccce87ee34fc vs original 4b611f98e510835819578f6a265d36dd15c2721719688b8d5ca6e6decd2993db).",
+      "origin": "source/hlvx-pma-xperm-upload-review.zip:hlvx-pma-xperm-upload-review/hlvx-pma-xperm-upload-review/binaries/hlvx-pma-xperm-riscv64-xs.{bin,elf}",
+      "source": "case/programs/src/main.c"
+    }
+  ],
+  "reason": null,
+  "reference": {
+    "commit": "",
+    "commit_source": "",
+    "commit_verified": false,
+    "model": "nemu",
+    "nemu": {
+      "commit": "e79a6313ecb05b3beb85954baf555bcfe427eae9",
+      "model": "nemu",
+      "origin": "ready-to-run submodule at XiangShan 4d1d56db9374d8163c1475e0ebf41265ec85d240",
+      "path": "artifacts/references/ready-nemu.so",
+      "sha256": "4cf138520da175976d603b2b619dd216813fe2ac2b9a7dc73ddca11dbe090657"
+    },
+    "path": "artifacts/references/ready-nemu.so",
+    "sha256": "4cf138520da175976d603b2b619dd216813fe2ac2b9a7dc73ddca11dbe090657",
+    "sha256_verified": true,
+    "size_bytes": 563312
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "附件自检程序复现 HLVX 绕过最终 PMA/PMP 执行权限检查（trap_count=0、hlvx=0xc33ca55a、FAIL hlvx bypassed PMA execute permission），与实际 RTL 缺陷一致。",
+  "run": "run",
+  "runs": [
+    {
+      "_run_dir": "hlvx-pma-xperm-riscv64-xs-nemu",
+      "assertions": [
+        "Assertion fail at /nfs/home/zhangyuxin/saas_auto/xs-it/XiangShan/build/bug-hunt/session-002/cases/hlvx-pma-xperm/main.c:124"
+      ],
+      "base_outcome": "assertion",
+      "command": [
+        "artifacts/emulator/emu-4d1d56db9374d8163c1475e0ebf41265ec85d240",
+        "-i",
+        "case/programs/bin/hlvx-pma-xperm-riscv64-xs.bin",
+        "--diff",
+        "artifacts/references/ready-nemu.so",
+        "--ram-size=256MB",
+        "-C",
+        "200000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/hlvx-pma-xperm-riscv64-xs-nemu.vcd",
+        "--max-instr=500000"
+      ],
+      "cycleCnt": 38136,
+      "diffs": [],
+      "difftest_enabled": true,
+      "difftest_mismatch": false,
+      "duration_seconds": 125.962,
+      "emu": {
+        "commit_verified": true,
+        "config": "XSNoCTopConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "embedded_commit": "4d1d56db93",
+        "marker_status": "matched",
+        "observed_commit": "4d1d56db93",
+        "observed_config": "XSNoCTopConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-4d1d56db9374d8163c1475e0ebf41265ec85d240",
+        "required_commit": "4d1d56db9374d8163c1475e0ebf41265ec85d240",
+        "required_config": "XSNoCTopConfig",
+        "required_cores": "1",
+        "sha": "4d1d56db9374d8163c1475e0ebf41265ec85d240",
+        "sha256": "590ed1b2a56a9cbc9f42503d0d0090796bbeb062ee89b02009b5d9226aa30cc8",
+        "status": "matched",
+        "target": "emu-4d1d56db9374d8163c1475e0ebf41265ec85d240"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 5,
+          "text": "Core  0's Commit SHA is: 4d1d56db93, dirty: 0"
+        },
+        {
+          "line": 12,
+          "text": "FAIL hlvx bypassed PMA execute permission"
+        },
+        {
+          "line": 13,
+          "text": "Assertion fail at /nfs/home/zhangyuxin/saas_auto/xs-it/XiangShan/build/bug-hunt/session-002/cases/hlvx-pma-xperm/main.c:124"
+        },
+        {
+          "line": 1497,
+          "text": "[PERF ][time=               38141] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    8"
+        },
+        {
+          "line": 6048,
+          "text": "[PERF ][time=               38141] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 27921,
+          "text": "[PERF ][time=               38141] SimTop.cpu.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mshrCtl: mshr_lateCore 0: HIT BAD TRAP at pc = 0x800002ca"
+        },
+        {
+          "line": 27922,
+          "text": "Core-0 instrCnt = 7956, cycleCnt = 38136, IPC = 0.208622"
+        }
+      ],
+      "exit_code": 1,
+      "expected": {
+        "hlvx": "0x15",
+        "htval": "0x0",
+        "mcause": 5,
+        "mtval": "0x80002000",
+        "mtval2": "0x0",
+        "signature": "hlvx-pma-xperm pass",
+        "trap_count": 1,
+        "trap_pc": "0x800002ca",
+        "trap_type": "HIT GOOD TRAP"
+      },
+      "instrCnt": 7956,
+      "kind": "elf",
+      "log": "run/runs/hlvx-pma-xperm-riscv64-xs-nemu/emu.log",
+      "metrics": {
+        "cycleCnt": 38136,
+        "instrCnt": 7956,
+        "pc": "0x800002ca",
+        "terminal_event": "HIT BAD TRAP"
+      },
+      "model": "nemu",
+      "observed": {
+        "hlvx": "0xc33ca55a",
+        "htval": "0x0",
+        "mcause": 0,
+        "mtval": "0x0",
+        "mtval2": "0x0",
+        "signature": "FAIL hlvx bypassed PMA execute permission",
+        "trap_count": 0,
+        "trap_pc": "0x800002ca"
+      },
+      "origin": "source/hlvx-pma-xperm-upload-review.zip:hlvx-pma-xperm-upload-review/hlvx-pma-xperm-upload-review/binaries/hlvx-pma-xperm-riscv64-xs.{bin,elf}",
+      "outcome": "assertion",
+      "program": "case/programs/bin/hlvx-pma-xperm-riscv64-xs.bin",
+      "reference": {
+        "commit": "",
+        "commit_source": "",
+        "commit_verified": false,
+        "model": "nemu",
+        "path": "artifacts/references/ready-nemu.so",
+        "sha256": "4cf138520da175976d603b2b619dd216813fe2ac2b9a7dc73ddca11dbe090657",
+        "sha256_verified": true,
+        "size_bytes": 563312
+      },
+      "seconds": 125.962,
+      "selfcheck": null,
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 1800.0,
+      "verified_embedded_commit": "4d1d56db93",
+      "verified_sha256": "590ed1b2a56a9cbc9f42503d0d0090796bbeb062ee89b02009b5d9226aa30cc8",
+      "wave": {
+        "full": {
+          "bytes": 7272389059,
+          "capture_command": [
+            "artifacts/emulator/emu-4d1d56db9374d8163c1475e0ebf41265ec85d240",
+            "-i",
+            "case/programs/bin/hlvx-pma-xperm-riscv64-xs.bin",
+            "--diff",
+            "artifacts/references/ready-nemu.so",
+            "--ram-size=256MB",
+            "-C",
+            "200000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/hlvx-pma-xperm-riscv64-xs-nemu.vcd",
+            "--max-instr=500000"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/hlvx-pma-xperm-riscv64-xs-nemu.vcd",
+          "path": "run/wave_full/hlvx-pma-xperm-riscv64-xs-nemu.vcd",
+          "run_relative_path": "hlvx-pma-xperm-riscv64-xs-nemu.vcd",
+          "sha256": "78161e537e4bac4cda0b004296b5f861c0c57db6905332cb980ab6fa894ec79d",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-20T05:03:07+08:00",
+          "purge_reason": "wave_analysis_report_written"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-20T05:03:07+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "seconds": 19.1,
+  "short_commit": "4d1d56db93",
+  "verdict": "reproduced",
+  "warnings": [
+    "已使用 build/logs/static-emu-4d1d56db9374d8163c1475e0ebf41265ec85d240-XSNoCTopConfig.log 核验构建配置：CONFIG=XSNoCTopConfig、NUM_CORES=1、EMU_TRACE=1、WITH_CHISELDB=1、difftest 开启且以 -static 链接；EMU 内嵌 commit marker 为 4d1d56db93, dirty: 0，与 Issue 指定的 RTL 提交一致。",
+    "NEMU 参考模型不建模该测试动态写入的 PMA CSR，因此本次 difftest 未出现 mismatch；复现依据是 PoC 自检输出 trap_count=0 mcause=0 hlvx=0xc33ca55a、FAIL hlvx bypassed PMA execute permission 及 HIT BAD TRAP at pc = 0x800002ca。",
+    "raw emu.log 中 'Core 0: HIT BAD TRAP at pc = 0x800002ca' 与一条未换行的 [PERF ] 行拼接，通用解析器初判为 unknown_exit；已按原始字节人工校正为 bad_trap。",
+    "使用真实 XSNoCTopConfig --enable-difftest EMU 重新运行，耗时 19.10 秒，instrCnt=7956、cycleCnt=38136；此前的 DefaultConfig EMU 运行（cycleCnt=34474）已不再作为交付运行记录。",
+    "附件原始 pre-fix 日志记录 EMU 为 4d1d56db93, dirty: 1；本次使用固定 build 中 clean 的 XSNoCTopConfig EMU（4d1d56db93, dirty: 0），仍复现出完全一致的失败签名。",
+    "5995 的原始 ELF 含 DWARF 调试信息与原始符号/属性元数据；由反汇编恢复的 hlvx-pma-xperm-riscv64-xs.s 经 build.sh 重建后导出 BIN 与原 BIN 逐字节一致（SHA256 f0ce97dfc0278301f760669bf6daf5ec2442368c44331ee50a54566968e06ca8），但重建 ELF 因调试信息/符号/属性段不同而不与原 ELF 逐字节一致（重建 dd7e48a291e800024faab12bd1a059fdae3b23ad535177ff9697ccce87ee34fc vs 原 4b611f98e510835819578f6a265d36dd15c2721719688b8d5ca6e6decd2993db）。",
+    "历史运行记录 SHA256 为 2bbe8ec99a0c5d76dc2e2c9c8eeebf76315896fc5f8e992f56df0439fbad6ea4；当前打包的 XSNoCTopConfig EMU 为真实重新构建产物，SHA256 为 590ed1b2a56a9cbc9f42503d0d0090796bbeb062ee89b02009b5d9226aa30cc8。历史 SHA 保留在 run/version.json 的 historical_sha256 字段，未伪造历史运行记录。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 7272389059,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "590ed1b2a56a9cbc9f42503d0d0090796bbeb062ee89b02009b5d9226aa30cc8",
+        "format": "vcd",
+        "path": "run/wave_full/hlvx-pma-xperm-riscv64-xs-nemu.vcd",
+        "program": "hlvx-pma-xperm-riscv64-xs.bin",
+        "purged": true,
+        "run": "hlvx-pma-xperm-riscv64-xs-nemu",
+        "sha256": "78161e537e4bac4cda0b004296b5f861c0c57db6905332cb980ab6fa894ec79d",
+        "source_run": "run/runs/hlvx-pma-xperm-riscv64-xs-nemu/emu.log",
+        "purged_at": "2026-12-20T05:03:07+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "purged": true,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/hlvx-pma-xperm-riscv64-xs-nemu_window.vcd",
+    "window_waveforms": [
+      "run/wave/hlvx-pma-xperm-riscv64-xs-nemu_window.vcd"
+    ],
+    "purged_at": "2026-12-20T05:03:07+08:00",
+    "purge_reason": "wave_analysis_report_written",
+    "purged_full_waveforms": [
+      "run/wave_full/hlvx-pma-xperm-riscv64-xs-nemu.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1
+}

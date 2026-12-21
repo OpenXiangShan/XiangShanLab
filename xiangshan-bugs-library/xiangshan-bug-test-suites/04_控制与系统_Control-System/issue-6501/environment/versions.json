@@ -1,0 +1,145 @@
+{
+  "current_host": {
+    "hostname": "open15",
+    "kernel": "7.0.0-31-generic",
+    "machine": "x86_64",
+    "os": "Ubuntu 24.04.3 LTS",
+    "platform": "Linux-7.0.0-31-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "relevant_env": {
+      "NEMU_HOME": "/nfs/home/yaoliping/xs-env/NEMU",
+      "NOOP_HOME": "/nfs/home/yaoliping/xs-env/XiangShan"
+    },
+    "tools": {
+      "cmake": null,
+      "g++": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+      "gcc": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+      "git": "git version 2.43.0",
+      "make": "GNU Make 4.3",
+      "objdump": "GNU objdump (GNU Binutils for Ubuntu) 2.42",
+      "python3": "3.12.3",
+      "riscv64-unknown-elf-gcc": "riscv64-unknown-elf-gcc (xPack GNU RISC-V Embedded GCC x86_64) 15.2.0",
+      "riscv64-unknown-elf-objdump": "GNU objdump (xPack GNU RISC-V Embedded GCC x86_64) 2.45",
+      "spike": "/nfs/home/yaoliping/.local/share/riscv-arch-test/spike-master/bin/spike: unrecognized option --version",
+      "verilator": "Verilator 5.052 2026-09-05 rev v5.052"
+    },
+    "uid": 1725
+  },
+  "generated_at": "2026-12-20T16:12:53+08:00",
+  "issue_id": 6501,
+  "notes": [
+    "Run-time toolchain versions were not recorded in run/version.json; current_host reflects packaging-time tools only."
+  ],
+  "recorded_run": {
+    "build": {
+      "build_log": "artifacts/emulator/build.log",
+      "build_log_evidence": [
+        "L9929: === 2026-12-18T08:36:52+08:00 make config=DefaultConfig threads=0 trace=1 difftest=1 chisel=1 jobs=12 ldflags=-static",
+        "L9933: --target-dir build/rtl --config DefaultConfig --issue E.b --firtool-opt \"--repl-seq-mem --repl-seq-mem-file=SimTop.sv.conf\"",
+        "L9934: --num-cores 1 --with-chiseldb --target systemverilog ... --enable-difftest --full-stacktrace",
+        "L11503: [860] [CommitIDModule] SHA=2acbf327cf",
+        "L11504: [860] [CommitIDModule] dirty=0",
+        "L12416: === 2026-12-18T09:11:54+08:00 make complete",
+        "L12417: ### 2026-12-18T09:11:56+08:00 unshare/make rc=0 timeout=False",
+        "emu binary embedded marker: Core  0's Commit SHA is: 2acbf327cf, dirty: 0"
+      ]
+    },
+    "emulator": {
+      "available": true,
+      "build_log": "artifacts/emulator/build.log",
+      "build_log_evidence": [
+        "L9929: === 2026-12-18T08:36:52+08:00 make config=DefaultConfig threads=0 trace=1 difftest=1 chisel=1 jobs=12 ldflags=-static",
+        "L9933: --target-dir build/rtl --config DefaultConfig --issue E.b --firtool-opt \"--repl-seq-mem --repl-seq-mem-file=SimTop.sv.conf\"",
+        "L9934: --num-cores 1 --with-chiseldb --target systemverilog ... --enable-difftest --full-stacktrace",
+        "L11503: [860] [CommitIDModule] SHA=2acbf327cf",
+        "L11504: [860] [CommitIDModule] dirty=0",
+        "L12416: === 2026-12-18T09:11:54+08:00 make complete",
+        "L12417: ### 2026-12-18T09:11:56+08:00 unshare/make rc=0 timeout=False",
+        "emu binary embedded marker: Core  0's Commit SHA is: 2acbf327cf, dirty: 0"
+      ],
+      "commit_verified": true,
+      "config": "DefaultConfig",
+      "config_match": true,
+      "config_matches_issue": true,
+      "config_note": "description.md Environment 明确给出 DefaultConfig；NUM_CORES 未显式给出，按 verified DefaultConfig/1-core EMU 索引行、build.log `--num-cores 1` 与单 Core 0 运行日志采用 1 core。",
+      "config_source": "explicit: description.md Environment `DefaultConfig`; cores inferred from verified EMU index, build log and single-Core-0 runtime log",
+      "config_verified": true,
+      "cores": "1",
+      "dirty": false,
+      "embedded_commit": "2acbf327cf",
+      "embedded_commit_marker": "Core  0's Commit SHA is: 2acbf327cf, dirty: 0",
+      "hash_matches_recorded": true,
+      "marker_status": "matched",
+      "observed_commit": "2acbf327cf",
+      "observed_config": "DefaultConfig",
+      "observed_cores": "1",
+      "path": "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08",
+      "required_commit": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+      "required_config": "DefaultConfig",
+      "required_cores": "1",
+      "sha": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+      "sha256": "646257d6364c4ea9ddc7386f4a2e69bb7087eb3d6af1d0df62bc78f47c5ba6fb",
+      "size_bytes": 284704056,
+      "status": "matched",
+      "target": "emu-2acbf327cf7fb514593acc00d4c41117ec499e08"
+    },
+    "recorded_toolchain": null,
+    "reference": {
+      "model": "selfcheck",
+      "note": "NEMU 对该问题存在相同 X+1 偏差且 difftest 不比较 minstret，因此使用带明确 RESULT 签名的 --no-diff selfcheck；规范参考为 RISC-V Privileged v20260120 §3.1.10 与 issue 引用的 Spike 行为。",
+      "path": null
+    },
+    "result": {
+      "deliver": true,
+      "deterministic_verdict": "consistent",
+      "evidence": "selfcheck_signature_matched: RESULT: BUG minstret=X+1",
+      "is_rtl_bug": true,
+      "reproduced": true,
+      "rtl_bug_reason": "RTL 提交 2acbf327cf7fb514593acc00d4c41117ec499e08 的 src/main/scala/xiangshan/backend/fu/NewCSR/MachineLevel.scala:353-361 中，minstret 在 `w.wen` 有效时立即写入 `w.wdata`，而同一 `csrw` 指令的退休批次随后仍通过 `robCommit.instNum` 的独立分支累加，因为 `w.wen` 仅在执行周期优先、下一周期退休计数继续生效。于是 `csrw minstret, 0x1000` 写入新值后又被计入自身 +1，下一条 `csrr minstret` 在 PC 0x8000000c 读到 0x1001。RISC-V Privileged Architecture v20260120 Volume II §3.1.10（printed page 46 / PDF page 53）明确要求 `Any CSR write takes effect after the writing instruction has otherwise completed.` 上游修复 b2a4d86d0661460275b2ec41592c03b493361426（fix(csr): prevent minstret from counting its own writing instruction (#6501)）引入 `written` 状态抑制写后首个非零退休增量，确认这是真实运行时 RTL 缺陷。",
+      "verdict": "reproduced",
+      "warnings": [
+        "issue 原始附件为 nexus-am 编译的 minstret-write-poc-riscv64-xs.bin；本次构造最小 M-mode 程序 minstret_write_minimal 在 10,715 cycles 内触发同一行为，原始二进制仍保存在 case/attachments/issue-6501/source/。",
+        "NUM_CORES 未在 issue 中显式给出；按 verified DefaultConfig/1-core EMU 索引行、build.log `--num-cores 1` 与单 Core 0 运行日志采用 1 core。",
+        "NEMU 对该问题存在相同 X+1 偏差且 difftest 不比较 minstret，因此采用 --no-diff selfcheck；规范参考为 RISC-V Privileged v20260120 §3.1.10 与 issue 引用的 Spike 行为。",
+        "metadata.json 标明 has_comments=false；未抓取或伪造 GitHub 评论。",
+        "独立环境复验 validation/reproduce.json 初始状态为 not_run，尚未执行脱离原仓库的独立验收。",
+        "完整波形 run/wave_full/ 仅保留在 workplace；deliver 只包含派生关键窗口 run/wave/ 与报告。"
+      ]
+    },
+    "rtl": {
+      "commit": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+      "commit_evidence": "description.md Environment commit 2acbf327c; original log line 5 and runtime log line 5 both report `Core  0's Commit SHA is: 2acbf327cf, dirty: 0`.",
+      "short_commit": "2acbf327cf",
+      "source": {
+        "available": true,
+        "branch": "origin/kunminghu-v2",
+        "branch_contains": "origin/kunminghu-v2",
+        "commit_info": "2026-06-24 14:24:27 +0800 fix(MemBlock): `vSegmentUnit` needs to connect `ready` to `IQ` (#6123)",
+        "commit_verified": true,
+        "repository": "/nfs/home/yaoliping/xs-env/XiangShan",
+        "submodules": {
+          "ChiselAIA": "e73ecdff84310cbb935f7b3737dde4456fcda3ff",
+          "ChiselIOPMP": "09def1a7efa4707a74b7f31fe0a1c254b0940b78",
+          "coupledL2": "b2b1701aa83959d94043e2d05a5fae512e388f5a",
+          "difftest": "b3d40d3264caa6c6b10cf083fad5893a8a5fc994",
+          "fudian": "e1bd4695ca7beb36a5ce7357e9527ad9e95b9ec1",
+          "huancun": "65ef077373ecf398b4cecdea06b65ef9b8d79044",
+          "openLLC": "9e6f78209b2f215fb9f6a8f0de250995ff3ab63d",
+          "ready-to-run": "e79a6313ecb05b3beb85954baf555bcfe427eae9",
+          "rocket-chip": "46f1efefa1ff431bffe3262e4830bc50316842f4",
+          "utility": "fcb82239ad34510a22de26452a872ad7779fdcb4",
+          "yunsuan": "955921186e34bb8915806582a238181a6dc3435c"
+        }
+      }
+    }
+  },
+  "schema_version": 1,
+  "timeline": [
+    {
+      "at": "2026-12-20T16:12:53+08:00",
+      "event": "package_metadata_generated",
+      "source": "environment/versions.json"
+    }
+  ],
+  "title": "`csrw minstret, X` followed by `csrr` reads X+1: the writing instruction's own retirement is added after the write"
+}

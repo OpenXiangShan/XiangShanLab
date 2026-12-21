@@ -1,0 +1,389 @@
+{
+  "bug_consistency": {
+    "checks": [
+      {
+        "detail": "reproduced=true 且 is_rtl_bug=true，触发强制波形分析",
+        "evidence": [],
+        "id": "C1",
+        "name": "reproduced_and_rtl_bug",
+        "run": "mtval_wrong_instruction_repro-spike",
+        "status": "pass"
+      },
+      {
+        "detail": "目标 PC 0x8000101c 来源：cli:--target-pc",
+        "evidence": [
+          "cli:--target-pc=0x8000101c",
+          "case/issue.json:mismatch_pc=0x80001014",
+          "run.events:abort_pc=0x8000103a"
+        ],
+        "id": "C2",
+        "name": "target_pc_resolved",
+        "run": "mtval_wrong_instruction_repro-spike",
+        "status": "pass"
+      },
+      {
+        "detail": "反汇编 case/programs/disasm/mtval_wrong_instruction_repro.disasm: 8000101c:\t002026f3          \tfrrm\ta3",
+        "evidence": [
+          "case/programs/disasm/mtval_wrong_instruction_repro.disasm"
+        ],
+        "id": "C3",
+        "name": "target_pc_in_disasm",
+        "run": "mtval_wrong_instruction_repro-spike",
+        "status": "pass"
+      },
+      {
+        "detail": "在 24 个波形事件中观察到目标 PC",
+        "evidence": [
+          "rob_commit@8507",
+          "rob_commit@8508",
+          "rob_commit@8509",
+          "rob_commit@8510",
+          "rob_commit@8511",
+          "rob_commit@8512",
+          "rob_commit@8513",
+          "rob_commit@8514"
+        ],
+        "id": "C4",
+        "name": "target_pc_in_waveform",
+        "run": "mtval_wrong_instruction_repro-spike",
+        "status": "pass"
+      },
+      {
+        "detail": "在 cycle 8581 观察到 mcause=0x2, mepc=0x8000101c",
+        "evidence": [
+          "cycle=8581 mcause=0x2 mepc=0x8000101c"
+        ],
+        "id": "C5",
+        "name": "trap_mepc_matches_target",
+        "run": "mtval_wrong_instruction_repro-spike",
+        "status": "pass"
+      },
+      {
+        "detail": "波形 CSR 值与 issue/日志报告的 RTL 实际行为一致：mepc=0x8000101c, mcause=0x2, mtval=0xc02cf5d3",
+        "evidence": [
+          "diff mtval wrong=0xc02cf5d3",
+          "diff mtval right=0x2026f3"
+        ],
+        "id": "C6",
+        "name": "reported_actual_matches_waveform",
+        "run": "mtval_wrong_instruction_repro-spike",
+        "status": "pass"
+      },
+      {
+        "detail": "无自检 RESULT 行或波形 UART 信号不可用",
+        "evidence": [],
+        "id": "C7",
+        "name": "uart_matches_run_result",
+        "run": "mtval_wrong_instruction_repro-spike",
+        "status": "unknown"
+      }
+    ],
+    "confidence": "high",
+    "contradictions": [],
+    "unverified": [
+      "mtval_wrong_instruction_repro-spike C7 uart_matches_run_result: 无自检 RESULT 行或波形 UART 信号不可用",
+      "自动脚本完成确定性核对；完整因果解释仍需按 07-wavekit-instruction-trace.md 人工复核"
+    ],
+    "verdict": "consistent"
+  },
+  "clock": "TOP.clock",
+  "covered": {
+    "programs": [
+      "mtval_wrong_instruction_repro.bin"
+    ],
+    "signals": [
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+      "TOP.SimTop.difftest_uart_out_ch[7:0]",
+      "TOP.SimTop.difftest_uart_out_valid",
+      "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_valid",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]",
+      "TOP.clock"
+    ],
+    "time_windows": [
+      {
+        "end_cycle": 8585,
+        "end_time": 17170,
+        "run": "mtval_wrong_instruction_repro-spike",
+        "start_cycle": 8357,
+        "start_time": 16714
+      }
+    ]
+  },
+  "disasm": "case/programs/disasm/mtval_wrong_instruction_repro.disasm",
+  "findings": [
+    {
+      "claim": "目标 PC 0x8000101c 在波形中被观察到",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 8507,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+          "value": "0x8000101c"
+        },
+        {
+          "cycle": 8508,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+          "value": "0x8000101c"
+        },
+        {
+          "cycle": 8509,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+          "value": "0x8000101c"
+        },
+        {
+          "cycle": 8510,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+          "value": "0x8000101c"
+        },
+        {
+          "cycle": 8511,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+          "value": "0x8000101c"
+        },
+        {
+          "cycle": 8512,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+          "value": "0x8000101c"
+        },
+        {
+          "cycle": 8513,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+          "value": "0x8000101c"
+        },
+        {
+          "cycle": 8514,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+          "value": "0x8000101c"
+        },
+        {
+          "cycle": 8532,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+          "value": "0x8000101c"
+        },
+        {
+          "cycle": 8533,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+          "value": "0x8000101c"
+        },
+        {
+          "cycle": 8534,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+          "value": "0x8000101c"
+        },
+        {
+          "cycle": 8535,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+          "value": "0x8000101c"
+        }
+      ],
+      "id": "W1",
+      "run": "mtval_wrong_instruction_repro-spike"
+    },
+    {
+      "claim": "约在目标指令窗口内观察到 trap/CSR 状态更新",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 8511,
+          "signal": "csr.mcause,mstatus,mtval,privilegeMode,virtMode",
+          "value": "hstatus=0x200000000, mcause=0x2, mepc=0x80001010, mstatus=0x48a00342200, mtval=0xe20b8953, mtvec=0x80001000, privilegeMode=0x3, sstatus=0x200042200, vsscratch=0x391592f304bfba51, vsstatus=0x200000000"
+        },
+        {
+          "cycle": 8543,
+          "signal": "csr.mepc",
+          "value": "hstatus=0x200000000, mcause=0x2, mepc=0x80001014, mstatus=0x48a00342200, mtval=0xe20b8953, mtvec=0x80001000, privilegeMode=0x3, sstatus=0x200042200, vsscratch=0x391592f304bfba51, vsstatus=0x200000000"
+        },
+        {
+          "cycle": 8581,
+          "signal": "csr.mepc,mstatus,mtval,privilegeMode,virtMode",
+          "value": "hstatus=0x200000000, mcause=0x2, mepc=0x8000101c, mstatus=0x48a00342200, mtval=0xc02cf5d3, mtvec=0x80001000, privilegeMode=0x3, sstatus=0x200042200, vsscratch=0x391592f304bfba51, vsstatus=0x200000000"
+        }
+      ],
+      "id": "W2",
+      "run": "mtval_wrong_instruction_repro-spike"
+    },
+    {
+      "claim": "目标 PC 与反汇编指令对应",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 8507,
+          "detail": "frrm\ta3",
+          "signal": "disasm",
+          "value": "002026f3"
+        }
+      ],
+      "id": "W4",
+      "run": "mtval_wrong_instruction_repro-spike"
+    }
+  ],
+  "full_waveforms": [
+    {
+      "bytes": 1673326164,
+      "complete": true,
+      "delivery_included": false,
+      "emu_sha256": "fd43ea69ea59746ec6466f92f089f84c7d9bfc1817565370d8be97a63e9f4cc8",
+      "format": "vcd",
+      "path": "run/wave_full/mtval_wrong_instruction_repro-spike.vcd",
+      "program": "mtval_wrong_instruction_repro.bin",
+      "purged": true,
+      "run": "mtval_wrong_instruction_repro-spike",
+      "sha256": "7d6c89f98db6346a0a869f81347451583c7ba98ac040aaaa438db0713ef1288b",
+      "source_run": "run/runs/mtval_wrong_instruction_repro-spike/emu.log",
+      "purged_at": "2026-12-20T08:07:20+08:00",
+      "purge_reason": "wave_analysis_report_written"
+    }
+  ],
+  "generated_at": "2026-12-20T08:07:20+08:00",
+  "issue_id": 6057,
+  "not_covered": [
+    "仅覆盖当前选中程序",
+    "自动脚本只读取有限的 PC/CSR/UART 信号，未证明完整流水线因果链",
+    "关键窗口为选定信号的派生 VCD；完整波形位于 run/wave_full/，分析/报告完成后清理并保留元数据，不随 deliver 交付"
+  ],
+  "notes": [],
+  "programs": [
+    "mtval_wrong_instruction_repro.bin"
+  ],
+  "run_targets": [
+    {
+      "run": "mtval_wrong_instruction_repro-spike",
+      "target_pc": "0x8000101c"
+    }
+  ],
+  "sampling_edge": "posedge",
+  "schema_version": 2,
+  "source_runs": [
+    "run/runs/mtval_wrong_instruction_repro-spike/emu.log"
+  ],
+  "status": "pass",
+  "target_candidates": [
+    {
+      "source": "cli:--target-pc",
+      "value": "0x8000101c"
+    },
+    {
+      "source": "case/issue.json:mismatch_pc",
+      "value": "0x80001014"
+    },
+    {
+      "source": "run.events:abort_pc",
+      "value": "0x8000103a"
+    }
+  ],
+  "target_instruction": "frrm\ta3",
+  "target_pc": "0x8000101c",
+  "tool": {
+    "name": "wavekit",
+    "version": "0.8.3"
+  },
+  "wave_policy_version": 1,
+  "window_waveforms": [
+    {
+      "bytes": 18637,
+      "derived": true,
+      "format": "vcd",
+      "notes": "selected-signal window derived from full waveform using wavekit; not a binary truncation of the full file",
+      "path": "run/wave/mtval_wrong_instruction_repro-spike_window.vcd",
+      "run": "mtval_wrong_instruction_repro-spike",
+      "sha256": "7bee85d30a030a9eabce02b4db5c644ff8aa59a897ca9e37941d46494b23c4c7",
+      "signals": [
+        "TOP.clock",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+        "TOP.SimTop.difftest_uart_out_ch[7:0]",
+        "TOP.SimTop.difftest_uart_out_valid",
+        "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_valid",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]"
+      ],
+      "source_full": "run/wave_full/mtval_wrong_instruction_repro-spike.vcd",
+      "source_full_sha256": "7d6c89f98db6346a0a869f81347451583c7ba98ac040aaaa438db0713ef1288b",
+      "source_run": "run/runs/mtval_wrong_instruction_repro-spike/emu.log",
+      "window": {
+        "end_cycle": 8585,
+        "end_time": 17170,
+        "start_cycle": 8357,
+        "start_time": 16714
+      }
+    }
+  ]
+}

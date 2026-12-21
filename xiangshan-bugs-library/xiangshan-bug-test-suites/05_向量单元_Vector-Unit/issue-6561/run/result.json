@@ -1,0 +1,360 @@
+{
+  "ai_triage": {
+    "alternate_explanation": "已排除程序错误与 RAM 大小影响：同一程序在 NEMU 参考模型下保持 VS=Clean，且本次运行与原始日志的 mstatus/sstatus right/wrong 值、ABORT PC、instrCnt/cycleCnt 完全一致；程序访问范围 0x80000000-0x80102000 远小于 256MB RAM。",
+    "confidence": 0.99,
+    "evidence_lines": [
+      "run/runs/seeds_28_.elf-nemu/emu.log:5 Core  0's Commit SHA is: b36a1a2a57, dirty: 0",
+      "run/runs/seeds_28_.elf-nemu/emu.log:189 mstatus different at pc = 0x0080000154, right = 0x0000000a0004058a, wrong = 0x8000000a0004078a",
+      "run/runs/seeds_28_.elf-nemu/emu.log:190 sstatus different at pc = 0x0080000154, right = 0x0000000200040502, wrong = 0x8000000200040702",
+      "run/runs/seeds_28_.elf-nemu/emu.log:191-192 Core 0: ABORT at pc = 0x80000154; instrCnt = 350, cycleCnt = 9,397",
+      "case/original_logs/seeds_28_.log:188-191 原始日志报告相同差异、ABORT PC、instrCnt=350、cycleCnt=9,397",
+      "RTL b36a1a2a57: src/main/scala/xiangshan/backend/rename/Rename.scala:369-382; commit-log.md PR #6570 diff"
+    ],
+    "issue_expected": "vl=0 的向量访存不写向量寄存器或向量 CSR，因此 mstatus.VS 必须保持 Clean(10) 且 SD=0；预期 mstatus=0x0000000a0004058a、sstatus=0x0000000200040502。",
+    "issue_validity": "valid",
+    "model": "nemu",
+    "observed": "在 RTL b36a1a2a57 的 DefaultConfig 1-core EMU + NEMU 下，程序在 0x80001034 执行 vl=0 的 vsseg4e32.v 后，difftest 在 pc=0x0080000154 报 mstatus/sstatus 差异（wrong=0x8000000a0004078a / 0x8000000200040702，right=0x0000000a0004058a / 0x0000000200040502），ABORT 于 0x80000154，instrCnt=350，cycleCnt=9397。",
+    "program": "seeds_28_.elf",
+    "program_reproduced": true,
+    "reason": "观察到的差异与原始日志逐项一致；差异位 0x8000000000000200 对应 SD=1 与 VS 0b10(Clean)->0b11(Dirty)。RISC-V v20260120 Volume I §31.3.2 明确允许实现随时将 VS 从 Initial/Clean 改为 Dirty（精确跟踪是优化），故该行为不构成 ISA 违背；但 NEMU 保持 Clean，XiangShan 自身的 dirtyVs 逻辑本意是精确跟踪且仅有少数只读向量指令豁免，issue 为 type: bug/confirmed，上游 PR #6570 直接修复 Rename.scala 中 vector store 的 dirtyVs 逻辑，因此属于真实运行时 RTL 精度/difftest bug。",
+    "run_model": "codex",
+    "semantic_verdict": "valid_issue_confirmed",
+    "status": "ok",
+    "verdict": "matches_issue"
+  },
+  "attempts": [
+    {
+      "config": "DefaultConfig",
+      "config_match": true,
+      "emulator_status": "matched",
+      "reason": "精确 commit + DefaultConfig + 1 core 的 verified trace-enabled EMU，内嵌 marker b36a1a2a57, dirty: 0；构建日志记录 --config DefaultConfig、--num-cores 1、rc=0；实际运行复现原始 diff_mismatch。",
+      "resolved": "b36a1a2a575b4a531e98c89b734c7f5bbbe5e81b",
+      "sha": "b36a1a2a575b4a531e98c89b734c7f5bbbe5e81b",
+      "source": "metadata.json:rtl_commit; description.md Environment; case/original_logs/seeds_28_.log:4",
+      "usable_for_difftest": true
+    }
+  ],
+  "case": "case",
+  "commit": "b36a1a2a575b4a531e98c89b734c7f5bbbe5e81b",
+  "commit_evidence": {
+    "reason": "metadata.json 明确 rtl_commit=b36a1a2a57，description.md Environment 给出 XiangShan commit id: b36a1a2a57，原始日志第 4 行与本次运行第 5 行均为 `Core  0's Commit SHA is: b36a1a2a57, dirty: 0`；本地 XiangShan 仓库解析到同一提交，并记录 submodule ready-to-run=5a63554d（提交信息注明 NEMU commit b9801f058e14d28a860ef32d0d692fedce46ed67）。",
+    "sha": "b36a1a2a575b4a531e98c89b734c7f5bbbe5e81b",
+    "source": "metadata.json:rtl_commit; description.md Environment; case/original_logs/seeds_28_.log:4; runtime EMU marker"
+  },
+  "deliver": true,
+  "deterministic_evidence": "diff_mismatch",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "L10021: === 2026-12-18T08:36:26+08:00 make config=DefaultConfig threads=0 trace=1 difftest=1 chisel=1 jobs=10 ldflags=-static",
+      "L10025: --target-dir build/rtl --config DefaultConfig --issue E.b --firtool-opt \"--repl-seq-mem --repl-seq-mem-file=SimTop.sv.conf\"",
+      "L10026: --num-cores 1 --with-chiseldb --target systemverilog ... --enable-difftest --full-stacktrace",
+      "L12547: === 2026-12-18T09:21:29+08:00 make complete",
+      "L12548: ### 2026-12-18T09:21:30+08:00 unshare/make rc=0 timeout=False",
+      "emu binary embedded marker: Core  0's Commit SHA is: b36a1a2a57, dirty: 0"
+    ],
+    "build_log_sha256": "52b4aaa2d69cb1fed850ca3ddc3e1db621d51bfe4cfc8cb2cce2544185bc955e",
+    "commit_verified": true,
+    "config": "DefaultConfig",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_note": "description.md Environment 明确给出 `Config: DefaultConfig`；NUM_CORES 未显式给出，按 verified DefaultConfig/1-core EMU 索引行、构建日志 `--num-cores 1` 与单 Core 0 运行日志采用 1 core。",
+    "config_source": "explicit: description.md Environment `Config: DefaultConfig`; cores inferred from verified DefaultConfig/1-core EMU index, build log and single-Core-0 runtime log",
+    "config_verified": true,
+    "cores": "1",
+    "dirty": false,
+    "embedded_commit": "b36a1a2a57",
+    "embedded_commit_marker": "Core  0's Commit SHA is: b36a1a2a57, dirty: 0",
+    "hash_matches_recorded": true,
+    "marker_status": "matched",
+    "observed_commit": "b36a1a2a57",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-b36a1a2a575b4a531e98c89b734c7f5bbbe5e81b",
+    "required_commit": "b36a1a2a575b4a531e98c89b734c7f5bbbe5e81b",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "sha": "b36a1a2a575b4a531e98c89b734c7f5bbbe5e81b",
+    "sha256": "aa293e90082dd273c98a6b69aaeb46da6bc6645322a8617191c7805b7e5f3725",
+    "size_bytes": 284371176,
+    "status": "matched",
+    "target": "emu-b36a1a2a575b4a531e98c89b734c7f5bbbe5e81b"
+  },
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 6561,
+  "issue_validity": "valid",
+  "program_reproduced": true,
+  "programs": [
+    {
+      "assembly": "case/programs/src/seeds_28_.s",
+      "assembly_sha256": "52cc0c4b33b1fda7260d7e96c3427d111b491695771c1115636a2f0b0028fa9b",
+      "binary": "case/programs/bin/seeds_28_.bin",
+      "binary_sha256": "07472f48a7683d8a3bffeda659061c3482b679c3c0a7292f92ebc0835db306c4",
+      "disasm": "case/programs/disasm/seeds_28_.disasm",
+      "disasm_sha256": "0b6731bd43318378aa756dd29be3d134f469b864e1f92095baae68c69a8eb2de",
+      "elf": "case/programs/elf/seeds_28_.elf",
+      "elf_sha256": "0b0d7e67aaf2ea08c6d101a61b88cf436e4215914c82268a1b26457e0c4563de",
+      "key_addresses": {
+        "csrrw_sstatus": "0x80001030",
+        "entry": "0x80000000",
+        "main": "0x80001020",
+        "mismatch_pc": "0x80000154",
+        "target_vsseg4e32": "0x80001034"
+      },
+      "kind": "elf",
+      "name": "seeds_28_.elf",
+      "note": "Prebuilt ELF from issue attachment source/seeds_28_.zip. A lossless assembly source was generated from the ELF (all section bytes emitted via .half/.byte with original labels), together with link.ld and build.sh. Rebuilding with xPack GNU RISC-V Embedded GCC 15.2.0 reproduces the retained BIN image and all loadable section addresses/sizes/flags byte-for-byte; the rebuilt ELF differs only in .riscv.attributes (newer binutils adds implied zca/zcd/zaamo/zalrsc), symbol mapping symbols/file name and resulting metadata offsets.",
+      "origin": "source/seeds_28_.zip:seeds_28_.elf",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "elf_byte_identical": false,
+        "elf_difference_note": "Rebuilt BIN image (objcopy -O binary from the original ELF) is byte-for-byte identical (SHA256 07472f48...); all five loadable sections keep exact addresses/sizes/alignments and file offsets (0x1000, 0x3000, 0x3048, 0x3070, 0x4000). The rebuilt ELF differs only in .riscv.attributes, gas mapping symbols/file symbol and section-header offsets.",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64d",
+        "march": "rv64imafdcv_zicsr_zifencei_zmmul_zfh_zfhmin_zbb_zbc_zbkb_zbkx_zbs_zknd_zkne_zknh",
+        "original_bin_sha256": "07472f48a7683d8a3bffeda659061c3482b679c3c0a7292f92ebc0835db306c4",
+        "rebuilt_bin_sha256": "07472f48a7683d8a3bffeda659061c3482b679c3c0a7292f92ebc0835db306c4",
+        "rebuilt_elf_sha256": "aebf6ecf9e656f5d7a86df1889b46d1a6abf2220f171e830f7e55d8f0519439e",
+        "source": "case/programs/src/seeds_28_.s",
+        "toolchain": "xPack GNU RISC-V Embedded GCC 15.2.0 (riscv64-unknown-elf-gcc wrapper)"
+      }
+    }
+  ],
+  "reason": "在匹配 RTL b36a1a2a57 的 DefaultConfig 1-core trace-enabled EMU 与 NEMU 参考模型下，seeds_28_.elf 在 PC 0x80001034 提交 vl=0 的 vsseg4e32.v 后，difftest 报告 mstatus=0x8000000a0004078a / sstatus=0x8000000200040702，与 NEMU 期望的 0x0000000a0004058a / 0x0000000200040502 相差 0x8000000000000200（SD 置位且 VS 由 Clean 变 Dirty）；随后 ABORT at pc=0x80000154，instrCnt=350、cycleCnt=9397，与原始日志逐项一致。规范分析（v20260120 Volume I §31.3.2 / Volume II §3.1.6.7）表明允许实现不精确跟踪 VS，因此不构成 ISA 违背；但波形确认 cycle 8896 CSRRW 写 Clean 后 cycle 9450 目标指令提交同拍置 Dirty，与 NEMU 精确行为不一致，且上游确认并修复，属于真实运行时 RTL 精度/difftest bug。",
+  "reference": {
+    "commit": "",
+    "commit_source": "",
+    "commit_verified": false,
+    "model": "nemu",
+    "nemu": {
+      "commit": "b9801f058e14d28a860ef32d0d692fedce46ed67",
+      "commit_source": "XiangShan b36a1a2a57 的 ready-to-run 子模块 5a63554d67d7a73b404938f80c1b8e92476f7638 commit message 记录 NEMU commit b9801f058e14d28a860ef32d0d692fedce46ed67；无法从独立 NEMU 仓库对象验证二进制内嵌 commit",
+      "commit_verified": false,
+      "model": "nemu",
+      "path": "artifacts/references/ready-nemu.so",
+      "sha256": "7b5a235c9fa3406a82569d844e2d8c82201c1523c308f45956b84d3813d127cd",
+      "sha256_verified": true,
+      "size_bytes": 567384
+    },
+    "path": "artifacts/references/ready-nemu.so",
+    "sha256": "7b5a235c9fa3406a82569d844e2d8c82201c1523c308f45956b84d3813d127cd",
+    "sha256_verified": false,
+    "size_bytes": 567384
+  },
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "RTL 提交 b36a1a2a57 的 src/main/scala/xiangshan/backend/rename/Rename.scala:369-382 将所有向量指令 uop（除 vfmv.f.s/vcpop.m/vfirst.m/vmv.x.s 等只读指令外）都标记为 dirtyVs；vl=0 的向量 load/store 不写任何向量架构状态，却在重命名阶段置 dirtyVs，经 Rob.scala:720-726,835 汇总为 dirty_vs，并由 CSR.scala:1059-1064 将 mstatus.VS 从 Clean 变为 Dirty、SD 置 1。该行为在 v20260120 中属于允许的不精确跟踪，但违背 XiangShan 精确跟踪意图并造成 NEMU difftest 失配；上游修复 PR #6570（db2a9c26b4）在 Rename.scala 中为向量 store 增加 isVStore/vStoreNeedVstartReset 判断，vector load 残留见 #6602。",
+  "run": "run",
+  "runs": [
+    {
+      "_run_dir": "seeds_28_.elf-nemu",
+      "assertions": [],
+      "base_outcome": "diff_mismatch",
+      "command": [
+        "artifacts/emulator/emu-b36a1a2a575b4a531e98c89b734c7f5bbbe5e81b",
+        "-i",
+        "case/programs/elf/seeds_28_.elf",
+        "--diff",
+        "artifacts/references/ready-nemu.so",
+        "--ram-size=256MB",
+        "-I",
+        "100000",
+        "-C",
+        "100000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/seeds_28_.elf-nemu.vcd"
+      ],
+      "cycleCnt": 9397,
+      "diffs": [
+        {
+          "pc": "0x0080000154",
+          "register": "mstatus",
+          "right": "0x0000000a0004058a",
+          "wrong": "0x8000000a0004078a"
+        },
+        {
+          "pc": "0x0080000154",
+          "register": "sstatus",
+          "right": "0x0000000200040502",
+          "wrong": "0x8000000200040702"
+        }
+      ],
+      "difftest_enabled": true,
+      "duration_seconds": 142.868,
+      "emu": {
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "embedded_commit": "b36a1a2a57",
+        "marker_status": "matched",
+        "observed_commit": "b36a1a2a57",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-b36a1a2a575b4a531e98c89b734c7f5bbbe5e81b",
+        "required_commit": "b36a1a2a575b4a531e98c89b734c7f5bbbe5e81b",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "b36a1a2a575b4a531e98c89b734c7f5bbbe5e81b",
+        "sha256": "aa293e90082dd273c98a6b69aaeb46da6bc6645322a8617191c7805b7e5f3725",
+        "status": "matched",
+        "target": "emu-b36a1a2a575b4a531e98c89b734c7f5bbbe5e81b"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 5,
+          "text": "Core  0's Commit SHA is: b36a1a2a57, dirty: 0"
+        },
+        {
+          "line": 189,
+          "text": "mstatus different at pc = 0x0080000154, right = 0x0000000a0004058a, wrong = 0x8000000a0004078a"
+        },
+        {
+          "line": 190,
+          "text": "sstatus different at pc = 0x0080000154, right = 0x0000000200040502, wrong = 0x8000000200040702"
+        },
+        {
+          "line": 191,
+          "text": "Core 0: ABORT at pc = 0x80000154"
+        },
+        {
+          "line": 192,
+          "text": "Core-0 instrCnt = 350, cycleCnt = 9,397, IPC = 0.037246"
+        }
+      ],
+      "exit_code": 1,
+      "instrCnt": 350,
+      "kind": "elf",
+      "log": "run/runs/seeds_28_.elf-nemu/emu.log",
+      "metrics": {
+        "cycleCnt": 9397,
+        "instrCnt": 350,
+        "pc": "0x80000154",
+        "terminal_event": "ABORT"
+      },
+      "model": "nemu",
+      "origin": "source/seeds_28_.zip:seeds_28_.elf",
+      "outcome": "diff_mismatch",
+      "program": "case/programs/elf/seeds_28_.elf",
+      "reference": {
+        "commit": "",
+        "commit_source": "",
+        "commit_verified": false,
+        "model": "nemu",
+        "path": "artifacts/references/ready-nemu.so",
+        "sha256": "7b5a235c9fa3406a82569d844e2d8c82201c1523c308f45956b84d3813d127cd",
+        "sha256_verified": false,
+        "size_bytes": 567384
+      },
+      "seconds": 142.868,
+      "selfcheck": null,
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 12000.0,
+      "verified_embedded_commit": "b36a1a2a57",
+      "verified_sha256": "aa293e90082dd273c98a6b69aaeb46da6bc6645322a8617191c7805b7e5f3725",
+      "wave": {
+        "full": {
+          "bytes": 1862649471,
+          "capture_command": [
+            "artifacts/emulator/emu-b36a1a2a575b4a531e98c89b734c7f5bbbe5e81b",
+            "-i",
+            "case/programs/elf/seeds_28_.elf",
+            "--diff",
+            "artifacts/references/ready-nemu.so",
+            "--ram-size=256MB",
+            "-I",
+            "100000",
+            "-C",
+            "100000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/seeds_28_.elf-nemu.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/seeds_28_.elf-nemu.vcd",
+          "path": "run/wave_full/seeds_28_.elf-nemu.vcd",
+          "run_relative_path": "seeds_28_.elf-nemu.vcd",
+          "sha256": "036e36b8ce2c3c96d5f489fa1f8fcf96de34791938768e8485bdc1202b9ec13a",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-20T16:23:10+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-20T16:23:10+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "seconds": 142.868,
+  "semantic_verdict": "valid_issue_confirmed",
+  "short_commit": "b36a1a2a57",
+  "verdict": "reproduced",
+  "warnings": [
+    "issue 附件仅提供预编译 ELF，无原始汇编；已从 ELF 生成无损 .s/link.ld/build.sh，重建 BIN 逐字节一致，重建 ELF 的 .riscv.attributes 与符号元数据因工具链版本差异不完全一致。",
+    "description.md 明确指定 DefaultConfig；NUM_CORES 未显式给出，按 verified DefaultConfig/1-core EMU 索引行、构建日志 --num-cores 1 与单 Core 0 运行日志采用 1 core。",
+    "原始运行日志使用默认 8386560MB RAM；本次运行指定 --ram-size=256MB，程序访问范围 0x80000000-0x80102000，且 difftest 差异与原始日志逐项一致。",
+    "metadata.json 标明 has_comments=false；未抓取或伪造 GitHub 评论。",
+    "NEMU 参考库 commit b9801f058e14d28a860ef32d0d692fedce46ed67 来自 RTL b36a1a2a57 的 ready-to-run 子模块 5a63554d commit message；无法从独立 NEMU 仓库对象验证二进制内嵌 commit。",
+    "独立环境复验 validation/reproduce.json 初始状态为 not_run，尚未执行脱离原仓库的独立验收。",
+    "完整波形 run/wave_full/ 仅保留在 workplace；deliver 只包含派生关键窗口 run/wave/ 与报告。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 1862649471,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "aa293e90082dd273c98a6b69aaeb46da6bc6645322a8617191c7805b7e5f3725",
+        "format": "vcd",
+        "path": "run/wave_full/seeds_28_.elf-nemu.vcd",
+        "program": "seeds_28_.elf",
+        "purged": true,
+        "sha256": "036e36b8ce2c3c96d5f489fa1f8fcf96de34791938768e8485bdc1202b9ec13a",
+        "source_run": "run/runs/seeds_28_.elf-nemu/emu.log",
+        "purged_at": "2026-12-20T16:23:10+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/seeds_28_window.vcd",
+    "window_waveforms": [
+      "run/wave/seeds_28_window.vcd"
+    ],
+    "purged": true,
+    "purged_at": "2026-12-20T16:23:10+08:00",
+    "purge_reason": "analysis_and_report_complete",
+    "purged_full_waveforms": [
+      "run/wave_full/seeds_28_.elf-nemu.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1
+}

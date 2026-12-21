@@ -1,0 +1,330 @@
+{
+  "ai_triage": {
+    "alternate_explanation": "无；同一 RTL 提交、同一 ready-to-run NEMU 库及 issue 原始参数下复现出完全相同的失败 PC 与 CSR 差异。REF 寄存器转储中的随机向量值与 issue 日志不同，但未进入 difftest 差异列表，不影响判定。",
+    "confidence": 0.99,
+    "evidence_lines": [
+      "L4: Core  0's Commit SHA is: abd0f867a8, dirty: 0",
+      "L13: No instruction of core 0 commits for 15000 cycles, maybe get stuck",
+      "L15: Let REF run one more instruction.",
+      "L33: commit group [15]: pc 008000133c cmtcnt 3 <--",
+      "L67: [31] commit pc 000000008000133c inst 0262bab3 wen 1 dst 21 data 000000000000ffff idx 011 <--",
+      "L93: mcause: 0x0000000000000005      mepc: 0x0000000080001348     mtval: 0x000000000000ffff",
+      "L191: mstatus different at pc = 0x008000110c, right = 0x8000040a00407fa2, wrong = 0x8000000a004067aa",
+      "L192: mepc different at pc = 0x008000110c, right = 0x0000000080001348, wrong = 0x000000008000133c",
+      "L193: mtval different at pc = 0x008000110c, right = 0x000000000000ffff, wrong = 0x000000004923a657",
+      "L194: mcause different at pc = 0x008000110c, right = 0x0000000000000005, wrong = 0x0000000000000002",
+      "80001348: 0b0af807 vlse64.v v16,(s5),a6"
+    ],
+    "issue_expected": "在 PC=0x80001348 执行 vlse64.v v16,(s5),a6 且 s5=0x000000000000ffff 时，XiangShan 应像 NEMU 一样精确触发 load access fault（mcause=5, mepc=0x80001348, mtval=0x000000000000ffff）。",
+    "model": "nemu",
+    "observed": "运行在 15000 cycles 无提交后由 REF 推进一条指令，并在 pc=0x008000110c 报 diff_mismatch：参考侧 mstatus=0x8000040a00407fa2、mcause=5、mepc=0x80001348、mtval=0x000000000000ffff；DUT 侧 mstatus=0x8000000a004067aa、mcause=2、mepc=0x8000133c、mtval=0x4923a657，与 issue 日志四项差异逐字段一致。",
+    "program": "seeds_221_.elf",
+    "reason": "commit trace 最后提交到 pc=0x8000133c 的 mulhu，将 s5 写为 0xffff（L67）；随后出现 15000 cycles 无提交（L13），REF 在 pc=0x80001348 的 vlse64.v 上产生 load access fault（L93）。DUT 未产生该异常，仍保留先前的 mcause=2/mepc=0x8000133c/mtval=0x4923a657 状态，导致 L191-L194 与 issue 描述完全一致。评论也确认这是已由 PR #6020（提交 6af73d2b6a）修复的 vec load hang。",
+    "run_model": "codex",
+    "status": "ok",
+    "verdict": "matches_issue"
+  },
+  "case": "case",
+  "commit": "abd0f867a86b66a92d4fc5d3c6d62944725c747f",
+  "commit_evidence": {
+    "reason": "Environment 中明确给出 XiangShan commit id",
+    "sha": "abd0f867a8",
+    "source": "description.md"
+  },
+  "constructed": {
+    "sources": [],
+    "warnings": []
+  },
+  "deliver": true,
+  "deterministic_evidence": "diff_mismatch",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "commit_verified": true,
+    "config": "DefaultConfig",
+    "config_evidence": [
+      "build.log line 2: make CONFIG=DefaultConfig emu ... EMU_TRACE=1 EMU_THREADS=0",
+      "build.log line 341: --target-dir build/rtl --config DefaultConfig",
+      "build.log line 342: --num-cores 1 ... --enable-difftest",
+      "build.log line 2721: make -C ./difftest emu-mk NUM_CORES=1 RTL_SUFFIX=sv",
+      "build.log line 2743: ### marker: Commit SHA is: abd0f867a8, dirty: 0"
+    ],
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_verified": true,
+    "cores": "1",
+    "dirty": false,
+    "embedded_commit": "abd0f867a8",
+    "hash_matches_recorded": null,
+    "historical_sha256": null,
+    "marker_status": "matched",
+    "observed_commit": "abd0f867a8",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-abd0f867a86b66a92d4fc5d3c6d62944725c747f",
+    "required_commit": "abd0f867a86b66a92d4fc5d3c6d62944725c747f",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "sha": "abd0f867a86b66a92d4fc5d3c6d62944725c747f",
+    "sha256": "9a0b806ed0f357251e04eac0ec4b1d74b617adae074ef9a7e6e6bf518da36736",
+    "sha256_origin": "computed_from_packaged_binary",
+    "status": "matched",
+    "target": "emu-abd0f867a86b66a92d4fc5d3c6d62944725c747f"
+  },
+  "evidence": "diff_mismatch",
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 6022,
+  "programs": [
+    {
+      "assembly": "case/programs/src/seeds_221_.s",
+      "assembly_sha256": "b8f21c7c74bc0e86ac435ae631d88715243bc51fa01067db63d282715877cbe7",
+      "binary": "case/programs/bin/seeds_221_.bin",
+      "binary_sha256": "b159c9a95c18025142c408ef11e0dbbe815bf76e8ca544633c572cb9ce39a2f9",
+      "disasm": "case/programs/disasm/seeds_221_.disasm",
+      "disasm_sha256": "07ed287e1013638cfaf66e33c2f59b859bccdb94bd25217be34fb6cfd8139c93",
+      "elf": "case/programs/elf/seeds_221_.elf",
+      "elf_sha256": "c30421a3013abb20bc087398e78fbba36b8018a302f06c337b31965207a7ad7a",
+      "kind": "elf",
+      "name": "seeds_221_.elf",
+      "note": "Prebuilt RV64 little-endian ELF from seed.zip; entry 0x80000000, target vlse64.v at 0x80001348. Raw binary generated with riscv64-linux-gnu-objcopy and verified against the ELF LOAD segments. Rebuildable assembly seeds_221_.s + link.ld + build.sh rebuilds the BIN byte-for-byte (SHA256 b159c9a95c18025142c408ef11e0dbbe815bf76e8ca544633c572cb9ce39a2f9); the rebuilt ELF differs in symbol/attribute/alignment metadata (SHA256 005bd09c605a0133c5a74053d2edf5ba6cd31bb63d5054c85479500fb71a45d3 vs original c30421a3013abb20bc087398e78fbba36b8018a302f06c337b31965207a7ad7a).",
+      "origin": "source/seed.zip:seeds_221_.elf",
+      "source": null
+    }
+  ],
+  "reason": null,
+  "reference": {
+    "commit": "e79a6313ecb05b3beb85954baf555bcfe427eae9",
+    "commit_source": "user_supplied_unverified",
+    "commit_verified": false,
+    "model": "nemu",
+    "nemu": {
+      "commit": "e79a6313ecb05b3beb85954baf555bcfe427eae9",
+      "model": "nemu",
+      "path": "artifacts/references/ready-nemu.so",
+      "sha256": "4cf138520da175976d603b2b619dd216813fe2ac2b9a7dc73ddca11dbe090657"
+    },
+    "path": "artifacts/references/ready-nemu.so",
+    "sha256": "4cf138520da175976d603b2b619dd216813fe2ac2b9a7dc73ddca11dbe090657",
+    "sha256_verified": true,
+    "size_bytes": 563312
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "复现 vlse64.v 对非法地址未触发 load access fault 及 pc=0x008000110c 的四项 CSR 差异；issue 评论确认由 vec load hang 引起并已由 PR #6020（6af73d2b6a）修复。",
+  "run": "run",
+  "runs": [
+    {
+      "_run_dir": "seeds_221_.elf-nemu",
+      "assertions": [],
+      "base_outcome": "diff_mismatch",
+      "command": [
+        "artifacts/emulator/emu-abd0f867a86b66a92d4fc5d3c6d62944725c747f",
+        "-i",
+        "case/programs/elf/seeds_221_.elf",
+        "--diff",
+        "artifacts/references/ready-nemu.so",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/seeds_221_.elf-nemu.vcd"
+      ],
+      "cycleCnt": 26052,
+      "diffs": [
+        {
+          "pc": "0x008000110c",
+          "register": "mstatus",
+          "right": "0x8000040a00407fa2",
+          "wrong": "0x8000000a004067aa"
+        },
+        {
+          "pc": "0x008000110c",
+          "register": "mepc",
+          "right": "0x0000000080001348",
+          "wrong": "0x000000008000133c"
+        },
+        {
+          "pc": "0x008000110c",
+          "register": "mtval",
+          "right": "0x000000000000ffff",
+          "wrong": "0x000000004923a657"
+        },
+        {
+          "pc": "0x008000110c",
+          "register": "mcause",
+          "right": "0x0000000000000005",
+          "wrong": "0x0000000000000002"
+        }
+      ],
+      "difftest_enabled": true,
+      "duration_seconds": 476.286,
+      "emu": {
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "embedded_commit": "abd0f867a8",
+        "marker_status": "matched",
+        "observed_commit": "abd0f867a8",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-abd0f867a86b66a92d4fc5d3c6d62944725c747f",
+        "required_commit": "abd0f867a86b66a92d4fc5d3c6d62944725c747f",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "abd0f867a86b66a92d4fc5d3c6d62944725c747f",
+        "sha256": "9a0b806ed0f357251e04eac0ec4b1d74b617adae074ef9a7e6e6bf518da36736",
+        "status": "matched",
+        "target": "emu-abd0f867a86b66a92d4fc5d3c6d62944725c747f"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 5,
+          "text": "Core  0's Commit SHA is: abd0f867a8, dirty: 0"
+        },
+        {
+          "line": 192,
+          "text": "mstatus different at pc = 0x008000110c, right = 0x8000040a00407fa2, wrong = 0x8000000a004067aa"
+        },
+        {
+          "line": 193,
+          "text": "   mepc different at pc = 0x008000110c, right = 0x0000000080001348, wrong = 0x000000008000133c"
+        },
+        {
+          "line": 194,
+          "text": "  mtval different at pc = 0x008000110c, right = 0x000000000000ffff, wrong = 0x000000004923a657"
+        },
+        {
+          "line": 195,
+          "text": " mcause different at pc = 0x008000110c, right = 0x0000000000000005, wrong = 0x0000000000000002"
+        },
+        {
+          "line": 196,
+          "text": "Core 0: ABORT at pc = 0x8000110c"
+        },
+        {
+          "line": 197,
+          "text": "Core-0 instrCnt = 537, cycleCnt = 26052, IPC = 0.020613"
+        }
+      ],
+      "exit_code": 1,
+      "instrCnt": 537,
+      "kind": "elf",
+      "log": "run/runs/seeds_221_.elf-nemu/emu.log",
+      "metrics": {
+        "cycleCnt": 26052,
+        "instrCnt": 537,
+        "pc": "0x8000110c",
+        "terminal_event": "ABORT"
+      },
+      "model": "nemu",
+      "origin": "source/seed.zip:seeds_221_.elf",
+      "outcome": "diff_mismatch",
+      "program": "case/programs/elf/seeds_221_.elf",
+      "reference": {
+        "commit": "e79a6313ecb05b3beb85954baf555bcfe427eae9",
+        "commit_source": "user_supplied_unverified",
+        "commit_verified": false,
+        "model": "nemu",
+        "path": "artifacts/references/ready-nemu.so",
+        "sha256": "4cf138520da175976d603b2b619dd216813fe2ac2b9a7dc73ddca11dbe090657",
+        "sha256_verified": true,
+        "size_bytes": 563312
+      },
+      "seconds": 476.286,
+      "selfcheck": null,
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 7200.0,
+      "verified_embedded_commit": "abd0f867a8",
+      "verified_sha256": "9a0b806ed0f357251e04eac0ec4b1d74b617adae074ef9a7e6e6bf518da36736",
+      "wave": {
+        "full": {
+          "bytes": 4941147755,
+          "capture_command": [
+            "artifacts/emulator/emu-abd0f867a86b66a92d4fc5d3c6d62944725c747f",
+            "-i",
+            "case/programs/elf/seeds_221_.elf",
+            "--diff",
+            "artifacts/references/ready-nemu.so",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/seeds_221_.elf-nemu.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/seeds_221_.elf-nemu.vcd",
+          "path": "run/wave_full/seeds_221_.elf-nemu.vcd",
+          "run_relative_path": "seeds_221_.elf-nemu.vcd",
+          "sha256": "96075086f9697424cf463dae3337791ad19e3aa41f58d6d1ce2bd3acf58918a0",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-20T06:45:11+08:00",
+          "purge_reason": "wave_analysis_report_written"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-20T06:45:11+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "seconds": 182.44,
+  "short_commit": "abd0f867a8",
+  "verdict": "reproduced",
+  "warnings": [
+    "GitHub API 直连抓取评论超时，随后通过仓库 proxychains 成功抓取 1 条评论；未丢失评论数据。",
+    "6022 的原始 ELF 元数据（符号表、RISCV 属性与 .text 对齐）无法由反汇编源码完全复现；seeds_221_.s 经 build.sh 重建后导出 BIN 与原 BIN 逐字节一致（SHA256 b159c9a95c18025142c408ef11e0dbbe815bf76e8ca544633c572cb9ce39a2f9），但重建 ELF 不与原 ELF 逐字节一致（重建 005bd09c605a0133c5a74053d2edf5ba6cd31bb63d5054c85479500fb71a45d3 vs 原 c30421a3013abb20bc087398e78fbba36b8018a302f06c337b31965207a7ad7a）。",
+    "迁移打包时历史运行记录未包含 EMU SHA256；包内文件的实际 SHA256 为 9a0b806ed0f357251e04eac0ec4b1d74b617adae074ef9a7e6e6bf518da36736，已写入 run/result.json 与 run/version.json，并标记 sha256_origin。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 4941147755,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "9a0b806ed0f357251e04eac0ec4b1d74b617adae074ef9a7e6e6bf518da36736",
+        "format": "vcd",
+        "path": "run/wave_full/seeds_221_.elf-nemu.vcd",
+        "program": "seeds_221_.elf",
+        "purged": true,
+        "run": "seeds_221_.elf-nemu",
+        "sha256": "96075086f9697424cf463dae3337791ad19e3aa41f58d6d1ce2bd3acf58918a0",
+        "source_run": "run/runs/seeds_221_.elf-nemu/emu.log",
+        "purged_at": "2026-12-20T06:45:11+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "purged": true,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/seeds_221_.elf-nemu_window.vcd",
+    "window_waveforms": [
+      "run/wave/seeds_221_.elf-nemu_window.vcd"
+    ],
+    "purged_at": "2026-12-20T06:45:11+08:00",
+    "purge_reason": "wave_analysis_report_written",
+    "purged_full_waveforms": [
+      "run/wave_full/seeds_221_.elf-nemu.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1
+}

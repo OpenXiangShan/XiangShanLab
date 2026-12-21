@@ -1,0 +1,161 @@
+{
+  "current_host": {
+    "hostname": "open15",
+    "kernel": "7.0.0-31-generic",
+    "machine": "x86_64",
+    "os": "Ubuntu 24.04.3 LTS",
+    "platform": "Linux-7.0.0-31-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "relevant_env": {
+      "NEMU_HOME": "/nfs/home/yaoliping/xs-env/NEMU",
+      "NOOP_HOME": "/nfs/home/yaoliping/xs-env/XiangShan"
+    },
+    "tools": {
+      "cmake": null,
+      "g++": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+      "gcc": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+      "git": "git version 2.43.0",
+      "make": "GNU Make 4.3",
+      "objdump": "GNU objdump (GNU Binutils for Ubuntu) 2.42",
+      "python3": "3.12.3",
+      "riscv64-unknown-elf-gcc": "riscv64-unknown-elf-gcc (xPack GNU RISC-V Embedded GCC x86_64) 15.2.0",
+      "riscv64-unknown-elf-objdump": "GNU objdump (xPack GNU RISC-V Embedded GCC x86_64) 2.45",
+      "spike": "/nfs/home/yaoliping/.local/share/riscv-arch-test/spike-master/bin/spike: unrecognized option --version",
+      "verilator": "Verilator 5.052 2026-09-05 rev v5.052"
+    },
+    "uid": 1725
+  },
+  "generated_at": "2026-12-20T11:07:57+08:00",
+  "issue_id": 6068,
+  "notes": [
+    "Run-time toolchain versions were not recorded in run/version.json; current_host reflects packaging-time tools only."
+  ],
+  "recorded_run": {
+    "build": {
+      "build_log": "artifacts/emulator/build.log",
+      "config_evidence_file": "artifacts/emulator/difftest_profile.json"
+    },
+    "emulator": {
+      "available": true,
+      "build_log": "artifacts/emulator/build.log",
+      "commit_verified": true,
+      "config": "KunminghuV2Config",
+      "config_evidence": {
+        "build_exit_code": 0,
+        "build_log_lines": [
+          "L476: make CONFIG=KunminghuV2Config emu NOOP_HOME=/dev/shm/yaoliping-issue6068-ad21e8099e NUM_CORES=1 EMU_TRACE=0 EMU_THREADS=16 WITH_CHISELDB=0 WITH_CONSTANTIN=0 -j48",
+          "L480: --target-dir build/rtl --config KunminghuV2Config --issue E.b",
+          "L481: --num-cores 1 --target systemverilog ... --enable-difftest --full-stacktrace",
+          "L601: FPGASoC cores: 1 banks: 4 block size: 64 bus size: 256",
+          "L859: enableCHI: true",
+          "L2022: [CommitIDModule] SHA=ad21e8099e",
+          "L2023: [CommitIDModule] dirty=0",
+          "L2888: verilator ... -DNUM_CORES=1 ... -DEMU_THREAD=16 ... --threads 16",
+          "L2906: === build_exit=0 2026-12-18T13:16:58+08:00"
+        ],
+        "difftest_profile": {
+          "cmdConfigs_contains": [
+            "--config",
+            "KunminghuV2Config",
+            "--num-cores",
+            "1"
+          ],
+          "cpu": "XiangShan",
+          "numCores": 1
+        },
+        "isolated_build_command": "make CONFIG=KunminghuV2Config emu NOOP_HOME=/dev/shm/yaoliping-issue6068-ad21e8099e NUM_CORES=1 EMU_TRACE=0 EMU_THREADS=16 WITH_CHISELDB=0 WITH_CONSTANTIN=0 -j48",
+        "isolated_worktree": "/dev/shm/yaoliping-issue6068-ad21e8099e"
+      },
+      "config_evidence_file": "artifacts/emulator/difftest_profile.json",
+      "config_match": true,
+      "config_matches_issue": true,
+      "config_verified": true,
+      "cores": "1",
+      "dirty": false,
+      "embedded_commit": "ad21e8099e",
+      "embedded_marker": "Core  0's Commit SHA is: ad21e8099e, dirty: 0",
+      "hash_matches_recorded": true,
+      "marker_status": "matched",
+      "observed_commit": "ad21e8099e",
+      "observed_config": "KunminghuV2Config",
+      "observed_cores": "1",
+      "path": "artifacts/emulator/emu-ad21e8099ed6a16daa4858c29e300435abd56606-KunminghuV2Config",
+      "required_commit": "ad21e8099ed6a16daa4858c29e300435abd56606",
+      "required_config": "KunminghuV2Config",
+      "required_cores": "1",
+      "sha": "ad21e8099ed6a16daa4858c29e300435abd56606",
+      "sha256": "a85ec9ecd73cd9c0dcef4874c75827fb71632d63a328b3cfbe31e8c0d43d35d3",
+      "status": "matched",
+      "target": "emu-ad21e8099ed6a16daa4858c29e300435abd56606-KunminghuV2Config"
+    },
+    "recorded_toolchain": null,
+    "reference": {
+      "model": "selfcheck",
+      "note": "Issue 运行的是 KunminghuV2Config no-diff 自检程序；附件同时提供独立 Spike 运行摘要（Case A/B 均 2 cycles），本次以 EMU 直接运行程序的 UART 自检输出作为证据。",
+      "spike_comparison": {
+        "evidence": "case/logs/spike_summary.log: Case A mcycle delta=2, Case B mcycle delta=2, vstopi=0x00100002",
+        "model": "spike"
+      }
+    },
+    "result": {
+      "deliver": true,
+      "deterministic_verdict": "reproduced",
+      "evidence": "selfcheck_mismatch",
+      "is_rtl_bug": true,
+      "reproduced": true,
+      "rtl_bug_reason": "程序在精确匹配提交 ad21e8099ed6a16daa4858c29e300435abd56606、KunminghuV2Config（1 core）的 RTL EMU 上实际执行并复现运行时缺陷：Case A（mip/mie 路径）WFI 20 cycles 唤醒；Case B 通过 hvictl.VTI=1、IID=16 注入后 vstopi=0x00100002 已非零，但 WFI 仍停顿 1048591 cycles 直到 2^20 WFI 硬件超时才恢复。基线 RTL NewCSR.scala:1144 的 wfiEvent 仅计算 debugIntr || (mie & mip).orR || nmip.orR，未覆盖 hvictl/VTI 路径产生的 vstopi（InterruptFilter.scala:288 Candidate5 在 hvictl.VTI=1 且 IID!=9 时有效，L434-L446 输出 vstopi.IID），故当 (mie & mip)==0 且 nmip==0 时 wfiEvent 恒为 0；Rob.scala:412-424 在 wfi_cycles 计满 2^20 后以 wfi_timeout 强制退出 WFI。维护者评论确认问题，PR #6067 修复提交 1acdfae775df0d9a610e84445545697a2d383e5a 将 wfiEvent 改为检查 mtopi.IID、stopi.IID、vstopi.IID 非零，直接印证该因果链，属于真实运行时 RTL bug。",
+      "verdict": "reproduced",
+      "warnings": [
+        "原始附件 wfi.gz.tar.gz 只含源码（aia-wfi-vstopi-poc/src/main.c、src/entry.S、Makefile）与控制台日志，没有预编译 .bin/.elf；本工作区使用隔离 nexus-am 与 Simular riscv64-unknown-elf-gcc 工具链重新编译 PoC。",
+        "本机工具链生成的辅助 printf/_halt 布局与 issue 日志相差 8 字节（good-trap 指令本构建在 0x800002b4，issue 为 0x800002ac），因此 instrCnt/cycleCnt 分别为 5434/1077678，issue 为 6132/1078022；关键触发序列 0x80000228-0x80000258 与 issue spike_run.log 逐条一致，Case A=20、Case B=1048591、vstopi=0x00100002 的缺陷签名完全相同。",
+        "共享 artifacts/emu 索引中 ad21e8099e 只有 DefaultConfig 为 verified（配置不匹配，未使用）；ad21e8099e + KunminghuV2Config 条目为 in_progress 且 binary missing。为满足严格配置一致性，在 /dev/shm/yaoliping-issue6068-ad21e8099e 的隔离 worktree 中从精确 commit 重建 KunminghuV2Config/1 core EMU；固定 build/ 与 artifacts/emu/ 未被修改。",
+        "issue 原始日志 marker 为 dirty: 1，而隔离 worktree 干净构建为 dirty: 0；issue 明确给出提交 ad21e8099e，且该提交的 NewCSR.scala:1144 仍包含缺陷表达式，重建运行也精确复现了同一缺陷签名。",
+        "可回编译源 case/programs/src/aia-wfi-vstopi-poc.s 经 build.sh 重建后 BIN 与保留 BIN 逐字节一致（cmp -s 通过，SHA256 285fd7a49fb042afd90468c31e8ce218bdb803d9a265575aa8b70ae91fd0c0fc）；重建 ELF 在两次隔离构建中逐字节确定（SHA256 bd0f479a5c34aa5bb93dbc443e1a05761030bee3c3c5f23391e410c50a69a78d）。",
+        "GitHub 评论直连超时后通过仓库 proxychains 成功抓取 2 条评论（wissygh: You are right. I will fix it.; ChrisYzcc: Fixed at PR #6067），保存于 case/comments.json 与 case/comments.md。"
+      ]
+    },
+    "rtl": {
+      "commit": "ad21e8099ed6a16daa4858c29e300435abd56606",
+      "commit_evidence": {
+        "original_marker": "Core  0's Commit SHA is: ad21e8099e, dirty: 1",
+        "reason": "Issue Environment 明确给出 master (commit ad21e8099e)；附件 emu_xiangshan.log 的运行时 marker 为 \"Core  0's Commit SHA is: ad21e8099e, dirty: 1\"；隔离干净构建 marker 为 ad21e8099e, dirty: 0。",
+        "rebuilt_marker": "Core  0's Commit SHA is: ad21e8099e, dirty: 0",
+        "sha": "ad21e8099ed6a16daa4858c29e300435abd56606",
+        "source": "description.md; source/wfi.gz.tar.gz:emu_xiangshan.log"
+      },
+      "short_commit": "ad21e8099e",
+      "source": {
+        "available": true,
+        "branch_contains": [
+          "origin/kunminghu-v2"
+        ],
+        "commit_info": "2026-04-16T18:53:00+08:00 fix(Fence): upper two bits of VMID must be zero in hardware (#5788)",
+        "commit_verified": true,
+        "repository": "/nfs/home/yaoliping/xs-env/XiangShan",
+        "rtl_files": 379,
+        "submodules": {
+          "ChiselAIA": "06533e05989d2bac23d97ee724d1f31b683f385c",
+          "ChiselIOPMP": "09def1a7efa4707a74b7f31fe0a1c254b0940b78",
+          "coupledL2": "7e7cbdf0eae924cc7481b9242bff8e99670a9b3d",
+          "difftest": "7b5fc3bb296df9de5621a373304de963e15fe88b",
+          "fudian": "e1bd4695ca7beb36a5ce7357e9527ad9e95b9ec1",
+          "huancun": "65ef077373ecf398b4cecdea06b65ef9b8d79044",
+          "openLLC": "9e6f78209b2f215fb9f6a8f0de250995ff3ab63d",
+          "ready-to-run": "e79a6313ecb05b3beb85954baf555bcfe427eae9",
+          "rocket-chip": "46f1efefa1ff431bffe3262e4830bc50316842f4",
+          "utility": "fcb82239ad34510a22de26452a872ad7779fdcb4",
+          "yunsuan": "955921186e34bb8915806582a238181a6dc3435c"
+        }
+      }
+    }
+  },
+  "schema_version": 1,
+  "timeline": [
+    {
+      "at": "2026-12-20T11:07:57+08:00",
+      "event": "package_metadata_generated",
+      "source": "environment/versions.json"
+    }
+  ],
+  "title": "WFI does not resume execution when some interrupts become pending"
+}

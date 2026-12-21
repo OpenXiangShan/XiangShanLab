@@ -1,0 +1,358 @@
+{
+  "bug_consistency": {
+    "checks": [
+      {
+        "detail": "reproduced=true 且 is_rtl_bug=true，触发强制波形分析",
+        "evidence": [],
+        "id": "C1",
+        "name": "reproduced_and_rtl_bug",
+        "run": "aia-wfi-vstopi-poc-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "目标 PC 0x80000254 来源：case/issue.json:failing_pc，并与反汇编 WFI 指令一致",
+        "evidence": [
+          "case/issue.json:failing_pc=0x80000254",
+          "case/programs/disasm/aia-wfi-vstopi-poc.disasm:171"
+        ],
+        "id": "C2",
+        "name": "target_pc_resolved",
+        "run": "aia-wfi-vstopi-poc-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "反汇编 case/programs/disasm/aia-wfi-vstopi-poc.disasm:171: 80000254:\t10500073          \twfi",
+        "evidence": [
+          "case/programs/disasm/aia-wfi-vstopi-poc.disasm:171"
+        ],
+        "id": "C3",
+        "name": "target_pc_in_disasm",
+        "run": "aia-wfi-vstopi-poc-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "诊断完整波形中 cycle 10243 的 ROB commit lane 0 提交 PC=0x80000254（io_commits_commitValid_0=1）",
+        "evidence": [
+          "cycle=10243 rob.commit.lane0.valid=1",
+          "cycle=10243 rob.commit.lane0.pc=0x80000254",
+          "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]"
+        ],
+        "id": "C4",
+        "name": "target_pc_in_waveform",
+        "run": "aia-wfi-vstopi-poc-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "本案例为 WFI 非 trap 恢复问题，不适用 trap/mepc 对齐检查",
+        "evidence": [],
+        "id": "C5",
+        "name": "trap_mepc_matches_target",
+        "run": "aia-wfi-vstopi-poc-selfcheck",
+        "status": "unknown"
+      },
+      {
+        "detail": "诊断完整波形显示 WFI 期间 hasWFI=1、wfiEvent=0、vstopi.IID=0x10、mip.rdata=0、mie.rdata=0，wfi_cycles 从 0 增至 19757；与日志 vstopi=0x00100002、Case B 停顿 1048591 cycles 至 2^20 超时一致",
+        "evidence": [
+          "cycle=10243 hasWFI=1 wfiEvent=0",
+          "cycle=10244 hasWFI=1 wfiEvent=0 wfi_cycles=1",
+          "cycle=30000 hasWFI=1 wfiEvent=0 vstopi.IID=0x10 mip.rdata=0 mie.rdata=0 wfi_cycles=19757",
+          "run/runs/aia-wfi-vstopi-poc-selfcheck/emu.log:9-10"
+        ],
+        "id": "C6",
+        "name": "reported_actual_matches_waveform",
+        "run": "aia-wfi-vstopi-poc-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "正常运行日志 UART 输出包含 Case A/B 与 BUG 签名；诊断波形未作为交付波形保留，故不将 UART 对齐标为 pass",
+        "evidence": [],
+        "id": "C7",
+        "name": "uart_matches_run_result",
+        "run": "aia-wfi-vstopi-poc-selfcheck",
+        "status": "unknown"
+      }
+    ],
+    "confidence": "high",
+    "contradictions": [],
+    "unverified": [
+      "aia-wfi-vstopi-poc-selfcheck C5 trap_mepc_matches_target: 本案例为 WFI 非 trap 恢复问题，不适用",
+      "aia-wfi-vstopi-poc-selfcheck C7 uart_matches_run_result: 正常运行日志与签名一致，但诊断波形未进入交付",
+      "诊断完整波形中的 hvictl/vstopi/wfiEvent/wfi_cycles/hasWFI/ROB commit 信号不在交付关键窗口内；完整诊断波形未随包交付"
+    ],
+    "verdict": "consistent"
+  },
+  "clock": "TOP.clock",
+  "covered": {
+    "programs": [
+      "aia-wfi-vstopi-poc.bin"
+    ],
+    "signals": [
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+      "TOP.SimTop.difftest_uart_out_ch[7:0]",
+      "TOP.SimTop.difftest_uart_out_valid",
+      "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_valid",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]",
+      "TOP.clock"
+    ],
+    "time_windows": [
+      {
+        "end_cycle": 1077732,
+        "end_time": 2155464,
+        "run": "aia-wfi-vstopi-poc-selfcheck",
+        "start_cycle": 1077232,
+        "start_time": 2154464
+      }
+    ]
+  },
+  "disasm": "case/programs/disasm/aia-wfi-vstopi-poc.disasm",
+  "findings": [
+    {
+      "id": "W1",
+      "run": "aia-wfi-vstopi-poc-selfcheck",
+      "claim": "目标 WFI 指令 0x80000254 在 ROB commit lane 0 被提交，形成精确指令锚点",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 10243,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_commitValid_0",
+          "value": "1",
+          "detail": "ROB commit lane 0 valid"
+        },
+        {
+          "cycle": 10243,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x80000254",
+          "detail": "commit PC equals WFI target"
+        }
+      ]
+    },
+    {
+      "id": "W2",
+      "run": "aia-wfi-vstopi-poc-selfcheck",
+      "claim": "WFI 执行期间 hasWFI 持续有效而 wfiEvent 保持 0，wfi_cycles 持续增加，最终只能依赖 2^20 硬件超时",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 10243,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.hasWFI",
+          "value": "1",
+          "detail": "hasWFI 在 WFI 提交后置位，同时 io_status_wfiEvent=0"
+        },
+        {
+          "cycle": 10244,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.wfi_cycles[19:0]",
+          "value": "1",
+          "detail": "wfi_cycles 开始累加"
+        },
+        {
+          "cycle": 30000,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.wfi_cycles[19:0]",
+          "value": "19757",
+          "detail": "诊断运行 30000 cycle 限制时 wfi_cycles=0x4d2d，且 hasWFI=1、io_status_wfiEvent=0"
+        }
+      ]
+    },
+    {
+      "id": "W3",
+      "run": "aia-wfi-vstopi-poc-selfcheck",
+      "claim": "hvictl.VTI=1、IID=16 后 vstopi.IID=0x10/IPRIO=2 非零，但 mip/mie 仍为 0，因而旧 wfiEvent 表达式无法唤醒 WFI",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 10140,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.hvictl.regOut_VTI",
+          "value": "1",
+          "detail": "hvictl.VTI 置位，IID 变为 0x10"
+        },
+        {
+          "cycle": 10141,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.intrMod.io_out_vstopi_IID[11:0]",
+          "value": "0x10",
+          "detail": "vstopi.IID=0x10 且 IPRIO=0x2，对应日志 vstopi=0x00100002"
+        },
+        {
+          "cycle": 30000,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.hvictl.regOut_VTI",
+          "value": "1",
+          "detail": "WFI 期间 vstopi.IID 保持 0x10，mip.rdata=0、mie.rdata=0、io_status_wfiEvent=0"
+        }
+      ]
+    },
+    {
+      "id": "W4",
+      "run": "aia-wfi-vstopi-poc-selfcheck",
+      "claim": "目标 PC 对应 WFI 指令，且触发程序在 0x80000230 写 hvictl、0x80000248 读 vstopi 后执行 WFI",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 10243,
+          "signal": "disasm",
+          "value": "10500073",
+          "detail": "80000254: 10500073 wfi"
+        },
+        {
+          "cycle": 10243,
+          "signal": "disasm",
+          "value": "60979073, eb002673",
+          "detail": "80000230: csrw hvictl,a5; 80000248: csrr a2,vstopi"
+        }
+      ]
+    }
+  ],
+  "full_waveforms": [
+    {
+      "bytes": 181353190707,
+      "complete": true,
+      "delivery_included": false,
+      "emu_sha256": "a85ec9ecd73cd9c0dcef4874c75827fb71632d63a328b3cfbe31e8c0d43d35d3",
+      "format": "vcd",
+      "path": "run/wave_full/aia-wfi-vstopi-poc-selfcheck.vcd",
+      "program": "aia-wfi-vstopi-poc.bin",
+      "purged": true,
+      "run": "aia-wfi-vstopi-poc-selfcheck",
+      "sha256": "ddbecbfe87d21ba42fa69842a80b7191aef0fdc1af77df032e345fc5ce627673",
+      "source_run": "run/runs/aia-wfi-vstopi-poc-selfcheck/emu.log",
+      "purged_at": "2026-12-20T10:03:45+08:00",
+      "purge_reason": "wave_analysis_report_written"
+    }
+  ],
+  "generated_at": "2026-12-20T10:03:45+08:00",
+  "issue_id": 6068,
+  "not_covered": [
+    "仅覆盖当前选中程序",
+    "关键窗口为选定信号的派生 VCD；完整波形位于 run/wave_full/，分析/报告完成后清理并保留元数据，不随 deliver 交付",
+    "诊断完整波形额外读取的 hvictl/vstopi/wfiEvent/wfi_cycles/hasWFI/ROB commit 信号不在交付关键窗口内，诊断波形本身不随包交付"
+  ],
+  "notes": [
+    "在正常 2,000,000 cycle 完整波形之外，另行使用 30,000 cycle 诊断运行完整波形核对 WFI/hvictl/vstopi/internal CSR 因果链；诊断波形不进入交付包。",
+    "正常运行的完整波形已写入 run/wave_full/ 并在分析报告完成后清理，保留 bytes/SHA256/complete/purged 墓碑元数据。"
+  ],
+  "programs": [
+    "aia-wfi-vstopi-poc.bin"
+  ],
+  "run_targets": [
+    {
+      "run": "aia-wfi-vstopi-poc-selfcheck",
+      "target_pc": "0x80000254"
+    }
+  ],
+  "sampling_edge": "posedge",
+  "schema_version": 2,
+  "source_runs": [
+    "run/runs/aia-wfi-vstopi-poc-selfcheck/emu.log"
+  ],
+  "status": "pass",
+  "target_candidates": [
+    {
+      "source": "case/issue.json:failing_pc",
+      "value": "0x80000254"
+    },
+    {
+      "source": "case/programs/disasm/aia-wfi-vstopi-poc.disasm:171",
+      "value": "0x80000254"
+    }
+  ],
+  "target_instruction": "wfi",
+  "target_pc": "0x80000254",
+  "tool": {
+    "name": "wavekit",
+    "version": "0.8.3"
+  },
+  "wave_policy_version": 1,
+  "window_waveforms": [
+    {
+      "bytes": 26685,
+      "derived": true,
+      "format": "vcd",
+      "notes": "selected-signal window derived from full waveform using wavekit; not a binary truncation of the full file",
+      "path": "run/wave/aia-wfi-vstopi-poc-selfcheck_window.vcd",
+      "run": "aia-wfi-vstopi-poc-selfcheck",
+      "sha256": "e2ea4393823259f7b91a598448673d411231f07968ad38046b720b23c5234c5d",
+      "signals": [
+        "TOP.clock",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+        "TOP.SimTop.difftest_uart_out_ch[7:0]",
+        "TOP.SimTop.difftest_uart_out_valid",
+        "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_valid",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]"
+      ],
+      "source_full": "run/wave_full/aia-wfi-vstopi-poc-selfcheck.vcd",
+      "source_full_sha256": "ddbecbfe87d21ba42fa69842a80b7191aef0fdc1af77df032e345fc5ce627673",
+      "source_run": "run/runs/aia-wfi-vstopi-poc-selfcheck/emu.log",
+      "window": {
+        "end_cycle": 1077732,
+        "end_time": 2155464,
+        "start_cycle": 1077232,
+        "start_time": 2154464
+      }
+    }
+  ]
+}

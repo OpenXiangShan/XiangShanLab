@@ -1,0 +1,48 @@
+{
+  "programs": [
+    {
+      "name": "misalign-canon-min-riscv64-xs.bin",
+      "kind": "raw",
+      "origin": "constructed minimal reproducer for issue #6498 from a hand-built Sv39 page table and one misaligned store at 0x3FFFFFF_FFFC; compiled from case/programs/src/minimal/main.c with the nexus-am riscv64-xs application flow",
+      "binary": "case/programs/bin/misalign-canon-min-riscv64-xs.bin",
+      "elf": "case/programs/elf/misalign-canon-min-riscv64-xs.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "rebuilt from case/programs/src/misalign-canon-min-riscv64-xs.s with case/programs/src/build.sh",
+      "disasm": "case/programs/disasm/misalign-canon-min-riscv64-xs.disasm",
+      "source": "case/programs/src/minimal/main.c",
+      "assembly": "case/programs/src/misalign-canon-min-riscv64-xs.s",
+      "note": "Minimal constructed reproducer: initializes Sv39 page tables mapping VA 0x0000003FFFFFF000 -> P_LOW (0x80008000), VA 0xFFFFFFC000000000 -> P_HI (0x80009000), identity gigapages for code/RAM, then executes sd 0x8877665544332211 at VA 0x0000003FFFFFF_FFFC (PC 0x800003de). The retained raw BIN is 41296 bytes (SHA256 0913bb2aeb4f60355444aa32dca1eccb63337e2638f3d75da76d9bcbb98c33b8); case/programs/src/misalign-canon-min-riscv64-xs.s reconstructs its exact bytes and case/programs/src/build.sh rebuilds it byte-identically (cmp -s passed). The retained ELF is rebuilt deterministically from that reconstructed .s with build.sh (SHA256 fde543a4aff26725fbb6ca2504087fb246cda984725d1cbdeae549f8813e1c0e); the issue attachment contained no ELF to compare against. The original issue harness and Makefile are preserved under case/programs/src/original/ and case/attachments/.",
+      "binary_sha256": "0913bb2aeb4f60355444aa32dca1eccb63337e2638f3d75da76d9bcbb98c33b8",
+      "disasm_sha256": "f62f26c53c87565269b6a0a255701d67bf167b86f452f40e67eefcbf0a31a034",
+      "assembly_sha256": "9335521cb497b4a29d8d7aec95fe76c655d35888690da99fc6b9be50a0c0238c",
+      "key_addresses": {
+        "entry": "0x80000000",
+        "main": "0x800002a2",
+        "target_store": "0x800003de",
+        "sv39_satp_write": "0x800003b6",
+        "target_effective_address": "0x0000003FFFFFF_FFFC",
+        "noncanonical_second_half": "0x0000004000000000"
+      },
+      "rebuild": {
+        "toolchain": "/usr/bin/riscv64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0 and /usr/bin/riscv64-linux-gnu-objcopy 2.42",
+        "source": "case/programs/src/misalign-canon-min-riscv64-xs.s",
+        "linker_script": "case/programs/src/link.ld",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh /tmp/issue6498-build",
+        "rebuilt_bin_sha256": "0913bb2aeb4f60355444aa32dca1eccb63337e2638f3d75da76d9bcbb98c33b8",
+        "rebuilt_elf_sha256": "fde543a4aff26725fbb6ca2504087fb246cda984725d1cbdeae549f8813e1c0e",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true,
+        "elf_rebuilt_from_source": true,
+        "retained_elf_matches_rebuild": true,
+        "elf_note": "Original attachment contained no ELF; the retained ELF is the deterministic rebuild output from the reconstructed .s and is not claimed to match any original ELF."
+      },
+      "elf_sha256": "fde543a4aff26725fbb6ca2504087fb246cda984725d1cbdeae549f8813e1c0e"
+    }
+  ],
+  "warnings": [
+    "Minimal reproducer was constructed because the attached issue harness mixes an intentional T1 noncanonical trap with the T3 cross-canonical store, which would interfere with waveform PC/trap anchoring; the minimal program isolates only the Sv39 mapping setup and T3 store at PC 0x800003de.",
+    "The original attached C harness is retained under case/programs/src/original/ and case/attachments/; it was not rebuilt in this workplace.",
+    "The retained BIN is a raw RV64 image; case/programs/src/misalign-canon-min-riscv64-xs.s is a byte-exact reconstruction generated from the retained BIN, and case/programs/src/build.sh verifies a byte-identical rebuild. The retained ELF at case/programs/elf/misalign-canon-min-riscv64-xs.elf is deterministically rebuilt from this reconstructed .s (SHA256 fde543a4aff26725fbb6ca2504087fb246cda984725d1cbdeae549f8813e1c0e) and does not claim identity with an original ELF, since none was attached."
+  ]
+}

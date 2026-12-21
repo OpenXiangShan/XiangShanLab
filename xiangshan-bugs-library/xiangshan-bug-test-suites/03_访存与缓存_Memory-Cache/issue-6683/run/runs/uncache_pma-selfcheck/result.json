@@ -1,0 +1,170 @@
+{
+  "exit_code": 1,
+  "timed_out": false,
+  "timeout_seconds": 12000.0,
+  "startup_error": false,
+  "duration_seconds": 9.631,
+  "outcome": "assertion",
+  "base_outcome": "assertion",
+  "events": [
+    {
+      "line": 5,
+      "text": "Core  0's Commit SHA is: 42f87803d1, dirty: 0"
+    },
+    {
+      "line": 8,
+      "text": "Assertion failed at /dev/shm/xs-repro-6683-42f8/XiangShan/build/rtl/NCBUpstreamRXREQ.sv:1253."
+    },
+    {
+      "line": 9,
+      "text": "The simulation stopped. There might be some assertion failed."
+    },
+    {
+      "line": 10,
+      "text": "Core 0: ABORT at pc = 0x800000cc"
+    },
+    {
+      "line": 11,
+      "text": "Core-0 instrCnt = 50, cycleCnt = 4,423, IPC = 0.011305"
+    },
+    {
+      "line": 14,
+      "text": "Assertion failed: illegal MemAttr asserted: Device"
+    }
+  ],
+  "diffs": [],
+  "assertions": [
+    "Assertion failed at /dev/shm/xs-repro-6683-42f8/XiangShan/build/rtl/NCBUpstreamRXREQ.sv:1253.",
+    "The simulation stopped. There might be some assertion failed.",
+    "Assertion failed: illegal MemAttr asserted: Device",
+    "at NCBUpstreamRXREQ.scala:1058 assert(!debugWireIllegalMemAttr,"
+  ],
+  "metrics": {
+    "instrCnt": 50,
+    "cycleCnt": 4423,
+    "terminal_event": "ABORT",
+    "pc": "0x800000cc"
+  },
+  "selfcheck": {
+    "expected": {
+      "regexes": [
+        "ABORT at pc = 0x800000cc",
+        "illegal MemAttr asserted: Device"
+      ],
+      "forbidden_regexes": [],
+      "outcomes": [
+        "assertion"
+      ],
+      "selfcheck_mismatch": false
+    },
+    "observed": {
+      "matched_regexes": [
+        "ABORT at pc = 0x800000cc",
+        "illegal MemAttr asserted: Device"
+      ],
+      "missing_regexes": [],
+      "forbidden_hits": [],
+      "outcome": "assertion"
+    },
+    "expected_mismatch": false,
+    "matches_expected": true
+  },
+  "command": [
+    "artifacts/emulator/emu-42f87803d10bc21bbc5df2807a2fc07db6c9dc89-KunminghuV2Config",
+    "-i",
+    "case/programs/bin/uncache_pma.bin",
+    "--no-diff",
+    "--ram-size=256MB",
+    "-I",
+    "200000",
+    "-C",
+    "200000",
+    "--dump-wave-full",
+    "--wave-path=run/wave_full/uncache_pma-selfcheck.vcd",
+    "-s",
+    "0"
+  ],
+  "emu": {
+    "target": "emu-42f87803d10bc21bbc5df2807a2fc07db6c9dc89-KunminghuV2Config",
+    "sha": "42f87803d10bc21bbc5df2807a2fc07db6c9dc89",
+    "config": "KunminghuV2Config",
+    "cores": "1",
+    "threads": "16",
+    "trace": "vcd",
+    "difftest": "1",
+    "chiseldb": "0",
+    "status": "matched",
+    "build_status": "done",
+    "path": "artifacts/emulator/emu-42f87803d10bc21bbc5df2807a2fc07db6c9dc89-KunminghuV2Config",
+    "log_path": "artifacts/emulator/build.log",
+    "size_bytes": 295174664,
+    "sha256": "d5bb009a32bb1dfc29117135b1785f4d36f4fb9c217058809517d7b4a18a7381",
+    "embedded_commit": "42f87803d1",
+    "marker_status": "matched",
+    "marker_expected": true,
+    "log_config": "KunminghuV2Config",
+    "log_cores": "1",
+    "log_has_rc0": true,
+    "source": "isolated /dev/shm build from shared read-only XiangShan git repository at commit 42f87803d10bc21bbc5df2807a2fc07db6c9dc89; binary and build log copied into package",
+    "note": "No verified KunminghuV2Config EMU existed in the shared artifacts/emu index for commit 42f87803 (the shared index contains DefaultConfig EMUs only). An isolated build was performed in /dev/shm with make CONFIG=KunminghuV2Config emu NOOP_HOME=... NUM_CORES=1 EMU_TRACE=1 EMU_THREADS=16 WITH_CHISELDB=0 WITH_CONSTANTIN=0 USER_LDFLAGS=-static -j64; build.log records checkout 42f87803d10bc21bbc5df2807a2fc07db6c9dc89, --config KunminghuV2Config, --num-cores 1, enableCHI=true, CommitIDModule SHA=42f87803d1, build_exit=0; embedded marker matched; SHA256 verified.",
+    "required_commit": "42f87803d10bc21bbc5df2807a2fc07db6c9dc89",
+    "required_config": "KunminghuV2Config",
+    "required_cores": "1",
+    "observed_commit": "42f87803d1",
+    "observed_config": "KunminghuV2Config",
+    "observed_cores": "1",
+    "commit_verified": true,
+    "config_verified": true,
+    "config_match": true
+  },
+  "verified_sha256": "d5bb009a32bb1dfc29117135b1785f4d36f4fb9c217058809517d7b4a18a7381",
+  "verified_embedded_commit": "42f87803d1",
+  "reference": null,
+  "program": "case/programs/bin/uncache_pma.bin",
+  "log": "run/runs/uncache_pma-selfcheck/emu.log",
+  "env": {},
+  "wave_policy_version": 1,
+  "wave": {
+    "policy_version": 1,
+    "required": true,
+    "status": "captured",
+    "trace_supported": true,
+    "trace_info": {
+      "supported": true,
+      "format": "vcd",
+      "vcd": true,
+      "fst": false
+    },
+    "full": {
+      "path": "run/wave_full/uncache_pma-selfcheck.vcd",
+      "run_relative_path": "uncache_pma-selfcheck.vcd",
+      "package_path": "run/wave_full/uncache_pma-selfcheck.vcd",
+      "format": "vcd",
+      "capture_command": [
+        "artifacts/emulator/emu-42f87803d10bc21bbc5df2807a2fc07db6c9dc89-KunminghuV2Config",
+        "-i",
+        "case/programs/bin/uncache_pma.bin",
+        "--no-diff",
+        "--ram-size=256MB",
+        "-I",
+        "200000",
+        "-C",
+        "200000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/uncache_pma-selfcheck.vcd",
+        "-s",
+        "0"
+      ],
+      "bytes": 873289271,
+      "sha256": "c75f9ee06a1704dcecc631f80677187b73a6f4a08ecb1acb1f1d5d6c7491a424",
+      "complete": true,
+      "truncated": false,
+      "purged": true,
+      "purged_at": "2026-12-20T17:22:46+08:00",
+      "purge_reason": "analysis_and_report_complete"
+    },
+    "purged": true,
+    "purged_at": "2026-12-20T17:22:46+08:00",
+    "purge_reason": "analysis_and_report_complete"
+  }
+}

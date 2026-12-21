@@ -1,0 +1,33 @@
+Repository: OpenXiangShan/XiangShan
+Checked: 2026-11-03
+Result: No same-root-cause duplicate found. This is a bounded search result, not proof that every historical discussion was indexed.
+
+Search scope: open and closed issues; PRs and relevant complete patches/discussions; commit history. Keywords: stage1Hit, pte_valid, gvpn_gpf, hgatp, Sv39x4, gvpn, PTW stale, PTW residual, pageFault, Bare fault, GPA high, guest range, MM007.
+
+Closest records read and excluded:
+PR #4472, merged 2025-03-29: introduced the current-walk fault gate, but did not address stale fault state crossing a stage1Hit request. Related history, not a duplicate.
+https://github.com/OpenXiangShan/XiangShan/pull/4472
+PR #4481, merged 2025-04-01: first-request high-GPA check using first_gvpn_check_fail; different path.
+https://github.com/OpenXiangShan/XiangShan/pull/4481
+PR #4406, merged 2025-03-13: widened hptw_addr to preserve GVPN high bits; different root cause.
+https://github.com/OpenXiangShan/XiangShan/pull/4406
+PR #4916: idle/X-propagation from uninitialized stage1Hit; not stale pte_valid/pageFault.
+https://github.com/OpenXiangShan/XiangShan/pull/4916
+PR #4527: reconstruct GVPN for NAPOT cached leaves; this reproducer uses a normal 4 KiB leaf.
+https://github.com/OpenXiangShan/XiangShan/pull/4527
+Issue #6681, open: modified G-stage non-leaf PTE and address-specific GVMA; MM007 does not modify PTEs and produces a third mapping rather than an old/new non-leaf choice.
+https://github.com/OpenXiangShan/XiangShan/issues/6681
+Issue #6215, open: pointer masking for onlyStage2/Sv48x4.
+https://github.com/OpenXiangShan/XiangShan/issues/6215
+Issue #6670, open: permissions vs high-PPN access-fault priority.
+https://github.com/OpenXiangShan/XiangShan/issues/6670
+Issue #6606, closed: first S-mode Sv39 access without SFENCE; no H-stage stale-fault mechanism.
+https://github.com/OpenXiangShan/XiangShan/issues/6606
+Also excluded #6368 (MBMC policy epoch) and #6454 (MMPT context invalidation).
+
+Current kunminghu-v2 HEAD inspected: 7b16188f7f18a97be69c9b1a2dae8a446eec3b47.
+The gate and missing stage1Hit pte_valid clear remain in the fetched source. This was a static-only check; no latest-version simulation was run.
+
+Official template: .github/ISSUE_TEMPLATE/1-bug_report.yaml on kunminghu-v3
+Template blob SHA: 8990125b39006a2813b228d0763fc09ecb6e500a
+https://github.com/OpenXiangShan/XiangShan/blob/kunminghu-v3/.github/ISSUE_TEMPLATE/1-bug_report.yaml

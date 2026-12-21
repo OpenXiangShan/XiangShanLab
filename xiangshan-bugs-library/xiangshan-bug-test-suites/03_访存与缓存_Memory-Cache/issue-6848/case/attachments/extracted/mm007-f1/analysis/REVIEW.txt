@@ -1,0 +1,97 @@
+MM007-F1 独立材料审查结论
+日期：2026-11-03
+材料：B200 /home/haoran/MM007_F1_HANDOFF_20261103/
+
+结论：支持实现缺陷成立。源码、既有整核日志、既有波形以及测试程序的数据来源能相互印证。不过，交接报告的“缺少全地址 fence 后仍无条件必须报 GPF”论证不严谨，需要改为：硬件返回了旧模式和新模式均不允许的第三种映射结果。
+
+本次判断只使用原有动态结果。开始时曾在独立目录构建并启动一次复跑，收到用户“不要复跑”的要求后立即中止；该次运行没有用于判定。没有修改原始交接材料或硬件源码。
+
+1. 版本和材料一致性
+
+固定源码：/home/haoran/hw-bug-eval/kunminghu_v2_ras_fullchip_repro_20261016/source
+提交：fe2288cb09361b65afa26be3f403520c4b496dbf；检查时 git status --short 为空。
+交接包 CHECKSUMS.txt 中列出的文件全部校验通过。
+包内 PageTableWalker.scala 与固定源码一致，SHA-256：
+66aada6565bacdf7ed4b22ded1c43e94b7801cee1c2cb27e1dc99135760a6051
+现有仿真器和 NEMU 哈希与交接包记录一致。
+当前 difftest 子模块 HEAD=3729300ae233816d332d057f170472ebe35147b0，工作区干净。内存模型依据为 difftest/src/test/csrc/common/ram.cpp:36-37、286、296、382、405-406 及 ram.h:148-150：直接使用 MmapMemory 和数组访问。未重建仿真器，未重新证明所有历史构建输入与二进制逐项一致。
+
+2. 静态机制成立
+
+下列 Scala 路径均相对于固定源码 src/main/scala/xiangshan/。
+
+cache/mmu/PageTableWalker.scala:219-229：gvpn_gpf 的范围检查受 ((pageFault || ppn_af) && pte_valid) 抑制。
+同文件:323-332：stage1Hit 接收路径没有清 pte_valid，也没有重装 PTW level。
+同文件:371、493、578-597：非 stage1Hit 新请求清 pte_valid，内存响应置位，而 flush 不清它。
+同文件:257-260：stage1Hit 的 stage-1 响应来自缓存，因此旧 pageFault 可只抑制 G-stage 范围检查，而不作为当前请求的 stage-1 fault 返回。
+生成 RTL build/rtl/PTW.sv:799-804、1383 与该机制一致。
+
+cache/mmu/PageTableCache.scala:220、379-383：allStage 与 onlyStage1 共用 onlyStage1 缓存标签。
+cache/mmu/MMUBundle.scala:839-847：allStage 回填检查 isStage1Gpf，onlyStage1 回填没有该检查；Bare 本就允许较宽地址，这个区别本身不构成 bug。
+backend/fu/NewCSR/NewCSR.scala:1439：hgatp.changed 由 VMID 变化产生，同 VMID 改 MODE 不自行清缓存；这本身也不等于缺陷。
+
+3. 旧动态证据确实显示问题路径完成
+
+evidence/indep/logs/r10_alias_nodiff.log：
+  行4，phase 0：Bare 模式访问目标，数据为 0。
+  行8，phase 4：冷目标对照 C=0x15，H=0x8000000000，D=0xBAD。
+  行9，phase 5：V=0 PTE 引发 stage-1 page fault，C=0xd。
+  行10-11，phase 6/7：目标访问未进入 trap handler，返回 0xdead000012345678。
+  行13/15，phase 9/11：全地址 HFENCE.GVMA 后，目标访问正确 C=0x15，H=0x8000000000，D=0xBAD；phase 11 之前又执行了 V=0 walk。
+
+重新解析已有 evidence/indep/waves/w4_alias.vcd，并补入 ready/valid 信号：
+  t=11663、11789：PTW 请求 valid && ready，stage1Hit=1。
+  t=11664、11790：HPTW 请求 valid && ready，gvpn=0x20000000。
+  t=11809：PTW 响应 valid && ready，G-stage gpf=0。
+  上述过程中 pte_valid=1、pageFault=1、level=2、full_gvpn_reg=0x20000000、gvpn_gpf=0。
+这比原报告单看 t=11659 的 payload 位更严谨：该时刻并不是请求握手证据。
+本次解析结果保存在 existing_wave_review.json；这是旧波形的再分析，不是新仿真。
+
+evidence/indep/logs/r12_alias_diff.log:188-197 确认 NEMU 与 DUT 分歧，DUT a1 为 magic，而 NEMU a1 保持 0xBAD。但缺 fence 下 NEMU 的新模式结果不能单独充当唯一正确结果，成立依据还需以下分析。
+
+4. fence 缺口如何影响判定
+
+evidence/indep/src/mm007f1b.S:193-196 在 VMID=0 不变时把 hgatp 从 Bare 改成 Sv39x4，只执行 hfence.gvma t3,zero，t3=0x1000。
+evidence/original/mm007.S:135-142 和 mm007_lite.S:118-126 的正例具有同样缺口。
+
+RISC-V H 规范要求同一 VMID 改 hgatp.MODE 后执行 rs1=x0 的 HFENCE.GVMA 来保证后续翻译与新模式同步，包括 Bare 切换。因此不能把“所有后续访问立即必须按新模式报 GPF”作为本测试的无条件判据。
+但省略 fence 不意味着可以得到任意映射。规范限制缓存选择为相关历史上有效的翻译，维护者也明确指出省略 SFENCE/HFENCE 不导致无限制的 undefined behavior。
+
+对本程序，旧、新两种允许结果可以具体界定：
+  旧 Bare：固定 VS PTE 使目标 GPA=2^41，恒等映射至 PA=2^41；phase 0 的数据是 0。
+  新 Sv39x4：同一 GPA 的 bit41 为1，按该模式产生 guest-page fault。
+  实际：无 trap，返回 PA=0x80020000 中的唯一 magic 数据。
+
+排除第三结果属于合法历史翻译的依据：
+  a) VS PTE 固定且没有运行时改写，目标始终 PPN=2^29、GPA=2^41；hgatp 只发生上述一次原子 CSR 模式切换。
+  b) 软件写入限于结果/保存区、栈和 UART，没有向页表或 PA=2^41 写入；叶 PTE 的 A/D 已置位。
+  c) 所有 VS 页表位于 0x80060000..0x80062fff；旧 Bare 和新 G-stage 的 2MiB 恒等映射均访问同一组物理页。因此混用旧/新页表访问也不能合法产生另一组 VS PTE。
+  d) magic 在原始镜像中仅出现一次，位于文件偏移0x20000，即 PA=0x80020000。
+  e) 旧日志的 RAM 大小为8386560 MiB，即0x7ff80000000字节。PA=2^41相对PMEM_BASE的偏移为0x1ff80000000，在此范围内；仿真RAM取模不改变它，不会别名到0x20000。
+
+据此，实际数据不属于旧 Bare 结果，也不属于新 Sv39x4 结果。静态门控错误与既有波形解释了该第三映射如何产生。这是支持真实翻译缺陷的主要理由。
+
+规范来源：
+H 扩展 §14.1.3.2（MODE切换同步）、§14.1.5.1（Bare及Sv39x4）：
+https://docs.riscv.org/reference/isa/v20260120/priv/hypervisor.html
+Supervisor §11.1.2.1（可选历史翻译及otherwise well-defined）：
+https://docs.riscv.org/reference/isa/v20260120/priv/supervisor.html
+官方维护者澄清：
+https://github.com/riscv/riscv-isa-manual/issues/2181#issuecomment-3149461486
+MODE切换fence条款也已存在于20211203 ratified H 1.0 §8.3.2，印刷页119：
+https://docs.riscv.org/reference/isa/v20211203/_attachments/riscv-privileged.pdf
+
+5. 原报告应纠正的具体内容
+
+① GPA=2^41 时 GPA>>2=0x8000000000。REPORT.json 多处的0x80000000错误。基础H规范也允许htval为0，所以不能独立以htval=0判bug。
+② root[1024]归因错误。Sv39x4根索引是GPA[40:30]；2^41截去高位后索引为0。1024对应2^40。MMUConst.scala:344-349和PTW的索引路径支持root[0]。程序把root[0]与root[1024]都映到magic，因此只看返回数据无法区分二者。
+③ DUT的scause=0xd是上一phase 5遗留CSR，不能解释为正例load“报成VS页故障”。正例实际未trap；UART的C=0是该phase清零的记录槽，不等同于实时scause=0。
+④ 定向HFENCE.GVMA分支 PageTableCache.scala:1233-1254只清onlyStage2；全地址分支:1210-1231才同时清onlyStage1/onlyStage2。别名保留不只是因为选了另一个地址；“对目标地址定向fence就清掉别名”也未被源码支持。
+⑤ README的默认build.sh构建b镜像，而run_all.sh默认运行旧a镜像；正例入口是alias。旧测试的“20个变体”实际是20个phase，含正常访问、fence命令和DONE。
+
+6. 判定范围
+
+支持固定fe2288cb版本、现有DefaultConfig测试中的非法第三映射缺陷。现有全地址fence对照正常，没有证据证明充分同步后仍可触发；不能据此扩大为正常hypervisor流程下的普遍越界访问，也未评估安全利用条件或其他配置。
+最终物理地址由静态索引、镜像唯一数据和访存历史共同归因；本次没有从旧波形额外提取最终总线PA。因此它是多项证据一致的强推断，不应写成已经直接观测总线地址。
+
+随附：evidence_extracts.txt（带原文件行号的源码/日志摘录）、existing_wave_review.json（既有VCD握手与状态）。

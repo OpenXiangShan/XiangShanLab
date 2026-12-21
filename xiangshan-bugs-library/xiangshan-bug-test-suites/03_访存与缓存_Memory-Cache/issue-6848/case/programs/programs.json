@@ -1,0 +1,48 @@
+{
+  "programs": [
+    {
+      "name": "mm007f1b.bin",
+      "kind": "raw",
+      "origin": "case/attachments/mm007-f1-verification.zip:mm007-f1/bin/mm007f1b.bin",
+      "binary": "case/programs/bin/mm007f1b.bin",
+      "elf": "case/programs/elf/mm007f1b.elf",
+      "elf_kind": "original",
+      "elf_origin": "case/attachments/mm007-f1-verification.zip:mm007-f1/bin/mm007f1b.elf (exactly preserved as case/programs/elf/mm007f1b.elf)",
+      "disasm": "case/programs/disasm/mm007f1b.disasm",
+      "source": "case/attachments/extracted/mm007-f1/src/mm007f1b.S",
+      "assembly": "case/programs/src/mm007f1b.s",
+      "note": "Issue 附件中原样提供 mm007f1b.bin、mm007f1b.elf 与 src/mm007f1b.S；包内 BIN/ELF 为原始附件精确副本，assembly 与附件源码逐字节一致。使用 case/programs/src/build.sh 重建的 BIN 与保留 BIN 逐字节一致（SHA256 715389c8b0ba80825608690bc96324da7c38a99cca19331e282c410005001caf）；重建 ELF 因链接/ELF 元数据差异未与原 ELF 逐字节一致（重建 SHA256 c78b67008d711662c576fb32ced97a1047f5b5c1e188e4f1a8afabb75020e6e7，原 ELF SHA256 127ffb860bc3701d4b974f69c81fa5e793a0a400c4ea6f0499fc517ee782b2a4）。",
+      "binary_sha256": "715389c8b0ba80825608690bc96324da7c38a99cca19331e282c410005001caf",
+      "elf_sha256": "127ffb860bc3701d4b974f69c81fa5e793a0a400c4ea6f0499fc517ee782b2a4",
+      "disasm_sha256": "4255801c7064c3f8b12ddd4bb068737ce5c5358f5186758f677f4d0d8e8115e6",
+      "assembly_sha256": "508c0b019768fb06c692f699ca6eceb8a70f9136c7b49fd74fc953ed49dc7ddb",
+      "rebuild": {
+        "toolchain": "riscv64-unknown-elf-gcc + objcopy",
+        "march": "rv64imac_zicsr_zifencei_h",
+        "mabi": "lp64",
+        "source": "case/programs/src/mm007f1b.s",
+        "linker_script": "case/programs/src/link.ld",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh <output-dir>",
+        "rebuilt_bin_sha256": "715389c8b0ba80825608690bc96324da7c38a99cca19331e282c410005001caf",
+        "rebuilt_elf_sha256": "c78b67008d711662c576fb32ced97a1047f5b5c1e188e4f1a8afabb75020e6e7",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true,
+        "elf_byte_identical": false,
+        "elf_note": "包内 ELF 为原始附件精确副本；重建 ELF 仅链接/ELF 元数据不同，重建 BIN 与原始 BIN 逐字节一致。"
+      },
+      "key_addresses": {
+        "entry": "0x80000000",
+        "vs_entry": "0x80000104",
+        "phase6_target_load": "0x800001d0",
+        "mismatch_pc": "0x80000548"
+      }
+    }
+  ],
+  "warnings": [
+    "原始附件 mm007-f1-verification.zip 同时提供 mm007f1b.bin、mm007f1b.elf 与原始源码；包内 BIN/ELF 为附件精确副本。",
+    "使用 case/programs/src/build.sh 隔离重建的 mm007f1b.bin 与保留 BIN 逐字节一致；重建 ELF 因链接/ELF 元数据差异未与原 ELF 逐字节一致。",
+    "输入 metadata.json 标明 has_comments=false；未抓取或伪造 GitHub 评论。",
+    "该 issue 的 NEMU 参考库仅在 description.md 记录原始 ready-to-run 路径与 SHA256，未记录 NEMU 源提交。"
+  ]
+}

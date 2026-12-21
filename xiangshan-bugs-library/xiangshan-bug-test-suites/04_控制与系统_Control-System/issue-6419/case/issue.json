@@ -1,0 +1,93 @@
+{
+  "number": 6419,
+  "title": "[Bug] dcsr.stopcount=1 does not stop minstret/mcycle in Debug Mode; only the instret/cycle read values are frozen",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/6419",
+  "branch": "kunminghu-v2",
+  "metadata": {
+    "number": 6419,
+    "title": "[Bug] dcsr.stopcount=1 does not stop minstret/mcycle in Debug Mode; only the instret/cycle read values are frozen",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/6419",
+    "state": "closed",
+    "labels": [
+      "type: bug/confirmed",
+      "type: feature/planned",
+      "module: backend"
+    ],
+    "author": "oChunCai",
+    "created_at": "2026-08-25T12:39:20Z",
+    "updated_at": "2026-09-09T03:06:10Z",
+    "submitted_at": "2026-08-25",
+    "source_files": [
+      "issue-6419/source/DebugSpecStopcountTest.scala.zip",
+      "issue-6419/source/program-01.scala",
+      "issue-6419/source/program-02.txt"
+    ],
+    "archive_files": [
+      "issue-6419/source/DebugSpecStopcountTest.scala.zip"
+    ],
+    "branch": "kunminghu-v2",
+    "rtl_commit": "e12436c7cba86b195deec24981976d78bc263661",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": false,
+    "commit_log_files": [],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "commit_candidates": [
+    {
+      "sha": "e12436c7cba86b195deec24981976d78bc263661",
+      "source": "metadata.json:rtl_commit",
+      "reason": "metadata.rtl_commit 明确给出完整提交 e12436c7cba86b195deec24981976d78bc263661；运行时 EMU 日志打印 `Core  0's Commit SHA is: e12436c7cb, dirty: 0`。"
+    }
+  ],
+  "configuration": {
+    "branch": "kunminghu-v2",
+    "rtl_commit": "e12436c7cba86b195deec24981976d78bc263661",
+    "rtl_commit_source": "explicit: metadata.json rtl_commit",
+    "emu_config": "DefaultConfig",
+    "emu_config_source": "issue 未显式指定 CONFIG/NUM_CORES；e12436c7c Makefile 默认 DefaultConfig、NUM_CORES=1；verified EMU index 仅有 DefaultConfig/1 core 的 e12436c7c trace-enabled EMU；build.log 记录 --config DefaultConfig、--num-cores 1、rc=0。",
+    "cores": 1,
+    "ram_size": "256MB",
+    "difftest": false,
+    "debug_mode": {
+      "required": true,
+      "mechanism": "JTAG remote bitbang (--enable-jtag --remote-jtag-port 23334) + case/programs/src/jtag_driver.py",
+      "driver": "case/programs/src/jtag_driver.py",
+      "note": "issue 的缺陷仅在 Debug Mode 下设置 dcsr.stopcount=1 后触发；驱动进入 Debug Mode、写入 PROGBUF 跳转指令并执行 debug_routine。"
+    },
+    "run_command": [
+      "artifacts/emulator/emu-e12436c7cba86b195deec24981976d78bc263661",
+      "-i",
+      "case/programs/bin/dcsr_stopcount.bin",
+      "--no-diff",
+      "--ram-size=256MB",
+      "-C",
+      "200000",
+      "--enable-jtag",
+      "--remote-jtag-port",
+      "23334"
+    ],
+    "jtag_driver_command": [
+      "python3",
+      "case/programs/src/jtag_driver.py",
+      "--port",
+      "23334",
+      "--emu-log",
+      "run/runs/dcsr_stopcount.bin-selfcheck/emu.log"
+    ]
+  },
+  "reference": "selfcheck",
+  "selfcheck": true,
+  "expected_behavior": "dcsr.stopcount=1 时，Debug Mode 下所有 hart-local 计数器均不得递增，包括 mcycle、minstret 以及只读影子 cycle、instret；mcycle 与 minstret 不应继续增长，cycle 与 instret 应与停机快照一致，dret 返回后也不应出现影子计数向后追赶上已推进计数器的跳变。",
+  "actual_behavior": "在 RTL e12436c7c 上，Debug Mode 中设置 dcsr.stopcount=1 后：mcycle 从 0x5E4B 增至 0x5F22，minstret 从 0x59C9 增至 0x5ADA；但 cycle 读值保持 0x5E42、instret 读值保持 0x59C8 不变。dret 返回后 post_instret=0x5B2C，跳到了 Debug Mode 期间已推进的 minstret 附近，说明只有 cycle/instret 读值被冻结，mcycle/minstret 计数器本体仍在递增。",
+  "target_pc": "0x80002058",
+  "target_instruction": "80002058: b0002773 csrrs a4,mcycle,zero（Debug Mode 循环后第二次读取 mcycle）",
+  "failing_pc": "0x80002058",
+  "halt_pc": "0x80000174",
+  "halt_instruction": "80000174: 0005006b .word 0x0005006b（自检确认 mcycle/minstret 在 Debug Mode 下继续增长且 cycle/instret 冻结后执行 AM _halt(1)，触发 HIT BAD TRAP）",
+  "comments_count": 0,
+  "comments_note": "metadata.json 标明 has_comments=false；issue 输入目录没有评论文件，未抓取 GitHub 评论。"
+}

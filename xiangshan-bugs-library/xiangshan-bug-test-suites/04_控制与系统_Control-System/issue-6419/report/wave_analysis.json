@@ -1,0 +1,448 @@
+{
+  "bug_consistency": {
+    "checks": [
+      {
+        "detail": "reproduced=true 且 is_rtl_bug=true，触发强制波形分析",
+        "evidence": [],
+        "id": "C1",
+        "name": "reproduced_and_rtl_bug",
+        "status": "pass"
+      },
+      {
+        "detail": "目标 PC 0x80002058 来源：cli:--target-pc",
+        "evidence": [
+          "cli:--target-pc=0x80002058",
+          "run.log:terminal_pc=0x80000174"
+        ],
+        "id": "C2",
+        "name": "target_pc_resolved",
+        "status": "pass"
+      },
+      {
+        "detail": "反汇编 case/programs/disasm/dcsr_stopcount.disasm: 80002058:\tb0002773          \tcsrrs\ta4,mcycle,zero",
+        "evidence": [
+          "case/programs/disasm/dcsr_stopcount.disasm"
+        ],
+        "id": "C3",
+        "name": "target_pc_in_disasm",
+        "status": "pass"
+      },
+      {
+        "detail": "在 28 个波形事件中观察到目标 PC",
+        "evidence": [
+          "rob_commit@24218",
+          "rob_commit@24219",
+          "rob_commit@24220",
+          "rob_commit@24221",
+          "rob_commit@24222",
+          "rob_commit@24223",
+          "rob_commit@24224",
+          "rob_commit@24225"
+        ],
+        "id": "C4",
+        "name": "target_pc_in_waveform",
+        "status": "pass"
+      },
+      {
+        "detail": "波形中未读取到 trap CSR 更新（mcause/scause/vscause 与 mepc/sepc/vsepc/mtval/stval 等）",
+        "evidence": [],
+        "id": "C5",
+        "name": "trap_mepc_matches_target",
+        "status": "unknown"
+      },
+      {
+        "detail": "波形计数器信号与运行日志 RESULT 一致：dcsr.stopcount=1 且 debugModeStopCount=1 期间，cycle 24195/24410 的 mcycle/minstret 从 0x5e4f→0x5f26、0x59d1→0x5ae2 持续增长，而 cycle/instret 保持 0x5e46/0x59d0；cycle 27167 退出 Debug Mode 后，cycle 27168 cycle/instret 跳到 0x69ec/0x5b30，cycle 27212 instret 达到 RESULT 的 post_instret=0x5b34。",
+        "evidence": [
+          "cycle=24186 dcsr.reg_STOPCOUNT=0x1 dcsr.rdata=0x400004c3 debugMode=0x1",
+          "cycle=24187 debugModeStopCount=0x1",
+          "cycle=24195 mcycle.rdata=0x5e4f minstret.rdata=0x59d1 cycle.rdata=0x5e46 instret.rdata=0x59d0",
+          "cycle=24410 mcycle.rdata=0x5f26 minstret.rdata=0x5ae2 cycle.rdata=0x5e46 instret.rdata=0x59d0",
+          "cycle=27167 debugMode=0x0 mcycle.rdata=0x69eb minstret.rdata=0x5b30",
+          "cycle=27168 debugModeStopCount=0x0 cycle.rdata=0x69ec instret.rdata=0x5b30",
+          "cycle=27212 instret.rdata=0x5b34"
+        ],
+        "id": "C6",
+        "name": "reported_actual_matches_waveform",
+        "status": "pass"
+      },
+      {
+        "detail": "波形 UART 输出包含运行日志结果行 `RESULT: dcsr=00000000400004C3 mcycle=0000000000005E4F-0000000000005F26 minstret=00000000000059D1-0000000000005AE2 cycle=0000000000005E46-0000000000005E46 instret=00000000000059D0-00000000000059D0 post_instret=0000000000005B34 BUG_REPRODUCED`",
+        "evidence": [
+          "uart output matches RESULT line"
+        ],
+        "id": "C7",
+        "name": "uart_matches_run_result",
+        "status": "pass"
+      }
+    ],
+    "confidence": "high",
+    "contradictions": [],
+    "unverified": [
+      "C5 trap_mepc_matches_target: 波形中未读取到 trap CSR 更新（mcause/scause/vscause 与 mepc/sepc/vsepc/mtval/stval 等）",
+      "自动脚本完成确定性核对；完整因果解释仍需按 07-wavekit-instruction-trace.md 人工复核"
+    ],
+    "verdict": "consistent"
+  },
+  "clock": "TOP.clock",
+  "covered": {
+    "programs": [
+      "dcsr_stopcount.bin"
+    ],
+    "signals": [
+      "TOP.clock",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.cycle.rdata[63:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.cycle.reg_cycle[63:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.dcsr.rdata[31:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.dcsr.reg_STOPCOUNT",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.debugMode",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.debugModeStopCount",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.instret.rdata[63:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.instret.reg_instret[63:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mcycle.rdata[63:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.minstret.rdata[63:0]",
+      "TOP.SimTop.difftest_uart_out_ch[7:0]",
+      "TOP.SimTop.difftest_uart_out_valid",
+      "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_valid",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]"
+    ],
+    "time_windows": [
+      {
+        "end_cycle": 27250,
+        "end_time": 54500,
+        "start_cycle": 23900,
+        "start_time": 47800
+      }
+    ]
+  },
+  "disasm": "case/programs/disasm/dcsr_stopcount.disasm",
+  "findings": [
+    {
+      "claim": "目标 PC 0x80002058 在波形中被观察到",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 24218,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+          "value": "0x80002058"
+        },
+        {
+          "cycle": 24219,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+          "value": "0x80002058"
+        },
+        {
+          "cycle": 24220,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+          "value": "0x80002058"
+        },
+        {
+          "cycle": 24221,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+          "value": "0x80002058"
+        },
+        {
+          "cycle": 24222,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+          "value": "0x80002058"
+        },
+        {
+          "cycle": 24223,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x80002058"
+        },
+        {
+          "cycle": 24224,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x80002058"
+        },
+        {
+          "cycle": 24225,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x80002058"
+        },
+        {
+          "cycle": 24226,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x80002058"
+        },
+        {
+          "cycle": 24227,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x80002058"
+        },
+        {
+          "cycle": 24228,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x80002058"
+        },
+        {
+          "cycle": 24229,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x80002058"
+        }
+      ],
+      "id": "W1"
+    },
+    {
+      "claim": "波形 UART 输出与运行日志结果行进行了一致性比对",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 38132,
+          "detail": "uart_matches_run_result",
+          "signal": "TOP.SimTop.difftest_uart_out",
+          "value": "RESULT: dcsr=00000000400004C3 mcycle=0000000000005E4F-0000000000005F26 minstret=00000000000059D1-0000000000005AE2 cycle=0000000000005E46-0000000000005E46 instret=00000000000059D0-00000000000059D0 post_instret=0000000000005B34 BUG_REPRODUCED"
+        }
+      ],
+      "id": "W3"
+    },
+    {
+      "claim": "目标 PC 与反汇编指令对应",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 24218,
+          "detail": "csrrs\ta4,mcycle,zero",
+          "signal": "disasm",
+          "value": "b0002773"
+        }
+      ],
+      "id": "W4"
+    },
+    {
+      "claim": "dcsr.stopcount=1 后 Debug Mode 内 mcycle/minstret 持续递增，而 cycle/instret 读值冻结并在 dret 后跳变",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 24186,
+          "detail": "dcsr.rdata=0x400004c3, debugMode=0x1",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.dcsr.reg_STOPCOUNT",
+          "value": "0x1"
+        },
+        {
+          "cycle": 24187,
+          "detail": "freeze active",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.debugModeStopCount",
+          "value": "0x1"
+        },
+        {
+          "cycle": 24195,
+          "detail": "first RESULT tuple: mcycle=0x5e4f, minstret=0x59d1, cycle=0x5e46, instret=0x59d0 (first mcycle read PC 0x8000200c commits at cycles 24192-24195)",
+          "signal": "csrMod.mcycle.rdata,minstret.rdata,cycle.rdata,instret.rdata",
+          "value": "0x5e4f,0x59d1,0x5e46,0x59d0"
+        },
+        {
+          "cycle": 24410,
+          "detail": "second RESULT tuple after the 128-iteration debug loop: mcycle/minstret increased while cycle/instret remained frozen",
+          "signal": "csrMod.mcycle.rdata,minstret.rdata,cycle.rdata,instret.rdata",
+          "value": "0x5f26,0x5ae2,0x5e46,0x59d0"
+        },
+        {
+          "cycle": 27167,
+          "detail": "dret clears debugMode; mcycle/minstret have advanced to 0x69eb/0x5b30 while cycle/instret remain frozen at 0x5e46/0x59d0",
+          "signal": "csrMod.debugMode,mcycle.rdata,minstret.rdata,cycle.rdata,instret.rdata",
+          "value": "0x0,0x69eb,0x5b30,0x5e46,0x59d0"
+        },
+        {
+          "cycle": 27168,
+          "detail": "debugModeStopCount clears; cycle/instret switch back to live counters and jump to 0x69ec/0x5b30",
+          "signal": "csrMod.cycle.rdata,instret.rdata",
+          "value": "0x69ec,0x5b30"
+        },
+        {
+          "cycle": 27212,
+          "detail": "post-dret instret read reaches RESULT post_instret=0x5b34",
+          "signal": "csrMod.instret.rdata",
+          "value": "0x5b34"
+        }
+      ],
+      "id": "W5"
+    },
+    {
+      "claim": "目标 PC 0x80002058 对应 Debug Mode 循环后的第二次 mcycle 读取，波形采样值为 0x5f26",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 24409,
+          "detail": "second mcycle read PC enters ROB commit group after loop",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x80002058"
+        },
+        {
+          "cycle": 24410,
+          "detail": "matches RESULT mcycle=0x5e4f-0x5f26; minstret=0x5ae2, cycle=0x5e46, instret=0x59d0",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mcycle.rdata[63:0]",
+          "value": "0x5f26"
+        }
+      ],
+      "id": "W6"
+    }
+  ],
+  "full_waveforms": [
+    {
+      "bytes": 8411685551,
+      "complete": true,
+      "delivery_included": false,
+      "emu_sha256": "94bbacdba9cd5d11b3eae3570a4d10a5a6e9845ed587757946a8d1991546da65",
+      "format": "vcd",
+      "path": "run/wave_full/dcsr_stopcount.bin-selfcheck.vcd",
+      "program": "dcsr_stopcount.bin",
+      "purged": true,
+      "sha256": "0b6713df9f41819ca759855c24436f569f961392f74417868178e999a5ad741f",
+      "source_run": "run/runs/dcsr_stopcount.bin-selfcheck/emu.log",
+      "purged_at": "2026-12-20T14:56:20+08:00",
+      "purge_reason": "analysis_and_report_complete"
+    }
+  ],
+  "generated_at": "2026-12-20T14:53:53+08:00",
+  "issue_id": 6419,
+  "not_covered": [
+    "仅覆盖当前选中程序",
+    "自动脚本只读取有限的 PC/CSR/UART 信号，未证明完整流水线因果链",
+    "关键窗口为选定信号的派生 VCD；完整波形位于 run/wave_full/，分析/报告完成后清理并保留元数据，不随 deliver 交付"
+  ],
+  "notes": [],
+  "programs": [
+    "dcsr_stopcount.bin"
+  ],
+  "sampling_edge": "posedge",
+  "schema_version": 2,
+  "source_runs": [
+    "run/runs/dcsr_stopcount.bin-selfcheck/emu.log"
+  ],
+  "status": "pass",
+  "target_candidates": [
+    {
+      "source": "cli:--target-pc",
+      "value": "0x80002058"
+    },
+    {
+      "source": "run.log:terminal_pc",
+      "value": "0x80000174"
+    }
+  ],
+  "target_instruction": "csrrs\ta4,mcycle,zero",
+  "target_pc": "0x80002058",
+  "tool": {
+    "name": "wavekit",
+    "version": "0.8.3"
+  },
+  "wave_policy_version": 1,
+  "window_waveforms": [
+    {
+      "bytes": 440129,
+      "derived": true,
+      "format": "vcd",
+      "notes": "selected-signal window derived from full waveform using wavekit; not a binary truncation of the full file",
+      "path": "run/wave/dcsr_stopcount_window.vcd",
+      "sha256": "6600d1c13301cc923146ed1f0e57e8d72feed3dfed39689d170c21432ce8132e",
+      "signals": [
+        "TOP.clock",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.cycle.rdata[63:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.cycle.reg_cycle[63:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.dcsr.rdata[31:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.dcsr.reg_STOPCOUNT",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.debugMode",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.debugModeStopCount",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.instret.rdata[63:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.instret.reg_instret[63:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mcycle.rdata[63:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.minstret.rdata[63:0]",
+        "TOP.SimTop.difftest_uart_out_ch[7:0]",
+        "TOP.SimTop.difftest_uart_out_valid",
+        "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_valid",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]"
+      ],
+      "source_full": "run/wave_full/dcsr_stopcount.bin-selfcheck.vcd",
+      "source_full_sha256": "0b6713df9f41819ca759855c24436f569f961392f74417868178e999a5ad741f",
+      "window": {
+        "end_cycle": 27250,
+        "end_time": 54500,
+        "start_cycle": 23900,
+        "start_time": 47800
+      }
+    }
+  ]
+}

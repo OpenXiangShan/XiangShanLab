@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "issue_id": 6419,
+  "manual": {
+    "title": "RISC-V Instruction Set Manual, Volume II: Privileged Architecture",
+    "edition": "v20260120 Official Release",
+    "volume": "privileged",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf"
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "debug",
+      "section": "dcsr.stopcount (bit 10)",
+      "title": "Debug Control and Status Register (dcsr), stopcount",
+      "printed_page": null,
+      "pdf_page": null,
+      "requirement": "When dcsr.stopcount=1, a hart in Debug Mode must not increment any hart-local counters, including instret; in a single-hart system cycle should also be stopped. The counters must therefore remain unchanged for the duration of the halt and must not cause cycle/instret to jump to a later value on dret.",
+      "quote": "Don't increment any hart-local counters while in Debug Mode … These counters include the instret CSR. … cycle should be stopped.",
+      "expected": "With dcsr.stopcount=1 during Debug Mode, mcycle and minstret must stay frozen, and the cycle/instret read-only shadows must remain consistent with them; after dret there should be no catch-up jump.",
+      "observed": "RESULT reports dcsr=0x400004C3 (stopcount=1), mcycle from 0x5E4F to 0x5F26, minstret from 0x59D1 to 0x5AE2, cycle fixed at 0x5E46, instret fixed at 0x59D0, and post_instret=0x5B34 after dret. The counters advance while only the shadows are held.",
+      "verdict": "violation",
+      "reasoning": "The freeze required by dcsr.stopcount applies to the hart-local counters themselves. RTL instead freezes only the cycle/instret read mux while mcycle and minstret continue incrementing, producing the exact counter/shadow disagreement and post-dret catch-up jump forbidden by stopcount.",
+      "evidence_refs": [
+        "case/attachments/issue-description.md",
+        "run/runs/dcsr_stopcount.bin-selfcheck/emu.log:L6",
+        "run/wave/text/dcsr_stopcount_events.txt",
+        "case/programs/disasm/dcsr_stopcount.disasm:0x80002058",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala:290-294 @ e12436c7cba86b195deec24981976d78bc263661"
+      ],
+      "source_note": "Debug Spec 1.0 is not bundled as a PDF in the local v20260120 manual set; the quoted wording follows issue-6419's reference to the ratified Debug Spec 1.0 dcsr.stopcount field and is cited without unverified page numbers."
+    },
+    {
+      "id": "F2",
+      "volume": "privileged",
+      "section": "3.1.10",
+      "title": "Hardware Performance Monitor",
+      "printed_page": 46,
+      "pdf_page": 53,
+      "requirement": "mcycle counts the clock cycles executed by the processor core on which the hart is running, and minstret counts instructions retired by the hart.",
+      "quote": "The mcycle CSR counts the number of clock cycles executed by the processor core on which the hart is running. The minstret CSR counts the number of instructions the hart has retired. The mcycle and minstret registers have 64-bit precision on all RV32 and RV64 harts.",
+      "expected": "If dcsr.stopcount stops all hart-local counters in Debug Mode, the underlying mcycle and minstret counters must stop incrementing, rather than continuing while only their read-only aliases freeze.",
+      "observed": "During Debug Mode with stopcount=1, mcycle increased by 0xD7 (0x5E4F to 0x5F26) and minstret increased by 0x111 (0x59D1 to 0x5AE2) across the 128-iteration debug loop.",
+      "verdict": "violation",
+      "reasoning": "mcycle and minstret are the architectural machine counters defined by this section. The observed increments directly contradict the required stopcount behavior. RTL src/main/scala/xiangshan/backend/fu/NewCSR/MachineLevel.scala:342-361 increments both counters without checking debugModeStopCount.",
+      "evidence_refs": [
+        "run/runs/dcsr_stopcount.bin-selfcheck/emu.log:L6",
+        "run/wave/text/dcsr_stopcount_events.txt",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/MachineLevel.scala:342-361 @ e12436c7cba86b195deec24981976d78bc263661"
+      ]
+    },
+    {
+      "id": "F3",
+      "volume": "privileged",
+      "section": "3.1.11",
+      "title": "Machine Counter-Enable (mcounteren) Register",
+      "printed_page": 47,
+      "pdf_page": 54,
+      "requirement": "cycle and instret are read-only shadows of mcycle and minstret, respectively; they are not independent counters.",
+      "quote": "The cycle, instret, and hpmcountern CSRs are read-only shadows of mcycle, minstret, and mhpmcountern, respectively.",
+      "expected": "Because cycle and instret are read-only shadows of mcycle and minstret, a correct stopcount freeze must keep the underlying counters and their shadows consistent. In particular, cycle and instret must not remain at an old snapshot while mcycle/minstret advance, nor jump forward on dret.",
+      "observed": "At the first Debug Mode snapshot cycle=0x5E46 and instret=0x59D0; after the loop mcycle=0x5F26 and minstret=0x5AE2 while cycle/instret stayed at 0x5E46/0x59D0. After dret, cycle/instret switched back to the live counters (cycle=0x69EC, instret=0x5B30), exposing the already-advanced mcycle/minstret.",
+      "verdict": "violation",
+      "reasoning": "RTL implements cycle and instret as snapshot registers that are frozen by debugModeStopCount, while mcycle and minstret keep changing. That turns the read-only shadows into a stale, inconsistent view, violating the architectural shadow relationship and the stopcount requirement.",
+      "evidence_refs": [
+        "run/runs/dcsr_stopcount.bin-selfcheck/emu.log:L6",
+        "run/wave/text/dcsr_stopcount_events.txt",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/Unprivileged.scala:132-142,170-180 @ e12436c7cba86b195deec24981976d78bc263661"
+      ]
+    },
+    {
+      "id": "F4",
+      "volume": "privileged",
+      "section": "1.3",
+      "title": "Debug Mode",
+      "printed_page": 12,
+      "pdf_page": 19,
+      "requirement": "Debug Mode operation is defined by the separate RISC-V debug specification; the privileged specification defines the counter and shadow semantics that must remain consistent under that debug behavior.",
+      "quote": "The separate debug specification describes operation of a RISC-V hart in debug mode.",
+      "expected": "The debug specification's dcsr.stopcount requirement and the privileged specification's mcycle/minstret and cycle/instret definitions apply together: stopping hart-local counters in Debug Mode must stop the machine counters and keep the shadows consistent.",
+      "observed": "The run enters Debug Mode over JTAG, sets dcsr.stopcount=1, and observes mcycle/minstret changing while cycle/instret remain frozen. Only the shadow read path is gated by debugModeStopCount.",
+      "verdict": "violation",
+      "reasoning": "The privileged manual delegates Debug Mode operation to the debug specification, which defines stopcount as stopping all hart-local counters. The RTL's partial freeze cannot satisfy the combined normative requirement.",
+      "evidence_refs": [
+        "case/attachments/issue-description.md",
+        "run/runs/dcsr_stopcount.bin-selfcheck/emu.log:L6",
+        "run/wave/wave_manifest.json",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala:290-294 @ e12436c7cba86b195deec24981976d78bc263661"
+      ]
+    }
+  ],
+  "not_verified": [
+    "未在独立 Spike/NEMU 环境进行参考模型差分：issue 说明参考模型也可能存在同类计数行为问题，本次使用 --no-diff 程序内自检。",
+    "Debug Spec 1.0 未随本地 v20260120 手册集提供 PDF，未引用未核验的纸面页码；其 dcsr.stopcount 文本按 issue-6419 引述记录。",
+    "仅验证 DefaultConfig、NUM_CORES=1 的 Debug Mode 场景；未覆盖多 hart 共享 mcycle、mcountinhibit 预置位或其他调试路径。",
+    "波形检查覆盖目标 PC、dcsr/debugModeStopCount、mcycle/minstret/cycle/instret 与 UART 结果；自检 bad trap 的 trap CSR 对应关系在当前窗口信号中未形成独立 C5 证据。"
+  ],
+  "references": [
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=19",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=53",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=54",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=125",
+    "https://github.com/riscv/riscv-debug-spec",
+    "run/runs/dcsr_stopcount.bin-selfcheck/emu.log",
+    "run/wave/text/dcsr_stopcount_events.txt",
+    "report/wave_analysis_report.md"
+  ]
+}

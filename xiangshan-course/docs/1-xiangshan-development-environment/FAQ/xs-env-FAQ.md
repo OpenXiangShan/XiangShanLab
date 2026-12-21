@@ -107,13 +107,16 @@ and the repository exists.
 Host github.com
   Hostname ssh.github.com
   Port 443
-  ProxyCommand nc -X 5 -x 172.38.10.247:8970 %h %p
+  ProxyCommand nc -X 5 -x <代理地址>:<端口> %h %p
 ```
 
 2. 或者是配置 HTTPS 转换为 ssh 
 
 ```shell
-[url "git@github.com:"]	insteadOf = https://github.com/[http "https://github.com"]	proxy = socks5h://172.38.10.247:8970
+[url "git@github.com:"]
+	insteadOf = https://github.com/
+[http "https://github.com"]
+	proxy = socks5h://<代理地址>:<端口>
 ```
 
 3. 没有权限

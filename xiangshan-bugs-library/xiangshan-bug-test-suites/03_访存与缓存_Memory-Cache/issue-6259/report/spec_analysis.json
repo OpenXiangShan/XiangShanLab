@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "issue_id": 6259,
+  "manual": {
+    "title": "RISC-V Unprivileged and Privileged Architecture",
+    "edition": "v20260120 Official Release",
+    "volume": "unprivileged+privileged",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/"
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "privileged",
+      "section": "15.3.1",
+      "title": "Hypervisor Virtual-Machine Load and Store Instructions",
+      "printed_page": 168,
+      "pdf_page": 175,
+      "requirement": "HLV/HLVX/HSV perform their explicit memory access with an effective privilege mode of VS or VU selected by hstatus.SPVP: VU when SPVP=0 and VS when SPVP=1.",
+      "quote": "Each instruction performs an explicit memory access with an effective privilege mode of VS or VU. The effective privilege mode of the explicit memory access is VU when hstatus.SPVP=0, and VS when hstatus.SPVP=1.",
+      "expected": "With M-mode privilegeMode=3 and hstatus.SPVP=0, the HLV.WU at 0x8000029a must perform its explicit load as VU. The target address 0x80100000 is matched by unlocked PMP entry0 configured as NAPOT deny, so the access must raise a precise load access fault with mcause=5 and mtval=0x80100000 and must not return memory contents.",
+      "observed": "The matched RTL 7be121c71f EMU executed HLV.WU at 0x8000029a but returned val=0x5ec3e7 with trap_count=0, mcause=0 and mtval=0x0, then printed BUG REPRODUCED and ended in HIT BAD TRAP at the program's explicit halt. The control HLV.WU at 0x80000320 only trapped with mcause=5 after PMP entry0 was locked, showing that the unlocked PMP deny entry was incorrectly bypassed for the SPVP=VU test.",
+      "verdict": "violation",
+      "reasoning": "For HLV.WU, the architectural effective privilege mode is fixed by hstatus.SPVP and is independent of the current M-mode. With SPVP=0 the access is a VU access and must be subject to PMP checks. Returning 0x5ec3e7 without a load access fault contradicts §15.3.1 and the PMP rules in §3.7. The RTL root cause is that TLB computes the SPVP mode but MemBlock passes M-mode dmode=3 to the final PMPChecker; fix commit 04c0d157ef (#6250) adds pmpMode to pass the SPVP-derived mode.",
+      "evidence_refs": [
+        "run/runs/bug-6126-hlv-spvp-pmp-riscv64-xs-nemu/emu.log:5,10-19,29841-29844",
+        "case/issue.json",
+        "case/programs/disasm/bug-6126-hlv-spvp-pmp-riscv64-xs.disasm:186",
+        "case/programs/src/bug-6126-hlv-spvp-pmp-riscv64-xs.s:191",
+        "report/run_report.md",
+        "report/wave_analysis_report.md"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "privileged",
+      "section": "15.2",
+      "title": "Hypervisor and Virtual Supervisor CSRs",
+      "printed_page": 153,
+      "pdf_page": 160,
+      "requirement": "hstatus.SPVP controls the effective privilege of explicit memory accesses made by HLV, HLVX, and HSV.",
+      "quote": "SPVP controls the effective privilege of explicit memory accesses made by the virtual-machine load/store instructions, HLV, HLVX, and HSV.",
+      "expected": "The final memory-permission check for HLV.WU must use the effective privilege selected by hstatus.SPVP, not the current M-mode privilege or mstatus.MPRV.",
+      "observed": "The pre-fix RTL's TLB computed the SPVP-effective mode, but the downstream PMPChecker received the M-mode dmode=3 and treated the access as an M-mode access, causing the unlocked deny entry to be ignored. The issue's own upstream analysis and the subsequent fix commit 04c0d157ef (#6250) confirm that pmpMode was missing from the TLB-to-MemBlock final PMP path.",
+      "verdict": "violation",
+      "reasoning": "§15.2 explicitly makes SPVP the control for HLV/HLVX/HSV effective privilege. Using M-mode dmode in the final PMP checker means the instruction does not act with the SPVP-determined privilege and violates this normative rule. The observed control test with a locked PMP entry traps as expected only because locked entries apply in M-mode too, which further isolates the defect to the unlocked-entry M-mode bypass.",
+      "evidence_refs": [
+        "run/runs/bug-6126-hlv-spvp-pmp-riscv64-xs-nemu/emu.log:11-18",
+        "run/runs/bug-6126-hlv-spvp-pmp-riscv64-xs-nemu/emu.log:29841-29842",
+        "case/issue.json",
+        "report/run_report.md"
+      ]
+    },
+    {
+      "id": "F3",
+      "volume": "privileged",
+      "section": "15.4",
+      "title": "Machine-Level CSRs",
+      "printed_page": 172,
+      "pdf_page": 179,
+      "requirement": "MPRV does not affect HLV, HLVX, and HSV; their explicit loads and stores always act as though V=1 and the nominal privilege mode were hstatus.SPVP, overriding MPRV.",
+      "quote": "MPRV does not affect the virtual-machine load/store instructions, HLV, HLVX, and HSV. The explicit loads and stores of these instructions always act as though V=1 and the nominal privilege mode were hstatus.SPVP, overriding MPRV.",
+      "expected": "In the M-mode test with hstatus.SPVP=0, HLV.WU must behave as a VU explicit access regardless of MPRV/mstatus, so the PMP entry check must use VU privilege and deny the protected page.",
+      "observed": "The matched RTL's final PMP check used the M-mode dmode rather than the SPVP mode. The program observed a successful load from 0x80100000 with no trap (mcause=0, mtval=0x0), and only the subsequent locked-entry control trapped with mcause=5, mtval=0x80100000.",
+      "verdict": "violation",
+      "reasoning": "§15.4 reinforces that HLV-family instructions override MPRV and take their nominal privilege from SPVP. The observed M-mode-like PMP bypass therefore contradicts the required SPVP effective privilege model.",
+      "evidence_refs": [
+        "run/runs/bug-6126-hlv-spvp-pmp-riscv64-xs-nemu/emu.log:11-19",
+        "case/issue.json",
+        "case/programs/disasm/bug-6126-hlv-spvp-pmp-riscv64-xs.disasm:186,226",
+        "report/run_report.md",
+        "report/wave_analysis_report.md"
+      ]
+    },
+    {
+      "id": "F4",
+      "volume": "privileged",
+      "section": "3.7",
+      "title": "Physical Memory Protection",
+      "printed_page": 70,
+      "pdf_page": 77,
+      "requirement": "PMP checks apply to all accesses whose effective privilege mode is S or U, and PMP violations are always trapped precisely at the processor.",
+      "quote": "PMP checks are applied to all accesses whose effective privilege mode is S or U, including instruction fetches and data accesses in S and U mode, and data accesses in M-mode when the MPRV bit in mstatus is set and the MPP field in mstatus contains S or U. ... PMP violations are always trapped precisely at the processor.",
+      "expected": "Because HLV.WU with SPVP=0 has effective privilege mode VU (U), PMP entry0 (unlocked NAPOT deny) covers 0x80100000 and must deny the access with a precise load access fault (mcause=5, mtval=0x80100000).",
+      "observed": "The HLV.WU test at 0x8000029a returned 0x5ec3e7 with trap_count=0, mcause=0 and mtval=0x0 despite being on the denied 4 KiB page. The final PMP checker received M-mode dmode=3, where the unlocked deny entry is ignored and the allow-all entry1 permits the access; the lock-entry control then produced mcause=5 as expected.",
+      "verdict": "violation",
+      "reasoning": "The PMP checker must evaluate the access under its effective privilege mode. Treating a VU access as M-mode bypasses the unlocked PMP deny entry and suppresses a required precise load access fault, directly violating §3.7. The observed failure signature and the upstream fix commit 04c0d157ef establish this as a runtime RTL bug.",
+      "evidence_refs": [
+        "run/runs/bug-6126-hlv-spvp-pmp-riscv64-xs-nemu/emu.log:11-19,29841-29842",
+        "case/issue.json",
+        "report/run_report.md",
+        "report/wave_analysis_report.md"
+      ]
+    }
+  ],
+  "not_verified": [
+    "未运行完整的 RISC-V 架构合规测试套件；本次仅核对与 #6259 直接相关的 HLV/HSV 有效权限与 PMP 条款。",
+    "未对全部虚拟内存/两阶段地址翻译组合做穷举验证；本 issue 使用 vsatp=0、hgatp=0 的 Bare 场景，重点验证 hstatus.SPVP 对最终 PMP 检查的影响。",
+    "自动波形分析读取有限的 PC/CSR/UART 信号，未逐周期重建完整流水线因果链；最终根因同时由 RTL 源码与修复提交 04c0d157ef 佐证。"
+  ],
+  "references": [
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=175",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=160",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=179",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=77",
+    "https://github.com/OpenXiangShan/XiangShan/issues/6259",
+    "XiangShan 7be121c71ff0534982ee0521e0b7fe8f2605a67c: TLB.scala, MemBlock.scala, PMP.scala",
+    "XiangShan fix commit 04c0d157ef640ae8a1dad564953c846d7551e7d5 (#6250)"
+  ]
+}

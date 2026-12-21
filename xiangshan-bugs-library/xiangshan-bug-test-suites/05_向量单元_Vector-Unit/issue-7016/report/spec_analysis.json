@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "issue_id": 7016,
+  "manual": {
+    "title": "RISC-V Instruction Set Manual, Volume I: Unprivileged Architecture",
+    "edition": "v20260120 Official Release",
+    "edition_status": "latest_verified",
+    "volume": "unprivileged",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-unprivileged.pdf#page=327"
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "unprivileged",
+      "section": "31.7.7",
+      "title": "Unit-stride Fault-Only-First Loads",
+      "printed_page": 308,
+      "pdf_page": 327,
+      "requirement": "For a unit-stride fault-only-first load, if element 0 raises an exception, vl must not be modified and the trap must be taken. If an element > 0 raises an exception, vl is reduced to the index of the element that would have raised the exception; that element > 0 trap is not taken.",
+      "quote": "The unit-stride fault-only-first load instructions are used to vectorize loops with data-dependent exit conditions (\"while\" loops). These instructions execute as a regular load except that they will only take a trap caused by a synchronous exception on element 0. If element 0 raises an exception, vl is not modified, and the trap is taken. If an element > 0 raises an exception, the corresponding trap is not taken, and the vector length vl is reduced to the index of the element that would have raised an exception.",
+      "expected": "At PC 0x800000fe, `vle8ff.v v8,(a1)` with a1=0x40000ff1 and initial vl=16 raises a load page fault on element 0. The trap must be taken with vstart=0, mcause=13, mtval=0x40000ff1, and vl must remain 16 (0x10) in the trap handler and after mret.",
+      "observed": "On the exact matched RTL EMU (commit e520652de55eb6823bc0d419207f32391cb3d89b, DefaultConfig, 1 core), u_inv15.bin outputs C=0x000000000000000d, T=0x0000000040000ff1, V=0x0000000000000000, H=0x000000000000000f, S=0x000000000000000f and HIT GOOD TRAP at pc=0x80000174. The trap cause, trap value and vstart are correct, but the vl observed in the trap handler and after mret is 15 (0xf) instead of 16 (0x10). The same-configuration control ctl_u_ok.bin outputs H=S=0x10. The attachment NEMU difftest log also reports `vl different at pc = 0x2b60132e6430, right = 0x0000000000000010, wrong = 0x000000000000000f`.",
+      "verdict": "violation",
+      "reasoning": "The issue is an S-mode Sv39 access where element 0 is on a valid user PTE that S-mode cannot access (mstatus.SUM=0) and element 15 is on an invalid PTE. The RTL takes the element-0 load page fault (mcause=13, mtval=0x40000ff1, vstart=0) but writes vl=15. VMergeBuffer.scala:90-93 saves originVl=16 at enqueue; line 291-307 trims entry.vl to min(entry.vl, vstart)=15 when the later element faults first with vstart!=0, and the subsequent element-0 exception path (vstart==0) records exception fields without restoring entry.vl to originVl. The trimmed vl is written back through VMergeBuffer.scala:127 and VfofBuffer.scala:124-134, so architectural vl ends as 15. RVV 1.0 §31.7.7 requires vl not to be modified when element 0 raises an exception. The control program ctl_u_ok.bin, whose second page is a valid supervisor PTE, keeps vl=16, excluding a program or environment defect. Upstream commit 5c94a1cc1074dfcde70c24bc5af746c9e7623d8b (PR #7020, Fixes #7016) adds `when(entry.fof) { entry.vl := entry.originVl }` in the element-0 exception branch, further confirming the defect mechanism.",
+      "evidence_refs": [
+        "run/runs/u_inv15-selfcheck/emu.log:3-7",
+        "run/runs/ctl_u_ok-selfcheck/emu.log:3-7",
+        "case/attachments/logs/kunminghu-v2/u_inv15.diff.log:184",
+        "case/programs/disasm/u_inv15.disasm:81-82",
+        "case/programs/disasm/u_inv15.disasm:100",
+        "report/wave_analysis.json:R1.C5",
+        "report/wave_analysis.json:R2.C5"
+      ]
+    }
+  ],
+  "not_verified": [
+    "未运行完整 RISC-V 架构合规测试套件；仅核对与本 issue 直接相关的 Unit-stride Fault-Only-First Loads 章节（Volume I §31.7.7）。",
+    "包内波形关键窗口只保留有限的 PC/CSR/UART 信号，未包含 vl CSR 信号；vl=15 与 vl=16 的观测来自程序自检输出的 H/S 行以及原始附件 NEMU difftest 日志，波形用于核对目标 PC 与 trap CSR 序列。",
+    "未在修复后的 RTL commit 上重建 EMU 做回归验证；上游修复提交 5c94a1cc1074dfcde70c24bc5af746c9e7623d8b 仅作为根因佐证，不作为本次运行的直接证据。",
+    "原始 issue 文本同时报告了 8 和 1 等其它页边界变体的 vl 值；本次实际运行覆盖 u_inv15 与 ctl_u_ok 两个代表程序，其余 7 个程序保留用于完整性核对，未在当前会话全部重跑。"
+  ],
+  "references": [
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-unprivileged.pdf#page=327",
+    "https://github.com/OpenXiangShan/XiangShan/issues/7016",
+    "https://github.com/OpenXiangShan/XiangShan/pull/7020"
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "number": 6661,
+  "title": "Invalid PTE with G=1 is cached as a global PTE",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/6661",
+  "branch": "kunminghu-v2",
+  "metadata": {
+    "number": 6661,
+    "title": "Invalid PTE with G=1 is cached as a global PTE",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/6661",
+    "state": "open",
+    "labels": [
+      "type: bug/reported",
+      "module: memory"
+    ],
+    "author": "Phantom1003",
+    "created_at": "2026-10-01T08:08:46Z",
+    "updated_at": "2026-10-09T02:05:24Z",
+    "submitted_at": "2026-10-01",
+    "source_files": [
+      "issue-6661/source/xs_invalide_g_pte.zip",
+      "issue-6661/source/program-01.txt"
+    ],
+    "archive_files": [
+      "issue-6661/source/xs_invalide_g_pte.zip"
+    ],
+    "branch": "kunminghu-v2",
+    "rtl_commit": "09453ff8f44e9d2b526e6149c60e1dc3f08c7192",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": false,
+    "commit_log_files": [],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "commit_candidates": [
+    {
+      "sha": "09453ff8f44e9d2b526e6149c60e1dc3f08c7192",
+      "source": "description.md",
+      "reason": "Environment 给出 XiangShan commit id `09453ff8f44e9d2b526e6149c60e1dc3f08c7192`，同时本地 build/ 中存在对应 MinimalConfig/DefaultConfig EMU；该 commit 实际包含于 origin/kunminghu-v3 等分支，不在 kunminghu-v2 分支历史中。"
+    },
+    {
+      "sha": "e7bab53e66dfb3c4a1d11cf9519b0396f8576cae",
+      "source": "description.md",
+      "reason": "Environment 括号中给出 `kunminghu-v2: e7bab53e66dfb3c4a1d11cf9519b0396f8576cae`；仅作为分支参考记录，未用于本次运行（issue 复现命令与已验证 EMU 使用精确提交 09453ff8f44e）。"
+    }
+  ],
+  "expected_behavior": "Sv39 下目标叶 PTE 为 V=0、G=1 时首次访问应触发 page fault；软件修复 PTE 后，t47 执行 `sfence.vma x0, asid1` 应使缓存项失效并重试成功，t49 切换到 ASID 2 后应重新页表遍历并成功。Spike 对两个程序均只发生 1 次 page fault 并读到 0x5a，输出 `RESULT: 01 5a`。",
+  "actual_behavior": "RTL 09453ff8f44e（MinimalConfig，1 core）运行 t47 与 t49 均输出 `RESULT: 02 00`：发生 2 次 page fault 且未读到测试页数据，说明 V=0 的 G 位使失效的 page fault 缓存项被当作全局条目，未随 ASID 限定 sfence 失效，并在切换 ASID 后仍命中。",
+  "assertion_text": "issue 表格：Spike t47/t49 RESULT: 01 5a；kunminghu-v3 (Min, Def) 与 kunminghu-v2 均 RESULT: 02 00。bundled NEMU 与 RTL 相同（两次 fault），difftest 报 HIT GOOD TRAP；harness self-check 与 Spike 显示差异。",
+  "failing_pc": "0x80000248",
+  "failing_instruction": "lbu s6,0(s7)",
+  "reference_command": "./build/emu -i t47_pte_g_stale_fault.bin --no-diff -C 200000",
+  "configuration": {
+    "issue": "make emu CONFIG=MinimalConfig EMU_THREADS=8 -j60 OPT_FAST=-O3（亦提到 CONFIG=DefaultConfig 行为一致）；NUM_CORES 未显式给出，按 1 core 复现",
+    "required_config": "MinimalConfig",
+    "required_cores": 1,
+    "local_emu": "MinimalConfig（1 core，trace=1，difftest=1）",
+    "local_emu_path": "artifacts/emulator/emu-09453ff8f44e9d2b526e6149c60e1dc3f08c7192-MinimalConfig",
+    "local_emu_build_log": "artifacts/emulator/build.log",
+    "local_emu_config_evidence": "artifacts/emulator/local_index.json",
+    "config_verified": true,
+    "config_match": true
+  },
+  "reference": {
+    "expected_model": "spike",
+    "expected_uart": "RESULT: 01 5a",
+    "harness": "selfcheck",
+    "note": "issue 明确 NEMU 与 RTL 一致（两次 page fault），因此本次以 --no-diff selfcheck 运行获取 RTL 行为，并与附件自检期望及离线 Spike 日志（trap 后 x22=0x5a、result[0]=0x01）对照。"
+  },
+  "rtl_evidence": [
+    "src/main/scala/xiangshan/cache/mmu/PageTableCache.scala:1009 (09453ff8f44e): l0g refill 直接使用 memPtes.map(_.perm.g).andR，未按 PTE 有效性筛选",
+    "src/main/scala/xiangshan/cache/mmu/PageTableCache.scala:1118 (09453ff8f44e): sfence.vma 指定 ASID 时仅清除 ~l0g 条目，跳过 global 条目",
+    "src/main/scala/xiangshan/cache/mmu/PageTableCache.scala:1130 (09453ff8f44e): sfence.vma 指定地址+ASID 时同样跳过 l0g 条目",
+    "src/main/scala/xiangshan/cache/mmu/MMUBundle.scala:950-954 (09453ff8f44e): hit() 将 perm.get.g 作为 is_global，asid_hit 对 global 条目忽略 ASID 比较"
+  ],
+  "comments": {
+    "found_locally": false,
+    "fetched": false,
+    "count": 0,
+    "note": "输入 metadata.json has_comments=false，输入目录无 comments 文件，未执行 GitHub 抓取。"
+  }
+}

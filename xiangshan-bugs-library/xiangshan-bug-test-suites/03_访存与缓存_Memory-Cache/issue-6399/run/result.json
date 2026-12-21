@@ -1,0 +1,357 @@
+{
+  "ai_triage": {
+    "alternate_explanation": "已排除程序自身错误：同一 t_min.elf 在 NEMU 参考模型下给出正确 mtval=0x917af882bf507110，且本次复现与原始 t_min.log 的异常 PC、mtval 差异签名和指令/周期计数完全一致；上游修复提交 195b433c321c50f4db1417050adb619e29897816 明确指出 #6399 由 ExceptionBuffer redirect flush level 缺陷导致。",
+    "confidence": 0.99,
+    "evidence_lines": [
+      "run/runs/t_min.elf-nemu/emu.log L5: Core  0's Commit SHA is: e12436c7cb, dirty: 0",
+      "run/runs/t_min.elf-nemu/emu.log L53: [19] exception pc 000000008000102c inst 0a9ee5a7 cause 0000000000000007",
+      "run/runs/t_min.elf-nemu/emu.log L65: [31] exception pc 000000008000105c inst 882f8123 cause 0000000000000007 <--",
+      "run/runs/t_min.elf-nemu/emu.log L91: mcause: 0x0000000000000007      mepc: 0x000000008000105c     mtval: 0x917af882bf507110",
+      "run/runs/t_min.elf-nemu/emu.log L189: mtval different at pc = 0x0010000008, right = 0x917af882bf507110, wrong = 0x0000000000000000",
+      "run/runs/t_min.elf-nemu/emu.log L190-L191: Core 0: ABORT at pc = 0x10000008; Core-0 instrCnt = 299, cycleCnt = 8,791",
+      "case/original_logs/t_min.log L188-L190: 原始日志同样报告 mtval right=0x917af882bf507110/wrong=0x0，随后 ABORT，instrCnt=299、cycleCnt=8791",
+      "RTL e12436c7c: src/main/scala/xiangshan/mem/MemBlock.scala:401-403,1422; src/main/scala/xiangshan/mem/lsqueue/StoreQueue.scala:73-144,228-230; src/main/scala/xiangshan/mem/lsqueue/LSQWrapper.scala:251-257"
+    ],
+    "issue_expected": "0x8000102c 的 vsse32.v v11,(t4),s1 触发 Store/AMO access fault 后，后续 0x8000105c 的 sb sp,-1918(t6)（t6=0x917af882bf50788e，有效地址 0x917af882bf507110）触发 Store/AMO access fault 时，mcause=0x0000000000000007 且 mtval=0x917af882bf507110，与 NEMU 参考模型一致。",
+    "issue_validity": "valid",
+    "model": "nemu",
+    "observed": "在匹配 RTL e12436c7c 的 DefaultConfig 1-core EMU 与 NEMU 参考模型下，commit trace 记录 [19] exception pc 0x8000102c cause=7 与 [31] exception pc 0x8000105c cause=7，随后 difftest 报告 `mtval different at pc = 0x0010000008, right = 0x917af882bf507110, wrong = 0x0000000000000000`，Core 0 ABORT，instrCnt=299、cycleCnt=8791。",
+    "program": "t_min.elf",
+    "reason": "原始 issue 的标量 store access fault mtval 差异被逐项精确复现（异常 PC、指令编码、right/wrong 值与指令/周期计数均一致），且与 RTL MemBlock/StoreExceptionBuffer 的 redirect flush level 缺陷及上游修复提交 195b433c32 直接对应；issue 标签为 type: bug/confirmed，属于真实 RTL bug。",
+    "run_model": "codex",
+    "semantic_verdict": "valid_issue_confirmed",
+    "status": "ok",
+    "verdict": "matches_issue"
+  },
+  "attempts": [
+    {
+      "emulator": {
+        "available": true,
+        "build_log": "artifacts/emulator/build.log",
+        "build_log_evidence": [
+          "L9942: === 2026-12-18T08:36:29+08:00 make config=DefaultConfig threads=0 trace=1 difftest=1 chisel=1 jobs=10 ldflags=-static",
+          "L9946: --target-dir build/rtl --config DefaultConfig --issue E.b --firtool-opt \"--repl-seq-mem --repl-seq-mem-file=SimTop.sv.conf\"",
+          "L9947: --num-cores 1 --with-chiseldb --target systemverilog ... --enable-difftest --full-stacktrace",
+          "L12462: === 2026-12-18T09:20:20+08:00 make complete",
+          "L12463: ### 2026-12-18T09:20:21+08:00 unshare/make rc=0 timeout=False",
+          "emu binary embedded marker: Core  0's Commit SHA is: e12436c7cb, dirty: 0"
+        ],
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_matches_issue": true,
+        "config_source": "explicit: description.md Environment `Config: DefaultConfig`; cores inferred from Makefile default NUM_CORES=1, verified EMU index, build log and single-Core-0 runtime log",
+        "config_verified": true,
+        "dirty": false,
+        "embedded_commit": "e12436c7cb",
+        "embedded_commit_marker": "Core  0's Commit SHA is: e12436c7cb, dirty: 0",
+        "hash_matches_recorded": true,
+        "observed_config": "DefaultConfig",
+        "observed_cores": 1,
+        "path": "artifacts/emulator/emu-e12436c7cba86b195deec24981976d78bc263661",
+        "required_commit": "e12436c7cba86b195deec24981976d78bc263661",
+        "required_config": "DefaultConfig",
+        "required_cores": 1,
+        "sha256": "94bbacdba9cd5d11b3eae3570a4d10a5a6e9845ed587757946a8d1991546da65",
+        "size_bytes": 284582792,
+        "status": "matched"
+      },
+      "reason": "Issue-specified RTL commit with exact DefaultConfig/1-core verified trace-enabled EMU.",
+      "resolved": "e12436c7cba86b195deec24981976d78bc263661",
+      "sha": "e12436c7cba86b195deec24981976d78bc263661",
+      "source": {
+        "available": true,
+        "commit_info": "2026-08-14 09:36:34 +0800 fix(Store): prevent rdataptr from advancing out of order (#6353)",
+        "commit_verified": true,
+        "repository": "/nfs/home/yaoliping/xs-env/XiangShan"
+      },
+      "usable": true
+    }
+  ],
+  "case": "case",
+  "commit": "e12436c7cba86b195deec24981976d78bc263661",
+  "commit_evidence": {
+    "full_sha": "e12436c7cba86b195deec24981976d78bc263661",
+    "reason": "metadata.json 明确 rtl_commit=e12436c7cb，description.md Environment 给出 XiangShan commit id: e12436c7cb，原始 t_min.log 第 4 行与本次运行日志第 5 行均为 `Core  0's Commit SHA is: e12436c7cb, dirty: 0`；本地 XiangShan 仓库解析为完整提交 e12436c7cba86b195deec24981976d78bc263661。",
+    "sha": "e12436c7cb",
+    "source": "metadata.json:rtl_commit; description.md Environment; case/original_logs/t_min.log:4; runtime EMU marker"
+  },
+  "constructed": null,
+  "deliver": true,
+  "deterministic_evidence": "diff_mismatch",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "L9942: === 2026-12-18T08:36:29+08:00 make config=DefaultConfig threads=0 trace=1 difftest=1 chisel=1 jobs=10 ldflags=-static",
+      "L9946: --target-dir build/rtl --config DefaultConfig --issue E.b --firtool-opt \"--repl-seq-mem --repl-seq-mem-file=SimTop.sv.conf\"",
+      "L9947: --num-cores 1 --with-chiseldb --target systemverilog ... --enable-difftest --full-stacktrace",
+      "L12462: === 2026-12-18T09:20:20+08:00 make complete",
+      "L12463: ### 2026-12-18T09:20:21+08:00 unshare/make rc=0 timeout=False",
+      "emu binary embedded marker: Core  0's Commit SHA is: e12436c7cb, dirty: 0"
+    ],
+    "commit_verified": true,
+    "config": "DefaultConfig",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_note": "description.md Environment 明确给出 Config: DefaultConfig；NUM_CORES 未显式给出，按 Makefile 默认 NUM_CORES=1、verified DefaultConfig/1-core EMU 索引行、构建日志与单 Core 0 运行日志采用 1 core。",
+    "config_source": "explicit: description.md Environment `Config: DefaultConfig`; cores inferred from Makefile default NUM_CORES=1, verified EMU index, build log and single-Core-0 runtime log",
+    "config_verified": true,
+    "cores": "1",
+    "dirty": false,
+    "embedded_commit": "e12436c7cb",
+    "embedded_commit_marker": "Core  0's Commit SHA is: e12436c7cb, dirty: 0",
+    "hash_matches_recorded": true,
+    "marker_status": "matched",
+    "observed_commit": "e12436c7cb",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-e12436c7cba86b195deec24981976d78bc263661",
+    "required_commit": "e12436c7cba86b195deec24981976d78bc263661",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "sha": "e12436c7cba86b195deec24981976d78bc263661",
+    "sha256": "94bbacdba9cd5d11b3eae3570a4d10a5a6e9845ed587757946a8d1991546da65",
+    "size_bytes": 284582792,
+    "status": "matched",
+    "target": "emu-e12436c7cba86b195deec24981976d78bc263661"
+  },
+  "evidence": "diff_mismatch",
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 6399,
+  "issue_validity": "valid",
+  "program_reproduced": true,
+  "programs": [
+    {
+      "assembly": "case/programs/src/t_min.s",
+      "assembly_sha256": "f2667bd61244c9a6df6d30fe42cb1258d6b9caed310e276302ea50ed0c94c718",
+      "binary": "case/programs/bin/t_min.bin",
+      "binary_sha256": "dabcb16f6d6de14ab01ea158237059d46b1814b5341b1bc9b37d8d60a0e4607e",
+      "disasm": "case/programs/disasm/t_min.disasm",
+      "disasm_sha256": "92d33245a8bef432b7d57ebaa78517ea541058d20dc0d06deba15d96c56268da",
+      "elf": "case/programs/elf/t_min.elf",
+      "elf_sha256": "301cb0f6b735c535965c662a6574376aa37524f3d34a81eb5d9fa76a57c0446b",
+      "kind": "elf",
+      "name": "t_min.elf",
+      "note": "Prebuilt ELF from issue attachment source/t_min.zip; converted to raw BIN with riscv64-unknown-elf-objcopy. No original source was attached. The lossless disassembly t_min.s emits every original .text/.data/.mem_region byte (including trailing .text padding) plus link.ld and build.sh rebuild the BIN byte-for-byte; the rebuilt ELF differs only in symbol and .riscv.attributes metadata.",
+      "origin": "source/t_min.zip:t_min.elf",
+      "source": null
+    }
+  ],
+  "reason": "issue #6399 在精确匹配 RTL 提交 e12436c7cba86b195deec24981976d78bc263661、DefaultConfig、1 core 的 EMU 与 ready-to-run NEMU 参考模型下精确复现：向量 store access fault 之后，独立的标量 store access fault 触发同一 PC 处的 mtval 差异，right=0x917af882bf507110、wrong=0x0，instrCnt/cycleCnt 与原始 t_min.log 一致；RTL 根因与上游修复提交 195b433c32（Fixes #6399）吻合，issue 标签为 type: bug/confirmed，因此 verdict=reproduced、is_rtl_bug=true、deliver=true。",
+  "reference": {
+    "classification": "ready-to-run bundled NEMU interpreter for the exact RTL commit",
+    "commit": "",
+    "commit_source": "",
+    "commit_verified": false,
+    "model": "nemu",
+    "nemu": {
+      "commit": "79b303160c8b64f940ce8a709edc1f456d713f2e",
+      "commit_source": "XiangShan e12436c7c 的 ready-to-run 子模块 99e62ba96112 提交信息记录 NEMU commit 79b303160c8b64f940ce8a709edc1f456d713f2e；ready-to-run git object 已核对，但 NEMU 二进制内嵌 commit 无法从独立 NEMU 仓库对象验证",
+      "commit_verified": false,
+      "model": "nemu",
+      "path": "artifacts/references/ready-nemu.so",
+      "sha256": "8bcd3ebd3d21bb26f386b4734ff0be28898873f2b35d901c9c6f4718279f46cb",
+      "sha256_verified": true,
+      "size_bytes": 567480
+    },
+    "note": "使用触发版本 e12436c7c 对应 ready-to-run 子模块 99e62ba 提供的 riscv64-nemu-interpreter-so，而非其他 issue 中的旧参考库。",
+    "path": "artifacts/references/ready-nemu.so",
+    "sha256": "8bcd3ebd3d21bb26f386b4734ff0be28898873f2b35d901c9c6f4718279f46cb",
+    "sha256_verified": false,
+    "size_bytes": 567480
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "在匹配 RTL 提交 e12436c7cba86b195deec24981976d78bc263661 的 DefaultConfig 1-core EMU 上，程序先于 0x8000102c 执行 `vsse32.v v11,(t4),s1` 触发 Store/AMO access fault（mcause=0x7），mret 返回后于 0x8000105c 执行 `sb sp,-1918(t6)`（t6=0x917af882bf50788e，有效地址 0x917af882bf507110）再次触发 Store/AMO access fault。difftest 与 NEMU 参考模型在 pc=0x0010000008 报告 `mtval different ... right=0x917af882bf507110, wrong=0x0000000000000000`，Core 0 ABORT，instrCnt=299、cycleCnt=8791，与 issue 原始 t_min.log 完全一致。根因是 MemBlock.scala:401-403 将 VLS exception redirect 的所有消费者都改成 RedirectLevel.flushAfter；StoreQueue 的 StoreExceptionBuffer 通过 LSQWrapper.brqRedirect 复用该 redirect，导致触发 vector store fault 的异常地址记录未被自清理，残留旧记录在后续 scalar store fault 时污染 exceptionAddr / mtval。上游修复提交 195b433c321c50f4db1417050adb619e29897816（fix(MemBlock): split VLS exception redirect by flush level (#6548)，Fixes #6399, #6482, #6540）为 ExceptionBuffer 恢复 rawRedirect，并将 flushAfterRedirect 仅用于 SQ recovery 与 StoreMisalignBuffer，确认这是真实运行时 RTL 缺陷。",
+  "run": "run",
+  "runs": [
+    {
+      "_run_dir": "t_min.elf-nemu",
+      "assertions": [],
+      "base_outcome": "diff_mismatch",
+      "command": [
+        "artifacts/emulator/emu-e12436c7cba86b195deec24981976d78bc263661",
+        "-i",
+        "case/programs/elf/t_min.elf",
+        "--diff",
+        "artifacts/references/ready-nemu.so",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/t_min.elf-nemu.vcd"
+      ],
+      "cycleCnt": 8791,
+      "diffs": [
+        {
+          "pc": "0x0010000008",
+          "register": "mtval",
+          "right": "0x917af882bf507110",
+          "wrong": "0x0000000000000000"
+        }
+      ],
+      "difftest_enabled": true,
+      "duration_seconds": 115.032,
+      "emu": {
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "embedded_commit": "e12436c7cb",
+        "marker_status": "matched",
+        "observed_commit": "e12436c7cb",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-e12436c7cba86b195deec24981976d78bc263661",
+        "required_commit": "e12436c7cba86b195deec24981976d78bc263661",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "e12436c7cba86b195deec24981976d78bc263661",
+        "sha256": "94bbacdba9cd5d11b3eae3570a4d10a5a6e9845ed587757946a8d1991546da65",
+        "status": "matched",
+        "target": "emu-e12436c7cba86b195deec24981976d78bc263661"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 5,
+          "text": "Core  0's Commit SHA is: e12436c7cb, dirty: 0"
+        },
+        {
+          "line": 189,
+          "text": "  mtval different at pc = 0x0010000008, right = 0x917af882bf507110, wrong = 0x0000000000000000"
+        },
+        {
+          "line": 190,
+          "text": "Core 0: ABORT at pc = 0x10000008"
+        },
+        {
+          "line": 191,
+          "text": "Core-0 instrCnt = 299, cycleCnt = 8,791, IPC = 0.034012"
+        }
+      ],
+      "exit_code": 1,
+      "instrCnt": 299,
+      "kind": "elf",
+      "log": "run/runs/t_min.elf-nemu/emu.log",
+      "metrics": {
+        "cycleCnt": 8791,
+        "instrCnt": 299,
+        "pc": "0x10000008",
+        "terminal_event": "ABORT"
+      },
+      "model": "nemu",
+      "origin": "source/t_min.zip:t_min.elf",
+      "outcome": "diff_mismatch",
+      "program": "case/programs/elf/t_min.elf",
+      "reference": {
+        "commit": "",
+        "commit_source": "",
+        "commit_verified": false,
+        "model": "nemu",
+        "path": "artifacts/references/ready-nemu.so",
+        "sha256": "8bcd3ebd3d21bb26f386b4734ff0be28898873f2b35d901c9c6f4718279f46cb",
+        "sha256_verified": false,
+        "size_bytes": 567480
+      },
+      "seconds": 115.032,
+      "selfcheck": null,
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 12000.0,
+      "verified_embedded_commit": "e12436c7cb",
+      "verified_sha256": "94bbacdba9cd5d11b3eae3570a4d10a5a6e9845ed587757946a8d1991546da65",
+      "wave": {
+        "full": {
+          "bytes": 1740713174,
+          "capture_command": [
+            "artifacts/emulator/emu-e12436c7cba86b195deec24981976d78bc263661",
+            "-i",
+            "case/programs/elf/t_min.elf",
+            "--diff",
+            "artifacts/references/ready-nemu.so",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/t_min.elf-nemu.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/t_min.elf-nemu.vcd",
+          "path": "run/wave_full/t_min.elf-nemu.vcd",
+          "run_relative_path": "t_min.elf-nemu.vcd",
+          "sha256": "99a1356cf2d489c0297801b6a17981a9bede392c720ed920d07657f4cd60c35d",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-20T14:35:40+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-20T14:35:40+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "seconds": 115.032,
+  "semantic_verdict": "valid_issue_confirmed",
+  "short_commit": "e12436c7c",
+  "verdict": "reproduced",
+  "warnings": [
+    "issue 仅提供 t_min.zip 内的预编译 t_min.elf，无原始源码；已生成 raw BIN 与无损可回编译 t_min.s/link.ld/build.sh。重建 BIN 与原 BIN 逐字节一致（SHA256 dabcb16f6d6de14ab01ea158237059d46b1814b5341b1bc9b37d8d60a0e4607e）；重建 ELF 因符号表/属性元数据差异不逐字节一致。",
+    "NUM_CORES 未在 issue 中显式给出；按 Makefile 默认 NUM_CORES=1、verified DefaultConfig/1-core EMU 索引行、构建日志与单 Core 0 运行日志采用 1 core。",
+    "NEMU 参考库 commit 79b303160c8b64f940ce8a709edc1f456d713f2e 来自 RTL e12436c7c 的 ready-to-run 子模块 99e62ba96112 提交说明；无法从独立 NEMU 仓库对象验证二进制内嵌 commit。",
+    "metadata.json 标明 has_comments=false；未抓取或伪造 GitHub 评论。",
+    "独立环境复验 validation/reproduce.json 初始状态为 not_run，尚未执行脱离原仓库的独立验收。",
+    "完整波形 run/wave_full/ 仅保留在 workplace；deliver 只包含派生关键窗口 run/wave/ 与报告。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 1740713174,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "94bbacdba9cd5d11b3eae3570a4d10a5a6e9845ed587757946a8d1991546da65",
+        "format": "vcd",
+        "path": "run/wave_full/t_min.elf-nemu.vcd",
+        "program": "t_min.elf",
+        "purged": true,
+        "run": "t_min.elf-nemu",
+        "sha256": "99a1356cf2d489c0297801b6a17981a9bede392c720ed920d07657f4cd60c35d",
+        "source_run": "run/runs/t_min.elf-nemu/emu.log",
+        "purged_at": "2026-12-20T14:35:40+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/t_min.elf-nemu_window.vcd",
+    "window_waveforms": [
+      "run/wave/t_min.elf-nemu_window.vcd"
+    ],
+    "purged": true,
+    "purged_at": "2026-12-20T14:35:40+08:00",
+    "purge_reason": "analysis_and_report_complete",
+    "purged_full_waveforms": [
+      "run/wave_full/t_min.elf-nemu.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1
+}

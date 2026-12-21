@@ -1,0 +1,106 @@
+{
+  "number": 6502,
+  "title": "[Bug] With mnstatus.NMIE=0, a delegated S/U-mode exception becomes a critical error (hart stops) instead of trapping to stvec",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/6502",
+  "branch": "kunminghu-v2",
+  "metadata": {
+    "number": 6502,
+    "title": "[Bug] With mnstatus.NMIE=0, a delegated S/U-mode exception becomes a critical error (hart stops) instead of trapping to stvec",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/6502",
+    "state": "closed",
+    "labels": [
+      "type: bug/confirmed",
+      "type: feature/planned",
+      "module: backend"
+    ],
+    "author": "oChunCai",
+    "created_at": "2026-09-06T16:12:16Z",
+    "updated_at": "2026-09-09T03:05:29Z",
+    "submitted_at": "2026-09-06",
+    "source_files": [
+      "issue-6502/source/nmie0-deleg-poc-results.zip",
+      "issue-6502/source/program-01.scala",
+      "issue-6502/source/program-02.txt",
+      "issue-6502/source/program-03.txt",
+      "issue-6502/source/program-04.txt",
+      "issue-6502/source/program-05.txt"
+    ],
+    "archive_files": [
+      "issue-6502/source/nmie0-deleg-poc-results.zip"
+    ],
+    "branch": "kunminghu-v2",
+    "rtl_commit": "",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": false,
+    "commit_log_files": [],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "commit_candidates": [
+    {
+      "sha": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+      "source": "description.md Environment; case/original_logs/nmie0-deleg-poc_nodiff.log:5; local XiangShan git history",
+      "reason": "description.md Environment 明确给出 `commit 2acbf327c`，原始日志第 5 行为 `Core  0's Commit SHA is: 2acbf327cf, dirty: 0`，本地 XiangShan 仓库解析为完整提交 2acbf327cf7fb514593acc00d4c41117ec499e08；这是本次复现使用的触发版本。"
+    },
+    {
+      "sha": "5d393413277b3fab3043be145a1d48710586babf",
+      "source": "description.md Environment and root-cause note",
+      "reason": "报告写作时的 kunminghu-v2 HEAD；description.md 指出该提交仅因 #6258/#6224 等方式调整了相邻逻辑，NMIE 对 trapEntryHSEvent 的全局门控未变。它不是原始日志对应的触发版本，因此未用于本次复现。"
+    }
+  ],
+  "configuration": {
+    "branch": "kunminghu-v2",
+    "rtl_commit": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+    "rtl_commit_source": "explicit: description.md Environment `commit 2acbf327c`; case/original_logs/nmie0-deleg-poc_nodiff.log:5",
+    "emu_config": "DefaultConfig",
+    "emu_config_source": "explicit: description.md Environment `DefaultConfig (--issue E.b)`",
+    "cores": 1,
+    "cores_source": "inferred from verified DefaultConfig/1-core EMU index row, artifacts/emulator/build.log `--num-cores 1`, and single Core 0 runtime log",
+    "ram_size": "default (original log reports `Using simulated 8386560MB RAM`)",
+    "issue_reported_run_command": "./build/emu -i nmie0-deleg-poc-riscv64-xs.bin --no-diff -C 300000",
+    "run_command": [
+      "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08",
+      "-i",
+      "case/programs/bin/nmie0_deleg_minimal.bin",
+      "--no-diff",
+      "-I",
+      "100000",
+      "-C",
+      "12000",
+      "--dump-wave-full",
+      "--wave-path=run/wave_full/nmie0_deleg_minimal.bin-selfcheck.vcd"
+    ],
+    "difftest": false
+  },
+  "reference": "selfcheck",
+  "reference_command": "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08 -i case/programs/bin/nmie0_deleg_minimal.bin --no-diff -I 100000 -C 12000",
+  "difftest": false,
+  "selfcheck": true,
+  "expected_behavior": "在 mnstatus.NMIE=0、medeleg[9]=1、stvec=s_trap 时，S-mode 执行 `ecall`（PC 0x800000e4）应把 cause=9 的异常委托给 S-mode trap handler：写入 scause=0x9、sepc=0x800000e4，跳转到 stvec=0x80000170，`sret` 后继续执行 S-mode 代码并输出 `RESULT: OK`。",
+  "actual_behavior": "在匹配 RTL 提交 2acbf327cf7fb514593acc00d4c41117ec499e08 的 DefaultConfig 1-core EMU 上，phase1（NMIE=1）的同类 delegated S-mode ecall 正常进入 stvec 并输出 `P1:OK`；清 NMIE 后 phase2（NMIE=0）在 PC 0x800000e4 执行 ecall，TrapHandleModule 已判定 trapToHS=1/handleTrapUnderHS=1，但 trapEntryHSEvent.valid 仍为 0，scause/sepc 未更新，criticalErrorState 随后锁存为 1，ROB blockCommit 置位。核心提交冻结到 12,000 周期上限（instrCnt=220，cycleCnt=12,000），始终未输出 `RESULT: OK`，与 issue 描述的 NMIE=0 委托异常导致 hart 停住一致。",
+  "assertion_text": "P1:OK; P2:NMIE=0; no RESULT: OK; cycle limit with criticalErrorState=1 and ROB blocked at PC 0x800000e4",
+  "target_pc": "0x800000e4",
+  "target_instruction": "800000e4: 00000073 ecall",
+  "failing_pc": "0x800000e4",
+  "mismatch_pc": null,
+  "terminal_pc": "0x800001d4",
+  "references": {
+    "spec": "RISC-V Privileged Architecture v20260120, Volume II: §3.1.6.2 Double Trap Control in mstatus Register (printed p33 / PDF p40), §8.3 RNMI CSRs (printed p92 / PDF p99), §8.5 RNMI Operation (printed p93 / PDF p100), §3.1.8 Machine Trap Delegation (printed p42 / PDF p49).",
+    "rtl": "XiangShan 2acbf327cf7fb514593acc00d4c41117ec499e08: src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala:802-805,1519-1522; src/main/scala/xiangshan/backend/fu/NewCSR/TrapHandleModule.scala:70,86-89; src/main/scala/xiangshan/backend/rob/Rob.scala:757,769-770; src/main/scala/xiangshan/backend/fu/NewCSR/MachineLevel.scala:429-433,605-606",
+    "fix": "未在本地 XiangShan git 历史中定位到明确引用 #6502 的修复提交；metadata.json 的 state=closed 仅说明 issue 已关闭，不据此推断修复实现。"
+  },
+  "comments_count": 0,
+  "comments_note": "metadata.json 标明 has_comments=false；未抓取或伪造 GitHub 评论。",
+  "evidence": [
+    "run/runs/nmie0_deleg_minimal.bin-selfcheck/emu.log:5: Core  0's Commit SHA is: 2acbf327cf, dirty: 0",
+    "run/runs/nmie0_deleg_minimal.bin-selfcheck/emu.log:8: P1:OK",
+    "run/runs/nmie0_deleg_minimal.bin-selfcheck/emu.log:9: P2:NMIE=0",
+    "run/runs/nmie0_deleg_minimal.bin-selfcheck/emu.log:29831: EXCEEDING CYCLE/INSTR LIMIT at pc = 0x800001d4",
+    "run/runs/nmie0_deleg_minimal.bin-selfcheck/emu.log:29832: Core-0 instrCnt = 220, cycleCnt = 12,000",
+    "report/wave_analysis.json:W1,W2,W3,W4,C5,C6",
+    "case/original_logs/nmie0-deleg-poc_nodiff.log: phase2 后无输出，原始日志在 300,000 周期上限时记录 instrCnt=12,074"
+  ]
+}

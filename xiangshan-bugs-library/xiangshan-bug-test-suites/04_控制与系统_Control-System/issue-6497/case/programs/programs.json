@@ -1,0 +1,53 @@
+{
+  "programs": [
+    {
+      "name": "lcofip-lost-poc-riscv64-xs.bin",
+      "kind": "elf",
+      "origin": "source/lcofip-lost-poc-results.zip:lcofip-lost-poc-results/lcofip-lost-poc/build/lcofip-lost-poc-riscv64-xs.bin",
+      "binary": "case/programs/bin/lcofip-lost-poc-riscv64-xs.bin",
+      "elf": "case/programs/elf/lcofip-lost-poc-riscv64-xs.elf",
+      "disasm": "case/programs/disasm/lcofip-lost-poc-riscv64-xs.disasm",
+      "source": "case/programs/src/main.c",
+      "assembly": "case/programs/src/lcofip-lost-poc-riscv64-xs.s",
+      "note": "Prebuilt BIN/ELF from issue attachment source/lcofip-lost-poc-results.zip; the attachment also includes the original nexus-am app source src/main.c and Makefile. No nexus-am tree is included, so the original C was not recompiled standalone. A lossless assembly source was generated from the ELF/disassembly (every instruction/data byte emitted via .half/.word/.byte), together with link.ld and build.sh; rebuilding with xPack GNU RISC-V Embedded GCC 15.2.0 reproduces the retained BIN byte-for-byte. The rebuilt ELF has identical loadable section addresses/sizes/flags but differs in debug info, symbol/string table and .riscv.attributes metadata.",
+      "binary_sha256": "23e404d75883e8f371438dc9a32995b516ae18b3438702176a683f2d14d1572e",
+      "elf_sha256": "cc5328711ee154f00b263d4e1fb5d8fa1341232bd49d57980f3b57ab94a3c8c0",
+      "disasm_sha256": "697732f280c431abaf0993a0bb97b388cb8af3639f5f6c7ae47475afdb9851d6",
+      "source_sha256": "80056374f8fa767e789016e8e37b970eb83c73a4279b6ef52a9eae9ff308792e",
+      "assembly_sha256": "ed0d2e29a43f312f6df0a56d68e235e442c3c1945da42675c32c7414e6c2a71d",
+      "rebuild": {
+        "toolchain": "xPack GNU RISC-V Embedded GCC 15.2.0 (riscv64-unknown-elf-gcc wrapper)",
+        "march": "rv64imafdc_zicsr_zifencei",
+        "mabi": "lp64d",
+        "source": "case/programs/src/lcofip-lost-poc-riscv64-xs.s",
+        "linker_script": "case/programs/src/link.ld",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh <output-dir>",
+        "rebuilt_bin_sha256": "23e404d75883e8f371438dc9a32995b516ae18b3438702176a683f2d14d1572e",
+        "rebuilt_elf_sha256": "65df5f106926fcfd3f400e230907c9f7a6dd297fedaf123e756f63a42f97f6e3",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true,
+        "elf_byte_identical": false,
+        "elf_difference_note": "BIN is byte-for-byte identical (SHA256 23e404d75883e8f371438dc9a32995b516ae18b3438702176a683f2d14d1572e). The rebuilt ELF preserves the original loadable section layout (.text 0x80000000..0x8000183e, .rodata 0x80001840..0x80001da8, .srodata.cst8 0x80001da8..0x80001e40) and section alignments/flags, but differs from the original ELF in debug sections, symbol/string tables, .comment and .riscv.attributes metadata (expected when reconstructing a stripped-of-debug lossless assembly)."
+      },
+      "key_addresses": {
+        "entry": "0x80000000",
+        "run_csrrc_mip_c11": "0x8000012a",
+        "target_csrrc_mip": "0x8000013e",
+        "run_csrrc_sip_c11": "0x8000016e",
+        "run_csrrc_mscr_c11": "0x800001b2",
+        "run_nop_c11": "0x800001f6",
+        "sweep": "0x80000232",
+        "abort_pc": "0x800002a8",
+        "main": "0x80000322"
+      }
+    }
+  ],
+  "warnings": [
+    "issue 附件仅包含 nexus-am app 的 src/main.c、Makefile 与预编译 BIN/ELF，不包含完整 nexus-am 构建树，无法直接按原 Makefile 回编译；已从实际 ELF/BIN 生成无损 .s、link.ld、build.sh，重建 BIN 与原 BIN 逐字节一致（SHA256 23e404d75883e8f371438dc9a32995b516ae18b3438702176a683f2d14d1572e），重建 ELF 因调试/符号/属性元数据差异不逐字节一致。",
+    "issue 的 program-01.scala、program-02.txt、program-03.S、program-04.txt 是源码片段/结果/复现序列/命令说明，不是额外可运行的 .bin/.elf；已确认并保留在 case/attachments/ 中。",
+    "description.md 明确指定 DefaultConfig；NUM_CORES 未显式给出，按 verified DefaultConfig/1-core EMU 索引行、构建日志 `--num-cores 1` 和单 Core 0 运行日志采用 1 core。",
+    "metadata.json 标明 has_comments=false；未抓取或伪造 GitHub 评论。",
+    "NEMU 参考库 commit 67da68a2590e3402d81729c7f9103fb1041fff80 来自 RTL 2e148b41d5 的 ready-to-run 子模块 e79a6313ecb0 提交说明及 issue Environment；无法从独立 NEMU 仓库对象验证二进制内嵌 commit。"
+  ]
+}

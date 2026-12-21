@@ -1,0 +1,65 @@
+{
+  "number": 5995,
+  "title": "[BUG]kunminghu-v2 HLVX does not check final PMA/PMP execute permission",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/5995",
+  "branch": "master (kunminghu-v2)",
+  "metadata": {
+    "number": 5995,
+    "title": "[BUG]kunminghu-v2 HLVX does not check final PMA/PMP execute permission",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/5995",
+    "state": "open",
+    "labels": [
+      "type: bug/confirmed",
+      "module: backend"
+    ],
+    "author": "biquanha",
+    "created_at": "2026-05-20T08:43:34Z",
+    "updated_at": "2026-05-26T05:35:37Z",
+    "source_files": [
+      "issue-5995/source/hlvx-pma-xperm-upload-review.zip",
+      "issue-5995/source/program-01.txt",
+      "issue-5995/source/program-02.c",
+      "issue-5995/source/program-03.sh",
+      "issue-5995/source/program-04.sh",
+      "issue-5995/source/program-05.txt",
+      "issue-5995/source/program-06.txt",
+      "issue-5995/source/program-07.txt"
+    ],
+    "archive_files": [
+      "issue-5995/source/hlvx-pma-xperm-upload-review.zip"
+    ],
+    "has_comments": true
+  },
+  "commit_candidates": [
+    {
+      "sha": "4d1d56db9374d8163c1475e0ebf41265ec85d240",
+      "source": "description.md",
+      "reason": "Environment section lists the XiangShan commit id used to reproduce the bug"
+    },
+    {
+      "sha": "4d1d56db9374d8163c1475e0ebf41265ec85d240",
+      "source": "source/hlvx-pma-xperm-upload-review.zip:source-version/SOURCE_VERSION.md",
+      "reason": "Attachment records the tested RTL commit"
+    }
+  ],
+  "config": "XSNoCTopConfig --enable-difftest",
+  "reference": "nemu",
+  "reference_command": "<emu> -i <test-image>.bin --diff=<nemu-ref-so> --max-instr=500000",
+  "selfcheck": true,
+  "expected": "HLVX.HU/WU targeting an R=1, X=0 final PMA/PMP region raises load access fault with mcause=5 and does not return data; fixed PoC prints trap_count=1 mcause=5 mtval=0x80002000 mtval2=0x0 htval=0x0 hlvx=0x15, hlvx-pma-xperm pass, and HIT GOOD TRAP.",
+  "observed": "trap_count=0 mcause=0 mtval=0x0 mtval2=0x0 htval=0x0 hlvx=0xc33ca55a; FAIL hlvx bypassed PMA execute permission; assert(0); HIT BAD TRAP at pc = 0x800002ca.",
+  "assertion": "FAIL hlvx bypassed PMA execute permission; Assertion fail at /nfs/home/zhangyuxin/saas_auto/xs-it/XiangShan/build/bug-hunt/session-002/cases/hlvx-pma-xperm/main.c:124",
+  "target_pc": "0x800001fe",
+  "target_instruction": "800001fe: 6835c573 .word 0x6835c573 (hlvx.wu a0, (a1))",
+  "failing_pc": "0x800002ca",
+  "failing_instruction": "800002ca: 0005006b .word 0x0005006b (AM _halt(1) trap after assert(0))",
+  "comments_count": 3,
+  "comments_file": "comments.json",
+  "evidence": {
+    "archive": "source/hlvx-pma-xperm-upload-review.zip",
+    "binary": "binaries/hlvx-pma-xperm-riscv64-xs.bin",
+    "elf": "binaries/hlvx-pma-xperm-riscv64-xs.elf",
+    "source": "case/main.c",
+    "prebuilt_sha256_matches_archive": true
+  }
+}

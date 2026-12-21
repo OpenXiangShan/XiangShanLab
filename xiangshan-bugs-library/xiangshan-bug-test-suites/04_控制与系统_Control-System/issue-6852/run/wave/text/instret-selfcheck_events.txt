@@ -1,0 +1,26 @@
+# xs-repro waveform event trace
+issue_id: 6852
+full_waveform: run/wave_full/instret-selfcheck.vcd
+full_waveform_sha256: 25c9f50fdb624d5418ad78f6bedaaa4e3d133a99ee6a51938c993decf67fe00e
+clock: TOP.clock
+sampling_edge: posedge
+target_pc: 0x80000180
+window_cycles: 26398..26554
+
+[cycle=26548 time=53096] PC 0x80000180 hit stage=rob_commit signal=TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0] match=exact
+[cycle=26549 time=53098] PC 0x80000180 hit stage=rob_commit signal=TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0] match=exact
+[cycle=26550 time=53100] PC 0x80000180 hit stage=rob_commit signal=TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0] match=exact
+[cycle=26551 time=53102] PC 0x80000180 hit stage=rob_commit signal=TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0] match=exact
+[cycle=26552 time=53104] PC 0x80000180 hit stage=rob_commit signal=TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0] match=exact
+[cycle=26553 time=53106] PC 0x80000180 hit stage=rob_commit signal=TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0] match=exact
+[cycle=26554 time=53108] PC 0x80000180 hit stage=rob_commit signal=TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0] match=exact
+[cycle=1313 time=2626] CSR changed=mstatus hedeleg=0x0 hgatp=0x0 hideleg=0x0 hstatus=0x200000000 htinst=0x0 htval=0x0 mcause=0x0 mepc=0x0 mstatus=0xa00000000 mtinst=0x0 mtval=0x0 mtval2=0x0 mtvec=0x0 privilegeMode=0x3 satp=0x0 scause=0x0 sepc=0x0 sstatus=0x200000000 stval=0x0 stvec=0x0 virtMode=0x0 vsatp=0x0 vscause=0x0 vsepc=0x0 vsscratch=0xbe379150a9e1d836 vsstatus=0x200000000 vstval=0x0 vstvec=0x0
+
+[uart output]
+A  minstret, 8 addi        (required 0x9 each): 0x5 0x0 0x0 0x0 
+B  instret,  8 addi        (required 0x9 each): 0x5 0x0 0x0 0x0 
+C  minstret, 8 mul chain   (required 0x9 each): 0x5 0x5 0x0 0x22 
+D  minstret, ld + 7 users  (required 0x9 each): 0x0 0x0 0x0 0x0 
+E  minstret, 2 div + 6 addi (required 0x9 each): 0x0 0x0 0x0 0x0 
+FAIL
+

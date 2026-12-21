@@ -1,0 +1,125 @@
+{
+  "number": 6540,
+  "title": "`stval` mismatch on a scalar store **page** fault after a vector store **page** fault (S-mode) — kunminghu-v2",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/6540",
+  "branch": "kunminghu-v2",
+  "metadata": {
+    "number": 6540,
+    "title": "`stval` mismatch on a scalar store **page** fault after a vector store **page** fault (S-mode) — kunminghu-v2",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/6540",
+    "state": "closed",
+    "labels": [
+      "module: memory",
+      "type: bug/fixed",
+      "version: kunminghu-v2"
+    ],
+    "author": "wndmll643",
+    "created_at": "2026-09-10T04:41:40Z",
+    "updated_at": "2026-10-13T10:16:41Z",
+    "submitted_at": "2026-09-10",
+    "source_files": [
+      "issue-6540/source/xs_v2_stale_stval_attachments.tar.gz",
+      "issue-6540/source/program-01.txt",
+      "issue-6540/source/program-02.txt",
+      "issue-6540/source/program-03.txt"
+    ],
+    "archive_files": [
+      "issue-6540/source/xs_v2_stale_stval_attachments.tar.gz"
+    ],
+    "branch": "kunminghu-v2",
+    "rtl_commit": "5d39341327",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": false,
+    "commit_log_files": [],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "commit_candidates": [
+    {
+      "sha": "5d393413277b3fab3043be145a1d48710586babf",
+      "source": "metadata.json:rtl_commit; description.md Environment; case/original_logs/stock_repro_5d393413.log:4",
+      "reason": "触发版本 RTL commit。description.md 的 Environment 明确给出 `XiangShan commit id: 5d39341327`；原始日志第 4 行为 `Core  0's Commit SHA is: 5d39341327, dirty: 1`，本地 XiangShan 仓库解析为完整提交 5d393413277b3fab3043be145a1d48710586babf。"
+    },
+    {
+      "sha": "195b433c321c50f4db1417050adb619e29897816",
+      "source": "local XiangShan git history (origin/kunminghu-v2)",
+      "reason": "后续修复提交（不是触发版本）。`fix(MemBlock): split VLS exception redirect by flush level (#6548)` 明确标注 `Fixes #6399, #6482, #6540`：ExceptionBuffer 的异常地址记录与 redirect 使用同一 robIdx；若使用 flushAfter 则无法 self-flush，旧记录会污染后续同方向 page fault 的 stval。"
+    },
+    {
+      "sha": "5a63554d67d7a73b404938f80c1b8e92476f7638",
+      "source": "XiangShan 5d393413277b3fab3043be145a1d48710586babf submodule ready-to-run",
+      "reason": "触发版本对应的 ready-to-run 子模块提交，提供 `riscv64-nemu-interpreter-so`；其提交说明明确记录 NEMU commit b9801f058e14d28a860ef32d0d692fedce46ed67。已核对 git blob 与包内 `artifacts/references/ready-nemu.so` 的 SHA256 完全一致。"
+    },
+    {
+      "sha": "b9801f058e14d28a860ef32d0d692fedce46ed67",
+      "source": "ready-to-run@5a63554d67d7a73b404938f80c1b8e92476f7638 commit message",
+      "reason": "ready-to-run 中 `riscv64-nemu-interpreter-so` 对应的 NEMU 提交（非 XiangShan RTL 提交）；issue Environment 写明参考模型为 bundled `ready-to-run/riscv64-nemu-interpreter-so`，实际 difftest 参考行为由该二进制提供。"
+    }
+  ],
+  "configuration": {
+    "branch": "kunminghu-v2",
+    "rtl_commit": "5d393413277b3fab3043be145a1d48710586babf",
+    "rtl_commit_source": "explicit",
+    "emu_config": "DefaultConfig",
+    "emu_config_source": "inferred: description.md states stock `make emu` for SimTop; corroborated by verified DefaultConfig/1-core EMU index row and build.log `--config DefaultConfig`",
+    "cores": 1,
+    "cores_source": "inferred from Makefile default NUM_CORES=1, verified DefaultConfig/1-core EMU index row, build.log `--num-cores 1`, and runtime single-Core-0 log",
+    "ram_size": "default (original stock_repro_5d393413.log line 5 reports `Using simulated 8386560MB RAM`)",
+    "issue_reported_run_command": "./build/emu -i id_0_1043.elf -C 20000 --diff ready-to-run/riscv64-nemu-interpreter-so",
+    "run_command": [
+      "artifacts/emulator/emu-5d393413277b3fab3043be145a1d48710586babf",
+      "-i",
+      "case/programs/elf/id_0_1043.elf",
+      "--diff",
+      "artifacts/references/ready-nemu.so",
+      "-I",
+      "100000",
+      "-C",
+      "60000",
+      "--dump-wave-full",
+      "--wave-path=run/wave_full/id_0_1043.elf-nemu.vcd"
+    ],
+    "difftest": true
+  },
+  "reference": "nemu",
+  "reference_command": "artifacts/emulator/emu-5d393413277b3fab3043be145a1d48710586babf -i case/programs/elf/id_0_1043.elf --diff artifacts/references/ready-nemu.so",
+  "difftest": true,
+  "selfcheck": false,
+  "expected_behavior": "第二次 scalar store `fsd fs10,-24(t3)`（PC=0x800026f6，t3=0x80060112，有效虚地址 0x600fa）触发 Store page fault 时，DUT 应将 stval 更新为当前 faulting virtual address 0x600fa（与 NEMU 参考模型一致），并报告 scause=0xf、sepc=0x800026f6，而不是保留先前 vector store `vse32.v v26,(t1)`（PC=0x800026d8，t1=0x10020）的 stale stval=0x10020。",
+  "actual_behavior": "vector store `vse32.v v26,(t1)`（PC=0x800026d8，VA=0x10020）与随后 scalar store `fsd fs10,-24(t3)`（PC=0x800026f6，有效 VA=0x600fa）均触发 Store page fault；DUT 报告 scause=0xf、sepc=0x800026f6，但 stval 仍为 0x10020，而 NEMU 期望 0x600fa。difftest 报告 `stval different at pc = 0xffffffffffe001d8, right = 0x00000000000600fa, wrong = 0x0000000000010020`，随后 Core 0 ABORT at pc = 0xffffffffffe001d8，instrCnt=3,021、cycleCnt=14,404、IPC=0.209733。",
+  "assertion_text": "stval different at pc = 0xffffffffffe001d8, right = 0x00000000000600fa, wrong = 0x0000000000010020",
+  "target_pc": "0x800026f6",
+  "target_instruction": "800026f6: ffae3427 fsd fs10,-24(t3)",
+  "failing_pc": "0x800026f6",
+  "mismatch_pc": "0xffffffffffe001d8",
+  "preceding_fault_pc": "0x800026d8",
+  "preceding_fault_instruction": "800026d8: 02036d27 vse32.v v26,(t1)",
+  "references": {
+    "expected_stval": "0x00000000000600fa",
+    "observed_stval": "0x0000000000010020",
+    "scause": "0x000000000000000f",
+    "sepc": "0x800026f6",
+    "first_fault_address": "0x10020",
+    "second_fault_address": "0x600fa",
+    "first_fault_effective_address": "t1 = 0x10020 at PC 0x800026d8 (vse32.v v26,(t1))",
+    "second_fault_effective_address": "t3 - 24 = 0x60112 - 0x18 = 0x600fa at PC 0x800026f6 (fsd fs10,-24(t3))"
+  },
+  "comments_count": 0,
+  "comments_note": "metadata.json 标明 has_comments=false；issue 目录无 comments.md/comments.json，未抓取 GitHub 评论。",
+  "evidence": {
+    "archive": "source/xs_v2_stale_stval_attachments.tar.gz",
+    "archive_member": "id_0_1043.elf",
+    "program": "id_0_1043.elf",
+    "program_sha256": "f0591780a9f85d4656e91efec4caaddbed0d09947fd8c92dece6efe2686b7d7a",
+    "original_log": "case/original_logs/stock_repro_5d393413.log",
+    "original_log_sha256": "8645cc6091765b8fc6de98cd76ec580694bcdfcc3966ef18a39e8d0891a8974f",
+    "original_log_commit_marker": "Core  0's Commit SHA is: 5d39341327, dirty: 1",
+    "original_log_second_fault": "L69: [31] exception pc 00000000000026f6 inst ffae3427 cause 000000000000000f <--",
+    "original_log_ref_csr": "L96: scause: 0x000000000000000f      sepc: 0x00000000000026f6     stval: 0x00000000000600fa",
+    "original_log_diff": "L193: stval different at pc = 0xffffffffffe001d8, right = 0x00000000000600fa, wrong = 0x0000000000010020",
+    "original_log_metrics": "L195: Core-0 instrCnt = 3,021, cycleCnt = 14,404, IPC = 0.209733"
+  }
+}

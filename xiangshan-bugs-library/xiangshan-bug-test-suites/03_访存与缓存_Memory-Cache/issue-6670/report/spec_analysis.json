@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "issue_id": 6670,
+  "manual": {
+    "title": "RISC-V Instruction Set Manual, Volume II: Privileged Architecture",
+    "edition": "v20260120 Official Release",
+    "volume": "privileged",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf"
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "privileged",
+      "section": "12.3.2 Virtual Address Translation Process, step 6; 12.4 Sv39 (same algorithm with LEVELS=3, PTESIZE=8)",
+      "title": "Virtual Address Translation Process — U/SUM/MXR permission check",
+      "printed_page": 134,
+      "pdf_page": 141,
+      "requirement": "After reaching a leaf PTE, step 6 requires checking whether the requested memory access is allowed by pte.u given the current privilege mode and mstatus.SUM/MXR. If not allowed, translation must stop and raise a page-fault exception corresponding to the original access type. Sv39 uses the same algorithm as §12.3.2 with LEVELS=3 and PTESIZE=8.",
+      "quote": "6. Determine if the requested memory access is allowed by the pte.u bit, given the current privilege mode and the value of the SUM and MXR fields of the mstatus register. If not, stop and raise a page-fault exception corresponding to the original access type.",
+      "expected": "For s4 (leaf PTE D A U X W R V, S-mode with sstatus.SUM=0, load at 0x800020ea), the U/SUM check fails in step 6 and the access must raise load page fault (mcause=13) before any physical address is formed or checked.",
+      "observed": "In RTL 09453ff8f44e (DefaultConfig, 1 core), xs_ppn_high_perm_s4.bin raises load access fault (mcause=5) at PC 0x800020ea instead of load page fault (mcause=13); NEMU reports right=0x000000000000000d vs wrong=0x0000000000000005. RTL TLB modeCheck computes the U/SUM permission failure but gates hasPf/pf with !af while ppn_af is set.",
+      "verdict": "violation",
+      "reasoning": "Step 6 is an unconditional stop-and-page-fault check in the normative translation algorithm. The DUT instead returns the high-PPN access-fault indication from the page-table walk and suppresses the step-6 permission page fault, changing the required mcause from 13 to 5.",
+      "evidence_refs": [
+        "run/runs/xs_ppn_high_perm_s4-nemu/emu.log:61",
+        "run/runs/xs_ppn_high_perm_s4-nemu/emu.log:87",
+        "run/runs/xs_ppn_high_perm_s4-nemu/emu.log:185",
+        "case/programs/disasm/xs_ppn_high_perm_s4.disasm:114",
+        "src/main/scala/xiangshan/cache/mmu/TLB.scala:455-473,499-547 @ 09453ff8f44e",
+        "src/main/scala/xiangshan/cache/mmu/MMUBundle.scala:805-818,851-852 @ 09453ff8f44e"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "privileged",
+      "section": "12.3.2 Virtual Address Translation Process, step 8; 12.4 Sv39 (same algorithm with LEVELS=3, PTESIZE=8)",
+      "title": "Virtual Address Translation Process — R/W/X permission check",
+      "printed_page": 134,
+      "pdf_page": 141,
+      "requirement": "After the U/SUM/MXR check (and the shadow-stack check in step 7, which is not applicable here), step 8 requires checking whether the access is allowed by pte.r/pte.w/pte.x. If not allowed, translation must stop and raise a page-fault exception corresponding to the original access type.",
+      "quote": "8. Determine if the requested memory access is allowed by the pte.r, pte.w, and pte.x bits. If not, stop and raise a page-fault exception corresponding to the original access type.",
+      "expected": "For s3 (leaf PTE D A R V, no W, store at 0x800020ea), the step-8 check must raise store/AMO page fault (mcause=15). For s5 (leaf PTE D A W R V, no X, instruction fetch after jalr to 0x40003000), the step-8 check must raise instruction page fault (mcause=12).",
+      "observed": "RTL 09453ff8f44e reports mcause=7 for s3 (NEMU right=0xf vs wrong=0x7) and mcause=1 for s5 (NEMU right=0xc vs wrong=0x1). The RTL TLB computes stPermFail/ldPermFail/instrPermFail but gates the permission page-fault result with !af while high-PPN ppn_af is asserted.",
+      "verdict": "violation",
+      "reasoning": "The step-8 R/W/X checks must terminate translation with a page fault before step 10 forms a physical address. The DUT instead returns access faults 7 and 1 because ppn_af takes priority over the permission checks, directly violating the specified order and exception type.",
+      "evidence_refs": [
+        "run/runs/xs_ppn_high_perm-nemu/emu.log:61",
+        "run/runs/xs_ppn_high_perm-nemu/emu.log:185",
+        "run/runs/xs_ppn_high_perm_s5-nemu/emu.log:60-61",
+        "run/runs/xs_ppn_high_perm_s5-nemu/emu.log:185",
+        "case/programs/disasm/xs_ppn_high_perm.disasm:114",
+        "case/programs/disasm/xs_ppn_high_perm_s5.disasm:114",
+        "src/main/scala/xiangshan/cache/mmu/TLB.scala:455-473,499-547 @ 09453ff8f44e"
+      ]
+    },
+    {
+      "id": "F3",
+      "volume": "privileged",
+      "section": "12.3.2 Virtual Address Translation Process, step 10; 12.4 Sv39",
+      "title": "Virtual Address Translation Process — physical address formed only after successful translation",
+      "printed_page": 134,
+      "pdf_page": 141,
+      "requirement": "Only after steps 1-9 complete does step 10 declare translation successful and form the physical address from pte.ppn (pa.ppn[LEVELS-1:i] = pte.ppn[LEVELS-1:i]). §12.4 states Sv39 uses the same algorithm with LEVELS=3 and PTESIZE=8.",
+      "quote": "10. The translation is successful. The translated physical address is given as follows: ... pa.ppn[LEVELS-1:i] = pte.ppn[LEVELS-1:i]. / The algorithm for virtual-to-physical address translation is the same as in Section 12.3.2, except LEVELS equals 3 and PTESIZE equals 8.",
+      "expected": "For s3/s4/s5 the translation algorithm must terminate earlier at step 6 or step 8 with a page fault and must not reach step 10. For s6 (D A X W R V, U=0, load allowed by permissions), translation reaches step 10 and uses the full PPN 0x80000080006; the resulting physical address is outside implemented/backed physical memory and is expected to raise load access fault (mcause=5).",
+      "observed": "RTL raises the high-PPN access fault at the page-table-walk/TLB stage for s3/s4/s5, before the later permission checks can produce page faults. The s6 control case is reported by the issue as matching (5 vs 5), but this package did not separately execute s6 because difftest aborts at the first case in each image.",
+      "verdict": "violation",
+      "reasoning": "Step 10 is reached only on a successful translation. The manual therefore does not permit a physical-address/access-fault condition derived from pte.ppn to preempt failures of steps 6 or 8. The DUT's early ppn_af check inverts the algorithm's control flow for s3/s4/s5.",
+      "evidence_refs": [
+        "run/runs/xs_ppn_high_perm-nemu/emu.log:61",
+        "run/runs/xs_ppn_high_perm-nemu/emu.log:87",
+        "src/main/scala/xiangshan/cache/mmu/MMUBundle.scala:851-852 @ 09453ff8f44e",
+        "src/main/scala/xiangshan/cache/mmu/PageTableWalker.scala:184-193,260-266 @ 09453ff8f44e",
+        "src/main/scala/xiangshan/cache/mmu/L2TLB.scala:932-939 @ 09453ff8f44e"
+      ]
+    },
+    {
+      "id": "F4",
+      "volume": "privileged",
+      "section": "3.6 Physical Memory Attributes",
+      "title": "Physical Memory Attributes — PMA violations are access faults distinct from page faults",
+      "printed_page": 64,
+      "pdf_page": 71,
+      "requirement": "Precisely trapped PMA violations manifest as instruction, load, or store access-fault exceptions, distinct from virtual-memory page-fault exceptions. PMAs are checked for accesses to physical memory, including accesses that have undergone translation.",
+      "quote": "Precisely trapped PMA violations manifest as instruction, load, or store access-fault exceptions, distinct from virtual-memory page-fault exceptions.",
+      "expected": "An access fault caused by a translated physical address outside supported memory may be raised only when translation has produced that physical address (e.g., the permission-allowed s6 control). When a permission check in step 6 or step 8 fails, the exception must remain the corresponding page fault (12/13/15), not a PMA/access fault.",
+      "observed": "RTL reports access faults (mcause=7 for s3, 5 for s4, 1 for s5) even though the PTE permissions explicitly disallow those accesses and the normative algorithm stops with page faults before physical-address formation. The issue reports that only the permission-allowed s6 control gives the expected access fault 5.",
+      "verdict": "violation",
+      "reasoning": "The manual distinguishes page-fault and access-fault classes and places the PMA/access-fault condition on the translated physical address. Reporting access fault where the translation algorithm mandates an earlier permission page fault conflates these two exception classes.",
+      "evidence_refs": [
+        "run/runs/xs_ppn_high_perm-nemu/emu.log:61,185",
+        "run/runs/xs_ppn_high_perm_s4-nemu/emu.log:61,185",
+        "run/runs/xs_ppn_high_perm_s5-nemu/emu.log:61,185",
+        "src/main/scala/xiangshan/cache/mmu/PageTableWalker.scala:184-193,260-266,1483-1487 @ 09453ff8f44e",
+        "src/main/scala/xiangshan/cache/mmu/TLB.scala:455-473,499-547 @ 09453ff8f44e"
+      ]
+    },
+    {
+      "id": "F5",
+      "volume": "privileged",
+      "section": "3.1 Machine-Level CSRs, Table 16 (mcause) and Table 17 (synchronous exception priority)",
+      "title": "Machine cause codes and synchronous exception priority during address translation",
+      "printed_page": 51,
+      "pdf_page": 58,
+      "requirement": "Table 16 assigns mcause=1/5/7 to instruction/load/store access faults and mcause=12/13/15 to instruction/load/store page faults. Table 17 states that during address translation for an explicit memory access, the first encountered page fault or access fault (codes 13, 15, 5, 7) has priority, and the address translation algorithm determines which exception is raised.",
+      "quote": "During address translation for an explicit memory access: 13, 15, 5, 7 First encountered page fault or access fault ... When a virtual address is translated into a physical address, the address translation algorithm determines what specific exception may be raised.",
+      "expected": "The first fault encountered by the §12.3.2 algorithm determines the exception: s3/15, s4/13 and s5/12 because steps 6/8 fail before step 10; s6/5 only when permissions pass and the physical address is invalid.",
+      "observed": "RTL gives priority to ppn_af (an access fault generated at page-table-walk time) over the TLB permission faults, producing s3/7, s4/5 and s5/1. The source's priority comment '// accessFault > pageFault > ppn_af' covers PTE-level checks but not the later TLB permission page faults.",
+      "verdict": "violation",
+      "reasoning": "Table 17 ties priority to the first fault encountered while executing the normative translation algorithm. Because the algorithm checks U/SUM/MXR and R/W/X before forming the physical address, the access-fault condition from high PPN bits cannot be the first encountered fault for s3/s4/s5.",
+      "evidence_refs": [
+        "run/runs/xs_ppn_high_perm-nemu/emu.log:61,87,185",
+        "run/runs/xs_ppn_high_perm_s4-nemu/emu.log:61,87,185",
+        "run/runs/xs_ppn_high_perm_s5-nemu/emu.log:61,87,185",
+        "src/main/scala/xiangshan/cache/mmu/PageTableWalker.scala:1483-1487 @ 09453ff8f44e",
+        "src/main/scala/xiangshan/cache/mmu/TLB.scala:455-473,499-547 @ 09453ff8f44e"
+      ]
+    }
+  ],
+  "not_verified": [
+    "issue 描述的 VS-mode G-stage 变体（G-stage 叶 PTE 高位 PPN 且无写权限时，期望 store guest-page fault 23 且 mtval2 置位，RTL 报 store access fault 7）未随附独立二进制，本包未直接运行验证；仅在 6670 的非虚拟化 s3/s4/s5 路径上完成规范与运行对照。",
+    "s6 控制例（权限允许、期望/实际均为 load access fault 5）和无 difftest 时的 res_8（0x800021c0）终态未在本包单独执行；本包三个程序的 difftest 均在各自首个错误 case 处中止。",
+    "本包未单独运行 Spike；参考行为来自 issue 描述与 bundled NEMU（commit 4cf9983，源码 commit 未能仅由 .so 独立验证）。",
+    "手册未逐字规定“PTE PPN 超出实现物理地址宽度时，若权限允许应报何种具体异常码”；本报告依据 §12.3.2 step 10 形成的物理地址、§3.6 的 PMA/access-fault 区分与 §3.1 Table 16/17，并结合 NEMU/Spike 行为判定 s6 为 load access fault 5。",
+    "RTL 根因由源码与 difftest/波形可观测结果共同推断；波形未直接读取页表遍历器/TLB 内部信号，精确修复位置需 RTL owner 确认。"
+  ],
+  "references": [
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=141",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=144",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=71",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=57",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=58",
+    "https://github.com/OpenXiangShan/XiangShan/issues/6670",
+    "XiangShan 09453ff8f44e9d2b526e6149c60e1dc3f08c7192: src/main/scala/xiangshan/cache/mmu/MMUConst.scala, MMUBundle.scala, PageTableWalker.scala, L2TLB.scala, TLB.scala"
+  ]
+}

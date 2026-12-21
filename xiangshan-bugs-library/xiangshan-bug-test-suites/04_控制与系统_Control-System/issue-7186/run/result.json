@@ -1,0 +1,366 @@
+{
+  "actual_behavior": "Case 3 架构取指异常报告 scause=0xc, sepc=0xdeadbeef00001000, stval=0xdeadbeef00001000（irq_sepc=0x800001b4）；Case 1/2 对照均正确报告 0xCAFEBABE00002000；UART RESULT 行 fail=3 BUG_REPRODUCED。",
+  "ai_triage": {
+    "alternate_explanation": "已排除程序错误与参考模型差异：Case 1/2 控制通过，说明页表/Sv39/异常委托/程序检查逻辑正确；Case 3 只有 sepc/stval 变成推测目标，且 irq_sepc 确认 STIP 恰在 spec_jalr 同槽位发生，与 issue 报告及 fix.diff 预测完全一致。",
+    "confidence": 0.98,
+    "evidence_lines": [
+      "run/runs/repro_traptval.bin-selfcheck/emu.log L3: RESULT c1/c2=cafebabe00002000, c3=deadbeef00001000, irq_sepc=800001b4, fail=3 BUG_REPRODUCED",
+      "run/runs/repro_traptval.bin-selfcheck/emu.log L35334: Core  0's Commit SHA is: 3c75c53c90, dirty: 0",
+      "case/programs/disasm/repro_traptval.disasm: 800001b4 spec_jalr jalr x0,0(x9); 800001b8 case3_arch_jalr label (auipc x19,0x0; addi x19,x19,12); 800001c0 jalr x0,0(x18)",
+      "src/main/scala/xiangshan/backend/fu/NewCSR/TrapTvalMod.scala:39 @ 3c75c53c90",
+      "src/main/scala/xiangshan/backend/rob/RobPtr.scala:87-90 @ 3c75c53c90",
+      "case/attachments/issue-7186/source/xstop_vs_spike.log (Spike expected Case 3 sepc/stval=0xcafebabe00002000; orig XSTop=0xdeadbeef00001000)"
+    ],
+    "issue_expected": "同槽位 flushItself 冲刷 spec_jalr 后，TrapTvalMod 应使推测目标失效；Case 3 架构 EX_IPF 应报告 scause=12、sepc=stval=0xCAFEBABE00002000，与 Case 1/2 和 Spike 参考一致。",
+    "issue_validity": "valid",
+    "model": "selfcheck",
+    "observed": "在 3c75c53c90/DefaultConfig/1-core 打包 EMU 上 --no-diff 运行适配程序，UART 输出 c1/c2 均正确报告 0xCAFEBABE00002000，c3 报告 scause=0xc、sepc=stval=0xDEADBEEF00001000 且 irq_sepc=0x800001b4，fail=3 BUG_REPRODUCED。",
+    "reason": "运行签名、程序自检、RTL 源码与 issue 附带的 fix.diff 一致，且同槽位 isBeforeSlot 漏清路径明确可解释 c3 的 stale 目标泄漏。",
+    "run_model": "codex",
+    "status": "ok",
+    "verdict": "matches_issue"
+  },
+  "case": "case",
+  "commit": "3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+  "commit_evidence": {
+    "reason": "issue 明确记录全核 XSTop 复现使用 3c75c53c90；共享 verified EMU 的 build.log 与运行内嵌 marker 均匹配 SHA=3c75c53c90、dirty: 0。",
+    "sha": "3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+    "source": "case/attachments/issue-7186/description.md (Full-core XSTop runs at 3c75c53c90); artifacts/emulator/build.log; runtime marker"
+  },
+  "constructed": {
+    "sources": [],
+    "used": false,
+    "warnings": [
+      "未构造新程序；基于 issue 附件 repro_traptval.S 适配出 UART 自检与 AM trap 退出，保留关键代码地址与触发序列。"
+    ]
+  },
+  "deliver": true,
+  "deterministic_evidence": "selfcheck_uart_bug_reproduced: run/runs/repro_traptval.bin-selfcheck/emu.log L3 = RESULT: c1=000000000000000C,CAFEBABE00002000,CAFEBABE00002000 c2=000000000000000C,CAFEBABE00002000,CAFEBABE00002000 c3=000000000000000C,DEADBEEF00001000,DEADBEEF00001000 irq_sepc=00000000800001B4 fail=3 BUG_REPRODUCED; outcome=good_trap at pc=0x800003dc, instrCnt=2920, cycleCnt=25178.",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "L2: start emu-3c75c53c90d86bcff671db46bfe981d3d2845c6f ... (config=DefaultConfig threads=16 trace=1 difftest=1 chisel=1)",
+      "L260: --target-dir build/rtl --config DefaultConfig",
+      "L261: --num-cores 1 --with-chiseldb ... --enable-difftest",
+      "L3140-3141: [CommitIDModule] SHA=3c75c53c90; dirty=0",
+      "L5526: === 2026-12-18T03:40:59+08:00 make complete",
+      "L5527: ### 2026-12-18T03:41:01+08:00 unshare/make rc=0 timeout=False",
+      "EMU runtime marker: Core  0's Commit SHA is: 3c75c53c90, dirty: 0 (run/runs/repro_traptval.bin-selfcheck/emu.log L35334)"
+    ],
+    "build_status": "done",
+    "chiseldb": "1",
+    "commit_verified": true,
+    "config": "DefaultConfig",
+    "config_evidence_file": "artifacts/emulator/local_index.json",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_verified": true,
+    "cores": "1",
+    "difftest": "1",
+    "dirty": false,
+    "embedded_commit": "3c75c53c90",
+    "log_config": "DefaultConfig",
+    "log_cores": "1",
+    "log_has_rc0": true,
+    "log_path": "artifacts/emulator/build.log",
+    "marker_expected": true,
+    "marker_status": "matched",
+    "note": "共享 artifacts/emu/index.tsv verified 行与包内 local_index.json 均记录 3c75c53c90 / DefaultConfig / 1 core / trace=vcd；build.log 记录 --config DefaultConfig、--num-cores 1、[CommitIDModule] SHA=3c75c53c90 dirty=0、make complete 与 rc=0；运行 marker 匹配；SHA256 已验证。",
+    "observed_commit": "3c75c53c90",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+    "required_commit": "3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "sha": "3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+    "sha256": "75c521c49743062774a365ab32824b3586175a5095c7442c0fd6a8ba60150029",
+    "size_bytes": 353009672,
+    "source": "artifacts/emu/index.tsv verified row; copied build binary and build log into package",
+    "status": "matched",
+    "target": "emu-3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+    "threads": "16",
+    "trace": "vcd"
+  },
+  "evidence": "selfcheck",
+  "expected_behavior": "Case 3 在 spec_jalr=0x800001b4 被同槽位 STIP flushItself 冲刷后，s_irq_handler 重定向至 case3_arch_jalr 标签 0x800001b8，并在 0x800001c0 执行架构 jalr x0,0(x18) 跳转到非规范 Sv39 目标 0xCAFEBABE00002000；该取指页错误应报告 scause=12（Instruction page fault）、sepc=0xCAFEBABE00002000、stval=0xCAFEBABE00002000，与 Case 1/2 对照及原始 Spike 参考一致。",
+  "fix_commit": null,
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 7186,
+  "issue_validity": "valid",
+  "program_reproduced": true,
+  "programs": [
+    {
+      "assembly": "case/programs/src/repro_traptval.s",
+      "assembly_sha256": "d93a3d75a99a41c16114bc2c694e7989688cd3a4d09212730e0e658ee4b9729b",
+      "binary": "case/programs/bin/repro_traptval.bin",
+      "binary_sha256": "72252ca31ea3e5115471104acfa50b0fe7f7d5788b9a755f26bcdf6df9d6c50b",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "7f556040ad73c89db7c44b5576279f41e02d648344cb78353234d5e6bcb518ed",
+      "disasm": "case/programs/disasm/repro_traptval.disasm",
+      "disasm_sha256": "9c54a80fbb54eefc008489387b224491b9742e415a3c198a1a59285d952829d2",
+      "elf": "case/programs/elf/repro_traptval.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "rebuilt from adapted case/programs/src/repro_traptval.s using case/programs/src/build.sh (riscv64-unknown-elf-gcc -march=rv64gch_zicntr_zihpm_zicbom_zicboz_sstc -mabi=lp64d -nostdlib -nostartfiles -Wl,--no-relax -T case/programs/src/link.ld)",
+      "elf_sha256": "9bffd9ae8956982ffcf990d5eac20003bb408b82a87deceef6aa2349c1c6501e",
+      "key_addresses": {
+        "am_trap_exit": "0x800003dc",
+        "case3_arch_jalr": "0x800001b8",
+        "case3_arch_jalr_instruction": "0x800001c0",
+        "entry": "0x80000000",
+        "irq_sepc_obs": "0x80002048",
+        "report_result": "0x800002f0",
+        "s_irq_handler": "0x80000270",
+        "s_trap": "0x80000248",
+        "sig_buf": "0x80002000",
+        "spec_jalr": "0x800001b4"
+      },
+      "kind": "raw",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "881cd3186c29ca3c77ba9270d9098bd2d46d15111db82f06b84d6890a0439c77",
+      "name": "repro_traptval.bin",
+      "note": "由 issue 附件来源适配并重建；四件套同 stem 且隔离重建逐字节一致。",
+      "origin": "adapted:case/attachments/issue-7186/source/repro_traptval.S",
+      "selfcheck": {
+        "expected_outcomes": [
+          "good_trap"
+        ],
+        "mode": "uart_result_line_and_terminal_trap",
+        "note": "UART RESULT 行作为主自检证据；打包 EMU 的 AM trap 退出码路径有缺陷（a0=3 仍报 HIT GOOD TRAP），不以 HIT BAD TRAP 判定。",
+        "regexes": [
+          "^RESULT: .* BUG_REPRODUCED$"
+        ]
+      },
+      "source": "case/attachments/issue-7186/source/repro_traptval.S",
+      "source_sha256": "cc707a8b23f008bf690e5b2f215403fc4b55caff244e8d42a97a5ace5242e59b"
+    }
+  ],
+  "reason": "在精确匹配 3c75c53c90 / DefaultConfig / 1-core 的 trace-enabled EMU 上运行适配的 repro_traptval.bin（--no-diff），Case 1/2 控制均正确报告 0xCAFEBABE00002000，而 Case 3 在 STIP 中断于 spec_jalr=0x800001b4 同槽位 flushItself 之后，架构 EX_IPF 报告 stale 推测目标 0xDEADBEEF00001000 到 sepc 与 stval，与 issue 报告的 bug 签名完全一致。",
+  "reference": {
+    "model": "selfcheck",
+    "note": "当前打包 EMU 使用 --no-diff 与程序 UART RESULT 自检作为裁决；原始 issue 的 Spike 参考日志（Case 3 期望 sepc/stval=0xCAFEBABE00002000）保存在 case/attachments/issue-7186/source/xstop_vs_spike.log，本次未调用 Spike/NEMU 参考库。"
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "RTL commit 3c75c53c90 中，src/main/scala/xiangshan/backend/fu/NewCSR/TrapTvalMod.scala:27-52 记录后端跳转/xret 的完整 64 位目标 tval 与 robIdx。当同槽位中断介入时，Rob.scala:780-826 以 robIdx=deqPtr、level=RedirectLevel.flush（flushItself）发出非故障冲刷（hasBackendFault=false），但 TrapTvalMod.scala:39 的 clearFromFlush 仅在 robIdx.isBeforeSlot(robIdx) 严格为真或 io.clear 时清除 valid；同槽位 isBeforeSlot 为 false（RobPtr.scala:44-52），故 valid 保持为 true，Rename 回滚后旧 robIdx 未被覆盖。CSR.scala:214-217 将 isFetchMalAddr 异常与 fetchMalTval 接入 NewCSR.scala:851-865 及 TrapEntryHSEvent.scala:140-147，取指异常时 mepc/sepc 取 fetchMalTval(63,1)、mtval/stval 取 fetchMalTval，于是后续架构跳转（0xCAFEBABE00002000）触发 EX_IPF 时，stale 的 0xDEADBEEF00001000 被写入 sepc 与 stval。issue 附带的 fix.diff 通过跟踪 fromTargetPc 并对 jump/xret 条目改用 robIdx.needFlush(flush)（RobPtr.scala:87-90 将同槽位 flushItself 视为需要冲刷）修复该路径。",
+  "run": "run",
+  "runs": [
+    {
+      "_run_dir": "repro_traptval.bin-selfcheck",
+      "assertions": [],
+      "base_outcome": "good_trap",
+      "command": [
+        "artifacts/emulator/emu-3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+        "-i",
+        "case/programs/bin/repro_traptval.bin",
+        "--no-diff",
+        "-C",
+        "30000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/repro_traptval.bin-selfcheck.vcd"
+      ],
+      "command_record": "run/runs/repro_traptval.bin-selfcheck/command.json",
+      "cycleCnt": 25178,
+      "diffs": [],
+      "difftest_enabled": false,
+      "duration_seconds": 157.564,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "3c75c53c90",
+        "log_config": "DefaultConfig",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Shared index row is verified; build log records --config DefaultConfig, --num-cores 1, make complete and rc=0; embedded marker Core 0's Commit SHA is 3c75c53c90, dirty: 0; SHA256 verified.",
+        "observed_commit": "3c75c53c90",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+        "required_commit": "3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+        "sha256": "75c521c49743062774a365ab32824b3586175a5095c7442c0fd6a8ba60150029",
+        "size_bytes": 353009672,
+        "source": "artifacts/emu/index.tsv verified row; copied build binary and build log",
+        "status": "matched",
+        "target": "emu-3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+        "threads": "16",
+        "trace": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 3,
+          "text": "RESULT:  c1=000000000000000C,CAFEBABE00002000,CAFEBABE00002000 c2=000000000000000C,CAFEBABE00002000,CAFEBABE00002000 c3=000000000000000C,DEADBEEF00001000,DEADBEEF00001000 irq_sepc=00000000800001B4 fail=3 BUG_REPRODUCED"
+        },
+        {
+          "line": 2725,
+          "text": "[PERF ][time=               25183] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    4"
+        },
+        {
+          "line": 6675,
+          "text": "[PERF ][time=               25183] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 35334,
+          "text": "Core  0's Commit SHA is: 3c75c53c90, dirty: 0"
+        },
+        {
+          "line": 35337,
+          "text": "Core 0: HIT GOOD TRAP at pc = 0x800003dc"
+        },
+        {
+          "line": 35338,
+          "text": "Core-0 instrCnt = 2,920, cycleCnt = 25,178, IPC = 0.115974"
+        }
+      ],
+      "exit_code": 0,
+      "instrCnt": 2920,
+      "ipc": 0.115974,
+      "kind": "raw",
+      "log": "run/runs/repro_traptval.bin-selfcheck/emu.log",
+      "metrics": {
+        "cycleCnt": 25178,
+        "instrCnt": 2920,
+        "pc": "0x800003dc",
+        "terminal_event": "HIT GOOD TRAP"
+      },
+      "model": "selfcheck",
+      "origin": "adapted:case/attachments/issue-7186/source/repro_traptval.S",
+      "outcome": "good_trap",
+      "program": "case/programs/bin/repro_traptval.bin",
+      "reference": null,
+      "seconds": 157.564,
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [],
+          "outcomes": [
+            "good_trap"
+          ],
+          "regexes": [
+            "^RESULT: .* BUG_REPRODUCED$"
+          ],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [
+            "^RESULT: .* BUG_REPRODUCED$"
+          ],
+          "missing_regexes": [],
+          "outcome": "good_trap"
+        }
+      },
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 1800.0,
+      "verified_embedded_commit": "3c75c53c90",
+      "verified_sha256": "75c521c49743062774a365ab32824b3586175a5095c7442c0fd6a8ba60150029",
+      "wave": {
+        "full": {
+          "bytes": 3657301853,
+          "capture_command": [
+            "artifacts/emulator/emu-3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+            "-i",
+            "case/programs/bin/repro_traptval.bin",
+            "--no-diff",
+            "-C",
+            "30000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/repro_traptval.bin-selfcheck.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/repro_traptval.bin-selfcheck.vcd",
+          "path": "run/wave_full/repro_traptval.bin-selfcheck.vcd",
+          "run_relative_path": "repro_traptval.bin-selfcheck.vcd",
+          "sha256": "6f61892ec9a6d281d5e396d45a6ee7b08199eab9d4471a923a0e859129316193",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-20T21:53:19+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-20T21:53:19+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "seconds": 157.564,
+  "semantic_verdict": "matches_issue",
+  "short_commit": "3c75c53c90",
+  "verdict": "reproduced",
+  "warnings": [
+    "原始 issue 使用自定义 XSTop Verilator C++ testbench 与 Spike 对比；本次使用标准打包 --no-diff EMU 与适配后的 UART RESULT 自检程序。",
+    "打包 EMU 的 AM trap 退出码路径存在缺陷：a0=3 时仍输出 HIT GOOD TRAP；本次以 UART RESULT 行（fail=3 BUG_REPRODUCED）作为主自检证据，不以 HIT BAD TRAP 判定。",
+    "原始附件只提供 repro_traptval.S 与 link.ld，未提供预编译 BIN/ELF；包内 BIN/ELF/disasm 是由适配后的 .s 重建的产物（elf_kind=reconstructed），隔离重建与保留文件逐字节一致。",
+    "原始 xstop_vs_spike.log 中 Spike 的 irq_sepc_obs 为 0x800001a0，而 XiangShan 为 0x800001b4（STIP 恰好发生在 spec_jalr 同槽位）；issue 的规范期望只针对 Case 3 架构取指异常的 sepc/stval=0xCAFEBABE00002000，该差异不影响判定。另：0x800001b8 是 case3_arch_jalr 标签，实际架构 jalr 位于 0x800001c0；波形 cycle 9623 的 sepc=0x800001b8 是 s_irq_handler 的 sret 目标。",
+    "完整波形 3,657,301,853 bytes 在分析期间保存于 run/wave_full/，分析/报告完成后清理并保留路径、字节数、SHA256、complete 与清理元数据；完整波形不进入 deliver、manifest.json 或 SHA256SUMS。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 3657301853,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "75c521c49743062774a365ab32824b3586175a5095c7442c0fd6a8ba60150029",
+        "format": "vcd",
+        "path": "run/wave_full/repro_traptval.bin-selfcheck.vcd",
+        "program": "repro_traptval.bin",
+        "purged": true,
+        "run": "repro_traptval.bin-selfcheck",
+        "sha256": "6f61892ec9a6d281d5e396d45a6ee7b08199eab9d4471a923a0e859129316193",
+        "source_run": "run/runs/repro_traptval.bin-selfcheck/emu.log",
+        "purged_at": "2026-12-20T21:53:19+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "purged": true,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/repro_traptval.bin-selfcheck_window.vcd",
+    "window_waveforms": [
+      "run/wave/repro_traptval.bin-selfcheck_window.vcd"
+    ],
+    "purged_at": "2026-12-20T21:53:19+08:00",
+    "purge_reason": "analysis_and_report_complete",
+    "purged_full_waveforms": [
+      "run/wave_full/repro_traptval.bin-selfcheck.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1
+}

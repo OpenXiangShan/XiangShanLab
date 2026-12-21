@@ -1,0 +1,47 @@
+{
+  "programs": [
+    {
+      "name": "vtrig.bin",
+      "kind": "raw",
+      "origin": "case/attachments/xiangshan-vector-trigger-tval.tar.gz:xiangshan-vector-trigger-tval/vtrig.elf (flat BIN derived from original ELF; byte-identical to rebuild from original vtrig.S)",
+      "binary": "case/programs/bin/vtrig.bin",
+      "elf": "case/programs/elf/vtrig.elf",
+      "elf_kind": "original",
+      "elf_origin": "case/attachments/xiangshan-vector-trigger-tval.tar.gz:xiangshan-vector-trigger-tval/vtrig.elf (exactly preserved as case/programs/elf/vtrig.elf)",
+      "disasm": "case/programs/disasm/vtrig.disasm",
+      "source": "case/attachments/extracted/xiangshan-vector-trigger-tval/vtrig.S",
+      "assembly": "case/programs/src/vtrig.s",
+      "note": "Issue 附件原样提供 vtrig.S、link.ld 与 vtrig.elf；包内 ELF 与附件 ELF 逐字节一致，assembly 与附件源码逐字节一致。包内 flat BIN 由原始 ELF 导出，并与 case/programs/src/build.sh 从 vtrig.s 重建的 BIN 逐字节一致（SHA256 2f955dfda82417a6d4ad6c774abd7b53262eccb0277a37dc86536f0a229acec0）；重建 ELF 因链接/ELF 元数据差异未与原 ELF 逐字节一致（重建 SHA256 e7a04ede344aaaf382ff3690f306829021174a64a848593e5a976e31bb3c99d6）。",
+      "binary_sha256": "2f955dfda82417a6d4ad6c774abd7b53262eccb0277a37dc86536f0a229acec0",
+      "elf_sha256": "11c3b3fbdbbef7d74e850b2b93094058a942faeb39fff68dc67cf620aef23325",
+      "disasm_sha256": "dbb08e20eed34359e798100673550762559879fd4a267f8e6d261ce86434861f",
+      "assembly_sha256": "49cd009538dce6f81efde109965176da11a5ec37ec3ffdd987b3f11308cfc222",
+      "rebuild": {
+        "toolchain": "riscv64-unknown-elf-gcc + objcopy",
+        "march": "rv64gcv_zicsr",
+        "mabi": "lp64",
+        "source": "case/programs/src/vtrig.s",
+        "linker_script": "case/programs/src/link.ld",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh <output-dir>",
+        "rebuilt_bin_sha256": "2f955dfda82417a6d4ad6c774abd7b53262eccb0277a37dc86536f0a229acec0",
+        "rebuilt_elf_sha256": "e7a04ede344aaaf382ff3690f306829021174a64a848593e5a976e31bb3c99d6",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true,
+        "elf_byte_identical": false,
+        "elf_note": "包内 ELF 为原始附件精确副本；重建 ELF 仅链接/ELF 元数据不同，重建 BIN 与原始 BIN 逐字节一致。"
+      },
+      "key_addresses": {
+        "entry": "0x80000000",
+        "trigger_handler": "0x80000308",
+        "fail_bad_trap": "0x80000302"
+      }
+    }
+  ],
+  "warnings": [
+    "原始附件 xiangshan-vector-trigger-tval.tar.gz 提供 vtrig.S、link.ld 与原 ELF；包内 ELF 与源码为附件精确副本。",
+    "包内 flat BIN 由原始 ELF 导出，并与从 vtrig.s 隔离重建的 BIN 逐字节一致；重建 ELF 因链接/ELF 元数据差异未与原 ELF 逐字节一致。",
+    "输入 metadata.json 标明 has_comments=false；未抓取或伪造 GitHub 评论。",
+    "该程序为 selfcheck，不依赖包内 NEMU/Spike 参考库；附件 Sail 结果仅作为 issue 原始期望证据保留。"
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "number": 5943,
+  "title": "Incorrect `mtval` for faulting `vsse16.v` on kunminghu-v2",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/5943",
+  "branch": "master (kunminghu-v2)",
+  "metadata": {
+    "number": 5943,
+    "title": "Incorrect `mtval` for faulting `vsse16.v` on kunminghu-v2",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/5943",
+    "state": "open",
+    "labels": [
+      "type: bug/confirmed",
+      "module: unknown"
+    ],
+    "author": "youzi27",
+    "created_at": "2026-05-11T09:22:11Z",
+    "updated_at": "2026-05-26T05:41:01Z",
+    "source_files": [
+      "issue-5943/source/testcase.zip",
+      "issue-5943/source/program-01.S",
+      "issue-5943/source/program-02.txt",
+      "issue-5943/source/program-03.txt",
+      "issue-5943/source/program-04.txt",
+      "issue-5943/source/program-05.txt",
+      "issue-5943/source/program-06.txt",
+      "issue-5943/source/program-07.txt",
+      "issue-5943/source/program-08.txt"
+    ],
+    "archive_files": [
+      "issue-5943/source/testcase.zip"
+    ],
+    "has_comments": true
+  },
+  "commit_candidates": [
+    {
+      "sha": "f3cc750109cc2a0ff6c12a920221f1a5a324bc75",
+      "source": "comments.md",
+      "reason": "报告者明确说明使用 commit f3cc750 复现 issue"
+    },
+    {
+      "sha": "2bec9bddf90fa1ddd2690f344ef3f34e4346bb9e",
+      "source": "comments.md",
+      "reason": "维护者指出该问题由提交 2bec9bdd（PR #5292）引入"
+    },
+    {
+      "sha": "9045e0633128bd6486859a6bbe97f96633a5da4f",
+      "source": "comments.md",
+      "reason": "上游修复提交 fix(StoreQueue): store cannot determine exception priority using sqidx (#6108)"
+    }
+  ],
+  "expected_behavior": "在 PC=0x800023dc 执行 vsse16.v v20,(s3),t4（s3=0x19, t4=1, vl=25）时，应触发 store access fault（mcause=7）并把 mtval 记录为首个出错元素地址 0x19。",
+  "actual_behavior": "XiangShan 在相同指令上正确触发 store access fault（mcause=7, mepc=0x800023dc），但 mtval 被较晚的向量元素地址覆盖为 0x31，并在 pc=0x0080002328 与 NEMU 报告 mtval different。",
+  "assertion_text": "mtval different at pc = 0x0080002328, right = 0x0000000000000019, wrong = 0x0000000000000031",
+  "failing_pc": "0x800023dc",
+  "failing_instruction": "vsse16.v v20,(s3),t4",
+  "mismatch_pc": "0x0080002328",
+  "configuration": {
+    "config": "MinimalConfig",
+    "key_parameters": {
+      "StoreQueueSize": 20,
+      "VSMergeBufferSize": 8
+    },
+    "reference_model": "NEMU",
+    "reference_library": "ready-nemu.so"
+  }
+}

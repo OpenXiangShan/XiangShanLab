@@ -1,0 +1,153 @@
+{
+  "exit_code": 0,
+  "timed_out": false,
+  "timeout_seconds": 1800.0,
+  "startup_error": false,
+  "duration_seconds": 157.564,
+  "outcome": "good_trap",
+  "base_outcome": "good_trap",
+  "events": [
+    {
+      "line": 3,
+      "text": "RESULT:  c1=000000000000000C,CAFEBABE00002000,CAFEBABE00002000 c2=000000000000000C,CAFEBABE00002000,CAFEBABE00002000 c3=000000000000000C,DEADBEEF00001000,DEADBEEF00001000 irq_sepc=00000000800001B4 fail=3 BUG_REPRODUCED"
+    },
+    {
+      "line": 2725,
+      "text": "[PERF ][time=               25183] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    4"
+    },
+    {
+      "line": 6675,
+      "text": "[PERF ][time=               25183] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+    },
+    {
+      "line": 35334,
+      "text": "Core  0's Commit SHA is: 3c75c53c90, dirty: 0"
+    },
+    {
+      "line": 35337,
+      "text": "Core 0: HIT GOOD TRAP at pc = 0x800003dc"
+    },
+    {
+      "line": 35338,
+      "text": "Core-0 instrCnt = 2,920, cycleCnt = 25,178, IPC = 0.115974"
+    }
+  ],
+  "diffs": [],
+  "assertions": [],
+  "metrics": {
+    "instrCnt": 2920,
+    "cycleCnt": 25178,
+    "terminal_event": "HIT GOOD TRAP",
+    "pc": "0x800003dc"
+  },
+  "selfcheck": {
+    "expected": {
+      "regexes": [
+        "^RESULT: .* BUG_REPRODUCED$"
+      ],
+      "forbidden_regexes": [],
+      "outcomes": [
+        "good_trap"
+      ],
+      "selfcheck_mismatch": false
+    },
+    "observed": {
+      "matched_regexes": [
+        "^RESULT: .* BUG_REPRODUCED$"
+      ],
+      "missing_regexes": [],
+      "forbidden_hits": [],
+      "outcome": "good_trap"
+    },
+    "expected_mismatch": false,
+    "matches_expected": true
+  },
+  "command": [
+    "artifacts/emulator/emu-3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+    "-i",
+    "case/programs/bin/repro_traptval.bin",
+    "--no-diff",
+    "-C",
+    "30000",
+    "--dump-wave-full",
+    "--wave-path=run/wave_full/repro_traptval.bin-selfcheck.vcd"
+  ],
+  "emu": {
+    "target": "emu-3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+    "sha": "3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+    "config": "DefaultConfig",
+    "cores": "1",
+    "threads": "16",
+    "trace": "vcd",
+    "difftest": "1",
+    "chiseldb": "1",
+    "status": "matched",
+    "build_status": "done",
+    "path": "artifacts/emulator/emu-3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+    "log_path": "artifacts/emulator/build.log",
+    "size_bytes": 353009672,
+    "sha256": "75c521c49743062774a365ab32824b3586175a5095c7442c0fd6a8ba60150029",
+    "embedded_commit": "3c75c53c90",
+    "marker_status": "matched",
+    "marker_expected": true,
+    "log_config": "DefaultConfig",
+    "log_cores": "1",
+    "log_has_rc0": true,
+    "source": "artifacts/emu/index.tsv verified row; copied build binary and build log",
+    "note": "Shared index row is verified; build log records --config DefaultConfig, --num-cores 1, make complete and rc=0; embedded marker Core 0's Commit SHA is 3c75c53c90, dirty: 0; SHA256 verified.",
+    "required_commit": "3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "observed_commit": "3c75c53c90",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "commit_verified": true,
+    "config_verified": true,
+    "config_match": true
+  },
+  "verified_sha256": "75c521c49743062774a365ab32824b3586175a5095c7442c0fd6a8ba60150029",
+  "verified_embedded_commit": "3c75c53c90",
+  "reference": null,
+  "program": "case/programs/bin/repro_traptval.bin",
+  "log": "run/runs/repro_traptval.bin-selfcheck/emu.log",
+  "env": {},
+  "wave_policy_version": 1,
+  "wave": {
+    "policy_version": 1,
+    "required": true,
+    "status": "captured",
+    "trace_supported": true,
+    "trace_info": {
+      "supported": true,
+      "format": "vcd",
+      "vcd": true,
+      "fst": false
+    },
+    "full": {
+      "path": "run/wave_full/repro_traptval.bin-selfcheck.vcd",
+      "run_relative_path": "repro_traptval.bin-selfcheck.vcd",
+      "package_path": "run/wave_full/repro_traptval.bin-selfcheck.vcd",
+      "format": "vcd",
+      "capture_command": [
+        "artifacts/emulator/emu-3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+        "-i",
+        "case/programs/bin/repro_traptval.bin",
+        "--no-diff",
+        "-C",
+        "30000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/repro_traptval.bin-selfcheck.vcd"
+      ],
+      "bytes": 3657301853,
+      "sha256": "6f61892ec9a6d281d5e396d45a6ee7b08199eab9d4471a923a0e859129316193",
+      "complete": true,
+      "truncated": false,
+      "purged": true,
+      "purged_at": "2026-12-20T21:53:19+08:00",
+      "purge_reason": "analysis_and_report_complete"
+    },
+    "purged": true,
+    "purged_at": "2026-12-20T21:53:19+08:00",
+    "purge_reason": "analysis_and_report_complete"
+  }
+}

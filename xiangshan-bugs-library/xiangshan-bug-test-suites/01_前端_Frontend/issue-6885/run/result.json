@@ -1,0 +1,622 @@
+{
+  "ai_triage": {
+    "alternate_explanation": "未发现替代解释。原 issue 日志与本次日志在异常 cause、EPC、tval、mtinst/htinst 及 mtval2/htval 差异上逐字段一致；NEMU reference 为 issue 指定的 112f2fd1，并按 riscv64-xs-ref_defconfig 构建；本次使用的 EMU 在精确 commit 1fd6f257 上按 issue 要求的 KunminghuV2Config 与单核配置重建，config_match=true，构建日志与 difftest_profile.json 均已核对。维护者指出原程序在 v3 上因新的 BP/prefetch/FtqOffset 定义总偏移为 0 而不复现，这是 v3 实现差异，不影响 v2 结论。",
+    "confidence": 0.99,
+    "evidence_lines": [
+      "L5: Core  0's Commit SHA is: 1fd6f25746, dirty: 0",
+      "L69: [31] exception pc 0000000080200000 inst 00000000 cause 0000000000000014 <--",
+      "IGPFOFF01 L95: mcause: 0x0000000000000014      mepc: 0x0000000080200000     mtval: 0x0000000080200000",
+      "IGPFOFF01 L99-L100: mtval2: 0x000000002000fc00; mtinst: 0x0000000000003000",
+      "IGPFOFF01 L193: mtval2 different at pc = 0x008020000e, right = 0x000000002000fc00, wrong = 0x000000002000fbf1",
+      "IGPFOFF01 L194-L195: Core 0: ABORT at pc = 0x8020000e; Core-0 instrCnt = 435, cycleCnt = 6,369, IPC = 0.068300",
+      "IGPFOFF06 L96: scause: 0x0000000000000014      sepc: 0x0000000080200000     stval: 0x0000000080200000",
+      "IGPFOFF06 L99-L100: htval: 0x000000002000fc00; htinst: 0x0000000000003000",
+      "IGPFOFF06 L193: htval different at pc = 0x008020000e, right = 0x000000002000fc00, wrong = 0x000000002000fbf1",
+      "IGPFOFF06 L194-L195: Core 0: ABORT at pc = 0x8020000e; Core-0 instrCnt = 444, cycleCnt = 6,403, IPC = 0.069342",
+      "RTL IPrefetch.scala@1fd6f257 L246-L253: s1_req_gpaddr 对 gpf 统一减 (i << blockOffBits)，未排除 isForVSnonLeafPTE",
+      "RTL GPAMem.scala@1fd6f257 L29-L35: gpa = gpabase + Cat(ftqOffset, 0.U(instOffsetBits.W))，未排除 isForVSnonLeafPTE",
+      "RISC-V Privileged Manual (knowledge asset riscv-privileged_en.txt) L9345-L9353 / L10100-L10106: 隐式 VS-stage 访问的 htval/mtval2 必须为 0 或故障 GPA >> 2",
+      "RISC-V Privileged Manual L10793-L10813: 非零第二地址且隐式 VS-stage 访问时 mtinst/htinst 必须为 RV64 Table 56 的 0x3000"
+    ],
+    "issue_expected": "跨页取指在 PC=0x80200000 触发隐式 VS-stage PTE 读取的 instruction guest-page fault（cause=20, xepc=0x80200000, xtval=0 或 0x80200000）。故障 PTE GPA 为 0x8003f000；mtval2/htval 应允许为 0，若非零应为 0x8003f000 >> 2 = 0x2000fc00，mtinst/htinst 为 0x3000。",
+    "model": "nemu",
+    "observed": "在精确匹配 1fd6f25746 与 KunminghuV2Config 的 RTL EMU、以及 issue 指定的 NEMU 112f2fd1 参考模型上，M-route IGPFOFF01.elf 于 L69 记录 exception pc=0x80200000 cause=20，参考侧 mtval2=0x2000fc00、mtinst=0x3000，L193 报告 mtval2 different at pc=0x008020000e（right=0x2000fc00, wrong=0x2000fbf1），随后 ABORT（instrCnt=435, cycleCnt=6369）；HS-route IGPFOFF06.elf 同样在 L69 触发 cause=20，参考侧 htval=0x2000fc00、htinst=0x3000，L193 报告 htval different at pc=0x008020000e（right=0x2000fc00, wrong=0x2000fbf1），随后 ABORT（instrCnt=444, cycleCnt=6403）。",
+    "program": "IGPFOFF01.elf",
+    "reason": "两条复现路线都在目标隐式 VS-stage PTE 读取上正确触发 cause=20 异常，且 EPC/tval/xtinst 与 issue 一致，唯一关键差异是 DUT 的 mtval2/htval 为 0x2000fbf1 而参考为 0x2000fc00。RTL 源码证据精确解释偏差：IPrefetch.scala L246-L253 对所有 gpf 的 s1_req_gpaddr 统一减去 fetch-port 偏移，GPAMem.scala L29-L35 又统一加上 ftqOffset << instOffsetBits，两步均未排除 isForVSnonLeafPTE；0x8003f000 - 64 + 2*2 = 0x8003efc4，右移 2 位即 0x2000fbf1。该行为违反 H extension 1.0 对隐式 VS-stage 访问的 htval/mtval2 规定，且 issue 标记 type: bug/confirmed，维护者确认 v2 修复已合并，因此是真实运行时 RTL bug。",
+    "status": "ok",
+    "verdict": "matches_issue"
+  },
+  "case": "case",
+  "commit": "1fd6f257469ba99a00004595c92a3e5d482e9619",
+  "commit_evidence": {
+    "reason": "Environment 中给出 XiangShan Kunminghu-v2 commit 1fd6f257 与 KunminghuV2Config；原始日志和本次运行内嵌 marker 均为 1fd6f25746, dirty: 0",
+    "sha": "1fd6f257469ba99a00004595c92a3e5d482e9619",
+    "source": "description.md"
+  },
+  "constructed": {
+    "sources": [],
+    "warnings": [
+      "未新构造最小复现程序；直接使用 issue 评论附件中的预编译 IGPFOFF01.elf 和 IGPFOFF06.elf。仅额外构造了与 KMHV2 Native Difftest 内置 boot flash 一致的 24 字节 boot.bin（boot.s），用于通过 --flash=boot.bin 让 DUT 与 NEMU 使用相同启动镜像。"
+    ]
+  },
+  "deliver": true,
+  "deterministic_evidence": "diff_mismatch",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "L2: start emu-1fd6f257469ba99a00004595c92a3e5d482e9619-KunminghuV2Config (config=KunminghuV2Config threads=16 trace=1 difftest=1 chisel=1)",
+      "L680: make config=KunminghuV2Config threads=16 trace=1 difftest=1 chisel=1 jobs=8 ldflags=-static",
+      "L684: --target-dir build/rtl --config KunminghuV2Config --issue E.b",
+      "L685: --num-cores 1 --with-chiseldb --target systemverilog --enable-difftest --full-stacktrace",
+      "L1072: [860] enableCHI: true",
+      "L3152: === 2026-12-18T12:00:08+08:00 make complete",
+      "L3153: ### 2026-12-18T12:00:10+08:00 unshare/make rc=0 timeout=False",
+      "Core  0's Commit SHA is: 1fd6f25746, dirty: 0"
+    ],
+    "build_status": "done",
+    "built_at": "2026-12-18T12:00:10+08:00",
+    "candidates": [
+      {
+        "commit": "1fd6f257469ba99a00004595c92a3e5d482e9619",
+        "config": "DefaultConfig",
+        "cores": 1,
+        "path": "/nfs/home/yaoliping/xs_workspace/TASK/XiangShan-bug-repro/build/emu-1fd6f257469ba99a00004595c92a3e5d482e9619",
+        "reason": "Commit matches, but config is DefaultConfig instead of required KunminghuV2Config; not used as reproduction evidence.",
+        "status": "mismatch"
+      },
+      {
+        "commit": "1fd6f257469ba99a00004595c92a3e5d482e9619",
+        "config": "KunminghuV2Config",
+        "cores": 1,
+        "hash_matches_recorded": null,
+        "historical_sha256": null,
+        "path": "artifacts/emulator/emu-1fd6f257469ba99a00004595c92a3e5d482e9619-kmhv2",
+        "reason": "Freshly built in isolated worktree from commit 1fd6f257 with CONFIG=KunminghuV2Config NUM_CORES=1; build exit 0; embedded marker 1fd6f25746, dirty: 0; difftest_profile.json records XIANGSHAN_KMHV2 and numCores=1.",
+        "sha256": "8a1e9e10d79aa45270c852d5d6f9777ac1b9f83169599edd07fda40d634b19e0",
+        "sha256_origin": "computed_from_packaged_binary",
+        "status": "matched"
+      }
+    ],
+    "chiseldb": "1",
+    "commit_verified": true,
+    "config": "KunminghuV2Config",
+    "config_evidence_file": "artifacts/emulator/difftest_profile.json",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_verified": true,
+    "cores": "1",
+    "difftest": "1",
+    "dirty": false,
+    "embedded_commit": "1fd6f25746",
+    "hash_matches_recorded": true,
+    "log_config": "KunminghuV2Config",
+    "log_cores": "1",
+    "log_has_rc0": true,
+    "log_path": "artifacts/emulator/build.log",
+    "marker_expected": true,
+    "marker_status": "matched",
+    "note": "Trace-enabled EMU (VerilatedVcdC) at exact commit 1fd6f257469ba99a00004595c92a3e5d482e9619 and KunminghuV2Config, 1 core. Build log records trace=1/EMU_TRACE=1, --config KunminghuV2Config, --num-cores 1, enableCHI: true, CommitIDModule SHA=1fd6f25746, make complete and unshare/make rc=0.",
+    "observed_commit": "1fd6f25746",
+    "observed_config": "KunminghuV2Config",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-1fd6f257469ba99a00004595c92a3e5d482e9619-kmhv2",
+    "required_commit": "1fd6f257469ba99a00004595c92a3e5d482e9619",
+    "required_config": "KunminghuV2Config",
+    "required_cores": "1",
+    "sha": "1fd6f257469ba99a00004595c92a3e5d482e9619",
+    "sha256": "8a1e9e10d79aa45270c852d5d6f9777ac1b9f83169599edd07fda40d634b19e0",
+    "size_bytes": 295657344,
+    "source": "shared build emu-1fd6f257469ba99a00004595c92a3e5d482e9619-KunminghuV2Config with build log from artifacts/legacy-build/logs/static-emu-1fd6f257469ba99a00004595c92a3e5d482e9619-KunminghuV2Config.log; binary and log copied into package",
+    "status": "matched",
+    "target": "emu-1fd6f257469ba99a00004595c92a3e5d482e9619-kmhv2",
+    "threads": "16",
+    "trace": "vcd"
+  },
+  "evidence": "diff_mismatch",
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 6885,
+  "program_reproduced": true,
+  "programs": [
+    {
+      "assembly": "case/programs/src/IGPFOFF01.s",
+      "assembly_sha256": "601a8806695d1b4909f1904b9b89923458d31cc5b7c832eb214f7c7d02fe60ec",
+      "binary": "case/programs/bin/IGPFOFF01.bin",
+      "binary_sha256": "07dc72f7dc02d18156dff2cb413836d09cdd057c1ef5bceeca17f5557d09bec9",
+      "disasm": "case/programs/disasm/IGPFOFF01.disasm",
+      "disasm_sha256": "ce4499d0d5fd1420b8882feb2cfbac995aa1b9f4ca92d452f481da2b0efa29c8",
+      "elf": "case/programs/elf/IGPFOFF01.elf",
+      "elf_sha256": "7cb9b0aef8cd87b48720022b4660d926c7d3040365fe51f61c30cc99080f5712",
+      "kind": "elf",
+      "name": "IGPFOFF01.elf",
+      "note": "Prebuilt ELF from GitHub comment attachment incorrect_mtval2_htval_for_PTE_fetch_faults_6885.zip; raw BIN extracted from ELF LOAD segments. Rebuildable lossless disassembly IGPFOFF01.s + link_IGPFOFF01.ld + build.sh rebuilds the BIN byte-for-byte (SHA256 07dc72f7dc02d18156dff2cb413836d09cdd057c1ef5bceeca17f5557d09bec9); the rebuilt ELF differs only in ELF/linker metadata (59 bytes; rebuilt 45ca77c02978ef679fb1c9498c0b0d4199cd5dbbb93ca4e565fe72805684af10 vs original 7cb9b0aef8cd87b48720022b4660d926c7d3040365fe51f61c30cc99080f5712).",
+      "origin": "comments.md:incorrect_mtval2_htval_for_PTE_fetch_faults_6885.zip:IGPFOFF01.elf",
+      "source": null
+    },
+    {
+      "assembly": "case/programs/src/IGPFOFF06.s",
+      "assembly_sha256": "e98e77833c529b252dbd75c2b7e75510c276977467ef56e05a9d7190ec8fb56f",
+      "binary": "case/programs/bin/IGPFOFF06.bin",
+      "binary_sha256": "0908633df4fca30de55f2e0259534652911904b219876926b70f46932c400eb3",
+      "disasm": "case/programs/disasm/IGPFOFF06.disasm",
+      "disasm_sha256": "bac24ca8696ce6b8c7b05522fc1973280611aa87738b7edaacb937ceb2447add",
+      "elf": "case/programs/elf/IGPFOFF06.elf",
+      "elf_sha256": "71d460086b0ed0fc9749ea9ca5aef627edf2dc9cc3d038a997e0ca1d21e3200a",
+      "kind": "elf",
+      "name": "IGPFOFF06.elf",
+      "note": "Prebuilt ELF from GitHub comment attachment incorrect_mtval2_htval_for_PTE_fetch_faults_6885.zip; raw BIN extracted from ELF LOAD segments. Rebuildable lossless disassembly IGPFOFF06.s + link_IGPFOFF06.ld + build.sh rebuilds the BIN byte-for-byte (SHA256 0908633df4fca30de55f2e0259534652911904b219876926b70f46932c400eb3); the rebuilt ELF differs only in ELF/linker metadata (60 bytes; rebuilt 0167979b904351bd2807b29c0fb4a40c26d7bad3c12cb80e208bdfbe32db9732 vs original 71d460086b0ed0fc9749ea9ca5aef627edf2dc9cc3d038a997e0ca1d21e3200a).",
+      "origin": "comments.md:incorrect_mtval2_htval_for_PTE_fetch_faults_6885.zip:IGPFOFF06.elf",
+      "source": null
+    },
+    {
+      "assembly": "case/programs/src/boot.s",
+      "assembly_sha256": "b4dac0ca239d9688c9c1d99a0a76239182b34cd1ce328960e862280c7bab5f74",
+      "binary": "case/programs/bin/boot.bin",
+      "binary_sha256": "02dc30a731b855987e452409b608251133dd4cc40cc40c82f7c7c5e68fbcb6ac",
+      "disasm": "case/programs/disasm/boot.disasm",
+      "disasm_sha256": "9e88136d6de9f4cca6db4f1b6c066243fd751c970b26acceb2797f721f4b1ef2",
+      "elf": "case/programs/elf/boot.elf",
+      "elf_sha256": "30e34bdb2e8f9e34c752f999d62c7cbb45e6de12257a621cfa9b897980d51242",
+      "kind": "built",
+      "name": "boot.bin",
+      "note": "Constructed 24-byte boot flash matching the KMHV2 Native Difftest built-in 6-instruction sequence (csrsi mnstatus,8; addiw t0,zero,1; slli t1,t0,0x2a; csrc mstatus,t1; slli t0,t0,0x1f; jr t0). Built from boot.s + link_boot.ld + build.sh; rebuilt boot.bin matches byte-for-byte (SHA256 02dc30a731b855987e452409b608251133dd4cc40cc40c82f7c7c5e68fbcb6ac). Must be passed explicitly as --flash=boot.bin so DUT and NEMU use the same flash image.",
+      "origin": "constructed/boot.s",
+      "source": "case/programs/src/boot.s"
+    }
+  ],
+  "reason": "在精确匹配 commit 1fd6f257 与 KunminghuV2Config（1 core）的 RTL EMU 上，使用 issue 指定的 NEMU 112f2fd1 参考模型，IGPFOFF01.elf（M-route）和 IGPFOFF06.elf（HS-route）均精确复现 issue #6885：跨页取指触发隐式 VS-stage PTE 读取的 cause=20 guest-page fault，但 DUT 的 mtval2/htval 为 0x2000fbf1（GPA 0x8003efc4），参考值为 0x2000fc00（GPA 0x8003f000 >> 2）；差异与 IPrefetch/GPAMem 未排除 isForVSnonLeafPTE 的偏移算术完全吻合。",
+  "reference": {
+    "commit": "",
+    "commit_source": "",
+    "commit_verified": false,
+    "model": "nemu",
+    "nemu": {
+      "commit": "112f2fd1e68d1c8978f964f6a2846104dcd928e8",
+      "config": "riscv64-xs-ref_defconfig",
+      "model": "nemu",
+      "path": "artifacts/references/ready-nemu.so",
+      "sha256": "599c7d16d58bb63b421635ea24db9ea20bfbe725368a39a541eaba3481083283"
+    },
+    "path": "artifacts/references/ready-nemu.so",
+    "sha256": "599c7d16d58bb63b421635ea24db9ea20bfbe725368a39a541eaba3481083283",
+    "sha256_verified": false,
+    "size_bytes": 558008
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "程序在精确匹配 commit 1fd6f25746 与 KunminghuV2Config（1 core）的 RTL EMU 上实际执行，于 PC=0x80200000 跨页取指触发隐式 VS-stage PTE 读取的 instruction guest-page fault（cause=20），但 DUT 将 mtval2/htval 报告为 0x2000fbf1（对应 GPA 0x8003efc4），而非规范允许的 0 或正确值 0x2000fc00（故障 PTE GPA 0x8003f000 >> 2），直接违反 H extension 1.0 对隐式 VS-stage PTE 访问的 htval/mtval2 要求；根因对应 IPrefetch 减 fetch-port 偏移、GPAMem 加 instruction offset 时未排除 isForVSnonLeafPTE。维护者评论确认 v2 修复已合并。",
+  "run": "run",
+  "runs": [
+    {
+      "_run_dir": "IGPFOFF01.elf-nemu",
+      "assertions": [],
+      "base_outcome": "diff_mismatch",
+      "command": [
+        "artifacts/emulator/emu-1fd6f257469ba99a00004595c92a3e5d482e9619-kmhv2",
+        "-i",
+        "case/programs/elf/IGPFOFF01.elf",
+        "--diff",
+        "artifacts/references/ready-nemu.so",
+        "--ram-size=256MB",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/IGPFOFF01.elf-nemu.vcd",
+        "--max-cycles=50000",
+        "--max-instr=20000",
+        "--no-squash",
+        "--seed=1",
+        "--flash=case/programs/bin/boot.bin"
+      ],
+      "cycleCnt": 6369,
+      "diffs": [
+        {
+          "pc": "0x008020000e",
+          "register": "mtval2",
+          "right": "0x000000002000fc00",
+          "wrong": "0x000000002000fbf1"
+        }
+      ],
+      "difftest_enabled": true,
+      "duration_seconds": 19.178,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "KunminghuV2Config",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "1fd6f25746",
+        "log_config": "KunminghuV2Config",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Trace-enabled EMU (VerilatedVcdC) at exact commit 1fd6f257469ba99a00004595c92a3e5d482e9619 and KunminghuV2Config, 1 core. Build log records trace=1/EMU_TRACE=1, --config KunminghuV2Config, --num-cores 1, enableCHI: true, CommitIDModule SHA=1fd6f25746, make complete and unshare/make rc=0.",
+        "observed_commit": "1fd6f25746",
+        "observed_config": "KunminghuV2Config",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-1fd6f257469ba99a00004595c92a3e5d482e9619-kmhv2",
+        "required_commit": "1fd6f257469ba99a00004595c92a3e5d482e9619",
+        "required_config": "KunminghuV2Config",
+        "required_cores": "1",
+        "sha": "1fd6f257469ba99a00004595c92a3e5d482e9619",
+        "sha256": "8a1e9e10d79aa45270c852d5d6f9777ac1b9f83169599edd07fda40d634b19e0",
+        "size_bytes": 295657344,
+        "source": "shared build emu-1fd6f257469ba99a00004595c92a3e5d482e9619-KunminghuV2Config with build log from artifacts/legacy-build/logs/static-emu-1fd6f257469ba99a00004595c92a3e5d482e9619-KunminghuV2Config.log; binary and log copied into package",
+        "status": "matched",
+        "target": "emu-1fd6f257469ba99a00004595c92a3e5d482e9619-kmhv2",
+        "threads": "16",
+        "trace": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 7,
+          "text": "Core  0's Commit SHA is: 1fd6f25746, dirty: 0"
+        },
+        {
+          "line": 195,
+          "text": " mtval2 different at pc = 0x008020000e, right = 0x000000002000fc00, wrong = 0x000000002000fbf1"
+        },
+        {
+          "line": 196,
+          "text": "Core 0: ABORT at pc = 0x8020000e"
+        },
+        {
+          "line": 197,
+          "text": "Core-0 instrCnt = 435, cycleCnt = 6,369, IPC = 0.068300"
+        }
+      ],
+      "exit_code": 1,
+      "instrCnt": 435,
+      "kind": "elf",
+      "log": "run/runs/IGPFOFF01.elf-nemu/emu.log",
+      "metrics": {
+        "cycleCnt": 6369,
+        "instrCnt": 435,
+        "pc": "0x8020000e",
+        "terminal_event": "ABORT"
+      },
+      "model": "nemu",
+      "origin": "comments.md:incorrect_mtval2_htval_for_PTE_fetch_faults_6885.zip:IGPFOFF01.elf",
+      "outcome": "diff_mismatch",
+      "program": "case/programs/elf/IGPFOFF01.elf",
+      "reference": {
+        "commit": "",
+        "commit_source": "",
+        "commit_verified": false,
+        "model": "nemu",
+        "path": "artifacts/references/ready-nemu.so",
+        "sha256": "599c7d16d58bb63b421635ea24db9ea20bfbe725368a39a541eaba3481083283",
+        "sha256_verified": false,
+        "size_bytes": 558008
+      },
+      "seconds": 19.178,
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [],
+          "outcomes": [
+            "diff_mismatch"
+          ],
+          "regexes": [
+            "Core 0: ABORT at pc = 0x8020000e",
+            "mtval2 different at pc = 0x008020000e"
+          ],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [
+            "Core 0: ABORT at pc = 0x8020000e",
+            "mtval2 different at pc = 0x008020000e"
+          ],
+          "missing_regexes": [],
+          "outcome": "diff_mismatch"
+        }
+      },
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 12000.0,
+      "verified_embedded_commit": "1fd6f25746",
+      "verified_sha256": "8a1e9e10d79aa45270c852d5d6f9777ac1b9f83169599edd07fda40d634b19e0",
+      "wave": {
+        "full": {
+          "bytes": 1271615682,
+          "capture_command": [
+            "artifacts/emulator/emu-1fd6f257469ba99a00004595c92a3e5d482e9619-kmhv2",
+            "-i",
+            "case/programs/elf/IGPFOFF01.elf",
+            "--diff",
+            "artifacts/references/ready-nemu.so",
+            "--ram-size=256MB",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/IGPFOFF01.elf-nemu.vcd",
+            "--max-cycles=50000",
+            "--max-instr=20000",
+            "--no-squash",
+            "--seed=1",
+            "--flash=case/programs/bin/boot.bin"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/IGPFOFF01.elf-nemu.vcd",
+          "path": "run/wave_full/IGPFOFF01.elf-nemu.vcd",
+          "run_relative_path": "IGPFOFF01.elf-nemu.vcd",
+          "sha256": "6642f102683784ee25291ad469a68299c9247a016cf699dfaab8b13bf0c35d92",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-20T17:41:37+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-20T17:41:37+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    },
+    {
+      "_run_dir": "IGPFOFF06.elf-nemu",
+      "assertions": [],
+      "base_outcome": "diff_mismatch",
+      "command": [
+        "artifacts/emulator/emu-1fd6f257469ba99a00004595c92a3e5d482e9619-kmhv2",
+        "-i",
+        "case/programs/elf/IGPFOFF06.elf",
+        "--diff",
+        "artifacts/references/ready-nemu.so",
+        "--ram-size=256MB",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/IGPFOFF06.elf-nemu.vcd",
+        "--max-cycles=50000",
+        "--max-instr=20000",
+        "--no-squash",
+        "--seed=1",
+        "--flash=case/programs/bin/boot.bin"
+      ],
+      "cycleCnt": 6403,
+      "diffs": [
+        {
+          "pc": "0x008020000e",
+          "register": "htval",
+          "right": "0x000000002000fc00",
+          "wrong": "0x000000002000fbf1"
+        }
+      ],
+      "difftest_enabled": true,
+      "duration_seconds": 13.069,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "KunminghuV2Config",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "1fd6f25746",
+        "log_config": "KunminghuV2Config",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Trace-enabled EMU (VerilatedVcdC) at exact commit 1fd6f257469ba99a00004595c92a3e5d482e9619 and KunminghuV2Config, 1 core. Build log records trace=1/EMU_TRACE=1, --config KunminghuV2Config, --num-cores 1, enableCHI: true, CommitIDModule SHA=1fd6f25746, make complete and unshare/make rc=0.",
+        "observed_commit": "1fd6f25746",
+        "observed_config": "KunminghuV2Config",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-1fd6f257469ba99a00004595c92a3e5d482e9619-kmhv2",
+        "required_commit": "1fd6f257469ba99a00004595c92a3e5d482e9619",
+        "required_config": "KunminghuV2Config",
+        "required_cores": "1",
+        "sha": "1fd6f257469ba99a00004595c92a3e5d482e9619",
+        "sha256": "8a1e9e10d79aa45270c852d5d6f9777ac1b9f83169599edd07fda40d634b19e0",
+        "size_bytes": 295657344,
+        "source": "shared build emu-1fd6f257469ba99a00004595c92a3e5d482e9619-KunminghuV2Config with build log from artifacts/legacy-build/logs/static-emu-1fd6f257469ba99a00004595c92a3e5d482e9619-KunminghuV2Config.log; binary and log copied into package",
+        "status": "matched",
+        "target": "emu-1fd6f257469ba99a00004595c92a3e5d482e9619-kmhv2",
+        "threads": "16",
+        "trace": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 7,
+          "text": "Core  0's Commit SHA is: 1fd6f25746, dirty: 0"
+        },
+        {
+          "line": 195,
+          "text": "  htval different at pc = 0x008020000e, right = 0x000000002000fc00, wrong = 0x000000002000fbf1"
+        },
+        {
+          "line": 196,
+          "text": "Core 0: ABORT at pc = 0x8020000e"
+        },
+        {
+          "line": 197,
+          "text": "Core-0 instrCnt = 444, cycleCnt = 6,403, IPC = 0.069342"
+        }
+      ],
+      "exit_code": 1,
+      "instrCnt": 444,
+      "kind": "elf",
+      "log": "run/runs/IGPFOFF06.elf-nemu/emu.log",
+      "metrics": {
+        "cycleCnt": 6403,
+        "instrCnt": 444,
+        "pc": "0x8020000e",
+        "terminal_event": "ABORT"
+      },
+      "model": "nemu",
+      "origin": "comments.md:incorrect_mtval2_htval_for_PTE_fetch_faults_6885.zip:IGPFOFF06.elf",
+      "outcome": "diff_mismatch",
+      "program": "case/programs/elf/IGPFOFF06.elf",
+      "reference": {
+        "commit": "",
+        "commit_source": "",
+        "commit_verified": false,
+        "model": "nemu",
+        "path": "artifacts/references/ready-nemu.so",
+        "sha256": "599c7d16d58bb63b421635ea24db9ea20bfbe725368a39a541eaba3481083283",
+        "sha256_verified": false,
+        "size_bytes": 558008
+      },
+      "seconds": 13.069,
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [],
+          "outcomes": [
+            "diff_mismatch"
+          ],
+          "regexes": [
+            "Core 0: ABORT at pc = 0x8020000e",
+            "htval different at pc = 0x008020000e"
+          ],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [
+            "Core 0: ABORT at pc = 0x8020000e",
+            "htval different at pc = 0x008020000e"
+          ],
+          "missing_regexes": [],
+          "outcome": "diff_mismatch"
+        }
+      },
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 12000.0,
+      "verified_embedded_commit": "1fd6f25746",
+      "verified_sha256": "8a1e9e10d79aa45270c852d5d6f9777ac1b9f83169599edd07fda40d634b19e0",
+      "wave": {
+        "full": {
+          "bytes": 1278741805,
+          "capture_command": [
+            "artifacts/emulator/emu-1fd6f257469ba99a00004595c92a3e5d482e9619-kmhv2",
+            "-i",
+            "case/programs/elf/IGPFOFF06.elf",
+            "--diff",
+            "artifacts/references/ready-nemu.so",
+            "--ram-size=256MB",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/IGPFOFF06.elf-nemu.vcd",
+            "--max-cycles=50000",
+            "--max-instr=20000",
+            "--no-squash",
+            "--seed=1",
+            "--flash=case/programs/bin/boot.bin"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/IGPFOFF06.elf-nemu.vcd",
+          "path": "run/wave_full/IGPFOFF06.elf-nemu.vcd",
+          "run_relative_path": "IGPFOFF06.elf-nemu.vcd",
+          "sha256": "9fbeb389fcbd287603384e31e366356306d828ff171fcddb4653581a0905cf99",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-20T17:41:37+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-20T17:41:37+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "seconds": 32.247,
+  "short_commit": "1fd6f25746",
+  "verdict": "reproduced",
+  "warnings": [
+    "6885 的 GitHub 评论附件 incorrect_mtval2_htval_for_PTE_fetch_faults_6885.zip 仅含预编译 IGPFOFF01.elf、IGPFOFF06.elf、原始日志和 FST，无源码；已保留原始 ELF、从 LOAD 段导出 BIN，并从反汇编恢复可回编译 .s。重建的 IGPFOFF01.bin 与 IGPFOFF06.bin 均与原 BIN 逐字节一致（SHA256 分别为 07dc72f7dc02d18156dff2cb413836d09cdd057c1ef5bceeca17f5557d09bec9 与 0908633df4fca30de55f2e0259534652911904b219876926b70f46932c400eb3）；重建 ELF 因 ELF/链接元数据差异未与原 ELF 逐字节一致（IGPFOFF01 59 字节差异：重建 45ca77c02978ef679fb1c9498c0b0d4199cd5dbbb93ca4e565fe72805684af10 vs 原 7cb9b0aef8cd87b48720022b4660d926c7d3040365fe51f61c30cc99080f5712；IGPFOFF06 60 字节差异：重建 0167979b904351bd2807b29c0fb4a40c26d7bad3c12cb80e208bdfbe32db9732 vs 原 71d460086b0ed0fc9749ea9ca5aef627edf2dc9cc3d038a997e0ca1d21e3200a）。",
+    "必须显式传入 --flash=boot.bin。Native Difftest 在未指定 flash 时对 KMHV2 使用 6 条指令内置 boot flash（difftest/src/test/csrc/common/flash.cpp L63-L75）；NEMU 112f2fd1 未指定 flash 时使用 3 条指令内置 boot flash（src/device/Kconfig L215-L217），会造成第一条指令后立即出现非目标差异。已按 DUT 内置序列构造并保留 case/programs/src/boot.s 与 case/programs/bin/boot.bin，重建 boot.bin 逐字节一致（SHA256 02dc30a731b855987e452409b608251133dd4cc40cc40c82f7c7c5e68fbcb6ac）。",
+    "输入 metadata.json 标 has_comments=false，但 GitHub issue 实际有 2 条评论（作者附件、维护者确认 v2 修复已合并且 v3 不复现）；已抓取并保留到 case/comments.json 与 case/comments.md，case/issue.json 中已将 has_comments 更新为 true。",
+    "固定 build 中只有同 commit 1fd6f257 的 DefaultConfig EMU，缺少 issue 要求的 KunminghuV2Config EMU；本次在隔离 worktree /dev/shm/xs-repro-6885-1fd6/XiangShan 从精确 commit 1fd6f257469ba99a00004595c92a3e5d482e9619 重建 KunminghuV2Config/1 core EMU（build exit 0，embedded marker 1fd6f25746, dirty: 0，difftest_profile.json 记录 cpu=XIANGSHAN_KMHV2、numCores=1），并仅使用该精确配置 EMU 重跑两条程序；两条运行均复现相同的 mtval2/htval mismatch。",
+    "维护者评论确认该 v2 缺陷的修复已合并且 v3 正在 review；作者原始 testcase 在 v3 上因新的 BP/prefetch/FtqOffset 定义总偏移为 0 而不复现。本次结论严格针对 kunminghu-v2 commit 1fd6f257。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 1271615682,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "8a1e9e10d79aa45270c852d5d6f9777ac1b9f83169599edd07fda40d634b19e0",
+        "format": "vcd",
+        "path": "run/wave_full/IGPFOFF01.elf-nemu.vcd",
+        "program": "IGPFOFF01.elf",
+        "purged": true,
+        "run": "IGPFOFF01.elf-nemu",
+        "sha256": "6642f102683784ee25291ad469a68299c9247a016cf699dfaab8b13bf0c35d92",
+        "source_run": "run/runs/IGPFOFF01.elf-nemu/emu.log",
+        "purged_at": "2026-12-20T17:41:37+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      {
+        "bytes": 1278741805,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "8a1e9e10d79aa45270c852d5d6f9777ac1b9f83169599edd07fda40d634b19e0",
+        "format": "vcd",
+        "path": "run/wave_full/IGPFOFF06.elf-nemu.vcd",
+        "program": "IGPFOFF06.elf",
+        "purged": true,
+        "run": "IGPFOFF06.elf-nemu",
+        "sha256": "9fbeb389fcbd287603384e31e366356306d828ff171fcddb4653581a0905cf99",
+        "source_run": "run/runs/IGPFOFF06.elf-nemu/emu.log",
+        "purged_at": "2026-12-20T17:41:37+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "purged": true,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/IGPFOFF01.elf-nemu_window.vcd",
+    "window_waveforms": [
+      "run/wave/IGPFOFF01.elf-nemu_window.vcd",
+      "run/wave/IGPFOFF06.elf-nemu_window.vcd"
+    ],
+    "purged_at": "2026-12-20T17:41:37+08:00",
+    "purge_reason": "analysis_and_report_complete",
+    "purged_full_waveforms": [
+      "run/wave_full/IGPFOFF01.elf-nemu.vcd",
+      "run/wave_full/IGPFOFF06.elf-nemu.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1
+}

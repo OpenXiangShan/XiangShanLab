@@ -1,0 +1,53 @@
+{
+  "programs": [
+    {
+      "name": "nmie0_deleg_minimal.bin",
+      "kind": "built",
+      "origin": "constructed/issue-6502: minimal M/S-mode self-checking program using the attached nmie0-deleg-poc sequence (PMP allow-all, medeleg[9]=1, stvec=s_trap, NMIE control pass, clear NMIE, delegated S-mode ecall)",
+      "binary": "case/programs/bin/nmie0_deleg_minimal.bin",
+      "elf": "case/programs/elf/nmie0_deleg_minimal.elf",
+      "disasm": "case/programs/disasm/nmie0_deleg_minimal.disasm",
+      "source": "case/programs/src/nmie0_deleg_minimal.s",
+      "assembly": "case/programs/src/nmie0_deleg_minimal.s",
+      "note": "Minimal bare-metal reproducer. Phase 1 with NMIE=1 verifies delegated S-mode ecall reaches stvec and sret returns; phase 2 clears mnstatus.NMIE and executes the same delegated ecall. On the buggy RTL, phase 2 latches criticalErrorState and freezes ROB commit instead of printing RESULT: OK. Original nmie0-deleg-poc-riscv64-xs.bin and its ZIP/source/log are preserved under case/attachments/issue-6502/source/.",
+      "binary_sha256": "fe37585ee5dc3f382e4faa1cad9aa3df18bc2b4316262b9b92c2e4974eb03f30",
+      "elf_sha256": "35ff892e0a718d0c9d8bfb74252681d46213eecdc5b73fb565d577eabb510e91",
+      "disasm_sha256": "85c7c123c8475b9260c2e1659cf31fd4a4882e5c047c5b1c5d4f8114fcd7c09b",
+      "assembly_sha256": "4531612c9c94840d90ba767ee0b736225563078bab83810b13c9afa405306a1c",
+      "rebuild": {
+        "toolchain": "xPack GNU RISC-V Embedded GCC 15.2.0 (riscv64-unknown-elf-gcc wrapper)",
+        "march": "rv64imafdcv_zicsr_zifencei_zfh_zbb_zbc_zbkb_zbkx_zbs_zknd_zkne_zknh",
+        "mabi": "lp64d",
+        "source": "case/programs/src/nmie0_deleg_minimal.s",
+        "linker_script": "case/programs/src/link.ld",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh /tmp/issue-6502-build-check",
+        "rebuilt_bin_sha256": "fe37585ee5dc3f382e4faa1cad9aa3df18bc2b4316262b9b92c2e4974eb03f30",
+        "rebuilt_elf_sha256": "35ff892e0a718d0c9d8bfb74252681d46213eecdc5b73fb565d577eabb510e91",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true,
+        "cmp_s_elf": true,
+        "elf_byte_identical": true
+      },
+      "key_addresses": {
+        "entry": "0x80000000",
+        "phase1_ecall": "0x80000058",
+        "phase2_ecall": "0x800000e4",
+        "m_trap": "0x80000120",
+        "s_trap": "0x80000170",
+        "puts": "0x800001a8",
+        "result_ok": "0x80000224"
+      }
+    }
+  ],
+  "warnings": [
+    "issue 原始附件 nmie0-deleg-poc-results.zip 提供的是 nexus-am 编译的 nmie0-deleg-poc-riscv64-xs.bin（SHA256 355a6f91f54475b1dc6201c16d3f7986436d43f02f47d7d4e8574fa740299595），原始日志记录 300,000 周期上限；直接抓取该长度完整波形会远超本地磁盘容量。本次构造等效的最小程序 nmie0_deleg_minimal，在 12,000 周期上限内完成 NMIE=1 控制通过、清 NMIE、进入 S-mode 执行 delegated ecall 并复现 core 冻结；原始 ZIP、源码、二进制与日志完整保留在 case/attachments/issue-6502/source/。",
+    "NUM_CORES 未在 issue 中显式给出；按 verified DefaultConfig/1-core EMU 索引行、build.log `--num-cores 1` 与单 Core 0 运行日志采用 1 core。",
+    "description.md 说明 NEMU 对该 NMIE 门控存在相同偏差，difftest 无法可靠区分；因此采用带 `P1:OK`、`P2:NMIE=0`、禁止 `RESULT: OK` 与预期 outcome=limit 的 --no-diff selfcheck，规范参考为 RISC-V Privileged v20260120。",
+    "测试程序使用 `csrc mnstatus, 8` 直接清除 NMIE，依赖 2acbf327cf 上 NMIE 复位为 1 且该构建允许软件清零（MachineLevel.scala:429-433,606）；waveform 亦确认 phase1 时 NMIE=1、phase2 时 NMIE=0。",
+    "运行日志的 terminal PC 0x800001d4 是 ROB 被 criticalErrorState 阻塞后前端在 UART 轮询循环中的推测 PC；ROB 队头与冻结指令是 PC 0x800000e4 的 ecall。",
+    "metadata.json 标明 has_comments=false；未抓取或伪造 GitHub 评论。",
+    "独立环境复验 validation/reproduce.json 初始状态为 not_run，尚未执行脱离原仓库的独立验收。",
+    "完整波形 run/wave_full/ 仅保留在 workplace；deliver 只包含派生关键窗口 run/wave/ 与报告。"
+  ]
+}

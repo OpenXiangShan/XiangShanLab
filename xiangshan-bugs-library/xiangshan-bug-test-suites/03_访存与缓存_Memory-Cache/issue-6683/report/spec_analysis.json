@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "issue_id": 6683,
+  "manual": {
+    "title": "RISC-V Instruction Set Manual, Volume II: Privileged Architecture",
+    "edition": "v20260120 Official Release",
+    "volume": "privileged",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf"
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "privileged",
+      "section": "3.6.6",
+      "title": "Coherence and Cacheability PMAs",
+      "printed_page": 68,
+      "pdf_page": 75,
+      "requirement": "Cacheability is a PMA attribute and should not by itself change the software view of a main-memory region or reclassify it as I/O; differences must be reflected only through other PMA properties such as main memory versus I/O classification, ordering, supported accesses and atomics, and coherence.",
+      "quote": "The cacheability of a memory region should not affect the software view of the region except for differences reflected in other PMAs, such as main memory versus I/O classification, memory ordering, supported accesses and atomic operations, and coherence.",
+      "expected": "Changing only the PMA cacheability bit c=0 for the main-memory page at 0x80100000 must preserve its main-memory classification and software-visible behavior except for cacheability; it must not by itself turn the access into an I/O/Device transaction.",
+      "observed": "The implementation maps PMA c=0 to resp.mmio := !cfg.c in PMA.scala, propagates that result through StoreUnit/LoadUnit as memBackTypeMM, and MMIOBridge sets CHI memAttr.device = !isBackTypeMM. Waveform cycle 4475 shows the 0x80100000 write carrying MemAttr=0x2 (Device), and cycle 4476 shows debug_IllegalMemAttr_Device=1 followed by an NCB assertion abort.",
+      "verdict": "violation",
+      "reasoning": "The manual explicitly separates cacheability from main memory versus I/O classification. The DUT collapses a non-cacheable main-memory page into an MMIO/Device request, changing an architectural PMA classification solely because cacheability was cleared. The exact CHI encoding is implementation-defined, but the resulting software-visible failure to complete the access is a violation of this cacheability-separation requirement.",
+      "evidence_refs": [
+        "case/programs/src/uncache_pma.S:29-44",
+        "case/programs/disasm/uncache_pma.disasm:36-41,50-59",
+        "run/runs/uncache_pma-selfcheck/emu.log:10-15",
+        "run/wave/text/uncache_pma_events.txt: cycle 4475-4476",
+        "run/wave/uncache_pma_window.vcd: cycles 4475-4476",
+        "src/main/scala/xiangshan/backend/fu/PMA.scala:212-219 @ 42f87803d1",
+        "src/main/scala/xiangshan/mem/pipeline/StoreUnit.scala:469-470 @ 42f87803d1",
+        "src/main/scala/xiangshan/mem/pipeline/LoadUnit.scala:1223 @ 42f87803d1",
+        "coupledL2/src/main/scala/coupledL2/tl2chi/MMIOBridge.scala:119,264-268 @ 55d8e69c"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "privileged",
+      "section": "3.6.6",
+      "title": "Coherence and Cacheability PMAs",
+      "printed_page": 69,
+      "pdf_page": 76,
+      "requirement": "If a PMA indicates non-cacheability, accesses to that region must be satisfied by the memory itself, not by caches; when a cacheability-control mechanism makes an uncacheable access to a cache-resident location, the cached copy must be ignored.",
+      "quote": "If a PMA indicates non-cacheability, then accesses to that region must be satisfied by the memory itself, not by any caches. For implementations with a cacheability-control mechanism, the situation may arise that a program uncacheably accesses a memory location that is currently cache-resident. In this situation, the cached copy must be ignored.",
+      "expected": "After PMA c=0 is programmed for 0x80100000, the store at 0x800000b0 (sd t3,0(s0)) must be satisfied by memory itself and complete, ignoring the previously dirtied cache line, followed by the dependent uncacheable load/store checks.",
+      "observed": "The ROB head remains blocked on 0x800000b0 across cycles 4458..4477. At cycle 4475 a WriteNoSnpPtl request for 0x80100000 is issued to the memory NCB with MemAttr=0x2 (Device); cycle 4476 raises debug_IllegalMemAttr_Device=1 and the emulator terminates with Assertion failed: illegal MemAttr asserted: Device before the store completes.",
+      "verdict": "violation",
+      "reasoning": "The program issued a non-cacheable access to memory, but the access was never satisfied by memory itself because the RTL aborted at the memory NCB. The manual's requirement is mandatory (must be satisfied by memory itself), so an internal assertion that prevents completion is not a conforming implementation of a non-cacheable PMA access.",
+      "evidence_refs": [
+        "case/programs/src/uncache_pma.S:29-44",
+        "case/programs/disasm/uncache_pma.disasm:50-59",
+        "run/runs/uncache_pma-selfcheck/emu.log:8-15",
+        "run/wave/text/uncache_pma_events.txt: cycles 4458-4477",
+        "run/wave/uncache_pma_window.vcd: cycles 4458-4477",
+        "openLLC/openNCB/src/main/scala/openncb/logical/NCBUpstreamRXREQ.scala:1045-1059 @ 9e6f7820"
+      ]
+    },
+    {
+      "id": "F3",
+      "volume": "privileged",
+      "section": "3.6",
+      "title": "Physical Memory Attributes",
+      "printed_page": 64,
+      "pdf_page": 71,
+      "requirement": "PMA violations should preferably be precisely trapped as instruction, load, or store access-fault exceptions; where precise traps are not possible, error responses are reported as imprecise bus-error interrupts. A processor must not terminate execution in an unrecoverable internal assertion with neither architectural completion nor an architectural exception/interrupt.",
+      "quote": "To aid in system debugging, we strongly recommend that, where possible, RISC-V processors precisely trap physical memory accesses that fail PMA checks. Precisely trapped PMA violations manifest as instruction, load, or store access-fault exceptions, distinct from virtual-memory page-fault exceptions. Precise PMA traps might not always be possible, for example, when probing a legacy bus architecture that uses access failures as part of the discovery mechanism. In this case, error responses from peripheral devices will be reported as imprecise bus-error interrupts.",
+      "expected": "For the non-cacheable store at 0x800000b0 to main memory, either the access must complete normally or software must receive an architectural access-fault exception (store access-fault, mcause=7) or, if precise trapping is impossible, an imprecise bus-error interrupt.",
+      "observed": "The emulator terminates with Core 0: ABORT at pc = 0x800000cc and Assertion failed: illegal MemAttr asserted: Device. The waveform shows no trap CSR update (C5 remains unknown) and no architectural exception or interrupt; the store never completes.",
+      "verdict": "violation",
+      "reasoning": "The manual uses 'strongly recommend' for precise traps and allows imprecise bus-error reporting instead of precise traps, so the exact trap delivery mechanism is not absolutely mandated. Nevertheless, an internal NCB assertion abort is neither normal completion nor a specified architectural exception/interrupt, so the DUT fails to produce any conforming architectural outcome for the rejected PMA access.",
+      "evidence_refs": [
+        "run/runs/uncache_pma-selfcheck/emu.log:8-15",
+        "run/wave/text/uncache_pma_events.txt: cycles 4456-4477",
+        "run/wave/uncache_pma_window.vcd: cycles 4456-4477",
+        "run/result.json: deterministic_evidence",
+        "case/issue.json: expected_behavior"
+      ]
+    },
+    {
+      "id": "F4",
+      "volume": "privileged",
+      "section": "3.6.1",
+      "title": "Main Memory versus I/O Regions",
+      "printed_page": 65,
+      "pdf_page": 72,
+      "requirement": "The most important PMA characterization of an address range is whether it is regular main memory or I/O. Regular main memory is required to have specified properties; non-cacheable main memory remains main memory and does not become an I/O region solely because c=0.",
+      "quote": "The most important characterization of a given memory address range is whether it holds regular main memory or I/O devices. Regular main memory is required to have a number of properties, specified below, whereas I/O devices can have a much broader range of attributes.",
+      "expected": "The page at 0x80100000 is DRAM main memory (above the low-2 GiB MMIO range). Programming PMA c=0 must keep it a main-memory region and issue a normal non-cacheable memory transaction rather than an I/O Device transaction.",
+      "observed": "PMA.scala sets resp.mmio := !cfg.c, treating c=0 as MMIO. Top.scala routes only addresses below 2 GiB to the MMIO OpenNCB, so 0x80100000 remains on the memory OpenNCB path but is issued with CHI Device MemAttr=0x2; the memory NCB then rejects it with debug_IllegalMemAttr_Device=1.",
+      "verdict": "violation",
+      "reasoning": "The platform-specific PMA register encoding and CHI MemAttr field definitions are not specified by the RISC-V manual. What the manual does specify is the architectural distinction between regular main memory and I/O regions. Reclassifying 0x80100000 as MMIO/Device when only its cacheability bit is cleared violates that distinction and is the direct cause of the non-completion observed in F1-F3.",
+      "evidence_refs": [
+        "case/issue.json: configuration; expected_behavior",
+        "run/wave/uncache_pma_window.vcd: cycles 4475-4476",
+        "run/wave/text/uncache_pma_events.txt: cycles 4475-4476",
+        "src/main/scala/xiangshan/backend/fu/PMA.scala:212-219 @ 42f87803d1",
+        "src/main/scala/top/Top.scala:123-157,521-524 @ 42f87803d1",
+        "openLLC/openNCB/src/main/scala/openncb/NCBParameters.scala:179-193 @ 9e6f7820",
+        "coupledL2/src/main/scala/coupledL2/tl2chi/MMIOBridge.scala:119,264-268 @ 55d8e69c"
+      ]
+    }
+  ],
+  "not_verified": [
+    "RISC-V 手册不定义平台特有的 pmaaddr/pmacfg CSR 编码、CHI MemAttr 字段位定义或 NCB acceptMemAttrDevice 参数；这些属于实现细节，本分析只把它们作为观察到的行为与架构 PMA 要求的映射，不声称手册直接规定 CHI 编码。",
+    "未修改 RTL（例如调整 PMA memBackTypeMM 传播、CHI Device 编码或 NCB 配置）并重跑，因此未验证修复后的行为。",
+    "未单独构造程序验证本 issue 程序中的 misaligned PMA access-fault 分支；该分支在首次非缓存 store 触发断言前未到达。",
+    "issue 与本次运行均使用 --no-diff，未与 Spike/NEMU 参考模型做架构结果对比。",
+    "未覆盖其他 PMA 配置、其他物理地址区域或不同特权模式下的非缓存访问。"
+  ],
+  "references": [
+    "RISC-V Instruction Set Manual, Volume II: Privileged Architecture, v20260120 Official Release, §3.6 Physical Memory Attributes (printed p. 64 / PDF p. 71): https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=71",
+    "RISC-V Instruction Set Manual, Volume II: Privileged Architecture, v20260120 Official Release, §3.6.1 Main Memory versus I/O Regions (printed p. 65 / PDF p. 72): https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=72",
+    "RISC-V Instruction Set Manual, Volume II: Privileged Architecture, v20260120 Official Release, §3.6.6 Coherence and Cacheability PMAs (printed p. 68 / PDF p. 75): https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=75",
+    "RISC-V Instruction Set Manual, Volume II: Privileged Architecture, v20260120 Official Release, §3.6.6 Coherence and Cacheability PMAs (printed p. 69 / PDF p. 76): https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=76",
+    "XiangShan issue #6683: https://github.com/OpenXiangShan/XiangShan/issues/6683",
+    "XiangShan RTL @ 42f87803d10bc21bbc5df2807a2fc07db6c9dc89: src/main/scala/xiangshan/backend/fu/PMA.scala, src/main/scala/xiangshan/mem/pipeline/StoreUnit.scala, src/main/scala/xiangshan/mem/pipeline/LoadUnit.scala, src/main/scala/top/Top.scala",
+    "coupledL2 @ 55d8e69c690690dbc786e9ca2f3839a95555df95: src/main/scala/coupledL2/tl2chi/MMIOBridge.scala",
+    "openLLC @ 9e6f78209b2f215fb9f6a8f0de250995ff3ab63d: openNCB/src/main/scala/openncb/NCBParameters.scala, openNCB/src/main/scala/openncb/logical/NCBUpstreamRXREQ.scala"
+  ]
+}

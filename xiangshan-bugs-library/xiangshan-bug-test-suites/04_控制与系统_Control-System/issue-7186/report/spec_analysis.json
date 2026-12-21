@@ -1,0 +1,185 @@
+{
+  "schema_version": 1,
+  "issue_id": 7186,
+  "manual": {
+    "title": "The RISC-V Instruction Set Manual, Volume II: Privileged Architecture",
+    "edition": "v20260120",
+    "edition_status": "latest_verified",
+    "volume": "privileged",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/"
+  },
+  "supplementary_manuals": [
+    {
+      "title": "The RISC-V Instruction Set Manual, Volume I: Unprivileged Architecture",
+      "edition": "v20260120",
+      "edition_status": "latest_verified",
+      "volume": "unprivileged",
+      "url": "https://docs.riscv.org/reference/isa/v20260120/"
+    }
+  ],
+  "overall_verdict": "violation",
+  "confidence": "medium",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "privileged",
+      "section": "12.4.1",
+      "title": "Addressing and Memory Protection",
+      "printed_page": 136,
+      "pdf_page": 143,
+      "requirement": "Sv39 下，64 位取指地址的 bits 63–39 必须全部等于 bit 38，否则必须产生页错误。",
+      "quote": "Instruction fetch addresses and load and store effective addresses, which are 64 bits, must have bits 63–39 all equal to bit 38, or else a page-fault exception will occur.",
+      "expected": "对非规范目标 0xCAFEBABE00002000 的架构取指应触发页错误。",
+      "observed": "Case 1/2/3 均报告 scause=0xc；波形 cycle 9105 与 9669 观测到 scause=0xc，符合 Sv39 页错误语义。",
+      "verdict": "compliant",
+      "reasoning": "0xCAFEBABE00002000（bit38=0，bits63–39=0x195fd75）和 0xDEADBEEF00001000（bit38=1，bits63–39=0x1bd5b7d）均不满足 bits63–39 等于 bit38，因此取指应产生页错误；RTL 的 scause=12 正确。",
+      "evidence_refs": [
+        "run/runs/repro_traptval.bin-selfcheck/emu.log",
+        "run/wave/repro_traptval.bin-selfcheck_window.vcd",
+        "case/programs/disasm/repro_traptval.disasm"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "privileged",
+      "section": "12.1.8",
+      "title": "Supervisor Cause (scause) Register",
+      "printed_page": 121,
+      "pdf_page": 128,
+      "requirement": "取指页错误应报告 exception code 12；instruction access fault 的 code 是 1。",
+      "quote": "When a trap is taken into S-mode, scause is written with a code indicating the event that caused the trap. ... 0 12 Instruction page fault",
+      "expected": "Case 3 架构取指页错误报告 scause=12（0xc）。",
+      "observed": "UART RESULT 与波形 cycle 9669 均显示 scause=0xc。",
+      "verdict": "compliant",
+      "reasoning": "按 Table 37，12 的正式名称是 Instruction page fault；issue 文案和源码中的 EX_IPF/access fault 简称不影响 scause 编码本身的正确性。Table 37 的 code 12 行位于手册第 121 页 / PDF 第 128 页。",
+      "evidence_refs": [
+        "run/runs/repro_traptval.bin-selfcheck/emu.log",
+        "run/wave/repro_traptval.bin-selfcheck_window.vcd",
+        "run/wave/text/repro_traptval.bin-selfcheck_events.txt"
+      ]
+    },
+    {
+      "id": "F3",
+      "volume": "privileged",
+      "section": "3.1.8",
+      "title": "Machine Trap Delegation (medeleg and mideleg) Registers",
+      "printed_page": 42,
+      "pdf_page": 49,
+      "requirement": "委托给 S-mode 的 trap 应将 scause、sepc、stval 写入对应架构 trap 的原因与异常信息。",
+      "quote": "When a trap is delegated to S-mode, the scause register is written with the trap cause; the sepc register is written with the virtual address of the instruction that took the trap; the stval register is written with an exception-specific datum; the SPP field of mstatus is written with the active privilege mode at the time of the trap; the SPIE field of mstatus is written with the value of the SIE field at the time of the trap; and the SIE field of mstatus is cleared.",
+      "expected": "medeleg[12] 委托的 S-mode 取指页错误应记录实际架构取指异常的信息，即目标 0xCAFEBABE00002000 相关状态。",
+      "observed": "Case 3 的 sepc 与 stval 均为 0xDEADBEEF00001000，而该值是此前被同槽位 STIP flushItself 冲刷的 spec_jalr=0x800001b4 的推测目标。",
+      "verdict": "violation",
+      "reasoning": "TrapTvalMod 在 flushItself 后仍保留该推测目标，并经 fetchMalTval 写入后续架构 EX_IPF 的 sepc/stval；该信息不是触发 trap 的架构取指异常信息。",
+      "evidence_refs": [
+        "run/runs/repro_traptval.bin-selfcheck/emu.log",
+        "run/wave/repro_traptval.bin-selfcheck_window.vcd",
+        "case/programs/src/repro_traptval.s",
+        "case/programs/disasm/repro_traptval.disasm",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/TrapTvalMod.scala:27-52",
+        "src/main/scala/xiangshan/backend/fu/wrapper/CSR.scala:121,214-217",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala:851-865"
+      ]
+    },
+    {
+      "id": "F4",
+      "volume": "privileged",
+      "section": "12.1.7",
+      "title": "Supervisor Exception Program Counter (sepc) Register",
+      "printed_page": 119,
+      "pdf_page": 126,
+      "requirement": "S-mode trap 的 sepc 应写入被中断或触发异常指令的虚拟地址；对非法地址，WARL 允许写入前转换为另一个非法地址。",
+      "quote": "sepc is a WARL register that must be able to hold all valid virtual addresses. It need not be capable of holding all possible invalid addresses. Prior to writing sepc, implementations may convert an invalid address into some other invalid address that sepc is capable of holding. When a trap is taken into S-mode, sepc is written with the virtual address of the instruction that was interrupted or that encountered the exception. Otherwise, sepc is never written by the implementation, though it may be explicitly written by software.",
+      "expected": "Case 3 取指页错误的 sepc 应基于架构目标 0xCAFEBABE00002000；由于该值非法，规范允许 WARL 转换为另一个非法地址，但转换应源于该 faulting address。",
+      "observed": "波形 cycle 9669 与 UART RESULT 显示 sepc=0xDEADBEEF00001000，即已冲刷同槽位 spec_jalr 的 stale 推测目标。",
+      "verdict": "violation",
+      "reasoning": "sepc 的 WARL 非法地址转换自由度限制了仅凭数值差异下定论，故整体置信度为 medium；但观测值并非对架构取指目标 0xCAFEBABE00002000 的转换，而是未提交推测状态，违反 trap CSR 应反映架构异常的语义。",
+      "evidence_refs": [
+        "run/runs/repro_traptval.bin-selfcheck/emu.log",
+        "run/wave/repro_traptval.bin-selfcheck_window.vcd",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/TrapTvalMod.scala:27-52",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/CSREvents/TrapEntryHSEvent.scala:140-147"
+      ]
+    },
+    {
+      "id": "F5",
+      "volume": "privileged",
+      "section": "12.1.9",
+      "title": "Supervisor Trap Value (stval) Register",
+      "printed_page": 121,
+      "pdf_page": 128,
+      "requirement": "取指页错误发生时，若 stval 被写入非零值，则应包含 faulting virtual address；stval 的 WARL 规则允许把非法地址转换为另一个非法地址。",
+      "quote": "If stval is written with a nonzero value when a breakpoint, address-misaligned, access-fault, page-fault, or hardware-error exception occurs on an instruction fetch, load, or store, then stval will contain the faulting virtual address.",
+      "expected": "Case 3 的 stval 应包含引发页错误的架构目标 0xCAFEBABE00002000，或按 stval WARL 规则从该非法地址转换得到的值，而不应是无关联的推测目标。",
+      "observed": "波形 cycle 9669 与 UART RESULT 显示 stval=0xDEADBEEF00001000，来自被 flushItself 冲刷的 spec_jalr；不是架构 jalr（0x800001c0）目标 0xCAFEBABE00002000。",
+      "verdict": "violation",
+      "reasoning": "手册第 122 页 / PDF 第 129 页补充 stval 是 WARL 且可将非法地址转换为另一个非法地址，因此精确值存在实现自由度；但 stval 非零时语义输入仍是 faulting virtual address，而此处写入值由旧推测目标经 fetchMalTval 泄漏而来，并非对架构 faulting address 的转换。主要违规定位在非架构状态污染 trap CSR。",
+      "evidence_refs": [
+        "run/runs/repro_traptval.bin-selfcheck/emu.log",
+        "run/wave/repro_traptval.bin-selfcheck_window.vcd",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/TrapTvalMod.scala:39",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/CSREvents/TrapEntryHSEvent.scala:145-147"
+      ]
+    },
+    {
+      "id": "F6",
+      "volume": "privileged",
+      "section": "2.3.3",
+      "title": "Write Any Values, Reads Legal Values (WARL)",
+      "printed_page": 25,
+      "pdf_page": 32,
+      "requirement": "WARL 字段读取到的合法值应确定性依赖非法写入值与架构状态。",
+      "quote": "Implementations can return any legal value on the read of a WARL field when the last write was of an illegal value, but the legal value returned should deterministically depend on the illegal written value and the architectural state of the hart.",
+      "expected": "即使将 sepc/stval 的非法地址处理解释为 WARL 转换，转换结果也应只确定性依赖 faulting address 与架构状态。",
+      "observed": "Case 3 得到的 0xDEADBEEF00001000 来自同槽位被冲刷的推测 jalr，依赖微架构推测残留而非架构输入。",
+      "verdict": "ambiguous",
+      "reasoning": "该条使用 should 而非 must，且 WARL 允许非法地址转换，因此作为辅助论证而非独立硬性违背；它支持将非架构推测状态泄漏视为规范违背而不仅是任意值选择。",
+      "evidence_refs": [
+        "run/wave/repro_traptval.bin-selfcheck_window.vcd",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/TrapTvalMod.scala:27-52"
+      ]
+    },
+    {
+      "id": "F7",
+      "volume": "unprivileged",
+      "section": "1.7",
+      "title": "UNSPECIFIED Behaviors and Values",
+      "printed_page": 21,
+      "pdf_page": 40,
+      "requirement": "Trap 是否精确处理由 EEI 定义，规范建议尽可能保持精确。",
+      "quote": "The EEI defines for each trap whether it is handled precisely, though the recommendation is to maintain preciseness where possible.",
+      "expected": "未找到平台 EEI 声明允许同步取指页错误报告已冲刷推测目标；即使存在精度自由度，也应优先保持精确。",
+      "observed": "本次运行未提供额外 EEI 文档；观测行为将 non-architectural speculative target 写入 sepc/stval。",
+      "verdict": "implementation_defined",
+      "reasoning": "该条用于说明 trap 精确性存在 EEI 维度，并非主要违规依据；结合 §3.1.8、§12.1.7、§12.1.9，异常 CSR 仍应反映触发 trap 的架构信息。",
+      "evidence_refs": [
+        "run/runs/repro_traptval.bin-selfcheck/emu.log",
+        "report/spec_analysis_report.md"
+      ]
+    }
+  ],
+  "not_verified": [
+    "未运行“合法虚拟地址映射到不可执行/非存在页”的取指页错误对照变体；该变体不受 WARL 非法地址转换自由度影响，可进一步消除规范置信度歧义。",
+    "未在包内重建并运行应用 case/attachments/issue-7186/source/fix.diff 的 RTL EMU；修复预期依据 issue 附件日志与源码分析。",
+    "未提供平台 EEI 文档，无法确认其对同步取指页错误精度的额外定义。",
+    "未运行 ACT4 覆盖审计；规范分析仅覆盖本次复现涉及的 Sv39、sepc/scause/stval 与 trap 路径。",
+    "未验证不同微架构时序下 sepc/stval 的 WARL 转换结果是否变化；本次为单次确定性运行及完整波形分析。"
+  ],
+  "references": [
+    "https://docs.riscv.org/reference/isa/v20260120/",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-unprivileged.pdf",
+    "run/runs/repro_traptval.bin-selfcheck/emu.log",
+    "run/wave/repro_traptval.bin-selfcheck_window.vcd",
+    "report/wave_analysis.json",
+    "case/attachments/issue-7186/source/xstop_vs_spike.log",
+    "case/attachments/issue-7186/source/fix.diff",
+    "src/main/scala/xiangshan/backend/fu/NewCSR/TrapTvalMod.scala",
+    "src/main/scala/xiangshan/backend/rob/Rob.scala",
+    "src/main/scala/xiangshan/backend/rob/RobPtr.scala",
+    "src/main/scala/xiangshan/backend/fu/wrapper/CSR.scala",
+    "src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala",
+    "src/main/scala/xiangshan/backend/fu/NewCSR/CSREvents/TrapEntryHSEvent.scala",
+    "src/main/scala/xiangshan/backend/fu/NewCSR/CSREvents/TrapEntryMEvent.scala"
+  ]
+}

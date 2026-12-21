@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "issue_id": 6885,
+  "manual": {
+    "title": "RISC-V Instruction Set Manual, Volume II: Privileged Architecture",
+    "edition": "v20260120 Official Release",
+    "volume": "privileged",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf"
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "privileged",
+      "section": "15.2.8",
+      "title": "Hypervisor Trap Value (htval) Register",
+      "printed_page": 161,
+      "pdf_page": 168,
+      "requirement": "On a guest-page fault taken into HS-mode, htval must be written with either zero or the faulting guest physical address shifted right by 2 bits. When the fault arises from an implicit memory access during VS-stage address translation, the reported guest physical address must be that of the implicit access, such as the VS-level page table entry address.",
+      "quote": "When a guest-page-fault trap is taken into HS-mode, htval is written with either zero or the guest physical address that faulted, shifted right by 2 bits. For other traps, htval is set to zero, but a future standard or extension may redefine htval’s setting for other traps. A guest-page fault may arise due to an implicit memory access during first-stage (VS-stage) address translation, in which case a guest physical address written to htval is that of the implicit memory access that faulted—for example, the address of a VS-level page table entry that could not be read.",
+      "expected": "For HS-route IGPFOFF06.elf, the faulting implicit VS-stage PTE read is at GPA 0x8003f000; htval may be 0 or, if nonzero, must be 0x8003f000 >> 2 = 0x2000fc00.",
+      "observed": "The DUT writes htval=0x2000fbf1 at cycle 6453, corresponding to GPA 0x8003efc4 rather than the implicit PTE read GPA 0x8003f000. GPAMem outputs exceptionReadData_gpaddr=0x8003efc4 with isForVSnonLeafPTE=1 at cycle 6449 after reading entry 0x11 previously written with 0x8003efc0 at cycle 6438 and ftqOffset=2 at cycle 6448.",
+      "verdict": "violation",
+      "reasoning": "The specification explicitly permits zero, but if a nonzero guest physical address is written to htval it must be the faulting GPA shifted right by 2 bits. The faulting implicit PTE access is at 0x8003f000, as shown by the NEMU right value 0x2000fc00 and the IFU iTLB gpf GPA. The DUT instead reports 0x2000fbf1, which decodes to 0x8003efc4 = (0x8003f000 - 64) + (2 << 1). That address is not the faulting implicit PTE address, so the nonzero htval value is wrong and violates the requirement.",
+      "evidence_refs": [
+        "case/issue.json:expected_behavior",
+        "case/issue.json:actual_behavior",
+        "run/runs/IGPFOFF06.elf-nemu/emu.log:193-197",
+        "run/wave/IGPFOFF06.elf-nemu_window.vcd:cycle 6453",
+        "run/wave/text/IGPFOFF06.elf-nemu_events.txt",
+        "report/wave_analysis_report.md:深层因果证据",
+        "src/main/scala/xiangshan/frontend/icache/IPrefetch.scala:238-250 @ 1fd6f257469ba99a00004595c92a3e5d482e9619",
+        "src/main/scala/xiangshan/backend/GPAMem.scala:29-35 @ 1fd6f257469ba99a00004595c92a3e5d482e9619",
+        "src/main/scala/xiangshan/Parameters.scala:866-867 @ 1fd6f257469ba99a00004595c92a3e5d482e9619"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "privileged",
+      "section": "15.4.4",
+      "title": "Machine Second Trap Value (mtval2) Register",
+      "printed_page": 173,
+      "pdf_page": 180,
+      "requirement": "On a guest-page fault taken into M-mode, mtval2 must be written with either zero or the faulting guest physical address shifted right by 2 bits. If the fault is due to an implicit memory access during VS-stage address translation, the guest physical address written to mtval2 is that of the implicit memory access that faulted.",
+      "quote": "When a guest-page-fault trap is taken into M-mode, mtval2 is written with either zero or the guest physical address that faulted, shifted right by 2 bits. For other traps, mtval2 is set to zero, but a future standard or extension may redefine mtval2’s setting for other traps. If a guest-page fault is due to an implicit memory access during first-stage (VS-stage) address translation, a guest physical address written to mtval2 is that of the implicit memory access that faulted. Additional information is provided in CSR mtinst to disambiguate such situations.",
+      "expected": "For M-route IGPFOFF01.elf, the faulting implicit VS-stage PTE read is at GPA 0x8003f000; mtval2 may be 0 or, if nonzero, must be 0x8003f000 >> 2 = 0x2000fc00.",
+      "observed": "The DUT writes mtval2=0x2000fbf1 at cycle 6419, corresponding to GPA 0x8003efc4. GPAMem writes 0x8003efc0 to entry 0x10 with isForVSnonLeafPTE=1 at cycle 6404, later writes 0x8003f000 to other entries, and at cycle 6414 reads entry 0x10 with ftqOffset=2; cycle 6415 exceptionReadData_gpaddr becomes 0x8003efc4 with isForVSnonLeafPTE=1.",
+      "verdict": "violation",
+      "reasoning": "The DUT reports a nonzero mtval2, so the value must equal the faulting implicit memory access GPA shifted right by 2 bits. The reference and IFU/GPAMem evidence identify the implicit PTE read GPA as 0x8003f000, whose shifted value is 0x2000fc00. The DUT value 0x2000fbf1 decodes to 0x8003efc4, produced by the unfiltered fetch-port subtraction in IPrefetch and instruction-offset addition in GPAMem. Therefore the nonzero mtval2 value violates the requirement.",
+      "evidence_refs": [
+        "case/issue.json:expected_behavior",
+        "case/issue.json:actual_behavior",
+        "run/runs/IGPFOFF01.elf-nemu/emu.log:193-197",
+        "run/wave/IGPFOFF01.elf-nemu_window.vcd:cycle 6419",
+        "run/wave/text/IGPFOFF01.elf-nemu_events.txt",
+        "report/wave_analysis_report.md:深层因果证据",
+        "src/main/scala/xiangshan/frontend/icache/IPrefetch.scala:238-250 @ 1fd6f257469ba99a00004595c92a3e5d482e9619",
+        "src/main/scala/xiangshan/backend/GPAMem.scala:29-35 @ 1fd6f257469ba99a00004595c92a3e5d482e9619",
+        "src/main/scala/xiangshan/Parameters.scala:866-867 @ 1fd6f257469ba99a00004595c92a3e5d482e9619"
+      ]
+    },
+    {
+      "id": "F3",
+      "volume": "privileged",
+      "section": "15.5.2",
+      "title": "Guest-Page Faults",
+      "printed_page": 176,
+      "pdf_page": 183,
+      "requirement": "On a guest-page fault, mtval/stval receives the faulting guest virtual address and mtval2/htval receives either zero or the faulting guest physical address shifted right by 2 bits. For an instruction fetch straddling a page boundary, the faulting virtual address is the page-boundary address as for a regular page fault.",
+      "quote": "On a guest-page fault, CSR mtval or stval is written with the faulting guest virtual address as usual, and mtval2 or htval is written either with zero or with the faulting guest physical address, shifted right by 2 bits. CSR mtinst or htinst may also be written with information about the faulting instruction or other reason for the access, as explained in Section 15.6.3. ... When an instruction fetch or a misaligned memory access straddles a page boundary, two different address translations are involved. When a guest-page fault occurs in such a circumstance, the faulting virtual address written to mtval/stval is the same as would be required for a regular page fault.",
+      "expected": "Both programs cross a page boundary at virtual address 0x80200000 and should report instruction guest-page fault cause=20, xepc=0x80200000, xtval=0 or 0x80200000, and a second trap value of 0 or the implicit PTE GPA 0x8003f000 >> 2 = 0x2000fc00.",
+      "observed": "Both runs report cause=0x14 (20), mepc/sepc=0x80200000 and mtval/stval=0x80200000, satisfying the virtual-address portion. However mtval2 (cycle 6419) and htval (cycle 6453) are 0x2000fbf1, which is neither zero nor 0x2000fc00.",
+      "verdict": "violation",
+      "reasoning": "The guest-page fault cause, EPC, and stval/mtval match the page-boundary fetch requirement, but the combined trap reporting rule also requires mtval2/htval to be zero or the faulting guest physical address shifted right by 2 bits. Because the DUT writes a nonzero but incorrect second value, the guest-page fault reporting is not compliant.",
+      "evidence_refs": [
+        "case/issue.json:expected_behavior",
+        "run/runs/IGPFOFF01.elf-nemu/emu.log:71,193-197",
+        "run/runs/IGPFOFF06.elf-nemu/emu.log:71,193-197",
+        "run/wave/IGPFOFF01.elf-nemu_window.vcd:cycle 6419",
+        "run/wave/IGPFOFF06.elf-nemu_window.vcd:cycle 6453",
+        "report/spec_analysis_report.md:行为对比"
+      ]
+    },
+    {
+      "id": "F4",
+      "volume": "privileged",
+      "section": "15.6.3",
+      "title": "Transformed Instruction or Pseudoinstruction for mtinst or htinst",
+      "printed_page": 185,
+      "pdf_page": 192,
+      "requirement": "For a guest-page fault caused by an implicit VS-stage address-translation memory access, when a nonzero faulting guest physical address is written to mtval2 or htval, mtinst or htinst must contain a Table 56 pseudoinstruction value; zero is not allowed. For RV64 an implicit read is encoded as 0x00003000.",
+      "quote": "For guest-page faults, the trap instruction register is written with a special pseudoinstruction value if: (a) the fault is caused by an implicit memory access for VS-stage address translation, and (b) a nonzero value (the faulting guest physical address) is written to mtval2 or htval. If both conditions are met, the value written to mtinst or htinst must be taken from Table 56; zero is not allowed. ... 0x00003000 64-bit read for VS-stage address translation (RV64) [Table 56, printed page 186 / PDF page 193]",
+      "expected": "With implicit VS-stage access and nonzero mtval2/htval, mtinst/htinst must be 0x3000 for RV64 implicit read.",
+      "observed": "Waveform cycles 6419 (IGPFOFF01) and 6453 (IGPFOFF06) show mtinst=0x3000 and htinst=0x3000 respectively, while mtval2/htval are nonzero 0x2000fbf1.",
+      "verdict": "compliant",
+      "reasoning": "The DUT correctly encodes mtinst/htinst as the RV64 implicit VS-stage read pseudoinstruction 0x3000. This finding is compliant and also confirms that the implementation itself classifies the fault as an implicit VS-stage memory access; consequently the accompanying nonzero mtval2/htval must identify the implicit access address, which it does not.",
+      "evidence_refs": [
+        "run/runs/IGPFOFF01.elf-nemu/emu.log:193-197",
+        "run/runs/IGPFOFF06.elf-nemu/emu.log:193-197",
+        "run/wave/IGPFOFF01.elf-nemu_window.vcd:cycle 6419",
+        "run/wave/IGPFOFF06.elf-nemu_window.vcd:cycle 6453"
+      ]
+    }
+  ],
+  "not_verified": [
+    "RISC-V 手册不定义 XiangShan 内部的 IPrefetch fetch-port 偏移减法、GPAMem 的 ftqOffset/instOffsetBits 加法或本报告引用的内部信号名；这些是实现细节，仅用于解释观测到的错误数值，不声称规范直接规定这些算术。",
+    "未修改 RTL（例如让 IPrefetch/GPAMem 在 isForVSnonLeafPTE 时不加减偏移）并重跑验证修复后的 htval/mtval2。",
+    "未从 PTW/页表遍历与 CSR 提交构建完整逐周期因果链；PTW 宽窗口探测仅见零散记录。结论由 GPAMem/IFU/Prefetcher 波形、异常 CSR 值与 RTL 源码行号交叉印证。",
+    "仅覆盖 M-route IGPFOFF01.elf 与 HS-route IGPFOFF06.elf 在指定 KunminghuV2Config、单核和 issue 指定 NEMU 参考模型下的行为；未覆盖其他页大小、虚拟内存模式、偏移或参考模型。",
+    "未使用 Spike 交叉验证；参考模型为 issue 指定的 NEMU 112f2fd1e68d1c8978f964f6a2846104dcd928e8。"
+  ],
+  "references": [
+    "RISC-V Instruction Set Manual, Volume II: Privileged Architecture, v20260120 Official Release, §15.2.8 Hypervisor Trap Value (htval) Register (printed p. 161 / PDF p. 168): https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=168",
+    "RISC-V Instruction Set Manual, Volume II: Privileged Architecture, v20260120 Official Release, §15.4.4 Machine Second Trap Value (mtval2) Register (printed p. 173 / PDF p. 180): https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=180",
+    "RISC-V Instruction Set Manual, Volume II: Privileged Architecture, v20260120 Official Release, §15.5.2 Guest-Page Faults (printed p. 176 / PDF p. 183): https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=183",
+    "RISC-V Instruction Set Manual, Volume II: Privileged Architecture, v20260120 Official Release, §15.6.3 Transformed Instruction or Pseudoinstruction for mtinst or htinst and Table 56 (printed p. 185-186 / PDF p. 192-193): https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=192",
+    "XiangShan issue #6885: https://github.com/OpenXiangShan/XiangShan/issues/6885",
+    "XiangShan RTL @ 1fd6f257469ba99a00004595c92a3e5d482e9619: src/main/scala/xiangshan/frontend/icache/IPrefetch.scala:238-250, src/main/scala/xiangshan/backend/GPAMem.scala:29-35, src/main/scala/xiangshan/Parameters.scala:866-867"
+  ]
+}

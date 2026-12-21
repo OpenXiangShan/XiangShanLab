@@ -19,7 +19,7 @@ description: End-to-end XiangShan bug pipeline: fetch GitHub issues and PRs, cre
 - 不得查询、检查、搜索或尝试复用任何已有的波形图、已编译仿真器、已克隆 `xs-env`/`XiangShan` 环境、已有构建目录或历史运行结果；它们不能作为跳过任何步骤的依据。
 - 不得因为工作目录、`build/emu`、FST/VCD/FSDB、测试二进制或日志已存在而跳过克隆、`make init`、`make emu EMU_TRACE=fst -j12`、测试程序编译或带波形的仿真步骤。
 - 本 skill 的每次执行都必须完整遵循下方步骤顺序。只有本次从零运行产生的产物，才能用于后续分析和报告。
-- 允许并应在需要时直接执行任意 `git clone` 和 `curl` 命令，以完成环境初始化、源码获取、依赖下载和测试程序下载；无需因这两类命令等待额外确认。
+- `git clone` 和 `curl` 只用于获取上游官方仓库（如 OpenXiangShan 下的 xs-env、XiangShan、NEMU、nexus-am）以及目标 issue/PR 在 GitHub 上的页面和附件；其他来源须先向用户说明来源并得到确认，再下载、编译或运行。
 
 1. 先使用 `fetch-xiangshan-bugs` skill。
    - 生成或刷新 `xiangshan-bug-lib`。
@@ -41,8 +41,8 @@ description: End-to-end XiangShan bug pipeline: fetch GitHub issues and PRs, cre
 
 4. 准备触发 bug 的测试程序。
    - 在 `nexus-am/apps` 中为该 issue 创建新的应用目录。
-   - 可沿用 issue 里给出的下载渠道、源码仓库或二进制来源，但必须在本次运行中重新下载或重新获取，并重新编译。
-   - 如果下载遇到困难，先配置 SOCKS5 代理 `172.38.10.247:8970` 再重试。
+   - 可沿用 issue 在 GitHub 上附带的源码或二进制；issue 指向其他站点或仓库时，须先请用户确认。无论哪种来源，都必须在本次运行中重新下载或重新获取，并重新编译。
+   - 如果下载遇到困难，可设置环境变量 `SOCKS5_PROXY=<host:port>` 使用自己网络中的 SOCKS5 代理后重试。
    - 编译测试程序，直到生成 `build/PROG.bin`。
 
 5. 运行带 difftest 的仿真。

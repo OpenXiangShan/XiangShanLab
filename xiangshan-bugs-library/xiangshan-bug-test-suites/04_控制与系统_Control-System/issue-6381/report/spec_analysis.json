@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "issue_id": 6381,
+  "manual": {
+    "title": "RISC-V Instruction Set Manual, Volume II: Privileged Architecture",
+    "edition": "v20260120 Official Release",
+    "volume": "privileged",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf"
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "privileged",
+      "section": "3.1.18",
+      "title": "Machine Environment Configuration (menvcfg) Register",
+      "printed_page": 56,
+      "pdf_page": 63,
+      "requirement": "When menvcfg.DTE is zero, the implementation behaves as though Ssdbltrp is not implemented; sstatus.SDT is read-only zero and sstatus writes must not have Ssdbltrp SDT=1 side effects.",
+      "quote": "The Ssdbltrp extension adds the double-trap-enable (DTE) field in menvcfg. When menvcfg.DTE is zero, the implementation behaves as though Ssdbltrp is not implemented. When Ssdbltrp is not implemented sstatus.SDT, vsstatus.SDT, and henvcfg.DTE bits are read-only zero.",
+      "expected": "With menvcfg.DTE=0 and mstatus.SDT=1, an explicit write of sstatus.SIE=1 should not clear mstatus.SIE; sstatus.SDT should read 0 and mstatus.SIE/sstatus.SIE should become 1.",
+      "observed": "RESULT bytes show byte0=0 (DTE=0), byte1=0 (sstatus.SIE=0), byte2=0 (mstatus.SIE=0), byte3=1 (mstatus.SDT=1), byte4=0 (sstatus.SDT=0). Writing sstatus.SIE=1 therefore had the SDT=1 SIE-clearing side effect even though DTE=0.",
+      "verdict": "violation",
+      "reasoning": "The specification makes sstatus.SDT read-only zero under DTE=0, so a sstatus write cannot set SDT to 1 and must not trigger the SDT=1 side effect. The RTL instead uses reg.SDT=1 to force writeSDT=true and clears reg.SIE, making the explicit sstatus.SIE=1 write silently ineffective.",
+      "evidence_refs": [
+        "run/runs/sstatus_dte0_sdt1.bin-selfcheck/emu.log:L3",
+        "run/wave/text/sstatus_dte0_sdt1.bin-selfcheck_events.txt",
+        "case/programs/disasm/sstatus_dte0_sdt1.disasm:0x80000022",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/MachineLevel.scala:576-596 @ e12436c7cba86b195deec24981976d78bc263661"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "privileged",
+      "section": "12.1.1.5",
+      "title": "Double Trap Control in sstatus Register",
+      "printed_page": 115,
+      "pdf_page": 122,
+      "requirement": "Clearing SIE when SDT is set to 1 applies only when SDT is set to 1 by the explicit CSR write; SIE may be set to 1 by an explicit write when SDT is already 0 or is being set to 0 by the same write.",
+      "quote": "When the SDT bit is set to 1 by an explicit CSR write, the SIE (Supervisor Interrupt Enable) bit is cleared to 0. This clearing occurs regardless of the value written, if any, to the SIE bit by the same write. The SIE bit can only be set to 1 by an explicit CSR write if the SDT bit is being set to 0 by the same write or is already 0.",
+      "expected": "Because menvcfg.DTE=0 makes sstatus.SDT read-only zero, the sstatus write to SIE=1 has SDT already 0 and should leave SIE=1 (and mstatus.SIE=1).",
+      "observed": "After csrs sstatus,t0 at 0x80000022 (t0=2, SIE=1), both sstatus.SIE and mstatus.SIE remain 0 while mstatus.SDT stays 1 and sstatus.SDT reads 0. The control write after clearing mstatus.SDT produces sstatus.SIE=1 and mstatus.SIE=1.",
+      "verdict": "violation",
+      "reasoning": "The clear-SIE rule is conditioned on the explicit write setting SDT to 1. Under DTE=0, sstatus.SDT is read-only zero and is not set to 1; the observed clearing of SIE violates the stated condition. The successful control confirms the hardware can set SIE when mstatus.SDT is 0.",
+      "evidence_refs": [
+        "run/runs/sstatus_dte0_sdt1.bin-selfcheck/emu.log:L3",
+        "run/wave/text/sstatus_dte0_sdt1.bin-selfcheck_events.txt:cycles 8343, 8356-8368, 8392, 8409",
+        "case/programs/disasm/sstatus_dte0_sdt1.disasm:0x80000022,0x80000026,0x8000002a,0x8000005a",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/MachineLevel.scala:576-596 @ e12436c7cba86b195deec24981976d78bc263661"
+      ]
+    },
+    {
+      "id": "F3",
+      "volume": "privileged",
+      "section": "17",
+      "title": "Ssdbltrp Double Trap Extension, Version 1.0",
+      "printed_page": 194,
+      "pdf_page": 201,
+      "requirement": "The Ssdbltrp extension defines menvcfg.DTE and sstatus.SDT and refers to Double Trap Control in sstatus Register for operational details; when DTE=0 the S-mode double-trap behavior is not active.",
+      "quote": "The Ssdbltrp extension adds the menvcfg.DTE (See Machine Environment Configuration (menvcfg) Register) and the sstatus.SDT fields (See Supervisor Status (sstatus) Register). If the hypervisor extension is additionally implemented, then the extension adds the henvcfg.DTE (See Hypervisor Environment Configuration Register (henvcfg)) and the vsstatus.SDT fields (See Virtual Supervisor Status (vsstatus) Register). See Double Trap Control in sstatus Register for the operational details.",
+      "expected": "Directly setting mstatus.SDT in M-mode may set mstatus.SDT, but a subsequent sstatus alias write with menvcfg.DTE=0 must not act as though Ssdbltrp's sstatus.SDT became 1; it must not clear mstatus.SIE.",
+      "observed": "With menvcfg.DTE=0 and mstatus.SDT=1, the sstatus SIE write triggers clearing of mstatus.SIE. RTL computes writeSstatusSDT from reg.SDT instead of read-only-zero sstatus.SDT and then asserts writeSDT, clearing reg.SIE.",
+      "verdict": "violation",
+      "reasoning": "Chapter 17 and its operational reference in §12.1.1.5 make the side effect conditional on the S-mode SDT write path. With menvcfg.DTE=0, the implementation must behave as though Ssdbltrp is not implemented, so the sstatus alias write cannot use mstatus.SDT to synthesize an SDT=1 side effect.",
+      "evidence_refs": [
+        "src/main/scala/xiangshan/backend/fu/NewCSR/MachineLevel.scala:576-596 @ e12436c7cba86b195deec24981976d78bc263661",
+        "run/wave/text/sstatus_dte0_sdt1.bin-selfcheck_events.txt",
+        "run/runs/sstatus_dte0_sdt1.bin-selfcheck/emu.log:L3"
+      ]
+    }
+  ],
+  "not_verified": [
+    "未在独立 Spike/NEMU 环境比较参考行为；issue 说明参考模型也可能存在同类缺陷。",
+    "未覆盖 M-mode 双陷阱、vsstatus/henvcfg.DTE 与中断投递路径等其他 Ssdbltrp 场景。"
+  ],
+  "references": [
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=63",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=122",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=201"
+  ]
+}

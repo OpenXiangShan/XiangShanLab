@@ -1,0 +1,27 @@
+toolchain:
+  riscv64-unknown-elf-gcc (xPack) for assembling/linking
+  riscv64-linux-gnu-objcopy for ELF -> raw binary conversion
+
+command:
+  ./case/programs/src/build.sh /tmp/issue6670-rebuild-output
+
+per-program compile/link steps performed by build.sh:
+  riscv64-unknown-elf-gcc -march='rv64gcv_b_h_zicbom_zicbop_zicboz_zicond_zawrs_zfa_zfh_zfhmin_zbc_zbkb_zbkc_zbkx_zkn_zknd_zkne_zknh_zks_zksed_zksh_zvfh_zvfhmin_svinval' -mabi=lp64d -c case/programs/src/startup.s -o <out>/<name>-startup.o
+  riscv64-unknown-elf-gcc -march='...' -mabi=lp64d -c case/programs/src/<name>.s -o <out>/<name>.o
+  riscv64-unknown-elf-gcc -march='...' -mabi=lp64d -nostdlib -nostartfiles -static -Wl,--no-warn-rwx-segments -T case/programs/src/link.ld -o <out>/<name>.elf <out>/<name>-startup.o <out>/<name>.o
+  riscv64-linux-gnu-objcopy -O binary <out>/<name>.elf <out>/<name>.bin
+
+compare xs_ppn_high_perm:
+  byte-identical
+compare xs_ppn_high_perm_s4:
+  byte-identical
+compare xs_ppn_high_perm_s5:
+  byte-identical
+
+sha256 (rebuilt vs retained original):
+  bdf51f89b66f54a014a93c62b625ca1649b46d95a18b1ca81e3bc49ff87b323e  rebuilt  xs_ppn_high_perm.bin
+  bdf51f89b66f54a014a93c62b625ca1649b46d95a18b1ca81e3bc49ff87b323e  original case/programs/bin/xs_ppn_high_perm.bin
+  aa7a6d80bc08fe18ee1b5a631f1630afef275a20878f18aeb8f904cf87b5170b  rebuilt  xs_ppn_high_perm_s4.bin
+  aa7a6d80bc08fe18ee1b5a631f1630afef275a20878f18aeb8f904cf87b5170b  original case/programs/bin/xs_ppn_high_perm_s4.bin
+  2762acae697810beaced171f5e661fbbbf72339350323ab1a21118873e2eb7d8  rebuilt  xs_ppn_high_perm_s5.bin
+  2762acae697810beaced171f5e661fbbbf72339350323ab1a21118873e2eb7d8  original case/programs/bin/xs_ppn_high_perm_s5.bin

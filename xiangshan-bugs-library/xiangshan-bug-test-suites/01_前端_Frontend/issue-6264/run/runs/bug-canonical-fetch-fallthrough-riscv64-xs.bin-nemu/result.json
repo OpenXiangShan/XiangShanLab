@@ -1,0 +1,202 @@
+{
+  "exit_code": 1,
+  "timed_out": false,
+  "timeout_seconds": 3600.0,
+  "startup_error": false,
+  "duration_seconds": 497.895,
+  "outcome": "diff_mismatch",
+  "base_outcome": "diff_mismatch",
+  "events": [
+    {
+      "line": 5,
+      "text": "Core  0's Commit SHA is: 7be121c71f, dirty: 0"
+    },
+    {
+      "line": 187,
+      "text": "     t0 different at pc = 0x0080000ff4, right = 0x0000003fffffffc0, wrong = 0xffffffff82010000"
+    },
+    {
+      "line": 188,
+      "text": "   mode different at pc = 0x0080000ff4, right = 0x0000000000000003, wrong = 0x0000000000000001"
+    },
+    {
+      "line": 189,
+      "text": "mstatus different at pc = 0x0080000ff4, right = 0x8000040a00006800, wrong = 0x8000000a00006080"
+    },
+    {
+      "line": 190,
+      "text": "   mepc different at pc = 0x0080000ff4, right = 0x0000004000000000, wrong = 0x00000000800001cc"
+    },
+    {
+      "line": 191,
+      "text": "  mtval different at pc = 0x0080000ff4, right = 0x0000004000000000, wrong = 0x0000000000000000"
+    },
+    {
+      "line": 192,
+      "text": " mcause different at pc = 0x0080000ff4, right = 0x000000000000000c, wrong = 0x0000000000000000"
+    },
+    {
+      "line": 193,
+      "text": "Core 0: ABORT at pc = 0x80000ff4"
+    },
+    {
+      "line": 194,
+      "text": "Core-0 instrCnt = 6836, cycleCnt = 23464, IPC = 0.291340"
+    }
+  ],
+  "diffs": [
+    {
+      "register": "t0",
+      "pc": "0x0080000ff4",
+      "right": "0x0000003fffffffc0",
+      "wrong": "0xffffffff82010000"
+    },
+    {
+      "register": "mode",
+      "pc": "0x0080000ff4",
+      "right": "0x0000000000000003",
+      "wrong": "0x0000000000000001"
+    },
+    {
+      "register": "mstatus",
+      "pc": "0x0080000ff4",
+      "right": "0x8000040a00006800",
+      "wrong": "0x8000000a00006080"
+    },
+    {
+      "register": "mepc",
+      "pc": "0x0080000ff4",
+      "right": "0x0000004000000000",
+      "wrong": "0x00000000800001cc"
+    },
+    {
+      "register": "mtval",
+      "pc": "0x0080000ff4",
+      "right": "0x0000004000000000",
+      "wrong": "0x0000000000000000"
+    },
+    {
+      "register": "mcause",
+      "pc": "0x0080000ff4",
+      "right": "0x000000000000000c",
+      "wrong": "0x0000000000000000"
+    }
+  ],
+  "assertions": [],
+  "metrics": {
+    "instrCnt": 6836,
+    "cycleCnt": 23464,
+    "terminal_event": "ABORT",
+    "pc": "0x80000ff4"
+  },
+  "selfcheck": {
+    "expected": {
+      "regexes": [],
+      "forbidden_regexes": [],
+      "outcomes": [
+        "diff_mismatch"
+      ],
+      "selfcheck_mismatch": false
+    },
+    "observed": {
+      "matched_regexes": [],
+      "missing_regexes": [],
+      "forbidden_hits": [],
+      "outcome": "diff_mismatch"
+    },
+    "expected_mismatch": false,
+    "matches_expected": true
+  },
+  "command": [
+    "artifacts/emulator/emu-7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+    "-i",
+    "case/programs/bin/bug-canonical-fetch-fallthrough-riscv64-xs.bin",
+    "--diff",
+    "artifacts/references/ready-nemu.so",
+    "--ram-size=8386560MB",
+    "-I",
+    "100000",
+    "-C",
+    "30000",
+    "--dump-wave-full",
+    "--wave-path=run/wave_full/bug-canonical-fetch-fallthrough-riscv64-xs.bin-nemu.vcd"
+  ],
+  "emu": {
+    "target": "emu-7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+    "sha": "7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+    "config": "DefaultConfig",
+    "cores": "1",
+    "status": "matched",
+    "path": "artifacts/emulator/emu-7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+    "sha256": "440c23b59a7057a29f1bb98c98ce29f29d73aabbaa4c267e8d0d88011e4d1b18",
+    "embedded_commit": "7be121c71f",
+    "marker_status": "matched",
+    "required_commit": "7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "observed_commit": "7be121c71f",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "commit_verified": true,
+    "config_verified": true,
+    "config_match": true
+  },
+  "verified_sha256": "440c23b59a7057a29f1bb98c98ce29f29d73aabbaa4c267e8d0d88011e4d1b18",
+  "verified_embedded_commit": "7be121c71f",
+  "reference": {
+    "model": "nemu",
+    "path": "artifacts/references/ready-nemu.so",
+    "sha256": "4cf138520da175976d603b2b619dd216813fe2ac2b9a7dc73ddca11dbe090657",
+    "sha256_verified": true,
+    "commit": "e79a6313ecb05b3beb85954baf555bcfe427eae9",
+    "commit_verified": false,
+    "commit_source": "user_supplied_unverified",
+    "size_bytes": 563312
+  },
+  "program": "case/programs/bin/bug-canonical-fetch-fallthrough-riscv64-xs.bin",
+  "log": "run/runs/bug-canonical-fetch-fallthrough-riscv64-xs.bin-nemu/emu.log",
+  "env": {},
+  "wave_policy_version": 1,
+  "wave": {
+    "policy_version": 1,
+    "required": true,
+    "status": "captured",
+    "trace_supported": true,
+    "trace_info": {
+      "supported": true,
+      "format": "vcd",
+      "vcd": true,
+      "fst": false
+    },
+    "full": {
+      "path": "run/wave_full/bug-canonical-fetch-fallthrough-riscv64-xs.bin-nemu.vcd",
+      "run_relative_path": "bug-canonical-fetch-fallthrough-riscv64-xs.bin-nemu.vcd",
+      "package_path": "run/wave_full/bug-canonical-fetch-fallthrough-riscv64-xs.bin-nemu.vcd",
+      "format": "vcd",
+      "capture_command": [
+        "artifacts/emulator/emu-7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+        "-i",
+        "case/programs/bin/bug-canonical-fetch-fallthrough-riscv64-xs.bin",
+        "--diff",
+        "artifacts/references/ready-nemu.so",
+        "--ram-size=8386560MB",
+        "-I",
+        "100000",
+        "-C",
+        "30000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/bug-canonical-fetch-fallthrough-riscv64-xs.bin-nemu.vcd"
+      ],
+      "bytes": 4885858299,
+      "sha256": "e269644394cc11e72f02d67e348497aca0ea67a829adc61f319e33d83900908c",
+      "complete": true,
+      "truncated": false,
+      "purged": true,
+      "purged_at": "2026-12-20T13:30:42+08:00",
+      "purge_reason": "wave_analysis_report_written"
+    },
+    "purged": true,
+    "purged_at": "2026-12-20T13:30:42+08:00",
+    "purge_reason": "wave_analysis_report_written"
+  }
+}

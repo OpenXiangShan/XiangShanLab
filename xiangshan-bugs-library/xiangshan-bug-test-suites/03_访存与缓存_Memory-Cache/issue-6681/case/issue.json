@@ -1,0 +1,85 @@
+{
+  "number": 6681,
+  "title": "Address-specific hfence.gvma leaves the G-stage non-leaf page-table cache valid",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/6681",
+  "branch": "kunminghu-v2",
+  "metadata": {
+    "number": 6681,
+    "title": "Address-specific hfence.gvma leaves the G-stage non-leaf page-table cache valid",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/6681",
+    "state": "open",
+    "labels": [
+      "type: bug/reported",
+      "module: unknown"
+    ],
+    "author": "nyh1",
+    "created_at": "2026-10-08T06:16:51Z",
+    "updated_at": "2026-10-10T03:56:06Z",
+    "submitted_at": "2026-10-08",
+    "source_files": [
+      "issue-6681/source/xs-rt-018-gvma.zip",
+      "issue-6681/source/program-01.txt",
+      "issue-6681/source/program-02.txt"
+    ],
+    "archive_files": [
+      "issue-6681/source/xs-rt-018-gvma.zip"
+    ],
+    "branch": "kunminghu-v2",
+    "rtl_commit": "",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": false,
+    "commit_log_files": [],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "commit_candidates": [
+    {
+      "sha": "42f87803d10bc21bbc5df2807a2fc07db6c9dc89",
+      "source": "source/xs-rt-018-gvma.zip:xs-rt-018-gvma/ISSUE.md",
+      "reason": "附件 ISSUE.md 明确记录复现环境为 Hunt release v2-42f87803-df72f83a922f，source 42f87803d10bc21bbc5df2807a2fc07db6c9dc89 (clean)；description.md 的 Environment 未重复列出 commit。本地 EMU 索引存在该 commit 的 verified DefaultConfig 1-core trace-enabled EMU。"
+    },
+    {
+      "sha": "f86f50b834c26597426b5ede7c25afaff84d11ce",
+      "source": "description.md (Possible cause) / ISSUE.md (branch note)",
+      "reason": "issue 首次发现及代码阅读参考 commit，仅作调试线索，未用于本次运行。"
+    }
+  ],
+  "expected_behavior": "地址限定 hfence.gvma（匹配 VMID）之后，所有仍可用于该 GPA 的 G-stage 转换缓存（包括指向旧下一级表的 non-leaf 条目）都必须失效；NEMU 应读到 0x3333333333333333，difftest 不应出现 `s2 different`，并应到达 HIT GOOD TRAP。",
+  "actual_behavior": "在 42f87803/DefaultConfig/1-core EMU 上运行 gvma_addr_sel.bin，目标加载指令 `0x800000d0: ld s2,0(a0)` 提交 s2=0x2222222222222222；随后 difftest 在 `0x80000112` 报 `s2 different at pc = 0x0080000112, right = 0x3333333333333333, wrong = 0x2222222222222222`，Core 0 ABORT，instrCnt=147、cycleCnt=9097。",
+  "assertion_text": "issue：s2 different at pc = 0x0080000112, right = 0x3333333333333333, wrong = 0x2222222222222222；Core 0: ABORT at pc = 0x80000112；instrCnt=147。运行观察与 issue 的 difftest 签名一致（本地 cycleCnt=9097，issue 报告为 5024）。",
+  "failing_pc": "0x800000d0",
+  "mismatch_pc": "0x80000112",
+  "failing_instruction": "ld s2,0(a0)",
+  "configuration": {
+    "issue": "kunminghu-v2 Hunt release v2-42f87803-df72f83a922f；description.md 报告 published Hunt Verilator emu sha256 9f402402f5f2e8d15d1ef730650c9437d02a712940f23409b4454b991bfb7c55（本地不可得），并要求使用 --diff=NEMU。",
+    "required_config": "DefaultConfig",
+    "required_cores": 1,
+    "local_emu": "DefaultConfig（1 core，trace=vcd，difftest=1）",
+    "local_emu_path": "artifacts/emulator/emu-42f87803d10bc21bbc5df2807a2fc07db6c9dc89",
+    "local_emu_build_log": "artifacts/emulator/build.log",
+    "local_emu_config_evidence": "artifacts/emulator/local_index.json",
+    "config_verified": true,
+    "config_match": true,
+    "note": "commit 42f87803 来自附件 ISSUE.md；本地仅有该 commit 的 DefaultConfig 1-core verified trace-enabled EMU。published emu 二进制 SHA256 与本地重建二进制不同，但源码 commit、配置路径与差异签名一致。"
+  },
+  "reference": {
+    "expected_model": "nemu",
+    "harness": "difftest",
+    "expected_value": "s2 = 0x3333333333333333",
+    "note": "issue 使用 `--diff=<nemu>` 并与 NEMU 对比；published NEMU sha256 848dc936d074b78675628cd08a4d12daee3ba326706eb55b13ed83521f0b5b85 本地不可得，本次使用包内 ready-nemu.so（SHA256 a7c3c3e3ac927085d951a7499bdade019642968b69ef5f8d02fce3363609cfc7，commit 38f4687bbf26f24045458bfac68b1620ead5bf48，commit 未独立验证）。该参考模型同样给出 right=0x3333333333333333。"
+  },
+  "rtl_evidence": [
+    "src/main/scala/xiangshan/cache/mmu/PageTableCache.scala:1221-1256 (42f87803d10bc21bbc5df2807a2fc07db6c9dc89): hfence.gvma 的地址限定分支（rs1!=0, rs2!=0）仅清除 l0v 与 spv，未更新 l1v/l2v；rs1==0 分支则按 VMID 清除 l0/l1/l2/sp。",
+    "src/main/scala/xiangshan/cache/mmu/PageTableCache.scala:1215-1219 (42f87803d10bc21bbc5df2807a2fc07db6c9dc89): 地址限定路径仅计算 l0hashVpn/l0vpnhit/l0flushMask，缺少对应的 l1/l2 non-leaf 失效掩码。",
+    "src/main/scala/xiangshan/cache/mmu/PageTableCache.scala:1235-1244 (42f87803d10bc21bbc5df2807a2fc07db6c9dc89): onlyStage2 的地址限定 hfence.gvma 仅对 l0v 与 spv 生效，解释了 L1 TLB refill 仍命中旧 L1/L2 non-leaf、读到旧叶页 0x2222... 而非新表 0x3333...。"
+  ],
+  "comments": {
+    "found_locally": false,
+    "fetched": false,
+    "count": 0,
+    "note": "输入 metadata.json has_comments=false，输入目录无 comments 文件，未执行 GitHub 抓取。"
+  }
+}

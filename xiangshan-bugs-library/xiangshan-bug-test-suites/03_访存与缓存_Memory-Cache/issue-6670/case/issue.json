@@ -1,0 +1,92 @@
+{
+  "number": 6670,
+  "title": "Leaf PTE with PPN bits above the physical address width: access fault reported where the permission check must raise a page fault",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/6670",
+  "branch": "kunminghu-v2",
+  "metadata": {
+    "number": 6670,
+    "title": "Leaf PTE with PPN bits above the physical address width: access fault reported where the permission check must raise a page fault",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/6670",
+    "state": "open",
+    "labels": [
+      "type: bug/reported",
+      "module: unknown"
+    ],
+    "author": "youzi27",
+    "created_at": "2026-10-05T02:09:10Z",
+    "updated_at": "2026-10-06T05:57:16Z",
+    "submitted_at": "2026-10-05",
+    "source_files": [
+      "issue-6670/source/xs_ppn_high_perm.bin.zip",
+      "issue-6670/source/xs_ppn.zip",
+      "issue-6670/source/program-01.txt",
+      "issue-6670/source/program-02.txt",
+      "issue-6670/source/program-03.txt"
+    ],
+    "archive_files": [
+      "issue-6670/source/xs_ppn_high_perm.bin.zip",
+      "issue-6670/source/xs_ppn.zip"
+    ],
+    "branch": "kunminghu-v2",
+    "rtl_commit": "09453ff8f44e9d2b526e6149c60e1dc3f08c7192",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": false,
+    "commit_log_files": [],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "commit_candidates": [
+    {
+      "sha": "09453ff8f44e9d2b526e6149c60e1dc3f08c7192",
+      "source": "description.md",
+      "reason": "Environment 明确给出 XiangShan commit id 09453ff8f44e9d2b526e6149c60e1dc3f08c7192（并称其为 kunminghu-v3 latest default-branch commit）；本地 build/ 中存在该提交的 trace-enabled DefaultConfig/1-core EMU。"
+    },
+    {
+      "sha": "e7bab53e66dfb3c4a1d11cf9519b0396f8576cae",
+      "source": "description.md",
+      "reason": "Description 的 Branch 字段写 kunminghu-v2；e7bab53e66 仅作为该分支参考记录，本次运行使用 Environment 明确给出的精确 commit 09453ff8f44e。"
+    }
+  ],
+  "expected_behavior": "Sv39 下叶 PTE 的 PPN 高于 XiangShan 物理地址宽度（DefaultConfig PAddrBits=53，合法 PPN 为 41 位；本程序在 PTE bit 53 即 PPN bit 43 置位，完整 PPN=0x80000080006）且访问不被该 PTE 权限允许时，翻译算法须先在权限检查处（§12.3.2 step 6 的 U/SUM/MXR 或 step 8 的 R/W/X）触发 page fault：s3 store 期望 15、s4 load 期望 13、s5 instruction 期望 12；只有权限允许的 s6 load（D A X W R V，U=0）才因物理地址无效触发 load access fault 5。",
+  "actual_behavior": "在精确匹配 commit 09453ff8f44e、DefaultConfig 1-core EMU 上：主程序 xs_ppn_high_perm.bin 的 difftest 在首例 s3（PC 0x800020ea，sd a4,8(a4)，压缩编码 e718、日志展开为 00e73423）报 mcause right=0xf、wrong=0x7，即 15 store page fault 被错误报告为 7 store/AMO access fault；无 difftest 时程序最终停在 res_8（0x800021c0），仅 control case s6（期望/实际均为 5）匹配。变体 xs_ppn_high_perm_s4.bin 在 PC 0x800020ea 的 ld 上报期望 13 而 RTL 报 5；xs_ppn_high_perm_s5.bin 在 PC 0x800020ea 的 jalr 上报期望 12 而 RTL 报 1。",
+  "assertion_text": "[31] exception pc 00000000800020ea inst 00e73423 cause 0000000000000007 <-- mcause different at pc = ..., right = 0x000000000000000f, wrong = 0x0000000000000007",
+  "failing_pc": "0x800020ea",
+  "failing_instruction": "sd a4,8(a4)（2 字节压缩 c.sd，编码 e718；issue 日志以展开形式印为 00e73423）",
+  "reference_command": "./build/emu -i xs_ppn_high_perm.bin --diff ready-to-run/riscv64-nemu-interpreter-so -I 1500",
+  "configuration": {
+    "issue": "make emu CONFIG=DefaultConfig OPT_FAST=\"-O3 -fno-tree-slp-vectorize\"; NUM_CORES 未显式给出，按 1 core 复现",
+    "required_config": "DefaultConfig",
+    "required_cores": 1,
+    "local_emu": "DefaultConfig（1 core，trace=1，difftest=1）",
+    "local_emu_path": "artifacts/emulator/emu-09453ff8f44e9d2b526e6149c60e1dc3f08c7192-DefaultConfig",
+    "local_emu_build_log": "artifacts/emulator/build.log",
+    "local_emu_config_evidence": "artifacts/emulator/local_index.json",
+    "config_verified": true,
+    "config_match": true
+  },
+  "reference": {
+    "expected_model": "nemu",
+    "nemu_commit": "4cf9983",
+    "difftest_commit": "4c64fe86b17e0564232b52bb3800d9b15c45a3a0",
+    "expected_signature": "mcause page-fault vs access-fault mismatch at 0x800020ea (s3 15 vs 7; s4 13 vs 5; s5 12 vs 1; s6 control 5 vs 5)",
+    "note": "issue 使用 bundled ready-to-run NEMU interpreter（commit 4cf9983）作为 difftest 参考，并报告 Spike 与 NEMU 行为一致（s3/s4/s5 分别为 15/13/12，s6 为 5）。本地仅运行 bundled NEMU；未单独运行 Spike。"
+  },
+  "rtl_evidence": [
+    "src/main/scala/xiangshan/cache/mmu/MMUConst.scala:144-172 (09453ff8f44e): ppnLen = PAddrBits - 12 (41 for DefaultConfig), ptePPNLen = 44, gvpnLen = GPAddrBits - 12 (38 for SV48x4)",
+    "src/main/scala/xiangshan/cache/mmu/MMUBundle.scala:805-818 (09453ff8f44e): PteBundle.isPf(level,pbmte) checks only PTE-level encoding conditions (reserved, PBMT, non-leaf U/A/D/N, !V or W-without-R, NAPOT, misaligned superpage), not U/SUM/MXR or access-type R/W/X permissions",
+    "src/main/scala/xiangshan/cache/mmu/MMUBundle.scala:851-852 (09453ff8f44e): PteBundle.isAf() = !(ppn_high === 0.U) && perm.v marks any valid PTE with high PPN bits as an access fault regardless of whether the access is permitted",
+    "src/main/scala/xiangshan/cache/mmu/PageTableWalker.scala:184-193,260-266 (09453ff8f44e): PTW computes ppn_af = pte.isAf() and resp_af = (accessFaultMpt || ppn_af) && !((pte_valid && pageFault) || guestFault); pageFault here is only pte.isPf(level,s1Pbmte), so high-PPN af is emitted before access-type/U/SUM/MXR permission checks",
+    "src/main/scala/xiangshan/cache/mmu/PageTableWalker.scala:1483-1487 (09453ff8f44e): priority comment '// accessFault > pageFault > ppn_af' with gaf = accessFaultMpt || (ppn_af && !pageFault); the #3453 priority covers PTE-level checks only, not later permission page faults",
+    "src/main/scala/xiangshan/cache/mmu/L2TLB.scala:932-939 (09453ff8f44e): contiguous_pte_to_merge_ptwResp computes isPf = pte_in.isPf(0.U,pbmte) || !pte_in.isLeaf() and isAf = pte_in.isAf() && (noS2xlate || onlyStage1) && !isPf, then propagates af to the L1 TLB",
+    "src/main/scala/xiangshan/cache/mmu/TLB.scala:455-473,499-547 (09453ff8f44e): L1 TLB computes permission faults (mode/U/SUM/MXR in modeCheck, R/W/X in ldPermFail/stPermFail/instrPermFail) but explicitly gates both hasPf and per-command pf with !af, while per-command af is asserted whenever af is set. Thus ppn_af from the walker suppresses the required permission page fault and turns s3/s4/s5 into store/load/instruction access faults"
+  ],
+  "comments": {
+    "found_locally": false,
+    "fetched": false,
+    "count": 0,
+    "note": "输入 metadata.json has_comments=false，输入目录无 comments 文件，未执行 GitHub 抓取。"
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "number": 7016,
+  "title": "[kunminghu-v2] vle8ff.v incorrectly modifies vl when element 0 raises a page fault",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/7016",
+  "branch": "kunminghu-v2",
+  "metadata": {
+    "number": 7016,
+    "title": "[kunminghu-v2] vle8ff.v incorrectly modifies vl when element 0 raises a page fault",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/7016",
+    "state": "open",
+    "labels": [
+      "type: bug/reported",
+      "module: unknown",
+      "version: kunminghu-v2"
+    ],
+    "author": "90ICEDA",
+    "created_at": "2026-11-19T08:37:20Z",
+    "updated_at": "2026-11-23T05:46:24Z",
+    "submitted_at": "2026-11-19",
+    "source_files": [
+      "issue-7016/source/vle8ff_vl_repro.zip",
+      "issue-7016/source/program-01.S",
+      "issue-7016/source/program-02.txt",
+      "issue-7016/source/program-03.txt"
+    ],
+    "archive_files": [
+      "issue-7016/source/vle8ff_vl_repro.zip"
+    ],
+    "branch": "",
+    "rtl_commit": "",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": false,
+    "commit_log_files": [],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "commit_candidates": [
+    {
+      "sha": "e520652de55eb6823bc0d419207f32391cb3d89b",
+      "source": "description.md",
+      "reason": "Issue Bug description 明确给出 kunminghu-v2 commit e520652de55e；包内 EMU 内嵌 marker 为 e520652de5, dirty: 0，build.log 记录 DefaultConfig、--num-cores 1、unshare/make rc=0，且原始附件 kunminghu-v2 日志中的 Commit SHA 同为 e520652de5。"
+    }
+  ],
+  "expected_behavior": "按 RVV 1.0 fault-only-first 语义，vle8ff.v 的 element 0 发生 load page fault 时必须原样保持 vl 并进入 trap；在 S-mode Sv39、mstatus.SUM=0、VLEN=128 下，vsetvli 设定 vl=16 后，0x40000ff1 起跨页的 vle8ff.v 应报告 mcause=13、mtval=0x40000ff1、vstart=0，trap handler 读到的 vl 应为 16（0x10）。",
+  "actual_behavior": "在精确匹配 commit e520652de5（DefaultConfig，1 core）的 RTL EMU 上运行 u_inv15.bin：输出 C=000000000000000d、T=0000000040000ff1、V=0000000000000000、H=000000000000000f、S=000000000000000f，随后 HIT GOOD TRAP at pc=0x80000174（instrCnt=794，cycleCnt=13,234）；trap handler 观察到的 vl 被错误裁剪为 15。原始附件 NEMU difftest 日志同时给出 vl different at pc=0x2b60132e6430, right=0x10, wrong=0xf。",
+  "assertion_text": "u_inv15.bin: C=000000000000000d T=0000000040000ff1 V=0000000000000000 H=000000000000000f S=000000000000000f; Core 0: HIT GOOD TRAP at pc = 0x80000174\nctl_u_ok.bin: C=000000000000000d T=0000000040000ff1 V=0000000000000000 H=0000000000000010 S=0000000000000010; Core 0: HIT GOOD TRAP at pc = 0x80000174",
+  "failing_pc": "0x800000fe",
+  "triggering_instruction_pc": "0x800000fe",
+  "failing_instruction": "0x800000fe: vle8ff.v v8,(a1) 在 element 0 触发 load page fault 且同一访问的后续 element 也 fault 时，trap handler 中 vl 被错误改为 15（应为 16）",
+  "mismatch_pc": "0x800000fe",
+  "reference_command": "artifacts/emulator/emu-e520652de55eb6823bc0d419207f32391cb3d89b -i case/programs/bin/u_inv15.bin --no-diff -I 300000 -C 30000 --dump-wave-full",
+  "configuration": {
+    "config": "DefaultConfig",
+    "cores": 1,
+    "reference_model": "selfcheck",
+    "flags": [
+      "--no-diff",
+      "-I",
+      "300000",
+      "-C",
+      "30000"
+    ],
+    "note": "包内未携带 NEMU 参考库；本次运行使用 --no-diff 与自检断言 H/S 值复核观测结果，原始附件中另有 NEMU difftest 日志（vl different right=0x10 wrong=0xf）可作参考。"
+  }
+}

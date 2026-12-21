@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "issue_id": 6497,
+  "manual": {
+    "title": "RISC-V Instruction Set Manual, Volume II: Privileged Architecture",
+    "edition": "v20260120 Official Release",
+    "volume": "privileged",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf"
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "privileged",
+      "section": "14.1",
+      "title": "Count Overflow Control",
+      "printed_page": 148,
+      "pdf_page": 155,
+      "requirement": "The OF bit in mhpmeventn is set when the corresponding hpmcounter overflows and remains set until software writes it; overflow is defined as unsigned overflow of the implemented counter bits.",
+      "quote": "The OF bit is set when the corresponding hpmcounter overflows, and remains set until written by software. Since hpmcounter values are unsigned values, overflow is defined as unsigned overflow of the implemented counter bits.",
+      "expected": "When mhpmcounter11 wraps from 0xffffffffffffffff to 0x5 at counterAdd=0x10000000000000005, mhpmevent11.OF must become 1 and remain 1 until software writes mhpmevent11.",
+      "observed": "At cycle 43593 mhpmcounters_8.counterAdd=0x10000000000000005 and toMhpmeventOF=1; at cycle 43594 Mhpmevent11.regOut_OF=1 and it stays 1 through cycle 43599 with no subsequent software write to mhpmevent11.",
+      "verdict": "compliant",
+      "reasoning": "The sticky OF behavior itself is implemented correctly. This finding isolates that the defect is not OF clearing or loss; the defect is the dropped LCOFIP request analyzed in F2-F4.",
+      "evidence_refs": [
+        "report/wave_analysis.json:W5",
+        "run/wave/text/lcofip-lost-poc-riscv64-xs_events.txt:cycle 43593..43599",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/MachineLevel.scala:350-364 @ 2e148b41d52307bb90d0e7812462dacd90bc8b33"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "privileged",
+      "section": "14.2",
+      "title": "Supervisor Count Overflow (scountovf) Register",
+      "printed_page": 149,
+      "pdf_page": 156,
+      "requirement": "If an hpmcounter overflows while its associated OF bit is zero, a count overflow interrupt request is generated; if OF is one, no request is generated. The request is a standard local interrupt corresponding to bit 13 (LCOFIP) in mip/mie/sip/sie. Generation of the request sets OF, and when OF is set it eventually, but not necessarily immediately, sets LCOFIP in mip/sip.",
+      "quote": "If an hpmcounter overflows while the associated OF bit is zero, then a \"count overflow interrupt request\" is generated. If the OF bit is one, then no interrupt request is generated. ... This count-overflow-interrupt-request signal is treated as a standard local interrupt that corresponds to bit 13 in the mip/mie/sip/sie registers. ... Generation of a count-overflow-interrupt request by an hpmcounter sets the associated OF bit. When an OF bit is set, it eventually, but not necessarily immediately, sets the LCOFIP bit in the mip/sip registers.",
+      "expected": "The overflow at cycle 43593 occurs with OF=0 and must produce a count-overflow interrupt request whose pending LCOFIP bit eventually becomes and remains 1 until software clears it. The NEMU reference model expects mip=0x2000 (bit 13 LCOFIP=1) at the failing instruction 0x8000013e.",
+      "observed": "At cycle 43593 mhpmcounters_8.toMhpmeventOF=1 with Mhpmevent11.regOut_OF=0, and mip.lcofiReq=1. At cycle 43594 OF=1 and mip.regOut_LCOFIP=1, while the same-cycle csrc mip,a2 RMW performs its T1 writeback with mip.w_wen=1 and mip.w_wdata=0x0 (bit 13=0). At cycle 43595 mip.regOut_LCOFIP=0 and endpoint.csr.io_bits_mip=0x0; OF remains 1 and mip.lcofiReq=0 through cycle 43599, so the request is never delivered. The run log records mip different at pc=0x008000013e, right=0x2000, wrong=0x0.",
+      "verdict": "violation",
+      "reasoning": "The specification permits implementation latency ('eventually, but not necessarily immediately'), but it does not permit a generated request to be permanently lost. Here the hardware generates the request with OF=0, then a stale CSR read-modify-write writeback clears LCOFIP while OF becomes 1 and suppresses any further request. Consequently LCOFIP never becomes visible to software, directly contradicting the requirement that a count-overflow request sets LCOFIP in mip/sip.",
+      "evidence_refs": [
+        "run/runs/lcofip-lost-poc-riscv64-xs.bin-nemu/emu.log:191",
+        "case/original_logs/emu_diff_nemu.log:189",
+        "case/original_logs/emu_nodiff_selfcheck_trimmed.log:12-19",
+        "case/programs/disasm/lcofip-lost-poc-riscv64-xs.disasm:89-92",
+        "report/wave_analysis.json:W5,W6,W7,C6",
+        "report/wave_analysis_report.md",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/MachineLevel.scala:294-305,350-364 @ 2e148b41d52307bb90d0e7812462dacd90bc8b33",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala:1271-1304 @ 2e148b41d52307bb90d0e7812462dacd90bc8b33",
+        "src/main/scala/xiangshan/backend/fu/wrapper/CSR.scala:71-93,104-112 @ 2e148b41d52307bb90d0e7812462dacd90bc8b33"
+      ]
+    },
+    {
+      "id": "F3",
+      "volume": "privileged",
+      "section": "3.1",
+      "title": "Machine-Level CSRs",
+      "printed_page": 45,
+      "pdf_page": 52,
+      "requirement": "With Sscofpmf implemented, mip.LCOFIP is the interrupt-pending bit for local-counter-overflow interrupts and reflects the occurrence of a local counter-overflow interrupt request resulting from any mhpmeventn.OF bit being set.",
+      "quote": "If the Sscofpmf extension is implemented, bits mip.LCOFIP and mie.LCOFIE are the interrupt-pending and interrupt-enable bits for local-counter-overflow interrupts. LCOFIP is read-write in mip and reflects the occurrence of a local counter-overflow overflow interrupt request resulting from any of the mhpmeventn.OF bits being set.",
+      "expected": "Once the overflow sets mhpmevent11.OF=1, mip.LCOFIP should reflect the pending local-counter-overflow request (mip bit 13 = 1; NEMU expects mip=0x2000).",
+      "observed": "At cycle 43594 mhpmevent11.OF=1 and mip.regOut_LCOFIP=1 briefly, but at cycle 43595 mhpmevent11.OF remains 1 while mip.regOut_LCOFIP=0 and endpoint.csr.io_bits_mip=0x0 through cycle 43599; the run log confirms right=0x2000, wrong=0x0.",
+      "verdict": "violation",
+      "reasoning": "After hardware generates the overflow request and sets OF, mip.LCOFIP fails to retain the pending interrupt status. The value visible at the CSR endpoint is zero while OF=1, so mip.LCOFIP does not reflect the occurrence of the request as required.",
+      "evidence_refs": [
+        "run/runs/lcofip-lost-poc-riscv64-xs.bin-nemu/emu.log:191",
+        "case/original_logs/emu_diff_nemu.log:189",
+        "report/wave_analysis.json:W5,W6,W7,C6",
+        "run/wave/text/lcofip-lost-poc-riscv64-xs_events.txt:cycle 43593..43599"
+      ]
+    },
+    {
+      "id": "F4",
+      "volume": "privileged",
+      "section": "12.1",
+      "title": "Supervisor CSRs",
+      "printed_page": 118,
+      "pdf_page": 125,
+      "requirement": "With Sscofpmf implemented, sip.LCOFIP is the interrupt-pending bit for local-counter-overflow interrupts and reflects the occurrence of a local counter-overflow interrupt request resulting from any mhpmeventn.OF bit being set.",
+      "quote": "If the Sscofpmf extension is implemented, bits sip.LCOFIP and sie.LCOFIE are the interrupt-pending and interrupt-enable bits for local-counter-overflow interrupts. LCOFIP is read-write in sip and reflects the occurrence of a local counter-overflow overflow interrupt request resulting from any of the mhpmeventn.OF bits being set.",
+      "expected": "sip.LCOFIP aliases the same pending bit as mip.LCOFIP; when mhpmevent11.OF becomes 1 by hardware, the pending LCOFIP request should be visible through both mip and sip until software clears it.",
+      "observed": "The DUT stores the LCOFIP pending state in the shared mip state (mip.regOut_LCOFIP / mip.reg_LCOFIP). The same-cycle stale RMW writeback clears that shared state to 0 at cycle 43595, so sip.LCOFIP (which maps to the same pending bit through fromSip/toMip_LCOFIP) is also zero while mhpmevent11.OF=1. The PoC logs the sip path with mideleg[13]=1 as losing the request as well (case/original_logs/emu_nodiff_selfcheck_trimmed.log:14).",
+      "verdict": "violation",
+      "reasoning": "Because sip.LCOFIP is architecturally the same pending state as mip.LCOFIP, the permanent LCOFIP loss under OF=1 also violates the requirement that sip.LCOFIP reflect the generated count-overflow interrupt request.",
+      "evidence_refs": [
+        "run/wave/text/lcofip-lost-poc-riscv64-xs_events.txt:cycle 43593..43599",
+        "case/original_logs/emu_nodiff_selfcheck_trimmed.log:14,18-19",
+        "report/wave_analysis_report.md",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/MachineLevel.scala:294-305 @ 2e148b41d52307bb90d0e7812462dacd90bc8b33"
+      ]
+    },
+    {
+      "id": "F5",
+      "volume": "privileged",
+      "section": "14.2",
+      "title": "Supervisor Count Overflow (scountovf) Register",
+      "printed_page": 149,
+      "pdf_page": 156,
+      "requirement": "When OF is one, no interrupt request is generated for that counter; once a counter has overflowed, the counter and its OF bit must be reinitialized before another overflow interrupt can be generated.",
+      "quote": "If the OF bit is one, then no interrupt request is generated. ... Once a counter has overflowed, it and the OF bit must be reinitialized before another overflow interrupt can be generated.",
+      "expected": "After the first overflow sets OF=1, the same counter must not generate a second request until software reinitializes it.",
+      "observed": "During cycles 43594..43599 Mhpmevent11.regOut_OF=1 and mip.lcofiReq=0 even as mhpmcounters_8 continues incrementing from 0x5 to 0x23.",
+      "verdict": "compliant",
+      "reasoning": "Suppressing further requests while OF=1 is required by the specification. It is also the reason the single request dropped in F2 cannot be regenerated automatically, making the permanent-loss outcome unrecoverable without software reinitializing the counter.",
+      "evidence_refs": [
+        "run/wave/text/lcofip-lost-poc-riscv64-xs_events.txt:cycle 43594..43599",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala:1290-1301 @ 2e148b41d52307bb90d0e7812462dacd90bc8b33"
+      ]
+    }
+  ],
+  "not_verified": [
+    "未运行完整 RISC-V 架构合规测试套件；本次仅核对与 #6497 直接相关的 Volume II §3.1、§12.1、§14.1、§14.2。",
+    "失败 difftest 与关键波形窗口对应 csrc mip,a2 路径；PoC 中的 csrc sip/vsip 路径未在本关键窗口单独逐拍追踪，但 RTL 共享同一 LCOFIP pending 状态与 fromSip/fromVSip 优先级逻辑，判定结论一致。",
+    "NEMU 期望值 0x2000 来自包内 ready-nemu.so 的 difftest 日志，未在独立平台或独立参考模型下复验。",
+    "未核对 Sscofpmf 与 AIA 等其他扩展的交互细节。"
+  ],
+  "references": [
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=155",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=156",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=52",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=125",
+    "https://github.com/OpenXiangShan/XiangShan/issues/6497",
+    "XiangShan 2e148b41d52307bb90d0e7812462dacd90bc8b33: src/main/scala/xiangshan/backend/fu/NewCSR/MachineLevel.scala, src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala, src/main/scala/xiangshan/backend/fu/wrapper/CSR.scala",
+    "Upstream fix: 280b54bda8fbe9a0c544ecdec9a576371b6c1150 (fix(CSR): prevent LCOFIP loss during CSR RMW (#6522))"
+  ]
+}

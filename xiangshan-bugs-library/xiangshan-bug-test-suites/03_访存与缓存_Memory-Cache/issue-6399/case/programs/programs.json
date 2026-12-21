@@ -1,0 +1,48 @@
+{
+  "programs": [
+    {
+      "name": "t_min.elf",
+      "kind": "elf",
+      "origin": "source/t_min.zip:t_min.elf",
+      "binary": "case/programs/bin/t_min.bin",
+      "elf": "case/programs/elf/t_min.elf",
+      "disasm": "case/programs/disasm/t_min.disasm",
+      "source": null,
+      "assembly": "case/programs/src/t_min.s",
+      "note": "Prebuilt ELF from issue attachment source/t_min.zip; converted to raw BIN with riscv64-unknown-elf-objcopy. No original source was attached. The lossless disassembly t_min.s emits every original .text/.data/.mem_region byte (including trailing .text padding) plus link.ld and build.sh rebuild the BIN byte-for-byte; the rebuilt ELF differs only in symbol and .riscv.attributes metadata.",
+      "binary_sha256": "dabcb16f6d6de14ab01ea158237059d46b1814b5341b1bc9b37d8d60a0e4607e",
+      "elf_sha256": "301cb0f6b735c535965c662a6574376aa37524f3d34a81eb5d9fa76a57c0446b",
+      "disasm_sha256": "92d33245a8bef432b7d57ebaa78517ea541058d20dc0d06deba15d96c56268da",
+      "assembly_sha256": "f2667bd61244c9a6df6d30fe42cb1258d6b9caed310e276302ea50ed0c94c718",
+      "rebuild": {
+        "toolchain": "system PATH: riscv64-unknown-elf-gcc (xPack GNU RISC-V Embedded GCC 15.2.0); objcopy auto-resolved from the same toolchain",
+        "march": "rv64imafdcv_zicsr_zifencei_zfh_zba_zbb_zbc_zbkb_zbkc_zbkx_zbs_zknd_zkne_zknh",
+        "mabi": "lp64d",
+        "source": "case/programs/src/t_min.s",
+        "linker_script": "case/programs/src/link.ld",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh /tmp/issue6399-build.XXXXXX",
+        "rebuilt_bin_sha256": "dabcb16f6d6de14ab01ea158237059d46b1814b5341b1bc9b37d8d60a0e4607e",
+        "rebuilt_elf_sha256": "77bcf754040c26389e998801eb1edafcfe66b2ed2c159023a1d7936f7a0c17da",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true,
+        "elf_byte_identical": false,
+        "elf_difference_note": "BIN is byte-identical; .text (0x1c6a), .data (0x48) and .mem_region (0x2004) sizes match the original ELF. The rebuilt ELF differs from the original only in symbol table, string table and .riscv.attributes metadata."
+      },
+      "key_addresses": {
+        "entry": "0x80000000",
+        "trap_handler_m": "0x80001000",
+        "trap_handler_s": "0x80001014",
+        "main": "0x80001028",
+        "vector_store_fault": "0x8000102c",
+        "scalar_store_fault": "0x8000105c",
+        "exit": "0x80001068"
+      }
+    }
+  ],
+  "warnings": [
+    "issue 仅提供 t_min.zip 内的预编译 t_min.elf，没有原始源码；已生成 raw BIN 与无损可回编译 t_min.s/link.ld/build.sh。重建 BIN 与原 BIN 逐字节一致（SHA256 dabcb16f6d6de14ab01ea158237059d46b1814b5341b1bc9b37d8d60a0e4607e）；重建 ELF 因符号表/属性元数据差异不逐字节一致。",
+    "description.md 明确指定 DefaultConfig；NUM_CORES 未显式给出，按 Makefile 默认值、verified DefaultConfig/1-core EMU index 行和单 Core 0 运行日志采用 1 core。",
+    "metadata.json 标明 has_comments=false；未抓取或伪造 GitHub 评论。"
+  ]
+}

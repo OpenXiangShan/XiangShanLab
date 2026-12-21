@@ -1,0 +1,113 @@
+{
+  "issue_id": 6501,
+  "status": "ok",
+  "commit": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+  "short_commit": "2acbf327cf",
+  "source": {
+    "repository": "/nfs/home/yaoliping/xs-env/XiangShan",
+    "available": true,
+    "commit_verified": true,
+    "commit_info": "2026-06-24 14:24:27 +0800 fix(MemBlock): `vSegmentUnit` needs to connect `ready` to `IQ` (#6123)",
+    "branch": "origin/kunminghu-v2",
+    "submodules": {
+      "ChiselAIA": "e73ecdff84310cbb935f7b3737dde4456fcda3ff",
+      "ChiselIOPMP": "09def1a7efa4707a74b7f31fe0a1c254b0940b78",
+      "coupledL2": "b2b1701aa83959d94043e2d05a5fae512e388f5a",
+      "difftest": "b3d40d3264caa6c6b10cf083fad5893a8a5fc994",
+      "fudian": "e1bd4695ca7beb36a5ce7357e9527ad9e95b9ec1",
+      "huancun": "65ef077373ecf398b4cecdea06b65ef9b8d79044",
+      "openLLC": "9e6f78209b2f215fb9f6a8f0de250995ff3ab63d",
+      "ready-to-run": "e79a6313ecb05b3beb85954baf555bcfe427eae9",
+      "rocket-chip": "46f1efefa1ff431bffe3262e4830bc50316842f4",
+      "utility": "fcb82239ad34510a22de26452a872ad7779fdcb4",
+      "yunsuan": "955921186e34bb8915806582a238181a6dc3435c"
+    },
+    "branch_contains": "origin/kunminghu-v2"
+  },
+  "emulator": {
+    "available": true,
+    "path": "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08",
+    "sha256": "646257d6364c4ea9ddc7386f4a2e69bb7087eb3d6af1d0df62bc78f47c5ba6fb",
+    "size_bytes": 284704056,
+    "commit_verified": true,
+    "embedded_commit": "2acbf327cf",
+    "embedded_commit_marker": "Core  0's Commit SHA is: 2acbf327cf, dirty: 0",
+    "dirty": false,
+    "required_commit": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "config": "DefaultConfig",
+    "config_verified": true,
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_note": "description.md Environment 明确给出 DefaultConfig；NUM_CORES 未显式给出，按 verified DefaultConfig/1-core EMU 索引行、build.log `--num-cores 1` 与单 Core 0 运行日志采用 1 core。",
+    "config_source": "explicit: description.md Environment `DefaultConfig`; cores inferred from verified EMU index, build log and single-Core-0 runtime log",
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "L9929: === 2026-12-18T08:36:52+08:00 make config=DefaultConfig threads=0 trace=1 difftest=1 chisel=1 jobs=12 ldflags=-static",
+      "L9933: --target-dir build/rtl --config DefaultConfig --issue E.b --firtool-opt \"--repl-seq-mem --repl-seq-mem-file=SimTop.sv.conf\"",
+      "L9934: --num-cores 1 --with-chiseldb --target systemverilog ... --enable-difftest --full-stacktrace",
+      "L11503: [860] [CommitIDModule] SHA=2acbf327cf",
+      "L11504: [860] [CommitIDModule] dirty=0",
+      "L12416: === 2026-12-18T09:11:54+08:00 make complete",
+      "L12417: ### 2026-12-18T09:11:56+08:00 unshare/make rc=0 timeout=False",
+      "emu binary embedded marker: Core  0's Commit SHA is: 2acbf327cf, dirty: 0"
+    ],
+    "marker_status": "matched",
+    "status": "matched",
+    "hash_matches_recorded": true,
+    "target": "emu-2acbf327cf7fb514593acc00d4c41117ec499e08",
+    "sha": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+    "cores": "1",
+    "observed_commit": "2acbf327cf"
+  },
+  "evidence": {
+    "sha": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+    "source": "description.md Environment; case/original_logs/minstret-write_emu_nodiff_trimmed.log:5; runtime EMU marker",
+    "reason": "description.md Environment 给出 commit 2acbf327c，原始日志第 5 行与本次运行日志第 5 行均为 `Core  0's Commit SHA is: 2acbf327cf, dirty: 0`；本地 XiangShan 仓库解析为完整提交 2acbf327cf7fb514593acc00d4c41117ec499e08。"
+  },
+  "reference": {
+    "model": "selfcheck",
+    "path": null,
+    "note": "问题涉及 minstret 显式写语义；NEMU 存在相同 X+1 偏差且 difftest 不比较 minstret，因此使用带明确 RESULT 签名的 --no-diff selfcheck。规范参考为 RISC-V Privileged v20260120 §3.1.10 与 issue 引用的 Spike 行为。"
+  },
+  "programs": [
+    {
+      "name": "minstret_write_minimal.bin",
+      "kind": "built",
+      "origin": "constructed/issue-6501: minimal M-mode self-checking sequence `csrw minstret, 0x1000; csrr t1, minstret` derived from description.md",
+      "binary": "case/programs/bin/minstret_write_minimal.bin",
+      "elf": "case/programs/elf/minstret_write_minimal.elf",
+      "disasm": "case/programs/disasm/minstret_write_minimal.disasm",
+      "source": "case/programs/src/minstret_write_minimal.s",
+      "assembly": "case/programs/src/minstret_write_minimal.s",
+      "note": "Minimal bare-metal M-mode reproducer; BIN and ELF rebuild byte-identically from case/programs/src/minstret_write_minimal.s.",
+      "binary_sha256": "caad3bdbcfc9cc8563b19476b4c514496a48955492fdeff3b97a18e14ecf8022",
+      "elf_sha256": "6a19aaf487fbfb82eb67164e16befb4316ddac71fc13d2441372b08147c4693b",
+      "disasm_sha256": "da8b16f2d05cb0b7ebabb8bf931687efc1e7af3724448a7fa52cdba228412713",
+      "assembly_sha256": "6ea65e00f038e1fbca6d1f676dd916b3eb3d6483f99f97ccf3cbbdcf4e3324d0"
+    }
+  ],
+  "attempts": [
+    {
+      "sha": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+      "source": "description.md Environment; case/original_logs/minstret-write_emu_nodiff_trimmed.log:5",
+      "resolved": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+      "emulator_status": "matched",
+      "config": "DefaultConfig",
+      "config_match": true,
+      "usable_for_selfcheck": true,
+      "reason": "精确 commit + DefaultConfig + 1 core 的 verified trace-enabled EMU，内嵌 marker 2acbf327cf, dirty: 0，构建日志记录 --config DefaultConfig、--num-cores 1、rc=0；实际运行触发 RESULT: BUG minstret=X+1。"
+    }
+  ],
+  "warnings": [
+    "issue 原始附件为 nexus-am 编译的 minstret-write-poc-riscv64-xs.bin；本次构造最小 M-mode 程序 minstret_write_minimal 在 10,715 cycles 内触发同一行为，原始二进制仍保存在 case/attachments/issue-6501/source/。",
+    "NUM_CORES 未在 issue 中显式给出；按 verified DefaultConfig/1-core EMU 索引行、build.log `--num-cores 1` 与单 Core 0 运行日志采用 1 core。",
+    "NEMU 对该问题存在相同 X+1 偏差且 difftest 不比较 minstret，因此采用 --no-diff selfcheck；规范参考为 RISC-V Privileged v20260120 §3.1.10 与 issue 引用的 Spike 行为。",
+    "metadata.json 标明 has_comments=false；未抓取或伪造 GitHub 评论。",
+    "独立环境复验 validation/reproduce.json 初始状态为 not_run，尚未执行脱离原仓库的独立验收。",
+    "完整波形 run/wave_full/ 仅保留在 workplace；deliver 只包含派生关键窗口 run/wave/ 与报告。"
+  ]
+}

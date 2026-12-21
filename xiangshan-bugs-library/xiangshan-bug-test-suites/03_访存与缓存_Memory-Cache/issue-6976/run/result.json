@@ -1,0 +1,541 @@
+{
+  "ai_triage": {
+    "alternate_explanation": "未发现替代解释。control 与 repro 使用同一 EMU、同一 attachment、同一执行路径，仅 FS 状态不同；control 在 4,882 周期内 GOOD TRAP，repro 在 60,000 周期超限。StoreQueue.scala L1496-L1500 的 vecExceptionFlag 分支显式使用 isAfter，恰好漏掉 flush 目标是自身的情况；L413/L579 与 L1152-L1156 解释了未 issue fsd 的 SQ entry 为何永不清除并阻塞后续 fence。",
+    "confidence": 0.99,
+    "evidence_lines": [
+      "run/runs/repro-selfcheck/emu.log L27866: Core  0's Commit SHA is: f7e05ec27c, dirty: 0",
+      "run/runs/repro-selfcheck/emu.log L27869: Core 0: EXCEEDING CYCLE/INSTR LIMIT at pc = 0x1b5305276b242",
+      "run/runs/repro-selfcheck/emu.log L27870: Core-0 instrCnt = 72, cycleCnt = 60,000, IPC = 0.001200",
+      "run/runs/control-selfcheck/emu.log L27869: Core 0: HIT GOOD TRAP at pc = 0x800001c0",
+      "run/runs/control-selfcheck/emu.log L27870: Core-0 instrCnt = 184, cycleCnt = 4,882, IPC = 0.037689",
+      "case/programs/disasm/repro.disasm: 0x800000e8 vsse32.v; 0x80000100 fsd ft0,0(sp); 0x80000170 fence rw,rw",
+      "RTL f7e05ec27c src/main/scala/xiangshan/mem/lsqueue/StoreQueue.scala:413 waitStoreS2(i) := true.B",
+      "RTL f7e05ec27c src/main/scala/xiangshan/mem/lsqueue/StoreQueue.scala:579 waitStoreS2 仅 own STA writeback 清零",
+      "RTL f7e05ec27c src/main/scala/xiangshan/mem/lsqueue/StoreQueue.scala:1152-L1156 StoreQueue commit 条件",
+      "RTL f7e05ec27c src/main/scala/xiangshan/mem/lsqueue/StoreQueue.scala:1496-L1500 vecExceptionFlag.valid 时 needCancel 使用 isAfter(uop(i).robIdx, io.brqRedirect.bits.robIdx)"
+    ],
+    "issue_expected": "向量 store 触发异常并保持 StoreQueue.vecExceptionFlag 置位期间，decode 阶段已带异常而不会 issue 的 fsd 自刷新应取消自身 SQ entry；随后 fence 应完成，程序应以 HIT GOOD TRAP 结束。",
+    "model": "selfcheck",
+    "observed": "在精确匹配 f7e05ec27c、KunminghuV2Config、1 core 的 RTL EMU 上，repro.bin 执行 72 条指令后在 60,000 周期上限仍未完成，输出 EXCEEDING CYCLE/INSTR LIMIT；control.bin（FS=Initial）在同一程序流程中正常输出 HIT GOOD TRAP at pc = 0x800001c0（instrCnt=184，cycleCnt=4,882）。",
+    "program": "repro.bin",
+    "reason": "repro 与 control 仅有 mstatus.FS 配置差异。control 中 0x80000100 的 fsd 能够执行并完成，程序正常结束；repro 中 FS=Off 使同一条 fsd 在 decode 即带异常、永不 issue，但其 SQ entry 在 vecExceptionFlag 置位期间因 needCancel 使用 isAfter 而未在自身 flush 时取消。该 entry 的 waitStoreS2 永不收到自身 STA writeback，StoreQueue commit 指针停驻，0x80000170 的 fence rw,rw 永久等待。波形、RTL 与对照运行一致证明这是运行时 RTL 缺陷。",
+    "status": "ok",
+    "verdict": "matches_issue"
+  },
+  "case": "case",
+  "commit": "f7e05ec27c6b9df47cb4cec69ab5149f5fb10858",
+  "commit_evidence": {
+    "reason": "Issue Environment 明确给出 XiangShan kunminghu-v2 f7e05ec27c、KunminghuV2Config、1 core；包内 EMU 内嵌 marker 为 f7e05ec27c, dirty: 0，build.log 记录 exact config、1 core 与 unshare/make rc=0。",
+    "sha": "f7e05ec27c6b9df47cb4cec69ab5149f5fb10858",
+    "source": "description.md"
+  },
+  "constructed": {
+    "sources": [],
+    "warnings": [
+      "未新构造最小复现程序；直接使用 issue 附件中的 raw repro.bin 与 control.bin。包内 .s、ELF 与 disasm 为可回编译重建产物，两个重建 BIN 与原始附件 BIN 逐字节一致。"
+    ]
+  },
+  "deliver": true,
+  "deterministic_evidence": "selfcheck_limit_plus_control_good_trap",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "L1: === 2026-12-18T11:52:46+08:00 start emu-f7e05ec27c6b9df47cb4cec69ab5149f5fb10858-KunminghuV2Config on bug-static-open10-w0 (config=KunminghuV2Config threads=16 trace=1 difftest=1 chisel=1)",
+      "L601: === 2026-12-18T11:55:08+08:00 make config=KunminghuV2Config threads=16 trace=1 difftest=1 chisel=1 jobs=10 ldflags=-static",
+      "L606: --num-cores 1 --with-chiseldb --target systemverilog ... --enable-difftest --full-stacktrace",
+      "L993: [860] enableCHI: true",
+      "L2170: [860] [CommitIDModule] SHA=f7e05ec27c",
+      "L2171: [860] [CommitIDModule] dirty=0",
+      "L3086: ### 2026-12-18T12:37:45+08:00 unshare/make rc=0 timeout=False"
+    ],
+    "build_status": "done",
+    "chiseldb": "1",
+    "commit_verified": true,
+    "config": "KunminghuV2Config",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_verified": true,
+    "cores": "1",
+    "difftest": "1",
+    "dirty": false,
+    "embedded_commit": "f7e05ec27c",
+    "log_config": "KunminghuV2Config",
+    "log_cores": "1",
+    "log_has_rc0": true,
+    "log_path": "artifacts/emulator/build.log",
+    "marker_expected": true,
+    "marker_status": "matched",
+    "note": "Trace-enabled VerilatedVcdC EMU for exact commit f7e05ec27c6b9df47cb4cec69ab5149f5fb10858, KunminghuV2Config, 1 core; embedded marker verified.",
+    "observed_commit": "f7e05ec27c",
+    "observed_config": "KunminghuV2Config",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-f7e05ec27c6b9df47cb4cec69ab5149f5fb10858-KunminghuV2Config",
+    "required_commit": "f7e05ec27c6b9df47cb4cec69ab5149f5fb10858",
+    "required_config": "KunminghuV2Config",
+    "required_cores": "1",
+    "sha": "f7e05ec27c6b9df47cb4cec69ab5149f5fb10858",
+    "sha256": "1b34031216cea037d36dbbf4604c8b02baa5acdf3c810073aa20583d14d597dc",
+    "size_bytes": 296961960,
+    "source": "shared artifacts/legacy-build build emu-f7e05ec27c6b9df47cb4cec69ab5149f5fb10858-KunminghuV2Config with build log copied into package; shared emulator index and legacy build directory were not modified",
+    "status": "matched",
+    "target": "emu-f7e05ec27c6b9df47cb4cec69ab5149f5fb10858-KunminghuV2Config",
+    "threads": "16",
+    "trace": "vcd"
+  },
+  "evidence": "selfcheck_limit_plus_control_good_trap",
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 6976,
+  "program_reproduced": true,
+  "programs": [
+    {
+      "assembly": "case/programs/src/repro.s",
+      "assembly_sha256": "5880aad96e63a1076c0df6cc8c663e499837cd01697c75d000f83387a923cb1b",
+      "binary": "case/programs/bin/repro.bin",
+      "binary_sha256": "69ce466ab15cfa62442351bec9fa6c481a55762ed0c1efca8557c7e90bc6c93c",
+      "disasm": "case/programs/disasm/repro.disasm",
+      "disasm_sha256": "22812f8b433cc16a686b9505eb7a328e175ca8f29120a7269ad41d5e4cbf5728",
+      "elf": "case/programs/elf/repro.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/repro.s with case/programs/src/build.sh and case/programs/src/link.ld; the original attachment provided raw BIN and repro.S, not an ELF",
+      "elf_sha256": "04be29497c3fa2125f0ce2a8f278458b077506ed333d64f58200ddf8833ee70e",
+      "kind": "raw",
+      "name": "repro.bin",
+      "note": "原始附件提供 raw repro.bin 与 repro.S；repro.s 为保留原程序逻辑的可回编译版本，repro.elf/repro.disasm 为重建产物。使用 case/programs/src/build.sh 重建的 repro.bin 与原始附件 repro.bin 逐字节一致（SHA256 69ce466ab15cfa62442351bec9fa6c481a55762ed0c1efca8557c7e90bc6c93c）。",
+      "origin": "source/sq-vecexc-selfflush-repro.zip:sq-vecexc-selfflush-repro/repro.bin",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "elf_note": "原始附件未提供 ELF；包内 repro.elf 是由已验证 .s + link.ld 重建的 ELF，不声称与不存在的原始 ELF 逐字节一致。",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64d",
+        "march": "rv64gcv",
+        "rebuilt_bin_sha256": "69ce466ab15cfa62442351bec9fa6c481a55762ed0c1efca8557c7e90bc6c93c",
+        "source": "case/programs/src/repro.s",
+        "toolchain": "clang --target=riscv64-unknown-elf + riscv64-unknown-elf-gcc/objcopy"
+      },
+      "source": "case/programs/src/repro.orig.S"
+    },
+    {
+      "assembly": "case/programs/src/control.s",
+      "assembly_sha256": "9e3e07671bb400e36c5250dbc33864b7a5ca9d8d457769018b7666a5a488906f",
+      "binary": "case/programs/bin/control.bin",
+      "binary_sha256": "af4cea3b0217f7f83700af99266fdffea012cf312c6650d8d766792332ed70ac",
+      "disasm": "case/programs/disasm/control.disasm",
+      "disasm_sha256": "7bd7536424caef56be7efa147de94dddae59ee835c6e454fc4b5f847666837e4",
+      "elf": "case/programs/elf/control.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/control.s with case/programs/src/build.sh and case/programs/src/link.ld; the original attachment provided raw BIN only",
+      "elf_sha256": "53ef413a47198cfcd87144f5a18acd2b444f49d857bf5f61aab2db35367fa474",
+      "kind": "raw",
+      "name": "control.bin",
+      "note": "原始附件提供 raw control.bin（与 repro.S 使用 -DCTL_FSON 时的程序等价），未提供 control 源码或 ELF；control.s/control.elf/control.disasm 为重建产物。使用 case/programs/src/build.sh 重建的 control.bin 与原始附件 control.bin 逐字节一致（SHA256 af4cea3b0217f7f83700af99266fdffea012cf312c6650d8d766792332ed70ac）。",
+      "origin": "source/sq-vecexc-selfflush-repro.zip:sq-vecexc-selfflush-repro/control.bin",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "elf_note": "原始附件未提供 ELF；包内 control.elf 是由重建 .s + link.ld 生成的 ELF，不声称与不存在的原始 ELF 逐字节一致。",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64d",
+        "march": "rv64gcv",
+        "rebuilt_bin_sha256": "af4cea3b0217f7f83700af99266fdffea012cf312c6650d8d766792332ed70ac",
+        "source": "case/programs/src/control.s",
+        "toolchain": "clang --target=riscv64-unknown-elf + riscv64-unknown-elf-gcc/objcopy"
+      },
+      "source": null
+    }
+  ],
+  "reason": "reproduced：在精确匹配的 RTL commit f7e05ec27c、KunminghuV2Config、1 core EMU 上，repro.bin 在 60,000 周期内执行 72 条指令后仍停在最终 fence，输出 EXCEEDING CYCLE/INSTR LIMIT；control.bin 在同一配置下正常输出 HIT GOOD TRAP（instrCnt=184，cycleCnt=4,882）。RTL 源码与波形证据共同表明 StoreQueue.needCancel 在 vecExceptionFlag.valid 时遗漏 self-flush，留下永不清除的 SQ entry 并阻塞 fence，因此是可由程序触发的真实运行时 RTL bug。",
+  "reference": {
+    "commit": "",
+    "model": "selfcheck",
+    "note": "无外部参考模型；通过 repro 在 60,000 周期上限内的永久等待与 control 的 HIT GOOD TRAP 对照进行判定。",
+    "path": null
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "在精确匹配 commit f7e05ec27c（KunminghuV2Config，1 core）的 RTL EMU 上实际运行 repro.bin：0x800000e8 的向量 store 触发异常并将 StoreQueue.vecExceptionFlag 置位；随后在 0x80000100 执行因 FS=Off 而在 decode 阶段带异常的 fsd，该 uop 不 issue 却分配了 SQ entry。StoreQueue.scala L1496-L1500 在 vecExceptionFlag.valid 分支使用 isAfter(uop(i).robIdx, redirect.robIdx)，漏掉 redirect 目标等于该 uop 自身的 self-flush，导致 entry 未取消；其 waitStoreS2 仅由自身 STA writeback 清除（L413、L579），而该 fsd 永不 issue，故 L1152-L1156 的 commit 指针永不前进，后续 0x80000170 的 fence rw,rw 永久等待。同流程 control.bin（FS=Initial）在 4,882 周期内 HIT GOOD TRAP，排除了环境或程序本身错误的解释。",
+  "run": "run",
+  "runs": [
+    {
+      "assertions": [],
+      "base_outcome": "limit",
+      "command": [
+        "artifacts/emulator/emu-f7e05ec27c6b9df47cb4cec69ab5149f5fb10858-KunminghuV2Config",
+        "-i",
+        "case/programs/bin/repro.bin",
+        "--no-diff",
+        "-C",
+        "60000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/repro-selfcheck.vcd"
+      ],
+      "cycleCnt": 60000,
+      "diffs": [],
+      "duration_seconds": 114.07,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "KunminghuV2Config",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "f7e05ec27c",
+        "log_config": "KunminghuV2Config",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Trace-enabled VerilatedVcdC EMU for exact commit f7e05ec27c6b9df47cb4cec69ab5149f5fb10858, KunminghuV2Config, 1 core; embedded marker verified.",
+        "observed_commit": "f7e05ec27c",
+        "observed_config": "KunminghuV2Config",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-f7e05ec27c6b9df47cb4cec69ab5149f5fb10858-KunminghuV2Config",
+        "required_commit": "f7e05ec27c6b9df47cb4cec69ab5149f5fb10858",
+        "required_config": "KunminghuV2Config",
+        "required_cores": "1",
+        "sha": "f7e05ec27c6b9df47cb4cec69ab5149f5fb10858",
+        "sha256": "1b34031216cea037d36dbbf4604c8b02baa5acdf3c810073aa20583d14d597dc",
+        "size_bytes": 296961960,
+        "source": "shared artifacts/legacy-build build emu-f7e05ec27c6b9df47cb4cec69ab5149f5fb10858-KunminghuV2Config with build log copied into package; shared emulator index and legacy build directory were not modified",
+        "status": "matched",
+        "target": "emu-f7e05ec27c6b9df47cb4cec69ab5149f5fb10858-KunminghuV2Config",
+        "threads": "16",
+        "trace": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 1488,
+          "text": "[PERF ][time=               60005] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                   11"
+        },
+        {
+          "line": 6030,
+          "text": "[PERF ][time=               60005] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 27866,
+          "text": "Core  0's Commit SHA is: f7e05ec27c, dirty: 0"
+        },
+        {
+          "line": 27869,
+          "text": "Core 0: EXCEEDING CYCLE/INSTR LIMIT at pc = 0x1b5305276b242"
+        },
+        {
+          "line": 27870,
+          "text": "Core-0 instrCnt = 72, cycleCnt = 60,000, IPC = 0.001200"
+        }
+      ],
+      "exit_code": 0,
+      "instrCnt": 72,
+      "kind": "raw",
+      "log": "run/runs/repro-selfcheck/emu.log",
+      "metrics": {
+        "cycleCnt": 60000,
+        "instrCnt": 72,
+        "pc": "0x1b5305276b242",
+        "terminal_event": "EXCEEDING CYCLE/INSTR LIMIT"
+      },
+      "model": "selfcheck",
+      "origin": "source/sq-vecexc-selfflush-repro.zip:sq-vecexc-selfflush-repro/repro.bin",
+      "outcome": "limit",
+      "program": "case/programs/bin/repro.bin",
+      "reference": null,
+      "seconds": 114.07,
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [],
+          "outcomes": [
+            "limit"
+          ],
+          "regexes": [
+            "EXCEEDING CYCLE/INSTR LIMIT"
+          ],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [
+            "EXCEEDING CYCLE/INSTR LIMIT"
+          ],
+          "missing_regexes": [],
+          "outcome": "limit"
+        }
+      },
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 3600.0,
+      "verified_embedded_commit": "f7e05ec27c",
+      "verified_sha256": "1b34031216cea037d36dbbf4604c8b02baa5acdf3c810073aa20583d14d597dc",
+      "wave": {
+        "full": {
+          "bytes": 10353681599,
+          "capture_command": [
+            "artifacts/emulator/emu-f7e05ec27c6b9df47cb4cec69ab5149f5fb10858-KunminghuV2Config",
+            "-i",
+            "case/programs/bin/repro.bin",
+            "--no-diff",
+            "-C",
+            "60000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/repro-selfcheck.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/repro-selfcheck.vcd",
+          "path": "run/wave_full/repro-selfcheck.vcd",
+          "run_relative_path": "repro-selfcheck.vcd",
+          "sha256": "985746e70fcb17ac9f8f9e4eec8171bb7dd4364c9810b54952214c08739e294e",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-20T22:06:08+08:00",
+          "purge_reason": "wave_analysis_report_written"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-20T22:06:08+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      },
+      "wave_policy_version": 1
+    },
+    {
+      "assertions": [],
+      "base_outcome": "good_trap",
+      "command": [
+        "artifacts/emulator/emu-f7e05ec27c6b9df47cb4cec69ab5149f5fb10858-KunminghuV2Config",
+        "-i",
+        "case/programs/bin/control.bin",
+        "--no-diff",
+        "-C",
+        "60000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/control-selfcheck.vcd"
+      ],
+      "cycleCnt": 4882,
+      "diffs": [],
+      "duration_seconds": 12.887,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "KunminghuV2Config",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "f7e05ec27c",
+        "log_config": "KunminghuV2Config",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Trace-enabled VerilatedVcdC EMU for exact commit f7e05ec27c6b9df47cb4cec69ab5149f5fb10858, KunminghuV2Config, 1 core; embedded marker verified.",
+        "observed_commit": "f7e05ec27c",
+        "observed_config": "KunminghuV2Config",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-f7e05ec27c6b9df47cb4cec69ab5149f5fb10858-KunminghuV2Config",
+        "required_commit": "f7e05ec27c6b9df47cb4cec69ab5149f5fb10858",
+        "required_config": "KunminghuV2Config",
+        "required_cores": "1",
+        "sha": "f7e05ec27c6b9df47cb4cec69ab5149f5fb10858",
+        "sha256": "1b34031216cea037d36dbbf4604c8b02baa5acdf3c810073aa20583d14d597dc",
+        "size_bytes": 296961960,
+        "source": "shared artifacts/legacy-build build emu-f7e05ec27c6b9df47cb4cec69ab5149f5fb10858-KunminghuV2Config with build log copied into package; shared emulator index and legacy build directory were not modified",
+        "status": "matched",
+        "target": "emu-f7e05ec27c6b9df47cb4cec69ab5149f5fb10858-KunminghuV2Config",
+        "threads": "16",
+        "trace": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 1488,
+          "text": "[PERF ][time=                4887] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    4"
+        },
+        {
+          "line": 6030,
+          "text": "[PERF ][time=                4887] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 27866,
+          "text": "Core  0's Commit SHA is: f7e05ec27c, dirty: 0"
+        },
+        {
+          "line": 27869,
+          "text": "Core 0: HIT GOOD TRAP at pc = 0x800001c0"
+        },
+        {
+          "line": 27870,
+          "text": "Core-0 instrCnt = 184, cycleCnt = 4,882, IPC = 0.037689"
+        }
+      ],
+      "exit_code": 0,
+      "instrCnt": 184,
+      "kind": "raw",
+      "log": "run/runs/control-selfcheck/emu.log",
+      "metrics": {
+        "cycleCnt": 4882,
+        "instrCnt": 184,
+        "pc": "0x800001c0",
+        "terminal_event": "HIT GOOD TRAP"
+      },
+      "model": "selfcheck",
+      "origin": "source/sq-vecexc-selfflush-repro.zip:sq-vecexc-selfflush-repro/control.bin",
+      "outcome": "good_trap",
+      "program": "case/programs/bin/control.bin",
+      "reference": null,
+      "seconds": 12.887,
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [],
+          "outcomes": [
+            "good_trap"
+          ],
+          "regexes": [
+            "HIT GOOD TRAP"
+          ],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [
+            "HIT GOOD TRAP"
+          ],
+          "missing_regexes": [],
+          "outcome": "good_trap"
+        }
+      },
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 3600.0,
+      "verified_embedded_commit": "f7e05ec27c",
+      "verified_sha256": "1b34031216cea037d36dbbf4604c8b02baa5acdf3c810073aa20583d14d597dc",
+      "wave": {
+        "full": {
+          "bytes": 981565661,
+          "capture_command": [
+            "artifacts/emulator/emu-f7e05ec27c6b9df47cb4cec69ab5149f5fb10858-KunminghuV2Config",
+            "-i",
+            "case/programs/bin/control.bin",
+            "--no-diff",
+            "-C",
+            "60000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/control-selfcheck.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/control-selfcheck.vcd",
+          "path": "run/wave_full/control-selfcheck.vcd",
+          "run_relative_path": "control-selfcheck.vcd",
+          "sha256": "5257efca037283b81f063296cbc28b40c6ae935aa03d4e8dcc8a6a2d067b70a2",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-20T22:06:08+08:00",
+          "purge_reason": "wave_analysis_report_written"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-20T22:06:08+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "seconds": 126.957,
+  "short_commit": "f7e05ec27c",
+  "verdict": "reproduced",
+  "warnings": [
+    "原始附件 sq-vecexc-selfflush-repro.zip 仅提供 raw repro.bin、raw control.bin、repro.S、build.sh、README.md 与 SHA256SUMS，不包含 ELF；包内 repro/control 的 .s 与 ELF 为重建产物，两个重建 BIN 均与原始附件 BIN 逐字节一致。",
+    "issue metadata 标记 state=closed 且 has_comments=false；本次结论严格基于 issue 指定 commit f7e05ec27c 上的实际运行、RTL 源码与波形证据，不依赖未提供的评论或关闭原因。",
+    "无外部参考模型；repro 的挂死证据为 60,000 周期上限，control 的对照证据为同一程序在 FS=Initial 时 HIT GOOD TRAP。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 10353681599,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "1b34031216cea037d36dbbf4604c8b02baa5acdf3c810073aa20583d14d597dc",
+        "format": "vcd",
+        "path": "run/wave_full/repro-selfcheck.vcd",
+        "program": "repro.bin",
+        "purged": true,
+        "run": "repro-selfcheck",
+        "sha256": "985746e70fcb17ac9f8f9e4eec8171bb7dd4364c9810b54952214c08739e294e",
+        "source_run": "run/runs/repro-selfcheck/emu.log",
+        "purged_at": "2026-12-20T22:06:08+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      },
+      {
+        "bytes": 981565661,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "1b34031216cea037d36dbbf4604c8b02baa5acdf3c810073aa20583d14d597dc",
+        "format": "vcd",
+        "path": "run/wave_full/control-selfcheck.vcd",
+        "program": "control.bin",
+        "purged": true,
+        "run": "control-selfcheck",
+        "sha256": "5257efca037283b81f063296cbc28b40c6ae935aa03d4e8dcc8a6a2d067b70a2",
+        "source_run": "run/runs/control-selfcheck/emu.log",
+        "purged_at": "2026-12-20T22:06:08+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "purged": true,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/repro-selfcheck_window.vcd",
+    "window_waveforms": [
+      "run/wave/repro-selfcheck_window.vcd"
+    ],
+    "purged_at": "2026-12-20T22:06:08+08:00",
+    "purge_reason": "wave_analysis_report_written",
+    "purged_full_waveforms": [
+      "run/wave_full/control-selfcheck.vcd",
+      "run/wave_full/repro-selfcheck.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1
+}

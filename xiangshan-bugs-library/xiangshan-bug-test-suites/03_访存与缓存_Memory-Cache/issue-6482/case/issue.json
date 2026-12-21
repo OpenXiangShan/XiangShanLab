@@ -1,0 +1,133 @@
+{
+  "number": 6482,
+  "title": "Stale mtval after consecutive same-direction RVV memory access faults",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/6482",
+  "branch": "kunminghu-v2",
+  "metadata": {
+    "number": 6482,
+    "title": "Stale mtval after consecutive same-direction RVV memory access faults",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/6482",
+    "state": "closed",
+    "labels": [
+      "type: bug/confirmed",
+      "module: unknown",
+      "version: kunminghu-v2"
+    ],
+    "author": "lhb-sec",
+    "created_at": "2026-09-04T01:59:52Z",
+    "updated_at": "2026-09-20T09:14:13Z",
+    "submitted_at": "2026-09-04",
+    "source_files": [
+      "issue-6482/source/001_unit__to__unit.log",
+      "issue-6482/source/reproduce_elf.zip",
+      "issue-6482/source/program-01.txt",
+      "issue-6482/source/program-02.txt",
+      "issue-6482/source/program-03.txt",
+      "issue-6482/source/program-04.txt",
+      "issue-6482/source/program-05.txt",
+      "issue-6482/source/program-06.txt",
+      "issue-6482/source/program-07.txt",
+      "issue-6482/source/program-08.txt"
+    ],
+    "archive_files": [
+      "issue-6482/source/001_unit__to__unit.log",
+      "issue-6482/source/reproduce_elf.zip"
+    ],
+    "branch": "kunminghu-v2",
+    "rtl_commit": "5d39341327",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": false,
+    "commit_log_files": [],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "commit_candidates": [
+    {
+      "sha": "5d393413277b3fab3043be145a1d48710586babf",
+      "source": "metadata.json:rtl_commit; description.md Environment; case/original_logs/001_unit__to__unit.log line 4",
+      "reason": "触发版本 RTL commit。description.md 的 Environment 明确给出 `XiangShan commit id: 5d39341327`，原始 001_unit__to__unit.log 第 4 行为 `Core  0's Commit SHA is: 5d39341327, dirty: 0`；本地 XiangShan 仓库解析为完整提交 5d393413277b3fab3043be145a1d48710586babf。"
+    },
+    {
+      "sha": "195b433c321c50f4db1417050adb619e29897816",
+      "source": "local XiangShan git history (origin/kunminghu-v2)",
+      "reason": "后续修复提交（不是触发版本）。2026-09-15 的 `fix(MemBlock): split VLS exception redirect by flush level (#6548)` 明确标注 `Fixes #6399, #6482, #6540`：ExceptionBuffer 的异常地址记录与 redirect 使用同一 robIdx；若使用 flushAfter 则无法 self-flush，旧记录会污染后续同方向 access fault 的 mtval/stval。"
+    },
+    {
+      "sha": "5a63554d67d7a73b404938f80c1b8e92476f7638",
+      "source": "XiangShan 5d393413277b3fab3043be145a1d48710586babf submodule ready-to-run",
+      "reason": "触发版本对应的 ready-to-run 子模块提交，提供 `riscv64-nemu-interpreter-so`；其提交说明明确记录 NEMU commit b9801f058e14d28a860ef32d0d692fedce46ed67。已核对 git blob 与包内 `artifacts/references/ready-nemu.so` 的 SHA256 完全一致。"
+    },
+    {
+      "sha": "b9801f058e14d28a860ef32d0d692fedce46ed67",
+      "source": "ready-to-run@5a63554d67d7a73b404938f80c1b8e92476f7638 commit message",
+      "reason": "ready-to-run 中 `riscv64-nemu-interpreter-so` 对应的 NEMU 提交（非 XiangShan RTL 提交）；issue Environment 写明 NEMU commit id 为 bundled `riscv64-nemu-interpreter-so`，实际 difftest 参考行为由该子模块二进制提供。"
+    }
+  ],
+  "configuration": {
+    "branch": "kunminghu-v2",
+    "rtl_commit": "5d393413277b3fab3043be145a1d48710586babf",
+    "rtl_commit_source": "explicit",
+    "emu_config": "DefaultConfig",
+    "emu_config_source": "explicit: description.md Environment `Config: DefaultConfig`",
+    "cores": 1,
+    "cores_source": "inferred from Makefile default NUM_CORES=1, verified DefaultConfig/1-core EMU index row, build.log `--num-cores 1`, and runtime single-Core-0 log",
+    "ram_size": "default (original 001_unit__to__unit.log line 5 reports `Using simulated 8386560MB RAM`)",
+    "issue_reported_run_command": "/***/dut/XiangShan/build/emu -b 0 -e 0 -i /***/seed.elf --diff /***/dut/XiangShan/ready-to-run/riscv64-nemu-interpreter-so",
+    "run_command": [
+      "artifacts/emulator/emu-5d393413277b3fab3043be145a1d48710586babf",
+      "-i",
+      "case/programs/elf/001_unit__to__unit.elf",
+      "--diff",
+      "artifacts/references/ready-nemu.so",
+      "-I",
+      "100000",
+      "-C",
+      "60000",
+      "--dump-wave-full",
+      "--wave-path=run/wave_full/001_unit__to__unit.elf-nemu.vcd"
+    ],
+    "difftest": true
+  },
+  "reference": "nemu",
+  "reference_command": "artifacts/emulator/emu-5d393413277b3fab3043be145a1d48710586babf -i case/programs/elf/001_unit__to__unit.elf --diff artifacts/references/ready-nemu.so",
+  "difftest": true,
+  "selfcheck": false,
+  "expected_behavior": "第二次 RVV load `vle8.v v24,(t6)`（PC=0x80001040，fault address 0x8）触发 Load access fault 时，DUT 应更新 mtval=0x8（与 NEMU 参考模型一致），而不是保留第一次 fault 的 0x4；同时应报告 mcause=5、mepc=0x80001040。",
+  "actual_behavior": "第一次 RVV load `vle8.v v8,(t6)`（PC=0x80001038，t6=0x4）触发 Load access fault，DUT 记录 mcause=5、mtval=0x4；trap handler 将 mepc 加 4 返回后，第二次 RVV load `vle8.v v24,(t6)`（PC=0x80001040，t6=0x8）再次触发 Load access fault，DUT 记录 mcause=5、mepc=0x80001040、mtval=0x4，而 NEMU 期望 mtval=0x8。difftest 报告 `mtval different at pc = 0x008000016a, right = 0x0000000000000008, wrong = 0x0000000000000004`，随后 Core 0 ABORT at pc = 0x8000016a，instrCnt=355、cycleCnt=8940。",
+  "assertion_text": "mtval different at pc = 0x008000016a, right = 0x0000000000000008, wrong = 0x0000000000000004",
+  "target_pc": "0x80001040",
+  "target_instruction": "80001040: 020f8c07 vle8.v v24,(t6)",
+  "failing_pc": "0x80001040",
+  "mismatch_pc": "0x8000016a",
+  "preceding_fault_pc": "0x80001038",
+  "preceding_fault_instruction": "80001038: 020f8407 vle8.v v8,(t6)",
+  "references": {
+    "expected_mtval": "0x0000000000000008",
+    "observed_mtval": "0x0000000000000004",
+    "mcause": "0x0000000000000005",
+    "mepc": "0x0000000080001040",
+    "first_fault_address": "0x4",
+    "second_fault_address": "0x8",
+    "first_fault_effective_address": "t6 = 0x4 at PC 0x80001038 (vle8.v v8,(t6))",
+    "second_fault_effective_address": "t6 = 0x8 at PC 0x80001040 (vle8.v v24,(t6))"
+  },
+  "comments_count": 0,
+  "comments_note": "metadata.json 标明 has_comments=false；issue 目录无 comments.md/comments.json，未抓取 GitHub 评论。",
+  "evidence": {
+    "archive": "source/reproduce_elf.zip",
+    "archive_member": "reproduce_elf/load/001_unit__to__unit.elf",
+    "program": "001_unit__to__unit.elf",
+    "program_sha256": "b1b1f952f72ebdabab80cc43a4ba5349c99e923a99d5d264cbc27aa4ce41aadb",
+    "original_log": "case/original_logs/001_unit__to__unit.log",
+    "original_log_sha256": "edd7c60bd1cf49e6b82cea442c56b6eda3b7f8678c52fe0921c8580c0a867316",
+    "original_log_commit_marker": "Core  0's Commit SHA is: 5d39341327, dirty: 0",
+    "original_log_first_fault": "L58: [25] exception pc 0000000080001038 inst 020f8407 cause 0000000000000005",
+    "original_log_second_fault": "L64: [31] exception pc 0000000080001040 inst 020f8c07 cause 0000000000000005 <--",
+    "original_log_ref_csr": "L90: mcause: 0x0000000000000005 mepc: 0x0000000080001040 mtval: 0x0000000000000008",
+    "original_log_diff": "L188: mtval different at pc = 0x008000016a, right = 0x0000000000000008, wrong = 0x0000000000000004",
+    "original_log_metrics": "L190: Core-0 instrCnt = 355, cycleCnt = 8,940, IPC = 0.039709"
+  }
+}

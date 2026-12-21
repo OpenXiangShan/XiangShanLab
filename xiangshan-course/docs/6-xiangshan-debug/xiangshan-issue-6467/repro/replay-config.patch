@@ -1,0 +1,15 @@
+diff --git a/src/main/scala/top/Configs.scala b/src/main/scala/top/Configs.scala
+index 030da3425..3c32e0275 100644
+--- a/src/main/scala/top/Configs.scala
++++ b/src/main/scala/top/Configs.scala
+@@ -621,3 +621,10 @@ trait DeprecatedConfigWarning {
+   )
+   Thread.sleep(10000)
+ }
++
++// Debug replay: preserve the reported 64-entry physical SQ on a smaller core.
++class Issue6467ReplayConfig(n: Int = 1) extends Config(
++  new MinimalConfig(n).alter((site, here, up) => {
++    case XSTileKey => up(XSTileKey).map(p => p.copy(StoreQueuePhysicalSize = 64))
++  })
++)

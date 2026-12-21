@@ -1,0 +1,44 @@
+{
+  "programs": [
+    {
+      "name": "bug-canonical-fetch-fallthrough-riscv64-xs.bin",
+      "kind": "raw",
+      "origin": "source/xs-fetch-fallthrough-noncanonical.zip:bug-canonical-fetch-fallthrough-riscv64-xs.bin",
+      "binary": "case/programs/bin/bug-canonical-fetch-fallthrough-riscv64-xs.bin",
+      "elf": "case/programs/elf/bug-canonical-fetch-fallthrough-riscv64-xs.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "rebuilt from case/programs/src/bug-canonical-fetch-fallthrough-riscv64-xs.s with case/programs/src/build.sh",
+      "disasm": "case/programs/disasm/bug-canonical-fetch-fallthrough-riscv64-xs.disasm",
+      "source": "case/programs/src/bug-canonical-fetch-fallthrough-riscv64-xs.s",
+      "assembly": "case/programs/src/bug-canonical-fetch-fallthrough-riscv64-xs.s",
+      "note": "从 issue 附件 source/xs-fetch-fallthrough-noncanonical.zip（SHA256 1dc071c3681fae28f9f7dde7767f2b440dfdd1b0a5b730d8a487ea2e0e296a84）提取的 raw RV64 little-endian image，加载基址 0x80000000，7060 字节（SHA256 2abd2acf7eec70c761bc1e6299495126b6814813146ba3879c07b9cf4b8afa27）。ZIP 同时含 diff.log、kmhv2.log、nemu.log 及 source/main.c、source/Makefile，日志已保留到 case/original_logs/，原始 C 源码与 Makefile 保留到 case/programs/src/original/。使用 /usr/bin/riscv64-linux-gnu-objdump 生成反汇编，并从实际 BIN 反汇编编码重建可回编译 .s（以 .half/.word/.zero 精确保留指令位宽与零填充）；case/programs/src/build.sh 重建结果与原 BIN 逐字节一致（cmp -s 通过，SHA256 相同）。原始附件不含 ELF；现有 ELF 由重建 .s 与 build.sh 确定性生成（SHA256 651a2609dccc2333dbf40d45c7baa920eae4a2b44cad90624b84dc14f2a2358b），不声称与原缺失 ELF 一致。",
+      "binary_sha256": "2abd2acf7eec70c761bc1e6299495126b6814813146ba3879c07b9cf4b8afa27",
+      "disasm_sha256": "33eee6188d6e8f0ad2460018dc904bc76456c296a2dcf1e9de5f45e12e9bf9b5",
+      "assembly_sha256": "d74cf30823c98dc1d1b07b9c668998e892ce35e28ba3619f001b7a58f20f418a",
+      "elf_sha256": "651a2609dccc2333dbf40d45c7baa920eae4a2b44cad90624b84dc14f2a2358b",
+      "rebuild": {
+        "toolchain": "/usr/bin/riscv64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0 and /usr/bin/riscv64-linux-gnu-objcopy 2.42",
+        "march": "rv64gcv_zicsr_zifencei",
+        "mabi": "lp64d",
+        "source": "case/programs/src/bug-canonical-fetch-fallthrough-riscv64-xs.s",
+        "linker_script": "case/programs/src/link.ld",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh /tmp/issue-6264-build",
+        "rebuilt_bin_sha256": "2abd2acf7eec70c761bc1e6299495126b6814813146ba3879c07b9cf4b8afa27",
+        "rebuilt_elf_sha256": "651a2609dccc2333dbf40d45c7baa920eae4a2b44cad90624b84dc14f2a2358b",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true,
+        "elf_rebuilt_from_source": true,
+        "retained_elf_matches_rebuild": true,
+        "elf_note": "Original attachment contained no ELF; the retained ELF is the deterministic rebuild output from the reconstructed .s and is not claimed to match any original ELF."
+      }
+    }
+  ],
+  "warnings": [
+    "原始附件为 raw RV64 image（非 ELF，7060 字节，基址 0x80000000）；case/programs/src/bug-canonical-fetch-fallthrough-riscv64-xs.s 由实际二进制反汇编编码重建，用于逐字节回编译验证。现有 case/programs/elf/bug-canonical-fetch-fallthrough-riscv64-xs.elf 为由该 .s 经 build.sh 生成的确定性重建 ELF（SHA256 651a2609dccc2333dbf40d45c7baa920eae4a2b44cad90624b84dc14f2a2358b），不声称与原缺失 ELF 一致。",
+    "ZIP 内附带的 source/main.c 与 source/Makefile 保留在 case/programs/src/original/；原始 Makefile 依赖 AM_HOME/Makefile.app 环境，本次未直接重跑原 Makefile，而是以重建 .s + link.ld + build.sh 验证镜像逐字节一致。",
+    "issue 未显式指定 CONFIG；同 RTL commit 7be121c71f 索引中 DefaultConfig 与 MinimalConfig 均为 1-core verified EMU。主记录使用 DefaultConfig，并在 run/version.json 说明该选择为基于 kmh2 默认配置的推断。",
+    "NEMU 参考库来自 RTL 7be121c71f 的 ready-to-run 子模块 e79a6313ecb0；库 SHA256 已校验，但无法从独立 NEMU 仓库对象独立验证其内嵌 NEMU commit。",
+    "程序重建验证通过：使用 case/programs/src/build.sh 重建的 BIN 与原 BIN cmp -s 一致，SHA256 均为 2abd2acf7eec70c761bc1e6299495126b6814813146ba3879c07b9cf4b8afa27。"
+  ]
+}

@@ -1,0 +1,428 @@
+{
+  "ai_triage": {
+    "alternate_explanation": "未发现替代解释。若为程序配置、PMP 或自检断言问题，bcv-d0 不会在相同迭代中稳定走到 issue 预先记录的 stale-hit 退出 PC；RTL 中 flush 周期 SRAM 写使能被门控而 bcv 仍更新是明确的不一致，且 PR #7004 仅移除 clock gate 条件中的 !flush 后即修复该问题。",
+    "confidence": 0.99,
+    "evidence_lines": [
+      "run/runs/bcv-d0-selfcheck/emu.log L35033: Core  0's Commit SHA is: e716c76582, dirty: 0",
+      "run/runs/bcv-d0-selfcheck/emu.log L35036: Core 0: HIT GOOD TRAP at pc = 0x80000224",
+      "run/runs/bcv-d0-selfcheck/emu.log L35037: Core-0 instrCnt = 14,292, cycleCnt = 59,812, IPC = 0.238949",
+      "case/programs/disasm/bcv-d0.disasm: 0x80000188 ld t1,0(s0) is check_ld; stale-hit path exits at 0x80000224, while no-stale-hit path exits at 0x80000218",
+      "case/attachments/original_input/description.md: bcv-d0.bin Expected exit PC 0x80000218, Actual exit PC 0x80000224",
+      "RTL e716c76582 src/main/scala/xiangshan/cache/mmu/BitmapCheck.scala:452: ClockGate(... stageReq.fire | (!flush && io.refill.valid) ...); flush blocks SRAM write",
+      "RTL e716c76582 src/main/scala/xiangshan/cache/mmu/BitmapCheck.scala:503-515: when (io.refill.valid) still updates bitmapReplace and bcv; BCLEAR only clears bcv",
+      "upstream PR #7004 (commit-log.diff): remove !flush from bc_masked_clock so refill updates SRAM along with bcv"
+    ],
+    "issue_expected": "在 M-mode 通过 MPRV/MPP=S 访问 Sv39 页并按文档顺序撤销页面（写入 W 阻止 P、fence、sfence.vma、hfence.vvma、hfence.gvma、BCLEAR）后，非安全模式访问被撤销的页 P 必须在 0x80000188 触发 load access fault（mcause=5、mepc=0x80000188）；bcv-d0.bin 预期退出 PC 为 0x80000218。flush 周期的 refill 必须同时更新 bitmap SRAM 与 bcv，或两者都不更新。",
+    "model": "selfcheck",
+    "observed": "在精确匹配 e716c76582、DefaultConfig、1 core 的 RTL EMU 上，bcv-d0.bin 在 0x80000188 未触发 load access fault，继续执行并以 HIT GOOD TRAP at pc = 0x80000224 结束（instrCnt=14,292，cycleCnt=59,812）。该实际退出 PC 与附件 README 表项 bcv-d0.bin（Expected 0x80000218 / Actual 0x80000224）一致。",
+    "program": "bcv-d0.bin",
+    "reason": "bcv-d0.bin 的 check_ld 位于 0x80000188；在 BCLEAR 撤销页 P 之后，后续一次 flush 周期 refill 使 bcv 标记得以保留/置位但 SRAM 未写入新值，旧 bitmap word 复活，于是 load P 未触发 load access fault。程序退出于 stale-hit 分支的 0x80000224 而非全检查通过分支的 0x80000218。RTL BitmapCheck.scala:452 与 :503-515 的非原子更新模式及上游 PR #7004 的一行修复完全吻合，确认是真实 RTL 缺陷。",
+    "status": "ok",
+    "verdict": "matches_issue"
+  },
+  "case": "case",
+  "commit": "e716c765824900ff78816b92ac827fd4aa2cab35",
+  "commit_evidence": {
+    "reason": "Issue Environment 明确给出 kunminghu-v3 DefaultConfig commit e716c76582；附件 README 同样标明 EMU 为 kunminghu-v3 e716c76582、DefaultConfig；包内 EMU 内嵌 marker 为 e716c76582, dirty: 0，build.log 记录 exact config DefaultConfig、1 core 与 unshare/make rc=0。",
+    "sha": "e716c765824900ff78816b92ac827fd4aa2cab35",
+    "source": "description.md"
+  },
+  "constructed": {
+    "sources": [],
+    "warnings": [
+      "未新构造最小复现程序；直接使用 issue 附件 bcv-e716c76.tar.gz 中的 4 个 raw BIN。包内 4 个 .s 为可回编译汇编，4 个 ELF/disasm 为重建产物，4 个重建 BIN 均与原始附件 BIN 逐字节一致。"
+    ]
+  },
+  "deliver": true,
+  "deterministic_evidence": "selfcheck_actual_exit_pc_matches_issue_signature",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "L15380: === 2026-12-18T10:12:17+08:00 start emu-e716c765824900ff78816b92ac827fd4aa2cab35 on static-open10-w3 (config=DefaultConfig threads=0 trace=1 difftest=1 chisel=1)",
+      "L15440: HEAD is now at e716c76582 refactor(rob): split functional and debug uop buffers (#6937)",
+      "L15594: === 2026-12-18T10:12:43+08:00 make config=DefaultConfig threads=0 trace=1 difftest=1 chisel=1 jobs=10 ldflags=-static",
+      "L15599: --num-cores 1 --with-chiseldb --target systemverilog ... --enable-difftest --full-stacktrace",
+      "L17955: [709] [CommitIDModule] SHA=e716c76582",
+      "L17956: [709] [CommitIDModule] dirty=0",
+      "L20334: ### 2026-12-18T11:07:23+08:00 unshare/make rc=0 timeout=False"
+    ],
+    "build_status": "done",
+    "chiseldb": "1",
+    "commit_verified": true,
+    "config": "DefaultConfig",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_verified": true,
+    "cores": "1",
+    "difftest": "1",
+    "dirty": false,
+    "embedded_commit": "e716c76582",
+    "log_config": "DefaultConfig",
+    "log_cores": "1",
+    "log_has_rc0": true,
+    "log_path": "artifacts/emulator/build.log",
+    "marker_expected": true,
+    "marker_status": "matched",
+    "note": "Trace-enabled VerilatedVcdC EMU for exact commit e716c765824900ff78816b92ac827fd4aa2cab35, DefaultConfig, 1 core; embedded marker verified.",
+    "observed_commit": "e716c76582",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-e716c765824900ff78816b92ac827fd4aa2cab35",
+    "required_commit": "e716c765824900ff78816b92ac827fd4aa2cab35",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "sha": "e716c765824900ff78816b92ac827fd4aa2cab35",
+    "sha256": "9818442cafbeb45f1947ecf3289ff9b848d1ec83ab6484dad30aefba666840c1",
+    "size_bytes": 353525792,
+    "source": "shared artifacts/legacy-build build emu-e716c765824900ff78816b92ac827fd4aa2cab35 with build log copied into package; shared emulator index and legacy build directory were not modified",
+    "status": "matched",
+    "target": "emu-e716c765824900ff78816b92ac827fd4aa2cab35",
+    "threads": "0",
+    "trace": "vcd"
+  },
+  "evidence": "selfcheck_actual_exit_pc_matches_issue_signature",
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 6969,
+  "program_reproduced": true,
+  "programs": [
+    {
+      "assembly": "case/programs/src/bcv-d0.s",
+      "assembly_sha256": "c9d6290d897ba5b28fbed2ca5db916c07ba1cb7a7383fb984904a5a66e78f400",
+      "binary": "case/programs/bin/bcv-d0.bin",
+      "binary_sha256": "5e3c7e04b115605b721c0ecae9d531d407488fceeecbb172674cc4a4a91dcf6e",
+      "disasm": "case/programs/disasm/bcv-d0.disasm",
+      "disasm_sha256": "8b047393c87758c85912ba1777efd6dff81dd76a18a2a11bba83bd7238db9ef3",
+      "elf": "case/programs/elf/bcv-d0.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/bcv-d0.s with case/programs/src/build.sh and case/programs/src/link.ld; the original attachment bcv-e716c76.tar.gz provided raw BIN files and README only, without ELF or full assembly source",
+      "elf_sha256": "d98bb0381c430b00314d4ac3cae38cde64c67132feb68955c9f775a0d35256ae",
+      "kind": "raw",
+      "name": "bcv-d0.bin",
+      "note": "原始附件仅提供 raw bcv-d0.bin、其余三个 raw BIN 与 README；bcv-d0.s 为从原始 BIN 生成的可回编译汇编，bcv-d0.elf/bcv-d0.disasm 为重建产物。使用 case/programs/src/build.sh 重建的 bcv-d0.bin 与原始附件 BIN 逐字节一致（SHA256 5e3c7e04b115605b721c0ecae9d531d407488fceeecbb172674cc4a4a91dcf6e）。",
+      "origin": "case/attachments/bcv-e716c76.tar.gz:bcv-e716c76/bin/bcv-d0.bin",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "elf_note": "原始附件未提供 ELF；包内 bcv-d0.elf 是由已验证 bcv-d0.s + link.ld 生成的 ELF，不声称与不存在的原始 ELF 逐字节一致。",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64d",
+        "march": "rv64gc",
+        "rebuilt_bin_sha256": "5e3c7e04b115605b721c0ecae9d531d407488fceeecbb172674cc4a4a91dcf6e",
+        "source": "case/programs/src/bcv-d0.s",
+        "toolchain": "riscv64-unknown-elf-gcc + objcopy"
+      },
+      "source": null
+    },
+    {
+      "assembly": "case/programs/src/bcv-d1.s",
+      "assembly_sha256": "82cd053141b074713be135a8609ab251f78aea3e4e223100a072a7d835d362d8",
+      "binary": "case/programs/bin/bcv-d1.bin",
+      "binary_sha256": "a6ee3634df8a05249a4a883ea5240e76de775f9c6980688a62f87f698c359d8a",
+      "disasm": "case/programs/disasm/bcv-d1.disasm",
+      "disasm_sha256": "a6378e926a63ec08715a6be3daffd433538f41b369538a0b680d2514729f3afb",
+      "elf": "case/programs/elf/bcv-d1.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/bcv-d1.s with case/programs/src/build.sh and case/programs/src/link.ld; the original attachment bcv-e716c76.tar.gz provided raw BIN files and README only, without ELF or full assembly source",
+      "elf_sha256": "1941646fd83f8f35944194ebd30d2fa90b96b857a03c82f960d0b5aec1d0d076",
+      "kind": "raw",
+      "name": "bcv-d1.bin",
+      "note": "原始附件仅提供 raw bcv-d1.bin；bcv-d1.s 为可回编译汇编，bcv-d1.elf/bcv-d1.disasm 为重建产物。使用 case/programs/src/build.sh 重建的 bcv-d1.bin 与原始附件 BIN 逐字节一致（SHA256 a6ee3634df8a05249a4a883ea5240e76de775f9c6980688a62f87f698c359d8a）。",
+      "origin": "case/attachments/bcv-e716c76.tar.gz:bcv-e716c76/bin/bcv-d1.bin",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "elf_note": "原始附件未提供 ELF；包内 bcv-d1.elf 是由已验证 bcv-d1.s + link.ld 生成的 ELF，不声称与不存在的原始 ELF 逐字节一致。",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64d",
+        "march": "rv64gc",
+        "rebuilt_bin_sha256": "a6ee3634df8a05249a4a883ea5240e76de775f9c6980688a62f87f698c359d8a",
+        "source": "case/programs/src/bcv-d1.s",
+        "toolchain": "riscv64-unknown-elf-gcc + objcopy"
+      },
+      "source": null
+    },
+    {
+      "assembly": "case/programs/src/bcv-d2.s",
+      "assembly_sha256": "4af512fdae48eabaf74d0f8e1d569c5ea98a2cc6964978a9c1dc5f48f25c7c2c",
+      "binary": "case/programs/bin/bcv-d2.bin",
+      "binary_sha256": "8a835dd4d0d0a70cc681ed796de5b395ac95df5bc313d5ad413e239ccffea833",
+      "disasm": "case/programs/disasm/bcv-d2.disasm",
+      "disasm_sha256": "7c7605afe02639f41c50108471f7e7db030ea1aa6e5c69a8b86cc8d03a5287b1",
+      "elf": "case/programs/elf/bcv-d2.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/bcv-d2.s with case/programs/src/build.sh and case/programs/src/link.ld; the original attachment bcv-e716c76.tar.gz provided raw BIN files and README only, without ELF or full assembly source",
+      "elf_sha256": "116d6abb361fac4cac63cec6b5a441f839a78531ff57cd4e9845ed649517518c",
+      "kind": "raw",
+      "name": "bcv-d2.bin",
+      "note": "原始附件仅提供 raw bcv-d2.bin；bcv-d2.s 为可回编译汇编，bcv-d2.elf/bcv-d2.disasm 为重建产物。使用 case/programs/src/build.sh 重建的 bcv-d2.bin 与原始附件 BIN 逐字节一致（SHA256 8a835dd4d0d0a70cc681ed796de5b395ac95df5bc313d5ad413e239ccffea833）。",
+      "origin": "case/attachments/bcv-e716c76.tar.gz:bcv-e716c76/bin/bcv-d2.bin",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "elf_note": "原始附件未提供 ELF；包内 bcv-d2.elf 是由已验证 bcv-d2.s + link.ld 生成的 ELF，不声称与不存在的原始 ELF 逐字节一致。",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64d",
+        "march": "rv64gc",
+        "rebuilt_bin_sha256": "8a835dd4d0d0a70cc681ed796de5b395ac95df5bc313d5ad413e239ccffea833",
+        "source": "case/programs/src/bcv-d2.s",
+        "toolchain": "riscv64-unknown-elf-gcc + objcopy"
+      },
+      "source": null
+    },
+    {
+      "assembly": "case/programs/src/bcv-u1.s",
+      "assembly_sha256": "cb0101a338f66bb70e9352d91e4a1adcf8f24473bd40dee4909bf71d894d84ba",
+      "binary": "case/programs/bin/bcv-u1.bin",
+      "binary_sha256": "a3cc41fc9c04a4c2eb1d0029ee7385392e8b34d04395b22995e803a7af7c7d35",
+      "disasm": "case/programs/disasm/bcv-u1.disasm",
+      "disasm_sha256": "bc07b75b308ef51b1ced4774a4a57e09f5b21c4cd43e64398eb5384e9bcb8b2c",
+      "elf": "case/programs/elf/bcv-u1.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/bcv-u1.s with case/programs/src/build.sh and case/programs/src/link.ld; the original attachment bcv-e716c76.tar.gz provided raw BIN files and README only, without ELF or full assembly source",
+      "elf_sha256": "d848909a66f2161ed8273d47eebe70d32eef820eb81d7a918bdefdd81a4e66a7",
+      "kind": "raw",
+      "name": "bcv-u1.bin",
+      "note": "原始附件仅提供 raw bcv-u1.bin；bcv-u1.s 为可回编译汇编，bcv-u1.elf/bcv-u1.disasm 为重建产物。使用 case/programs/src/build.sh 重建的 bcv-u1.bin 与原始附件 BIN 逐字节一致（SHA256 a3cc41fc9c04a4c2eb1d0029ee7385392e8b34d04395b22995e803a7af7c7d35）。",
+      "origin": "case/attachments/bcv-e716c76.tar.gz:bcv-e716c76/bin/bcv-u1.bin",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "elf_note": "原始附件未提供 ELF；包内 bcv-u1.elf 是由已验证 bcv-u1.s + link.ld 生成的 ELF，不声称与不存在的原始 ELF 逐字节一致。",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64d",
+        "march": "rv64gc",
+        "rebuilt_bin_sha256": "a3cc41fc9c04a4c2eb1d0029ee7385392e8b34d04395b22995e803a7af7c7d35",
+        "source": "case/programs/src/bcv-u1.s",
+        "toolchain": "riscv64-unknown-elf-gcc + objcopy"
+      },
+      "source": null
+    }
+  ],
+  "reason": "reproduced：在精确匹配的 RTL commit e716c765824900ff78816b92ac827fd4aa2cab35、DefaultConfig、1 core EMU 上运行 bcv-d0.bin，程序在 check_ld 的 0x80000188 未触发预期的 load access fault，而是继续执行并以 HIT GOOD TRAP at pc = 0x80000224 结束（instrCnt=14,292，cycleCnt=59,812），与 issue 附件 README 记录的 v3 e716c76582 实际退出 PC 0x80000224 完全一致；预期应为 0x80000218。RTL 源码与上游 PR #7004 进一步确认 flush-cycle refill 仅更新 bcv 而未写 SRAM，导致 BCLEAR 后旧 bitmap word 复活，是可由程序触发的真实运行时 RTL bug。",
+  "reference": {
+    "commit": "",
+    "model": "selfcheck",
+    "note": "无带 bitmap checking 的 NEMU 参考库；本次 RTL 运行使用 --no-diff，与程序自身退出 PC/自检及附件 README 中的 expected/actual 表核对。",
+    "path": null
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "在精确匹配 commit e716c765824900ff78816b92ac827fd4aa2cab35（DefaultConfig，1 core）的 RTL EMU 上实际运行 bcv-d0.bin：0x80000188 的 check_ld（ld P）未按 BCLEAR 撤销后的安全页策略触发 load access fault（mcause=5、mepc=0x80000188），程序继续执行并退出于 0x80000224。RTL src/main/scala/xiangshan/cache/mmu/BitmapCheck.scala:452 的 bc_masked_clock 使用 (!flush && io.refill.valid) 作为 SRAM 写使能条件，flush 周期会阻断 bitmapcache SRAM 写；但同文件 :503-515 的 when (io.refill.valid) 未受 !flush 保护，仍执行 bitmapReplace.access 并通过 bcv := bcv | bcRfvOH 将 victim way 标为有效。BCLEAR (:513-515) 只清 bcv，不恢复旧 SRAM 数据；后续 refill 恰落在 flush 周期时，bcv 被置有效而 SRAM 保持 BCLEAR 前的旧 word，使已撤销的非安全页再次命中 bitmap cache，绕过访问权限检查。上游 PR #7004 正是从 :452 删除 !flush，使 SRAM 与 bcv 在同一 refill 周期同步更新，确认该机制为真实运行时 RTL 缺陷。",
+  "run": "run",
+  "runs": [
+    {
+      "assertions": [],
+      "base_outcome": "good_trap",
+      "command": [
+        "artifacts/emulator/emu-e716c765824900ff78816b92ac827fd4aa2cab35",
+        "-i",
+        "case/programs/bin/bcv-d0.bin",
+        "--no-diff",
+        "-C",
+        "200000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/bcv-d0-selfcheck.vcd"
+      ],
+      "diffs": [],
+      "duration_seconds": 1334.567,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "e716c76582",
+        "log_config": "DefaultConfig",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Trace-enabled VerilatedVcdC EMU for exact commit e716c765824900ff78816b92ac827fd4aa2cab35, DefaultConfig, 1 core; embedded marker verified.",
+        "observed_commit": "e716c76582",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-e716c765824900ff78816b92ac827fd4aa2cab35",
+        "required_commit": "e716c765824900ff78816b92ac827fd4aa2cab35",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "e716c765824900ff78816b92ac827fd4aa2cab35",
+        "sha256": "9818442cafbeb45f1947ecf3289ff9b848d1ec83ab6484dad30aefba666840c1",
+        "size_bytes": 353525792,
+        "source": "shared artifacts/legacy-build build emu-e716c765824900ff78816b92ac827fd4aa2cab35 with build log copied into package; shared emulator index and legacy build directory were not modified",
+        "status": "matched",
+        "target": "emu-e716c765824900ff78816b92ac827fd4aa2cab35",
+        "threads": "0",
+        "trace": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 2472,
+          "text": "[PERF ][time=               59817] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    4"
+        },
+        {
+          "line": 6422,
+          "text": "[PERF ][time=               59817] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 35033,
+          "text": "Core  0's Commit SHA is: e716c76582, dirty: 0"
+        },
+        {
+          "line": 35036,
+          "text": "Core 0: HIT GOOD TRAP at pc = 0x80000224"
+        },
+        {
+          "line": 35037,
+          "text": "Core-0 instrCnt = 14,292, cycleCnt = 59,812, IPC = 0.238949"
+        }
+      ],
+      "exit_code": 0,
+      "kind": "raw",
+      "log": "run/runs/bcv-d0-selfcheck/emu.log",
+      "metrics": {
+        "cycleCnt": 59812,
+        "instrCnt": 14292,
+        "pc": "0x80000224",
+        "terminal_event": "HIT GOOD TRAP"
+      },
+      "model": "selfcheck",
+      "origin": "case/attachments/bcv-e716c76.tar.gz:bcv-e716c76/bin/bcv-d0.bin",
+      "outcome": "good_trap",
+      "program": "case/programs/bin/bcv-d0.bin",
+      "reference": null,
+      "seconds": 1334.567,
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [],
+          "outcomes": [
+            "good_trap"
+          ],
+          "regexes": [
+            "HIT GOOD TRAP at pc = 0x80000224"
+          ],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [
+            "HIT GOOD TRAP at pc = 0x80000224"
+          ],
+          "missing_regexes": [],
+          "outcome": "good_trap"
+        }
+      },
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 3600.0,
+      "verified_embedded_commit": "e716c76582",
+      "verified_sha256": "9818442cafbeb45f1947ecf3289ff9b848d1ec83ab6484dad30aefba666840c1",
+      "wave": {
+        "full": {
+          "bytes": 10173419608,
+          "capture_command": [
+            "artifacts/emulator/emu-e716c765824900ff78816b92ac827fd4aa2cab35",
+            "-i",
+            "case/programs/bin/bcv-d0.bin",
+            "--no-diff",
+            "-C",
+            "200000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/bcv-d0-selfcheck.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/bcv-d0-selfcheck.vcd",
+          "path": "run/wave_full/bcv-d0-selfcheck.vcd",
+          "run_relative_path": "bcv-d0-selfcheck.vcd",
+          "sha256": "c611393107e79af8a90d6632fca3bb16d43fbe9240d2dcbfbe26869fd393b1bd",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-20T23:28:47+08:00",
+          "purge_reason": "wave_analysis_report_written"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-20T23:28:47+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "seconds": 1334.567,
+  "short_commit": "e716c76582",
+  "title": "BitmapCache: flush-cycle refill sets bcv but not the data",
+  "verdict": "reproduced",
+  "warnings": [
+    "原始附件 bcv-e716c76.tar.gz 仅包含 4 个 raw BIN 与 README，未包含完整汇编源码或 ELF；包内 4 个 .s 为可回编译汇编，4 个 ELF/disasm 为重建产物，4 个重建 BIN 均与原始附件 BIN 逐字节一致。",
+    "包内无带 bitmap checking 的 NEMU 参考库；本次使用 --no-diff 与程序自身退出 PC 自检，退出 PC 0x80000224 与 issue 附件记录的 v3 e716c76582 实际行为一致。",
+    "本次新策略下实际运行 1 个代表程序 bcv-d0.bin 并生成完整波形；bcv-d1/bcv-d2/bcv-u1 四件套随包保留但未单独重跑，其行为参考原始附件 README。",
+    "原始 issue 报告引用 v3 commit 8b15f06520 的源码行号，而本次实际测试提交 e716c76582 中对应逻辑位于 BitmapCheck.scala:452 与 :503-515；两者机制一致，PR #7004 的修复 diff 同样针对该 clock-gate 表达式。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 10173419608,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "9818442cafbeb45f1947ecf3289ff9b848d1ec83ab6484dad30aefba666840c1",
+        "format": "vcd",
+        "path": "run/wave_full/bcv-d0-selfcheck.vcd",
+        "program": "bcv-d0.bin",
+        "purged": true,
+        "run": "bcv-d0-selfcheck",
+        "sha256": "c611393107e79af8a90d6632fca3bb16d43fbe9240d2dcbfbe26869fd393b1bd",
+        "source_run": "run/runs/bcv-d0-selfcheck/emu.log",
+        "purged_at": "2026-12-20T23:28:47+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "purged": true,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/bcv-d0-selfcheck_window.vcd",
+    "window_waveforms": [
+      "run/wave/bcv-d0-selfcheck_window.vcd"
+    ],
+    "purged_at": "2026-12-20T23:28:47+08:00",
+    "purge_reason": "wave_analysis_report_written",
+    "purged_full_waveforms": [
+      "run/wave_full/bcv-d0-selfcheck.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1
+}

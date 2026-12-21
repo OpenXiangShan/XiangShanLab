@@ -1,0 +1,821 @@
+{
+  "ai_triage": {
+    "alternate_explanation": "未发现替代解释。若问题源于测试程序、PMP 配置或自检断言错误，u_inv15 与 ctl_u_ok 应在相同检查点给出相同 H/S 值；实际只有第二页 PTE 不同就产生 0xf 与 0x10 的差异，且原始附件 NEMU difftest 与上游 fix(VMergeBuffer) 提交 #7020 均独立确认该行为是 RTL bug。",
+    "confidence": 0.99,
+    "evidence_lines": [
+      "run/runs/u_inv15-selfcheck/emu.log L3-L7: C=000000000000000d, T=0000000040000ff1, V=0000000000000000, H=000000000000000f, S=000000000000000f",
+      "run/runs/u_inv15-selfcheck/emu.log L29846: Core  0's Commit SHA is: e520652de5, dirty: 0",
+      "run/runs/u_inv15-selfcheck/emu.log L29849-L29850: Core 0: HIT GOOD TRAP at pc = 0x80000174; Core-0 instrCnt = 794, cycleCnt = 13,234",
+      "run/runs/ctl_u_ok-selfcheck/emu.log L3-L7: C=000000000000000d, T=0000000040000ff1, V=0000000000000000, H=0000000000000010, S=0000000000000010",
+      "run/runs/ctl_u_ok-selfcheck/emu.log L29849-L29850: Core 0: HIT GOOD TRAP at pc = 0x80000174; Core-0 instrCnt = 792, cycleCnt = 13,277",
+      "case/attachments/logs/kunminghu-v2/u_inv15.diff.log L184: vl different at pc = 0x2b60132e6430, right = 0x0000000000000010, wrong = 0x000000000000000f",
+      "case/programs/disasm/u_inv15.disasm: 0x800000fe vle8ff.v v8,(a1); 0x80000102 csrr s3,vl; 0x80000130 csrr s2,vl",
+      "RTL e520652de5 src/main/scala/xiangshan/mem/vector/VMergeBuffer.scala:90-93 originVl 保存原始 vl；:291-307 element 0 异常分支未恢复 originVl",
+      "RTL e520652de5 src/main/scala/xiangshan/mem/vector/VfofBuffer.scala:63,124-134 接收 merge writeback 的裁剪 vl 并写回",
+      "upstream fix 5c94a1cc1074dfcde70c24bc5af746c9e7623d8b (PR #7020, Fixes #7016): when(entry.fof) { entry.vl := entry.originVl }"
+    ],
+    "issue_expected": "RVV 1.0 fault-only-first load 的 element 0 发生 load page fault 时必须原样保持 vl 并进入 trap；在 vl=16 下 trap handler 与 mret 后读到的 vl 都应为 16（0x10）。",
+    "model": "selfcheck",
+    "observed": "在精确匹配 e520652de5、DefaultConfig、1 core 的 RTL EMU 上，u_inv15.bin 输出 C=000000000000000d、T=0000000040000ff1、V=0000000000000000、H=000000000000000f、S=000000000000000f，随后 HIT GOOD TRAP at pc=0x80000174（instrCnt=794，cycleCnt=13,234）；同配置对照 ctl_u_ok.bin 输出 H=0000000000000010、S=0000000000000010（instrCnt=792，cycleCnt=13,277）。原始附件 NEMU difftest 日志报告 vl different at pc=0x2b60132e6430, right=0x10, wrong=0xf。",
+    "program": "u_inv15.bin",
+    "reason": "u_inv15 与 ctl_u_ok 在同一 EMU、同一软件流程和同一 PC 0x800000fe 的 vle8ff.v 上执行，仅第二页 PTE 不同：u_inv15 第二页为无效 PTE，后到达 element 15 异常先把 merge buffer 的 vl 裁剪为 15，随后 element 0 异常时 VMergeBuffer 未恢复 originVl，于是架构 vl 被错误写成 15；ctl_u_ok 第二页为有效 supervisor PTE，不发生后到达 element 异常，element 0 异常时保持 vl=16。RTL 源码与上游修复 #7020 完全对应，确认是运行时 RTL 缺陷。",
+    "status": "ok",
+    "verdict": "matches_issue"
+  },
+  "case": "case",
+  "commit": "e520652de55eb6823bc0d419207f32391cb3d89b",
+  "commit_evidence": {
+    "reason": "Issue Bug description 明确给出 XiangShan kunminghu-v2 commit e520652de55e；包内 EMU 内嵌 marker 为 e520652de5, dirty: 0，build.log 记录 exact config DefaultConfig、1 core 与 unshare/make rc=0，且原始附件 kunminghu-v2 日志中的 Commit SHA 同为 e520652de5。",
+    "sha": "e520652de55eb6823bc0d419207f32391cb3d89b",
+    "source": "description.md"
+  },
+  "constructed": {
+    "sources": [],
+    "warnings": [
+      "未新构造最小复现程序；直接使用 issue 附件中的 9 个 raw BIN 与 fof_repro.S 宏配置。包内 9 个 .s 为展开宏后的可回编译版本，9 个 ELF/disasm 为重建产物，9 个重建 BIN 均与原始附件 BIN 逐字节一致。"
+    ]
+  },
+  "deliver": true,
+  "deterministic_evidence": "selfcheck_bug_signature_plus_control_and_attachment_difftest",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "L2: === 2026-12-18T11:50:40+08:00 start emu-e520652de55eb6823bc0d419207f32391cb3d89b on bug-static-open10-w1 (config=DefaultConfig threads=16 trace=1 difftest=1 chisel=1)",
+      "L62: HEAD is now at e520652de5 submodule(difftest): bump difftest (#6966)",
+      "L378: === 2026-12-18T11:51:17+08:00 make config=DefaultConfig threads=16 trace=1 difftest=1 chisel=1 jobs=10 ldflags=-static",
+      "L383: --num-cores 1 --with-chiseldb --target systemverilog ... --enable-difftest --full-stacktrace",
+      "L1966: [860] [CommitIDModule] SHA=e520652de5",
+      "L1967: [860] [CommitIDModule] dirty=0",
+      "L2896: ### 2026-12-18T12:30:37+08:00 unshare/make rc=0 timeout=False"
+    ],
+    "build_status": "done",
+    "chiseldb": "1",
+    "commit_verified": true,
+    "config": "DefaultConfig",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_verified": true,
+    "cores": "1",
+    "difftest": "1",
+    "dirty": false,
+    "embedded_commit": "e520652de5",
+    "log_config": "DefaultConfig",
+    "log_cores": "1",
+    "log_has_rc0": true,
+    "log_path": "artifacts/emulator/build.log",
+    "marker_expected": true,
+    "marker_status": "matched",
+    "note": "Trace-enabled VerilatedVcdC EMU for exact commit e520652de55eb6823bc0d419207f32391cb3d89b, DefaultConfig, 1 core; embedded marker verified.",
+    "observed_commit": "e520652de5",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-e520652de55eb6823bc0d419207f32391cb3d89b",
+    "required_commit": "e520652de55eb6823bc0d419207f32391cb3d89b",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "sha": "e520652de55eb6823bc0d419207f32391cb3d89b",
+    "sha256": "7e48a6dd6c164050aefc03734d807c3378398172544897830e726ef3ea981e23",
+    "size_bytes": 286007040,
+    "source": "shared artifacts/legacy-build build emu-e520652de55eb6823bc0d419207f32391cb3d89b with build log copied into package; shared emulator index and legacy build directory were not modified",
+    "status": "matched",
+    "target": "emu-e520652de55eb6823bc0d419207f32391cb3d89b",
+    "threads": "16",
+    "trace": "vcd"
+  },
+  "evidence": "selfcheck_bug_signature_plus_control_and_attachment_difftest",
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 7016,
+  "program_reproduced": true,
+  "programs": [
+    {
+      "assembly": "case/programs/src/u_inv15.s",
+      "assembly_sha256": "97fbbc28df36fd5a53b2348eeede84e9aa961622a0fd8772b62c5416426b89d8",
+      "binary": "case/programs/bin/u_inv15.bin",
+      "binary_sha256": "d7a9e0ddb983b0c3693cb686191e31ab3245633919e1a8495117c5a5614c705b",
+      "disasm": "case/programs/disasm/u_inv15.disasm",
+      "disasm_sha256": "f3cd01557c0d1e82053a8d88927c37aec157e38ecf0767bd5138bb50463df2cc",
+      "elf": "case/programs/elf/u_inv15.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/u_inv15.s with case/programs/src/build.sh and case/programs/src/link.ld; the original attachment vle8ff_vl_repro.zip provided raw BIN and macro-parameterized fof_repro.S, not an ELF",
+      "elf_sha256": "52453cfc0a0e7ee9cbd6fb481e1c0879e53f17d4c3c3501a9d3f1f89ccd5976a",
+      "kind": "raw",
+      "macros": {
+        "HREAD": 1,
+        "OFF": 15,
+        "P0": "0xd7",
+        "P1": "0x00"
+      },
+      "name": "u_inv15.bin",
+      "note": "原始附件提供 raw u_inv15.bin 与宏参数化 fof_repro.S；u_inv15.s 为按 build.sh 宏配置展开后的可回编译版本，u_inv15.elf/u_inv15.disasm 为重建产物。使用 case/programs/src/build.sh 重建的 u_inv15.bin 与原始附件 u_inv15.bin 逐字节一致（SHA256 d7a9e0ddb983b0c3693cb686191e31ab3245633919e1a8495117c5a5614c705b）。",
+      "origin": "case/attachments/vle8ff_vl_repro.zip:bin/u_inv15.bin",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "elf_note": "原始附件未提供 ELF；包内 u_inv15.elf 是由已验证 u_inv15.s + link.ld 生成的 ELF，不声称与不存在的原始 ELF 逐字节一致。",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64d",
+        "march": "rv64gcv",
+        "rebuilt_bin_sha256": "d7a9e0ddb983b0c3693cb686191e31ab3245633919e1a8495117c5a5614c705b",
+        "source": "case/programs/src/u_inv15.s",
+        "toolchain": "riscv64-unknown-elf-gcc + objcopy"
+      },
+      "source": "case/programs/src/fof_repro.orig.S"
+    },
+    {
+      "assembly": "case/programs/src/u_inv8.s",
+      "assembly_sha256": "ce2c8caa442b1e0f57d4038892ad421f5563ccda90f8716de18af9cff2003b3e",
+      "binary": "case/programs/bin/u_inv8.bin",
+      "binary_sha256": "a1e29f7b0d2fc0547cfd38f690c2e8116d48ebf7d64be7e07fd63fc66c5ac545",
+      "disasm": "case/programs/disasm/u_inv8.disasm",
+      "disasm_sha256": "2fab9b362fad02a3c7ff7a51ce27717ab51337c57c5f00a875300b4bf1de79bf",
+      "elf": "case/programs/elf/u_inv8.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/u_inv8.s with case/programs/src/build.sh and case/programs/src/link.ld; the original attachment vle8ff_vl_repro.zip provided raw BIN and macro-parameterized fof_repro.S, not an ELF",
+      "elf_sha256": "4d28e396f771de0da45eb1e22e08405c0ab46136e057709c63f3d3e09b334681",
+      "kind": "raw",
+      "macros": {
+        "HREAD": 1,
+        "OFF": 8,
+        "P0": "0xd7",
+        "P1": "0x00"
+      },
+      "name": "u_inv8.bin",
+      "note": "原始附件提供 raw u_inv8.bin 与宏参数化 fof_repro.S；u_inv8.s 为按 build.sh 宏配置展开后的可回编译版本，u_inv8.elf/u_inv8.disasm 为重建产物。使用 case/programs/src/build.sh 重建的 u_inv8.bin 与原始附件 u_inv8.bin 逐字节一致（SHA256 a1e29f7b0d2fc0547cfd38f690c2e8116d48ebf7d64be7e07fd63fc66c5ac545）。",
+      "origin": "case/attachments/vle8ff_vl_repro.zip:bin/u_inv8.bin",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "elf_note": "原始附件未提供 ELF；包内 u_inv8.elf 是由已验证 u_inv8.s + link.ld 生成的 ELF，不声称与不存在的原始 ELF 逐字节一致。",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64d",
+        "march": "rv64gcv",
+        "rebuilt_bin_sha256": "a1e29f7b0d2fc0547cfd38f690c2e8116d48ebf7d64be7e07fd63fc66c5ac545",
+        "source": "case/programs/src/u_inv8.s",
+        "toolchain": "riscv64-unknown-elf-gcc + objcopy"
+      },
+      "source": "case/programs/src/fof_repro.orig.S"
+    },
+    {
+      "assembly": "case/programs/src/u_inv1.s",
+      "assembly_sha256": "26f5bec5b965b5e27e048ecaa6156704318beeaac870186fe15cf2683b02fcb9",
+      "binary": "case/programs/bin/u_inv1.bin",
+      "binary_sha256": "dbc7d08c769c9b984c03c115afbd17cf1ceacbebc09158f913688136ae2bccfa",
+      "disasm": "case/programs/disasm/u_inv1.disasm",
+      "disasm_sha256": "3a617d1e300cef02e4cf71e90aa59f983c6607b18abc7984dba91571054fe27c",
+      "elf": "case/programs/elf/u_inv1.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/u_inv1.s with case/programs/src/build.sh and case/programs/src/link.ld; the original attachment vle8ff_vl_repro.zip provided raw BIN and macro-parameterized fof_repro.S, not an ELF",
+      "elf_sha256": "9234fd25f0c97713b5761898159f430d4cf6952f6c5b93fc2f0152484206b81f",
+      "kind": "raw",
+      "macros": {
+        "HREAD": 1,
+        "OFF": 1,
+        "P0": "0xd7",
+        "P1": "0x00"
+      },
+      "name": "u_inv1.bin",
+      "note": "原始附件提供 raw u_inv1.bin 与宏参数化 fof_repro.S；u_inv1.s 为按 build.sh 宏配置展开后的可回编译版本，u_inv1.elf/u_inv1.disasm 为重建产物。使用 case/programs/src/build.sh 重建的 u_inv1.bin 与原始附件 u_inv1.bin 逐字节一致（SHA256 dbc7d08c769c9b984c03c115afbd17cf1ceacbebc09158f913688136ae2bccfa）。",
+      "origin": "case/attachments/vle8ff_vl_repro.zip:bin/u_inv1.bin",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "elf_note": "原始附件未提供 ELF；包内 u_inv1.elf 是由已验证 u_inv1.s + link.ld 生成的 ELF，不声称与不存在的原始 ELF 逐字节一致。",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64d",
+        "march": "rv64gcv",
+        "rebuilt_bin_sha256": "dbc7d08c769c9b984c03c115afbd17cf1ceacbebc09158f913688136ae2bccfa",
+        "source": "case/programs/src/u_inv1.s",
+        "toolchain": "riscv64-unknown-elf-gcc + objcopy"
+      },
+      "source": "case/programs/src/fof_repro.orig.S"
+    },
+    {
+      "assembly": "case/programs/src/u_ptr15.s",
+      "assembly_sha256": "a27ecc2f32f85bcd179351017e27865de83bac8cfb57f08f09eb7a3334aac82d",
+      "binary": "case/programs/bin/u_ptr15.bin",
+      "binary_sha256": "8aac66d0beb056c51500c249146bf0ca7c39906af686393f4216425bfc44b725",
+      "disasm": "case/programs/disasm/u_ptr15.disasm",
+      "disasm_sha256": "5c2a6129c71fe53901e76dccd36d9b8284192be84a9ad98b671a1fbdd089ca82",
+      "elf": "case/programs/elf/u_ptr15.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/u_ptr15.s with case/programs/src/build.sh and case/programs/src/link.ld; the original attachment vle8ff_vl_repro.zip provided raw BIN and macro-parameterized fof_repro.S, not an ELF",
+      "elf_sha256": "634b12426470aa9db993a96161f41e4fefdce801ac5dc04099f67ba8f1bc6335",
+      "kind": "raw",
+      "macros": {
+        "HREAD": 1,
+        "OFF": 15,
+        "P0": "0xd7",
+        "P1": "0x01"
+      },
+      "name": "u_ptr15.bin",
+      "note": "原始附件提供 raw u_ptr15.bin 与宏参数化 fof_repro.S；u_ptr15.s 为按 build.sh 宏配置展开后的可回编译版本，u_ptr15.elf/u_ptr15.disasm 为重建产物。使用 case/programs/src/build.sh 重建的 u_ptr15.bin 与原始附件 u_ptr15.bin 逐字节一致（SHA256 8aac66d0beb056c51500c249146bf0ca7c39906af686393f4216425bfc44b725）。",
+      "origin": "case/attachments/vle8ff_vl_repro.zip:bin/u_ptr15.bin",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "elf_note": "原始附件未提供 ELF；包内 u_ptr15.elf 是由已验证 u_ptr15.s + link.ld 生成的 ELF，不声称与不存在的原始 ELF 逐字节一致。",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64d",
+        "march": "rv64gcv",
+        "rebuilt_bin_sha256": "8aac66d0beb056c51500c249146bf0ca7c39906af686393f4216425bfc44b725",
+        "source": "case/programs/src/u_ptr15.s",
+        "toolchain": "riscv64-unknown-elf-gcc + objcopy"
+      },
+      "source": "case/programs/src/fof_repro.orig.S"
+    },
+    {
+      "assembly": "case/programs/src/u_inv15_nr.s",
+      "assembly_sha256": "1e86e8cda142d24f471f45170083afd4d8df662c651c1e2f76f603fd2cb65d1f",
+      "binary": "case/programs/bin/u_inv15_nr.bin",
+      "binary_sha256": "e459bbc683732dedbdaf2de24963320c2b9d683c090924c84329cf999ca767b7",
+      "disasm": "case/programs/disasm/u_inv15_nr.disasm",
+      "disasm_sha256": "4d6a5a9900c87ad32a6c2b2e2d0686d09d6a12f3998edb070c9d61b91323717c",
+      "elf": "case/programs/elf/u_inv15_nr.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/u_inv15_nr.s with case/programs/src/build.sh and case/programs/src/link.ld; the original attachment vle8ff_vl_repro.zip provided raw BIN and macro-parameterized fof_repro.S, not an ELF",
+      "elf_sha256": "bd0d5f7f8b47b18d73f9604d39e5e6a2e8185f8eee1edea66846e2ffee19df07",
+      "kind": "raw",
+      "macros": {
+        "HREAD": 0,
+        "OFF": 15,
+        "P0": "0xd7",
+        "P1": "0x00"
+      },
+      "name": "u_inv15_nr.bin",
+      "note": "原始附件提供 raw u_inv15_nr.bin 与宏参数化 fof_repro.S；u_inv15_nr.s 为按 build.sh 宏配置展开后的可回编译版本，u_inv15_nr.elf/u_inv15_nr.disasm 为重建产物。使用 case/programs/src/build.sh 重建的 u_inv15_nr.bin 与原始附件 u_inv15_nr.bin 逐字节一致（SHA256 e459bbc683732dedbdaf2de24963320c2b9d683c090924c84329cf999ca767b7）。",
+      "origin": "case/attachments/vle8ff_vl_repro.zip:bin/u_inv15_nr.bin",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "elf_note": "原始附件未提供 ELF；包内 u_inv15_nr.elf 是由已验证 u_inv15_nr.s + link.ld 生成的 ELF，不声称与不存在的原始 ELF 逐字节一致。",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64d",
+        "march": "rv64gcv",
+        "rebuilt_bin_sha256": "e459bbc683732dedbdaf2de24963320c2b9d683c090924c84329cf999ca767b7",
+        "source": "case/programs/src/u_inv15_nr.s",
+        "toolchain": "riscv64-unknown-elf-gcc + objcopy"
+      },
+      "source": "case/programs/src/fof_repro.orig.S"
+    },
+    {
+      "assembly": "case/programs/src/ctl_u_ok.s",
+      "assembly_sha256": "200e1b151bcacd9786d28f5bc92430d570d6ee17181b46e5f02773a4c0499c95",
+      "binary": "case/programs/bin/ctl_u_ok.bin",
+      "binary_sha256": "ed91974b88883baa839092645e9d60745afba7ccf79d914e06ad7d17c9f25e69",
+      "disasm": "case/programs/disasm/ctl_u_ok.disasm",
+      "disasm_sha256": "c9e3f8580e2917a7307733f5dbe00d79e3cf23f37126eeff499f8cd1b49b9711",
+      "elf": "case/programs/elf/ctl_u_ok.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/ctl_u_ok.s with case/programs/src/build.sh and case/programs/src/link.ld; the original attachment vle8ff_vl_repro.zip provided raw BIN and macro-parameterized fof_repro.S, not an ELF",
+      "elf_sha256": "a1d8e50590a972eb18b724e08aa53171a7bcf94abfb06d1e1b8a820892d54438",
+      "kind": "raw",
+      "macros": {
+        "HREAD": 1,
+        "OFF": 15,
+        "P0": "0xd7",
+        "P1": "0xc7"
+      },
+      "name": "ctl_u_ok.bin",
+      "note": "原始附件提供 raw ctl_u_ok.bin 与宏参数化 fof_repro.S；ctl_u_ok.s 为按 build.sh 宏配置展开后的可回编译版本，ctl_u_ok.elf/ctl_u_ok.disasm 为重建产物。使用 case/programs/src/build.sh 重建的 ctl_u_ok.bin 与原始附件 ctl_u_ok.bin 逐字节一致（SHA256 ed91974b88883baa839092645e9d60745afba7ccf79d914e06ad7d17c9f25e69）。",
+      "origin": "case/attachments/vle8ff_vl_repro.zip:bin/ctl_u_ok.bin",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "elf_note": "原始附件未提供 ELF；包内 ctl_u_ok.elf 是由已验证 ctl_u_ok.s + link.ld 生成的 ELF，不声称与不存在的原始 ELF 逐字节一致。",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64d",
+        "march": "rv64gcv",
+        "rebuilt_bin_sha256": "ed91974b88883baa839092645e9d60745afba7ccf79d914e06ad7d17c9f25e69",
+        "source": "case/programs/src/ctl_u_ok.s",
+        "toolchain": "riscv64-unknown-elf-gcc + objcopy"
+      },
+      "source": "case/programs/src/fof_repro.orig.S"
+    },
+    {
+      "assembly": "case/programs/src/ctl_inv_inv.s",
+      "assembly_sha256": "38b1b16f614010e4ee694a92d23b49b6d517be20886a54915d033b33b02c1c9a",
+      "binary": "case/programs/bin/ctl_inv_inv.bin",
+      "binary_sha256": "5df6e017bf28b122d8bbbdcf9879de9d0d345754b6c93ad54f65bf0f1dfdce6d",
+      "disasm": "case/programs/disasm/ctl_inv_inv.disasm",
+      "disasm_sha256": "47c42304094db4dc01aea4f817c0f2d2b637a4c9da7aca5e856c5c5b25e3784a",
+      "elf": "case/programs/elf/ctl_inv_inv.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/ctl_inv_inv.s with case/programs/src/build.sh and case/programs/src/link.ld; the original attachment vle8ff_vl_repro.zip provided raw BIN and macro-parameterized fof_repro.S, not an ELF",
+      "elf_sha256": "0ffb0b948a939c8f6d49f18b8763ed256d46cf9b3cdd6b9d00d50000066d18c5",
+      "kind": "raw",
+      "macros": {
+        "HREAD": 1,
+        "OFF": 15,
+        "P0": "0x00",
+        "P1": "0x00"
+      },
+      "name": "ctl_inv_inv.bin",
+      "note": "原始附件提供 raw ctl_inv_inv.bin 与宏参数化 fof_repro.S；ctl_inv_inv.s 为按 build.sh 宏配置展开后的可回编译版本，ctl_inv_inv.elf/ctl_inv_inv.disasm 为重建产物。使用 case/programs/src/build.sh 重建的 ctl_inv_inv.bin 与原始附件 ctl_inv_inv.bin 逐字节一致（SHA256 5df6e017bf28b122d8bbbdcf9879de9d0d345754b6c93ad54f65bf0f1dfdce6d）。",
+      "origin": "case/attachments/vle8ff_vl_repro.zip:bin/ctl_inv_inv.bin",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "elf_note": "原始附件未提供 ELF；包内 ctl_inv_inv.elf 是由已验证 ctl_inv_inv.s + link.ld 生成的 ELF，不声称与不存在的原始 ELF 逐字节一致。",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64d",
+        "march": "rv64gcv",
+        "rebuilt_bin_sha256": "5df6e017bf28b122d8bbbdcf9879de9d0d345754b6c93ad54f65bf0f1dfdce6d",
+        "source": "case/programs/src/ctl_inv_inv.s",
+        "toolchain": "riscv64-unknown-elf-gcc + objcopy"
+      },
+      "source": "case/programs/src/fof_repro.orig.S"
+    },
+    {
+      "assembly": "case/programs/src/ctl_u_u.s",
+      "assembly_sha256": "65778e28240d3a3353bfaaf03dce877ba05f349341a26f20e049d5358fdab1b8",
+      "binary": "case/programs/bin/ctl_u_u.bin",
+      "binary_sha256": "9efa78600fdf80e33473b466a18a9d36cade31eeb90698d5c2f70d14d18296ca",
+      "disasm": "case/programs/disasm/ctl_u_u.disasm",
+      "disasm_sha256": "6c6de771616e5ec3d4e4e1dcd3089ba42117dbae6d9a5952f8f911d264b83b8c",
+      "elf": "case/programs/elf/ctl_u_u.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/ctl_u_u.s with case/programs/src/build.sh and case/programs/src/link.ld; the original attachment vle8ff_vl_repro.zip provided raw BIN and macro-parameterized fof_repro.S, not an ELF",
+      "elf_sha256": "3213bdf7237f1aaf0fec98634a2d127db92aad47d65f78c04c4e912fb108c1f7",
+      "kind": "raw",
+      "macros": {
+        "HREAD": 1,
+        "OFF": 15,
+        "P0": "0xd7",
+        "P1": "0xd7"
+      },
+      "name": "ctl_u_u.bin",
+      "note": "原始附件提供 raw ctl_u_u.bin 与宏参数化 fof_repro.S；ctl_u_u.s 为按 build.sh 宏配置展开后的可回编译版本，ctl_u_u.elf/ctl_u_u.disasm 为重建产物。使用 case/programs/src/build.sh 重建的 ctl_u_u.bin 与原始附件 ctl_u_u.bin 逐字节一致（SHA256 9efa78600fdf80e33473b466a18a9d36cade31eeb90698d5c2f70d14d18296ca）。",
+      "origin": "case/attachments/vle8ff_vl_repro.zip:bin/ctl_u_u.bin",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "elf_note": "原始附件未提供 ELF；包内 ctl_u_u.elf 是由已验证 ctl_u_u.s + link.ld 生成的 ELF，不声称与不存在的原始 ELF 逐字节一致。",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64d",
+        "march": "rv64gcv",
+        "rebuilt_bin_sha256": "9efa78600fdf80e33473b466a18a9d36cade31eeb90698d5c2f70d14d18296ca",
+        "source": "case/programs/src/ctl_u_u.s",
+        "toolchain": "riscv64-unknown-elf-gcc + objcopy"
+      },
+      "source": "case/programs/src/fof_repro.orig.S"
+    },
+    {
+      "assembly": "case/programs/src/ctl_ok_inv.s",
+      "assembly_sha256": "a45a42ef42220c93367ca6ac7650551cd06b73c7fc9a07a644f833ea5e77a7ad",
+      "binary": "case/programs/bin/ctl_ok_inv.bin",
+      "binary_sha256": "3b584436250974c0ce31698d5a8b3bb3045ae6b0e3382652ced7688eca065f87",
+      "disasm": "case/programs/disasm/ctl_ok_inv.disasm",
+      "disasm_sha256": "54df43e85b0f3997cc1caacb130a0c5b5457c8856ddffad732ceb81067a21a31",
+      "elf": "case/programs/elf/ctl_ok_inv.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/ctl_ok_inv.s with case/programs/src/build.sh and case/programs/src/link.ld; the original attachment vle8ff_vl_repro.zip provided raw BIN and macro-parameterized fof_repro.S, not an ELF",
+      "elf_sha256": "096502b20d05c0611ec6616c9a557b5cbbdcf25850f7a8d85e3a7ca36cee0b75",
+      "kind": "raw",
+      "macros": {
+        "HREAD": 1,
+        "OFF": 15,
+        "P0": "0xc7",
+        "P1": "0x00"
+      },
+      "name": "ctl_ok_inv.bin",
+      "note": "原始附件提供 raw ctl_ok_inv.bin 与宏参数化 fof_repro.S；ctl_ok_inv.s 为按 build.sh 宏配置展开后的可回编译版本，ctl_ok_inv.elf/ctl_ok_inv.disasm 为重建产物。使用 case/programs/src/build.sh 重建的 ctl_ok_inv.bin 与原始附件 ctl_ok_inv.bin 逐字节一致（SHA256 3b584436250974c0ce31698d5a8b3bb3045ae6b0e3382652ced7688eca065f87）。",
+      "origin": "case/attachments/vle8ff_vl_repro.zip:bin/ctl_ok_inv.bin",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "elf_note": "原始附件未提供 ELF；包内 ctl_ok_inv.elf 是由已验证 ctl_ok_inv.s + link.ld 生成的 ELF，不声称与不存在的原始 ELF 逐字节一致。",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64d",
+        "march": "rv64gcv",
+        "rebuilt_bin_sha256": "3b584436250974c0ce31698d5a8b3bb3045ae6b0e3382652ced7688eca065f87",
+        "source": "case/programs/src/ctl_ok_inv.s",
+        "toolchain": "riscv64-unknown-elf-gcc + objcopy"
+      },
+      "source": "case/programs/src/fof_repro.orig.S"
+    }
+  ],
+  "reason": "reproduced：在精确匹配的 RTL commit e520652de55eb6823bc0d419207f32391cb3d89b、DefaultConfig、1 core EMU 上，u_inv15.bin 输出 C=0xd、T=0x40000ff1、V=0、H=0xf、S=0xf 并 HIT GOOD TRAP at pc=0x80000174（instrCnt=794，cycleCnt=13,234）；同配置对照 ctl_u_ok.bin 输出 C=0xd、T=0x40000ff1、V=0、H=0x10、S=0x10（instrCnt=792，cycleCnt=13,277）。RTL 源码、波形、对照运行与原始附件 NEMU difftest 日志一致表明：VMergeBuffer 在后到达 element 先异常裁剪 vl 后，element 0 随后异常时未恢复 originVl，导致架构 vl 被错误改写，是可由程序触发的真实运行时 RTL bug。",
+  "reference": {
+    "commit": "",
+    "model": "selfcheck",
+    "note": "无包内 NEMU 参考库；本次 RTL 运行使用 --no-diff 与自检断言复核 C/T/V/H/S 输出，并通过 u_inv15（H=S=0x0f）与 ctl_u_ok（H=S=0x10）对照判定。原始附件中另有 NEMU difftest 日志（vl different at pc=0x2b60132e6430, right=0x10, wrong=0xf）可作参考。",
+    "path": null
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "在精确匹配 commit e520652de5（DefaultConfig，1 core）的 RTL EMU 上实际运行 u_inv15.bin：0x800000fe 的 vle8ff.v v8,(a1) 以 a1=0x40000ff1 跨页访问，element 0 位于用户页且 mstatus.SUM=0，element 15 位于无效 PTE 的第二页。VMergeBuffer.scala:90-93 在 enqueue 时保存 originVl=16；VMergeBuffer.scala:291-307 对 FOF load 且 vstart!=0 的后到达 element 异常仅执行 entry.vl := min(entry.vl, vstart) 将 vl 裁剪为 15，而随后 element 0 异常（vstart==0）时只记录 vstart/exceptionVec 等异常字段，未把 entry.vl 恢复为 originVl。裁剪后的 vl 经 VMergeBuffer.scala:127 的 toMergeBuffer 传给 VfofBuffer.scala:124-134 的 mergeUopWriteback（wbHasException 同样使 wbUpdateValid 有效）并写入架构状态，导致 trap handler 与 mret 后读到的 vl 为 15 而非规范要求的 16。同配置对照 ctl_u_ok.bin（第二页为有效 supervisor PTE）输出 H=S=0x10，排除了程序或环境本身错误；原始附件 NEMU difftest 日志报告 vl different at pc=0x2b60132e6430, right=0x10, wrong=0xf；上游提交 5c94a1cc1074dfcde70c24bc5af746c9e7623d8b（PR #7020，Fixes #7016）正是在 element 0 异常分支添加 when(entry.fof) { entry.vl := entry.originVl } 修复，进一步确认根因。",
+  "run": "run",
+  "runs": [
+    {
+      "assertions": [],
+      "base_outcome": "good_trap",
+      "command": [
+        "artifacts/emulator/emu-e520652de55eb6823bc0d419207f32391cb3d89b",
+        "-i",
+        "case/programs/bin/u_inv15.bin",
+        "--no-diff",
+        "-I",
+        "300000",
+        "-C",
+        "30000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/u_inv15-selfcheck.vcd"
+      ],
+      "cycleCnt": 13234,
+      "diffs": [],
+      "duration_seconds": 26.83,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "e520652de5",
+        "log_config": "DefaultConfig",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Trace-enabled VerilatedVcdC EMU for exact commit e520652de55eb6823bc0d419207f32391cb3d89b, DefaultConfig, 1 core; embedded marker verified.",
+        "observed_commit": "e520652de5",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-e520652de55eb6823bc0d419207f32391cb3d89b",
+        "required_commit": "e520652de55eb6823bc0d419207f32391cb3d89b",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "e520652de55eb6823bc0d419207f32391cb3d89b",
+        "sha256": "7e48a6dd6c164050aefc03734d807c3378398172544897830e726ef3ea981e23",
+        "size_bytes": 286007040,
+        "source": "shared artifacts/legacy-build build emu-e520652de55eb6823bc0d419207f32391cb3d89b with build log copied into package; shared emulator index and legacy build directory were not modified",
+        "status": "matched",
+        "target": "emu-e520652de55eb6823bc0d419207f32391cb3d89b",
+        "threads": "16",
+        "trace": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 1617,
+          "text": "[PERF ][time=               13239] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    5"
+        },
+        {
+          "line": 6159,
+          "text": "[PERF ][time=               13239] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 29846,
+          "text": "Core  0's Commit SHA is: e520652de5, dirty: 0"
+        },
+        {
+          "line": 29849,
+          "text": "Core 0: HIT GOOD TRAP at pc = 0x80000174"
+        },
+        {
+          "line": 29850,
+          "text": "Core-0 instrCnt = 794, cycleCnt = 13,234, IPC = 0.059997"
+        }
+      ],
+      "exit_code": 0,
+      "instrCnt": 794,
+      "kind": "raw",
+      "log": "run/runs/u_inv15-selfcheck/emu.log",
+      "metrics": {
+        "cycleCnt": 13234,
+        "instrCnt": 794,
+        "pc": "0x80000174",
+        "terminal_event": "HIT GOOD TRAP"
+      },
+      "model": "selfcheck",
+      "origin": "case/attachments/vle8ff_vl_repro.zip:bin/u_inv15.bin",
+      "outcome": "good_trap",
+      "program": "case/programs/bin/u_inv15.bin",
+      "reference": null,
+      "seconds": 26.83,
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [],
+          "outcomes": [
+            "good_trap"
+          ],
+          "regexes": [
+            "^C=000000000000000d$",
+            "^H=000000000000000f$",
+            "^S=000000000000000f$"
+          ],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [
+            "^C=000000000000000d$",
+            "^H=000000000000000f$",
+            "^S=000000000000000f$"
+          ],
+          "missing_regexes": [],
+          "outcome": "good_trap"
+        }
+      },
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 3600.0,
+      "verified_embedded_commit": "e520652de5",
+      "verified_sha256": "7e48a6dd6c164050aefc03734d807c3378398172544897830e726ef3ea981e23",
+      "wave": {
+        "full": {
+          "bytes": 2691465465,
+          "capture_command": [
+            "artifacts/emulator/emu-e520652de55eb6823bc0d419207f32391cb3d89b",
+            "-i",
+            "case/programs/bin/u_inv15.bin",
+            "--no-diff",
+            "-I",
+            "300000",
+            "-C",
+            "30000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/u_inv15-selfcheck.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/u_inv15-selfcheck.vcd",
+          "path": "run/wave_full/u_inv15-selfcheck.vcd",
+          "run_relative_path": "u_inv15-selfcheck.vcd",
+          "sha256": "b3c9d36cca87835df8914a113390f4aa3e4a08940179aead979f782924236512",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-20T22:45:09+08:00",
+          "purge_reason": "wave_analysis_report_written"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-20T22:45:09+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      },
+      "wave_policy_version": 1
+    },
+    {
+      "assertions": [],
+      "base_outcome": "good_trap",
+      "command": [
+        "artifacts/emulator/emu-e520652de55eb6823bc0d419207f32391cb3d89b",
+        "-i",
+        "case/programs/bin/ctl_u_ok.bin",
+        "--no-diff",
+        "-I",
+        "300000",
+        "-C",
+        "30000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/ctl_u_ok-selfcheck.vcd"
+      ],
+      "cycleCnt": 13277,
+      "diffs": [],
+      "duration_seconds": 29.089,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "e520652de5",
+        "log_config": "DefaultConfig",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Trace-enabled VerilatedVcdC EMU for exact commit e520652de55eb6823bc0d419207f32391cb3d89b, DefaultConfig, 1 core; embedded marker verified.",
+        "observed_commit": "e520652de5",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-e520652de55eb6823bc0d419207f32391cb3d89b",
+        "required_commit": "e520652de55eb6823bc0d419207f32391cb3d89b",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "e520652de55eb6823bc0d419207f32391cb3d89b",
+        "sha256": "7e48a6dd6c164050aefc03734d807c3378398172544897830e726ef3ea981e23",
+        "size_bytes": 286007040,
+        "source": "shared artifacts/legacy-build build emu-e520652de55eb6823bc0d419207f32391cb3d89b with build log copied into package; shared emulator index and legacy build directory were not modified",
+        "status": "matched",
+        "target": "emu-e520652de55eb6823bc0d419207f32391cb3d89b",
+        "threads": "16",
+        "trace": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 1617,
+          "text": "[PERF ][time=               13282] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    5"
+        },
+        {
+          "line": 6159,
+          "text": "[PERF ][time=               13282] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 29846,
+          "text": "Core  0's Commit SHA is: e520652de5, dirty: 0"
+        },
+        {
+          "line": 29849,
+          "text": "Core 0: HIT GOOD TRAP at pc = 0x80000174"
+        },
+        {
+          "line": 29850,
+          "text": "Core-0 instrCnt = 792, cycleCnt = 13,277, IPC = 0.059652"
+        }
+      ],
+      "exit_code": 0,
+      "instrCnt": 792,
+      "kind": "raw",
+      "log": "run/runs/ctl_u_ok-selfcheck/emu.log",
+      "metrics": {
+        "cycleCnt": 13277,
+        "instrCnt": 792,
+        "pc": "0x80000174",
+        "terminal_event": "HIT GOOD TRAP"
+      },
+      "model": "selfcheck",
+      "origin": "case/attachments/vle8ff_vl_repro.zip:bin/ctl_u_ok.bin",
+      "outcome": "good_trap",
+      "program": "case/programs/bin/ctl_u_ok.bin",
+      "reference": null,
+      "seconds": 29.089,
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [],
+          "outcomes": [
+            "good_trap"
+          ],
+          "regexes": [
+            "^H=0000000000000010$",
+            "^S=0000000000000010$"
+          ],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [
+            "^H=0000000000000010$",
+            "^S=0000000000000010$"
+          ],
+          "missing_regexes": [],
+          "outcome": "good_trap"
+        }
+      },
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 3600.0,
+      "verified_embedded_commit": "e520652de5",
+      "verified_sha256": "7e48a6dd6c164050aefc03734d807c3378398172544897830e726ef3ea981e23",
+      "wave": {
+        "full": {
+          "bytes": 2699674470,
+          "capture_command": [
+            "artifacts/emulator/emu-e520652de55eb6823bc0d419207f32391cb3d89b",
+            "-i",
+            "case/programs/bin/ctl_u_ok.bin",
+            "--no-diff",
+            "-I",
+            "300000",
+            "-C",
+            "30000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/ctl_u_ok-selfcheck.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/ctl_u_ok-selfcheck.vcd",
+          "path": "run/wave_full/ctl_u_ok-selfcheck.vcd",
+          "run_relative_path": "ctl_u_ok-selfcheck.vcd",
+          "sha256": "e1615180b0a1b56705ad59085d824494477d19d1fb4cb2ea6c6b86cbda26ca32",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-20T22:45:09+08:00",
+          "purge_reason": "wave_analysis_report_written"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-20T22:45:09+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "seconds": 55.919,
+  "short_commit": "e520652de5",
+  "verdict": "reproduced",
+  "warnings": [
+    "原始附件 vle8ff_vl_repro.zip 仅提供 9 个 raw BIN、宏参数化 fof_repro.S、build.sh、link.ld、README.txt 与日志，不包含 ELF；包内 9 个 .s 为按宏配置展开后的可回编译版本，9 个 ELF/disasm 为重建产物；9 个重建 BIN 均与原始附件 BIN 逐字节一致。",
+    "无包内 NEMU 参考库；本次 RTL 运行使用 --no-diff 与自检断言复核 H/S 值：u_inv15 断言复现到的错误签名 H=S=0xf，ctl_u_ok 断言期望的正确签名 H=S=0x10。原始附件 NEMU difftest 日志（vl different right=0x10 wrong=0xf）作为对照证据。",
+    "本次新策略下实际运行 2 个代表程序（u_inv15 与 ctl_u_ok，均生成完整波形）；其余 7 个程序四件套随包保留但未单独重跑，其行为参考原始附件日志（u_inv8/u_inv1/u_ptr15/u_inv15_nr 同样出现 vl 错误裁剪，ctl_inv_inv/ctl_u_u/ctl_ok_inv 为通过对照）。",
+    "issue metadata 标记 state=open 且 has_comments=false；本包结论严格基于 issue 描述、精确匹配 commit 上的实际运行、RTL 源码与波形证据，不依赖未提供的评论。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 2691465465,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "7e48a6dd6c164050aefc03734d807c3378398172544897830e726ef3ea981e23",
+        "format": "vcd",
+        "path": "run/wave_full/u_inv15-selfcheck.vcd",
+        "program": "u_inv15.bin",
+        "purged": true,
+        "run": "u_inv15-selfcheck",
+        "sha256": "b3c9d36cca87835df8914a113390f4aa3e4a08940179aead979f782924236512",
+        "source_run": "run/runs/u_inv15-selfcheck/emu.log",
+        "purged_at": "2026-12-20T22:45:09+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      },
+      {
+        "bytes": 2699674470,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "7e48a6dd6c164050aefc03734d807c3378398172544897830e726ef3ea981e23",
+        "format": "vcd",
+        "path": "run/wave_full/ctl_u_ok-selfcheck.vcd",
+        "program": "ctl_u_ok.bin",
+        "purged": true,
+        "run": "ctl_u_ok-selfcheck",
+        "sha256": "e1615180b0a1b56705ad59085d824494477d19d1fb4cb2ea6c6b86cbda26ca32",
+        "source_run": "run/runs/ctl_u_ok-selfcheck/emu.log",
+        "purged_at": "2026-12-20T22:45:09+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "purged": true,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/u_inv15-selfcheck_window.vcd",
+    "window_waveforms": [
+      "run/wave/u_inv15-selfcheck_window.vcd",
+      "run/wave/ctl_u_ok-selfcheck_window.vcd"
+    ],
+    "purged_at": "2026-12-20T22:45:09+08:00",
+    "purge_reason": "wave_analysis_report_written",
+    "purged_full_waveforms": [
+      "run/wave_full/ctl_u_ok-selfcheck.vcd",
+      "run/wave_full/u_inv15-selfcheck.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1
+}

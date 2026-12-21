@@ -1,0 +1,77 @@
+{
+  "number": 6381,
+  "title": "[BUG] With menvcfg.DTE=0, sstatus write clears mstatus.SIE when mstatus.SDT is 1",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/6381",
+  "branch": "kunminghu-v2",
+  "metadata": {
+    "number": 6381,
+    "title": "[BUG] With menvcfg.DTE=0, sstatus write clears mstatus.SIE when mstatus.SDT is 1",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/6381",
+    "state": "open",
+    "labels": [
+      "type: bug/confirmed",
+      "type: feature/planned",
+      "module: backend"
+    ],
+    "author": "oChunCai",
+    "created_at": "2026-08-18T08:25:30Z",
+    "updated_at": "2026-08-21T02:45:33Z",
+    "submitted_at": "2026-08-18",
+    "source_files": [
+      "issue-6381/source/program-01.scala",
+      "issue-6381/source/program-02.scala",
+      "issue-6381/source/program-03.c",
+      "issue-6381/source/program-04.cpp",
+      "issue-6381/source/program-05.cpp",
+      "issue-6381/source/program-06.S"
+    ],
+    "archive_files": [],
+    "branch": "kunminghu-v2",
+    "rtl_commit": "e12436c7c",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": false,
+    "commit_log_files": [],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "commit_candidates": [
+    {
+      "sha": "e12436c7cba86b195deec24981976d78bc263661",
+      "source": "metadata.json:rtl_commit",
+      "reason": "metadata.rtl_commit 明确给出 XiangShan commit id e12436c7c；本地 XiangShan 仓库解析为完整提交 e12436c7cba86b195deec24981976d78bc263661。"
+    }
+  ],
+  "configuration": {
+    "branch": "kunminghu-v2",
+    "rtl_commit": "e12436c7cba86b195deec24981976d78bc263661",
+    "rtl_commit_source": "explicit: metadata.json rtl_commit",
+    "emu_config": "DefaultConfig",
+    "emu_config_source": "inferred from Makefile defaults and verified EMU index/build log: issue 未显式指定 CONFIG/NUM_CORES；e12436c7c Makefile 默认 DefaultConfig、NUM_CORES=1；verified index 只有 DefaultConfig/1 core 的 e12436c7c trace-enabled EMU；build.log 记录 --config DefaultConfig、--num-cores 1、rc=0。",
+    "cores": 1,
+    "ram_size": "256MB",
+    "difftest": false,
+    "run_command": [
+      "artifacts/emulator/emu-e12436c7cba86b195deec24981976d78bc263661",
+      "-i",
+      "case/programs/bin/sstatus_dte0_sdt1.bin",
+      "--no-diff",
+      "--ram-size=256MB",
+      "-C",
+      "200000"
+    ]
+  },
+  "reference": "selfcheck",
+  "selfcheck": true,
+  "expected_behavior": "menvcfg.DTE=0 时 Ssdbltrp 视为未实现，sstatus.SDT 为只读 0；在 mstatus.SDT=1 的情况下显式写 sstatus.SIE=1 不应触发 SDT=1 的 SIE 清零副作用，随后 sstatus.SIE 与 mstatus.SIE 均应为 1，mstatus.SDT 保持 1，sstatus.SDT 读为 0。",
+  "actual_behavior": "在 RTL e12436c7c 上，menvcfg.DTE=0 且 mstatus.SDT=1 时，任何显式 sstatus 写（包括写入 SIE=1）都会重新清除 mstatus.SIE，导致 sstatus.SIE 与 mstatus.SIE 保持 0，写操作静默失效；预期两者均为 1。",
+  "target_pc": "0x80000022",
+  "target_instruction": "80000022: 1002a073 csrs sstatus,t0（menvcfg.DTE=0、mstatus.SDT=1 下写 sstatus.SIE=1 的触发指令）",
+  "failing_pc": "0x80000022",
+  "halt_pc": "0x80000122",
+  "halt_instruction": "80000122: 0005006b .word 0x0005006b（自检发现 RESULT 与期望不符后执行 AM _halt(1)，触发 HIT BAD TRAP）",
+  "comments_count": 0,
+  "comments_note": "metadata.json 标明 has_comments=false；issue 输入目录没有评论文件，未抓取 GitHub 评论。"
+}

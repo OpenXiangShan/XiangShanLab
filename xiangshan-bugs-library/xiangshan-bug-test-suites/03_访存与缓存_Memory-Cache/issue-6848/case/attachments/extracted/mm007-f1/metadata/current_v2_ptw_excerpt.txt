@@ -1,0 +1,203 @@
+Static-only read of kunminghu-v2 HEAD 7b16188f7f18a97be69c9b1a2dae8a446eec3b47 on 2026-11-03.
+PageTableWalker.scala lines 200-400. No simulation at this revision.
+  hptw_addr := Mux(af_level === 3.U, l3addr, Mux(af_level === 2.U, l2addr, l1addr))
+  mem_addr := hptw_addr(PAddrBits - 1, 0)
+
+  val hptw_resp = Reg(new HptwResp)
+
+  val update_full_gvpn_mem_resp = RegInit(false.B)
+  val full_gvpn_reg = Reg(UInt(ptePPNLen.W))
+  val full_gvpn_wire = pte.getPPN()
+  val full_gvpn = Mux(update_full_gvpn_mem_resp, full_gvpn_wire, full_gvpn_reg)
+
+  val gpaddr = MuxCase(hptw_addr, Seq(
+    (stage1Hit || onlyS2xlate) -> Cat(full_gvpn, 0.U(offLen.W)),
+    !s_last_hptw_req -> Cat(MuxLookup(level, pte.getPPN())(Seq(
+      3.U -> Cat(pte.getPPN()(ptePPNLen - 1, vpnnLen * 3), vpn(vpnnLen * 3 - 1, 0)),
+      2.U -> Cat(pte.getPPN()(ptePPNLen - 1, vpnnLen * 2), vpn(vpnnLen * 2 - 1, 0)),
+      1.U -> Cat(pte.getPPN()(ptePPNLen - 1, vpnnLen), vpn(vpnnLen - 1, 0)
+    ))),
+    0.U(offLen.W))
+  ))
+  val gvpn_gpf =
+    (!(hptw_pageFault || hptw_accessFault || ((pageFault || ppn_af) && pte_valid)) &&
+    Mux(
+      s2xlate && io.csr.hgatp.mode === Sv39x4,
+      full_gvpn(ptePPNLen - 1, GPAddrBitsSv39x4 - offLen) =/= 0.U,
+      Mux(
+        s2xlate && io.csr.hgatp.mode === Sv48x4,
+        full_gvpn(ptePPNLen - 1, GPAddrBitsSv48x4 - offLen) =/= 0.U,
+        false.B
+      )
+    )) || first_gvpn_check_fail
+
+  val guestFault = hptw_pageFault || hptw_accessFault || gvpn_gpf
+  val hpaddr = Cat(hptw_resp.genPPNS2(get_pn(gpaddr)), get_off(gpaddr))
+  val fake_h_resp = WireInit(0.U.asTypeOf(new HptwResp))
+  fake_h_resp.entry.tag := get_pn(gpaddr)
+  fake_h_resp.entry.vmid.map(_ := io.csr.hgatp.vmid)
+  fake_h_resp.gpf := true.B
+
+  val fake_pte = WireInit(0.U.asTypeOf(new PteBundle()))
+  fake_pte.perm.v := false.B // tell L1TLB this is fake pte
+  fake_pte.ppn := ppn(ppnLen - 1, 0)
+  fake_pte.ppn_high := ppn(ptePPNLen - 1, ppnLen)
+
+  io.req.ready := idle
+  val ptw_resp = Wire(new PtwMergeResp)
+  // pageFault is always valid when pte_valid
+  val resp_pf = pte_valid && pageFault
+  // when (pte_valid && (pageFault || guestFault), should not report accessFault or ppn_af
+  val resp_af = (accessFault || ppn_af) && !((pte_valid && pageFault) || guestFault)
+  // should use af_level when accessFault && !((pte_valid && pageFault) || guestFault)
+  val resp_level = Mux(accessFault && resp_af, af_level, Mux(guestFault, gpf_level, level))
+  // when ptw do not really send a memory request, should use fake_pte
+  val resp_pte = Mux(pte_valid, pte, fake_pte)
+  ptw_resp.apply(resp_pf, resp_af, resp_level, resp_pte, vpn, satp.asid, hgatp.vmid, vpn(sectortlbwidth - 1, 0), not_super = false, not_merge = false, bitmap_checkfailed.asBool)
+
+  val normal_resp = mem_addr_update && !need_last_s2xlate && (guestFault || (w_mem_resp && find_pte) || (s_pmp_check && accessFault) || onlyS2xlate )
+  val stageHit_resp = hptw_resp_stage2
+  io.resp.valid := !idle && Mux(stage1Hit, stageHit_resp, normal_resp)
+  io.resp.bits.source := source
+  io.resp.bits.resp := Mux(stage1Hit || (l3Hit || l2Hit) && guestFault && !pte_valid, stage1, ptw_resp)
+  io.resp.bits.h_resp := Mux(gvpn_gpf, fake_h_resp, hptw_resp)
+  io.resp.bits.s2xlate := req_s2xlate
+
+  io.llptw.valid := s_llptw_req === false.B && to_find_pte && !accessFault && !guestFault
+  io.llptw.bits.req_info.source := source
+  io.llptw.bits.req_info.vpn := vpn
+  io.llptw.bits.req_info.s2xlate := req_s2xlate
+  io.llptw.bits.ppn := DontCare
+  if (HasBitmapCheck) {
+    io.llptw.bits.bitmapCheck.get.jmp_bitmap_check := DontCare
+    io.llptw.bits.bitmapCheck.get.ptes := DontCare
+    io.llptw.bits.bitmapCheck.get.cfs := DontCare
+    io.llptw.bits.bitmapCheck.get.hitway := DontCare
+  }
+
+  io.pmp.req.valid := DontCare // samecycle, do not use valid
+  io.pmp.req.bits.addr := Mux(s2xlate, hpaddr, mem_addr)
+  io.pmp.req.bits.size := 3.U // TODO: fix it
+  io.pmp.req.bits.cmd := TlbCmd.read
+
+  if (HasBitmapCheck) {
+    val cache_level = RegEnable(io.req.bits.bitmapCheck.get.SPlevel, io.req.fire)
+    io.bitmap.get.req.valid := !s_bitmap_check
+    io.bitmap.get.req.bits.bmppn := pte.ppn
+    io.bitmap.get.req.bits.id := FsmReqID.U(bMemID.W)
+    io.bitmap.get.req.bits.vpn := vpn
+    io.bitmap.get.req.bits.level := Mux(jmp_bitmap_check_r, cache_level, level)
+    io.bitmap.get.req.bits.way_info := DontCare
+    io.bitmap.get.req.bits.hptw_bypassed := false.B
+    io.bitmap.get.req.bits.n := pte.n
+    io.bitmap.get.req.bits.s2xlate := req_s2xlate
+    io.bitmap.get.resp.ready := !w_bitmap_resp
+  }
+  mem.req.valid := s_mem_req === false.B && !mem.mask && !accessFault && s_pmp_check
+  mem.req.bits.addr := Mux(s2xlate, hpaddr, mem_addr)
+  mem.req.bits.id := FsmReqID.U(bMemID.W)
+  mem.req.bits.hptw_bypassed := false.B
+
+  io.refill.req_info.s2xlate := req_s2xlate
+  io.refill.req_info.vpn := vpn
+  io.refill.level := level
+  io.refill.req_info.source := source
+
+  io.hptw.req.valid := !s_hptw_req || !s_last_hptw_req
+  io.hptw.req.bits.id := FsmReqID.U(bMemID.W)
+  io.hptw.req.bits.gvpn := get_pn(gpaddr)
+  io.hptw.req.bits.source := source
+
+  if (HasBitmapCheck) {
+    when (io.req.fire && jmp_bitmap_check_w) {
+      idle := false.B
+      req_s2xlate := io.req.bits.req_info.s2xlate
+      vpn := io.req.bits.req_info.vpn
+      s_bitmap_check := false.B
+      need_last_s2xlate := false.B
+      hptw_pageFault := false.B
+      hptw_accessFault := false.B
+      level := io.req.bits.bitmapCheck.get.SPlevel
+      pte_valid := true.B
+      accessFault := false.B
+    }
+  }
+
+  when (io.req.fire && io.req.bits.stage1Hit && (if (HasBitmapCheck) !jmp_bitmap_check_w else true.B)) {
+    idle := false.B
+    req_s2xlate := io.req.bits.req_info.s2xlate
+    s_last_hptw_req := false.B
+    hptw_resp_stage2 := false.B
+    need_last_s2xlate := false.B
+    hptw_pageFault := false.B
+    hptw_accessFault := false.B
+    full_gvpn_reg := io.req.bits.stage1.genPPN()
+  }
+
+  when (io.resp.fire && stage1Hit){
+    idle := true.B
+  }
+
+  when (io.req.fire && !io.req.bits.stage1Hit && (if (HasBitmapCheck) !jmp_bitmap_check_w else true.B)) {
+    val req = io.req.bits
+    val gvpn_wire = Wire(UInt(ptePPNLen.W))
+    if (EnableSv48) {
+      when (current_mode === Sv48) {
+        level := Mux(req.l2Hit, 1.U, Mux(req.l3Hit.get, 2.U, 3.U))
+        af_level := Mux(req.l2Hit, 1.U, Mux(req.l3Hit.get, 2.U, 3.U))
+        gpf_level := Mux(req.l2Hit, 2.U, Mux(req.l3Hit.get, 3.U, 0.U))
+        ppn := Mux(req.l2Hit || req.l3Hit.get, io.req.bits.ppn, current_satp.ppn)
+        l3Hit := req.l3Hit.get
+        gvpn_wire := Mux(req.l2Hit || req.l3Hit.get, io.req.bits.ppn, current_satp.ppn)
+      } .otherwise {
+        level := Mux(req.l2Hit, 1.U, 2.U)
+        af_level := Mux(req.l2Hit, 1.U, 2.U)
+        gpf_level := Mux(req.l2Hit, 2.U, 0.U)
+        ppn := Mux(req.l2Hit, io.req.bits.ppn, current_satp.ppn)
+        l3Hit := false.B
+        gvpn_wire := Mux(req.l2Hit, io.req.bits.ppn, current_satp.ppn)
+      }
+    } else {
+      level := Mux(req.l2Hit, 1.U, 2.U)
+      af_level := Mux(req.l2Hit, 1.U, 2.U)
+      gpf_level := Mux(req.l2Hit, 2.U, 0.U)
+      ppn := Mux(req.l2Hit, io.req.bits.ppn, current_satp.ppn)
+      l3Hit := false.B
+      gvpn_wire := Mux(req.l2Hit, io.req.bits.ppn, current_satp.ppn)
+    }
+    vpn := io.req.bits.req_info.vpn
+    l2Hit := req.l2Hit
+    accessFault := false.B
+    idle := false.B
+    hptw_pageFault := false.B
+    hptw_accessFault := false.B
+    pte_valid := false.B
+    req_s2xlate := io.req.bits.req_info.s2xlate
+    when(io.req.bits.req_info.s2xlate === onlyStage2){
+      full_gvpn_reg := io.req.bits.req_info.vpn
+      val onlys2_gpaddr = Cat(io.req.bits.req_info.vpn, 0.U(offLen.W)) // is 50 bits, don't need to check high bits when sv48x4 is enabled
+      val check_gpa_high_fail = Mux(io.req.bits.req_info.s2xlate === onlyStage2 && io.csr.hgatp.mode === Sv39x4, onlys2_gpaddr(onlys2_gpaddr.getWidth - 1, GPAddrBitsSv39x4) =/= 0.U, false.B)
+      need_last_s2xlate := false.B
+      when(check_gpa_high_fail){
+        mem_addr_update := true.B
+        first_gvpn_check_fail := true.B
+      }.otherwise{
+        s_last_hptw_req := false.B
+      }
+    }.elsewhen(io.req.bits.req_info.s2xlate === allStage){
+      full_gvpn_reg := 0.U
+      val allstage_gpaddr = Cat(gvpn_wire, 0.U(offLen.W))
+      val check_gpa_high_fail = Mux(io.csr.hgatp.mode === Sv39x4, allstage_gpaddr(allstage_gpaddr.getWidth - 1, GPAddrBitsSv39x4) =/= 0.U, Mux(io.csr.hgatp.mode === Sv48x4, allstage_gpaddr(allstage_gpaddr.getWidth - 1, GPAddrBitsSv48x4) =/= 0.U, false.B))
+      when(check_gpa_high_fail){
+        mem_addr_update := true.B
+        first_gvpn_check_fail := true.B
+      }.otherwise{
+        need_last_s2xlate := true.B
+        s_hptw_req := false.B
+      }
+    }.otherwise {
+      full_gvpn_reg := 0.U
+      need_last_s2xlate := false.B
+      s_pmp_check := false.B
+    }
+  }

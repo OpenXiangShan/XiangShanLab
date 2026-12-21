@@ -1,0 +1,36 @@
+
+poc.elf:     file format elf64-littleriscv
+
+
+Disassembly of section .text.init:
+
+0000000080000000 <_start>:
+    80000000:	300022f3          	csrr	t0,mstatus
+    80000004:	60000313          	li	t1,1536
+    80000008:	0062e2b3          	or	t0,t0,t1
+    8000000c:	30029073          	csrw	mstatus,t0
+    80000010:	30201073          	csrw	medeleg,zero
+    80000014:	00000297          	auipc	t0,0x0
+    80000018:	04428293          	addi	t0,t0,68 # 80000058 <trap_handler>
+    8000001c:	30529073          	csrw	mtvec,t0
+    80000020:	c9807057          	vsetivli	zero,0,e64,m1,tu,ma
+    80000024:	00080337          	lui	t1,0x80
+    80000028:	0013031b          	addiw	t1,t1,1 # 80001 <_start-0x7ff7ffff>
+    8000002c:	00c31313          	slli	t1,t1,0xc
+    80000030:	40000293          	li	t0,1024
+    80000034:	10029073          	csrw	sstatus,t0
+    80000038:	02037007          	vle64.v	v0,(t1)
+    8000003c:	100022f3          	csrr	t0,sstatus
+    80000040:	60000313          	li	t1,1536
+    80000044:	0062f2b3          	and	t0,t0,t1
+    80000048:	40000313          	li	t1,1024
+    8000004c:	00629463          	bne	t0,t1,80000054 <_start+0x54>
+    80000050:	0000006b          	.word	0x0000006b
+    80000054:	0000006b          	.word	0x0000006b
+
+0000000080000058 <trap_handler>:
+    80000058:	342022f3          	csrr	t0,mcause
+    8000005c:	00200313          	li	t1,2
+    80000060:	00629463          	bne	t0,t1,80000068 <trap_handler+0x10>
+    80000064:	0000006b          	.word	0x0000006b
+    80000068:	0000006f          	j	80000068 <trap_handler+0x10>

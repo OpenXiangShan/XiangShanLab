@@ -1,0 +1,33 @@
+baseline commit: d2bf6e04818f9a3cbb175fb7b1ee4d47b4ddf81d
+reported commit: 09453ff8f44e9d2b526e6149c60e1dc3f08c7192
+config: DefaultConfig, NUM_CORES=1, ISSUE=E.b, VLEN=128
+build: DISABLE_PERF=1 DISABLE_ALWAYSDB=1 EMU_THREADS=16 OPT_FAST=-O3
+tools: Mill 0.12.17, Verilator 5.052, OpenJDK 21.0.13.1, GCC 13.3
+run: --no-diff -C 200000
+
+Original attachment, 15 cases: 8 PASS, 7 FAIL
+
+FAIL  t8_vmacc_vl1_gap              observed 00 (expected 01)
+FAIL  t29_vmacc_full_nops64_novset observed 02 04 ... 20 (expected 03 06 ... 30)
+FAIL  t30_vmacc_full_gap64          observed 02 04 ... 20 (expected 03 06 ... 30)
+FAIL  t31_vmacc_vl1_vset_early      observed 00 (expected 01)
+FAIL  t32_vmadd_gap64               observed 01 02 ... 10 (expected 03 06 ... 30)
+FAIL  t33_vnmsac_gap64              observed fe fc ... e0 (expected ff fe ... f0)
+FAIL  t34_vnmsub_gap64              observed 01 02 ... 10 (expected ff fe ... f0)
+
+PASS  t2_vmacc_vl1
+PASS  t3_vmacc_full
+PASS  t7_vmacc_full_vset
+PASS  t10_vmadd_vset
+PASS  t11_vnmsac_vset
+PASS  t12_vnmsub_vset
+PASS  t28_vmacc_vl1_gap16
+PASS  t28_vmacc_vl1_gap32
+
+Repository replay, 10 cases: 5 PASS, 5 FAIL
+FAIL  vmacc-gap64, vmadd-gap64, vnmsac-gap64, vnmsub-gap64, vmacc-ta-vl1
+PASS  vmacc-gap0, vmacc-tu-vl1, vmacc-tu-full, vmacc-late-vl, vmul-gap64
+
+NEMU reference: v3 mismatch on t29 at the multiply-add result.
+All original programs report HIT GOOD TRAP even when RESULT is wrong, so the
+architectural RESULT readback is the pass criterion.

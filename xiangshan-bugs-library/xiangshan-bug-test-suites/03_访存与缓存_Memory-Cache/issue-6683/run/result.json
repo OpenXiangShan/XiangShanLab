@@ -1,0 +1,374 @@
+{
+  "ai_triage": {
+    "alternate_explanation": "已排除程序错误、参考模型差异与配置不匹配：运行的是 issue 原始附件 case.bin，本地 GCC 13.3.0 重建 BIN 与原附件逐字节一致；EMU 由附件明确给出的 42f87803d10bc21bbc5df2807a2fc07db6c9dc89 在隔离环境中构建，CONFIG=KunminghuV2Config（EnableCHI=true）、1 core，内嵌 Commit SHA 为 42f87803d1；issue 与本次均使用 --no-diff，断言由 RTL 内部 NCB 触发，不是 NEMU 分歧。波形中 cycle 4475/4476 的 memory NCB 请求明确为 Addr=0x80100000、Opcode=0x1c、MemAttr=0x2、Size=3，并在 RXREQ 寄存处触发 debug_IllegalMemAttr_Device=1。",
+    "confidence": 0.99,
+    "evidence_lines": [
+      "run/runs/uncache_pma-selfcheck/emu.log L5: Core 0's Commit SHA is: 42f87803d1, dirty: 0",
+      "run/runs/uncache_pma-selfcheck/emu.log L8: Assertion failed at /dev/shm/xs-repro-6683-42f8/XiangShan/build/rtl/NCBUpstreamRXREQ.sv:1253.",
+      "run/runs/uncache_pma-selfcheck/emu.log L10: Core 0: ABORT at pc = 0x800000cc",
+      "run/runs/uncache_pma-selfcheck/emu.log L11: Core-0 instrCnt = 50, cycleCnt = 4,423, IPC = 0.011305",
+      "run/runs/uncache_pma-selfcheck/emu.log L14-L15: Assertion failed: illegal MemAttr asserted: Device at NCBUpstreamRXREQ.scala:1058",
+      "case/programs/disasm/uncache_pma.disasm L52: 800000b0: 01c43023 sd t3,0(s0)（PMA c=0 后的首个非缓存 DRAM store）",
+      "case/programs/disasm/uncache_pma.disasm L59: 800000cc: 00000913 li s2,0（issue 报告的 ABORT PC）",
+      "RTL 42f87803: src/main/scala/xiangshan/backend/fu/PMA.scala:217",
+      "RTL 42f87803: coupledL2/src/main/scala/coupledL2/tl2chi/MMIOBridge.scala:264-268",
+      "RTL 42f87803: openLLC/openNCB/src/main/scala/openncb/logical/NCBUpstreamRXREQ.scala:1045-1059"
+    ],
+    "issue_expected": "将主存页 0x80100000（4 KiB NAPOT）在 PMA 中配置为 c=0 后，发往 memory NCB 的 CHI 属性应为 Normal Non-cacheable（device=0），访问应按程序顺序完成且不命中旧缓存行；同一程序应通过自检并打印 HIT GOOD TRAP，不应触发 illegal MemAttr asserted: Device。",
+    "issue_validity": "valid",
+    "model": "selfcheck",
+    "observed": "在 42f87803 / KunminghuV2Config（EnableCHI=true）/ 1-core EMU 上运行原始附件 uncache_pma.bin，程序在 0x800000cc 处 ABORT（instrCnt=50，cycleCnt=4423），并触发 Assertion failed: illegal MemAttr asserted: Device；与 issue 报告的终止 PC、指令数、周期数与断言文本完全一致。",
+    "program": "uncache_pma.bin",
+    "reason": "运行签名与 issue 报告一致，且完整波形直接观测到 memory NCB 收到 Addr=0x80100000、Opcode=0x1c（WriteNoSnpPtl，Size=3/8B）、MemAttr=0x2（Device）的 CHI 请求并在 RXREQ 处断言；RTL 链条中 PMA c=0 被设为 mmio，StoreUnit/LoadUnit 将其传播为 memBackTypeMM，MMIOBridge 据此将 memAttr.device 置 1，而 memory NCB 默认 acceptMemAttrDevice=false，触发断言。",
+    "run_model": "codex",
+    "status": "ok",
+    "verdict": "matches_issue"
+  },
+  "case": "case",
+  "commit": "42f87803d10bc21bbc5df2807a2fc07db6c9dc89",
+  "commit_evidence": {
+    "reason": "附件 ISSUE.md 明确记录 Hunt release v2-42f87803-df72f83a922f、source 42f87803d10bc21bbc5df2807a2fc07db6c9dc89 (clean)；隔离构建日志与 EMU 内嵌 marker 均匹配 42f87803d1。",
+    "sha": "42f87803d10bc21bbc5df2807a2fc07db6c9dc89",
+    "source": "case/attachments/issue-6683/xs-rt-020-pma/ISSUE.md; artifacts/emulator/build.log; EMU runtime marker"
+  },
+  "constructed": {
+    "sources": [],
+    "used": false,
+    "warnings": [
+      "未构造新程序；使用 issue 附件 xs-rt-020-pma.zip 中的原始 case.bin，并由附件 uncache_pma.S 重建验证 BIN 逐字节一致。"
+    ]
+  },
+  "deliver": true,
+  "deterministic_evidence": "在 42f87803 / KunminghuV2Config（EnableCHI=true）/ 1-core EMU 上运行原始附件 uncache_pma.bin：PMA 将 0x80100000 配置为 c=0 后，首个非缓存 store（0x800000b0: sd t3,0(s0)）被发往 memory NCB；波形 cycle 4475 可见 uNCB200 请求 Addr=0x80100000、Opcode=0x1c（WriteNoSnpPtl）、MemAttr=0x2（Device）、Size=3（8B），cycle 4476 进入 RXREQ 并置 debug_IllegalMemAttr_Device=1。模拟器最终输出 Core 0: ABORT at pc = 0x800000cc、instrCnt=50、cycleCnt=4423 与 Assertion failed: illegal MemAttr asserted: Device，和 issue 报告签名完全一致。",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "L3: === commit 42f87803d10bc21bbc5df2807a2fc07db6c9dc89",
+      "L4-5: config KunminghuV2Config cores 1 trace vcd (EMU_TRACE=1); make CONFIG=KunminghuV2Config emu NUM_CORES=1 EMU_TRACE=1",
+      "L9-10: --config KunminghuV2Config; --num-cores 1; --enable-difftest; EMU_TRACE=1",
+      "L397: enableCHI: true",
+      "L1571-1572: [CommitIDModule] SHA=42f87803d1; dirty=0",
+      "L2262-2274: two OpenNCB instances and Exclusive CHI-CHI LLC (memory NCB + MMIO NCB)",
+      "L2480: === build_exit=0",
+      "EMU runtime marker: Core 0's Commit SHA is: 42f87803d1, dirty: 0"
+    ],
+    "build_status": "done",
+    "chiseldb": "0",
+    "commit_verified": true,
+    "config": "KunminghuV2Config",
+    "config_evidence_file": "artifacts/emulator/local_index.json",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_verified": true,
+    "cores": "1",
+    "difftest": "1",
+    "dirty": false,
+    "embedded_commit": "42f87803d1",
+    "log_config": "KunminghuV2Config",
+    "log_cores": "1",
+    "log_has_rc0": true,
+    "log_path": "artifacts/emulator/build.log",
+    "marker_expected": true,
+    "marker_status": "matched",
+    "note": "No verified KunminghuV2Config EMU existed in the shared artifacts/emu index for commit 42f87803 (the shared index contains DefaultConfig EMUs only). An isolated build was performed in /dev/shm with make CONFIG=KunminghuV2Config emu NOOP_HOME=... NUM_CORES=1 EMU_TRACE=1 EMU_THREADS=16 WITH_CHISELDB=0 WITH_CONSTANTIN=0 USER_LDFLAGS=-static -j64; build.log records checkout 42f87803d10bc21bbc5df2807a2fc07db6c9dc89, --config KunminghuV2Config, --num-cores 1, enableCHI=true, CommitIDModule SHA=42f87803d1, build_exit=0; embedded marker matched; SHA256 verified.",
+    "observed_commit": "42f87803d1",
+    "observed_config": "KunminghuV2Config",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-42f87803d10bc21bbc5df2807a2fc07db6c9dc89-KunminghuV2Config",
+    "required_commit": "42f87803d10bc21bbc5df2807a2fc07db6c9dc89",
+    "required_config": "KunminghuV2Config",
+    "required_cores": "1",
+    "sha": "42f87803d10bc21bbc5df2807a2fc07db6c9dc89",
+    "sha256": "d5bb009a32bb1dfc29117135b1785f4d36f4fb9c217058809517d7b4a18a7381",
+    "size_bytes": 295174664,
+    "source": "isolated /dev/shm build from shared read-only XiangShan git repository at commit 42f87803d10bc21bbc5df2807a2fc07db6c9dc89; binary and build log copied into package",
+    "status": "matched",
+    "target": "emu-42f87803d10bc21bbc5df2807a2fc07db6c9dc89-KunminghuV2Config",
+    "threads": "16",
+    "trace": "vcd"
+  },
+  "evidence": "assertion",
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 6683,
+  "program_reproduced": true,
+  "programs": [
+    {
+      "assembly": "case/programs/src/uncache_pma.s",
+      "assembly_sha256": "f45e5d5b74ab079cff9a76fba3524f8a20898af58a6eb54c6c3e9505a5330610",
+      "binary": "case/programs/bin/uncache_pma.bin",
+      "binary_sha256": "643c4ca2146c9b04fddf7c83aff1184e9bf5330bde94eca2d0af891ec34f8129",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "5824c08f98bfa43976bb889640a2347ddab785becf423e8ca599b3951aaa1c1d",
+      "disasm": "case/programs/disasm/uncache_pma.disasm",
+      "disasm_sha256": "3bdad21dcd975bbc169ebe950710dd764d1da1643dfd205391d1ca960018e7d3",
+      "elf": "case/programs/elf/uncache_pma.elf",
+      "elf_sha256": "6e97f9e08be6d942d77ee45c195711b9442a27409f8ea567350e559b69cf9ab6",
+      "kind": "raw",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "8755acbf6940e1f821f0ab655d0eb3c2aecca24301e953f13f0f17c192a770ef",
+      "name": "uncache_pma.bin",
+      "note": "原始附件 xs-rt-020-pma.zip 提供预编译 raw BIN、uncache_pma.S 与 link.ld，未提供原始 ELF。使用本地 GCC 13.3.0、-march=rv64gcv -mabi=lp64d 对附件源码重建，BIN 与附件逐字节一致（cmp -s 通过、SHA256 643c4ca2... 相同）。包内 ELF/disasm 为本地 GCC 13.3.0 重建与反汇编产物。",
+      "origin": "source/xs-rt-020-pma.zip:xs-rt-020-pma/case.bin",
+      "selfcheck": {
+        "expected_outcome_for_bug_reproduction": "assertion",
+        "issue_expected": [
+          "HIT GOOD TRAP",
+          "no illegal MemAttr asserted: Device"
+        ],
+        "issue_reported_signature": [
+          "Core 0: ABORT at pc = 0x800000cc",
+          "Core-0 instrCnt = 50, cycleCnt = 4,423",
+          "Assertion failed: illegal MemAttr asserted: Device"
+        ],
+        "mode": "terminal_trap_signature",
+        "note": "程序在 M-mode 下先用可缓存写弄脏 0x80100000 的 cache line，再把该 4 KiB 页配置为 PMA c=0，随后执行非缓存 store/load 并自检（成功路径经 pass_nommio/pass_mmio 以 a0=0 执行 ebreak 打印 HIT GOOD TRAP）。issue 报告在 42f87803 上于首次非缓存访问后以断言 illegal MemAttr asserted: Device 中止；实际运行结果以 run/result.json 与 report/run_report.md 为准。",
+        "source": "case/programs/src/uncache_pma.s"
+      },
+      "source": "case/programs/src/uncache_pma.S",
+      "source_sha256": "f45e5d5b74ab079cff9a76fba3524f8a20898af58a6eb54c6c3e9505a5330610"
+    }
+  ],
+  "reason": "在精确匹配 commit 42f87803d10bc21bbc5df2807a2fc07db6c9dc89、KunminghuV2Config（EnableCHI=true）1-core 的 trace-enabled EMU 上运行原始附件 uncache_pma.bin，复现 Core 0: ABORT at pc = 0x800000cc、instrCnt=50、cycleCnt=4423 与 Assertion failed: illegal MemAttr asserted: Device。完整波形显示 memory NCB 收到 Addr=0x80100000、MemAttr=0x2（Device）的 CHI 写请求，随后在 RXREQ 处置 debug_IllegalMemAttr_Device=1。RTL 根因是 PMA c=0 被传播为 memBackTypeMM，并由 MMIOBridge 映射为 CHI Device，而 memory NCB 不接受 Device。",
+  "reference": {
+    "model": "selfcheck",
+    "note": "issue 与本次运行均使用 --no-diff，以程序自身 HIT GOOD TRAP / RTL 断言为裁决，未使用 NEMU/Spike 参考库。issue 明确指出 --no-diff 与 --diff 停在同一指令，因此该中止不是参考模型差异。"
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "在 RTL 42f87803 中，`src/main/scala/xiangshan/backend/fu/PMA.scala:217` 将 PMA c=0 设为 `resp.mmio := !cfg.c`，`src/main/scala/xiangshan/mem/pipeline/StoreUnit.scala:469-470` 与 `LoadUnit.scala:1223` 将 `s2_memBackTypeMM = !s2_pmp.mmio` 传播到 L2。`coupledL2/src/main/scala/coupledL2/tl2chi/MMIOBridge.scala:264-268` 依据 `isBackTypeMM` 生成 CHI MemAttr，其中 `device = !isBackTypeMM`，因此主存非缓存访问被编码为 Device。`src/main/scala/top/Top.scala:123-157,521-524` 中 0x80100000 路由到 memory LLC OpenNCB（`chi_llcBridge_opt`，`acceptMemAttrDevice` 默认 false），而仅低 2 GiB MMIO NCB 将该参数设为 true；`openLLC/openNCB/src/main/scala/openncb/logical/NCBUpstreamRXREQ.scala:1045-1059` 在 Device 且不接受时断言 `illegal MemAttr asserted: Device`。波形 cycle 4475/4476 直接观测到 uNCB200 请求 Addr=0x80100000、Opcode=0x1c（WriteNoSnpPtl，Size=3/8B）、MemAttr=0x2（Device）、debug_IllegalMemAttr_Device=1，与该根因链一致。",
+  "run": "run",
+  "runs": [
+    {
+      "_run_dir": "uncache_pma-selfcheck",
+      "assertions": [
+        "Assertion failed at /dev/shm/xs-repro-6683-42f8/XiangShan/build/rtl/NCBUpstreamRXREQ.sv:1253.",
+        "The simulation stopped. There might be some assertion failed.",
+        "Assertion failed: illegal MemAttr asserted: Device",
+        "at NCBUpstreamRXREQ.scala:1058 assert(!debugWireIllegalMemAttr,"
+      ],
+      "base_outcome": "assertion",
+      "command": [
+        "artifacts/emulator/emu-42f87803d10bc21bbc5df2807a2fc07db6c9dc89-KunminghuV2Config",
+        "-i",
+        "case/programs/bin/uncache_pma.bin",
+        "--no-diff",
+        "--ram-size=256MB",
+        "-I",
+        "200000",
+        "-C",
+        "200000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/uncache_pma-selfcheck.vcd",
+        "-s",
+        "0"
+      ],
+      "command_record": "run/runs/uncache_pma-selfcheck/command.json",
+      "cycleCnt": 4423,
+      "diffs": [],
+      "difftest_enabled": false,
+      "duration_seconds": 9.631,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "0",
+        "commit_verified": true,
+        "config": "KunminghuV2Config",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "42f87803d1",
+        "log_config": "KunminghuV2Config",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "No verified KunminghuV2Config EMU existed in the shared artifacts/emu index for commit 42f87803 (the shared index contains DefaultConfig EMUs only). An isolated build was performed in /dev/shm with make CONFIG=KunminghuV2Config emu NOOP_HOME=... NUM_CORES=1 EMU_TRACE=1 EMU_THREADS=16 WITH_CHISELDB=0 WITH_CONSTANTIN=0 USER_LDFLAGS=-static -j64; build.log records checkout 42f87803d10bc21bbc5df2807a2fc07db6c9dc89, --config KunminghuV2Config, --num-cores 1, enableCHI=true, CommitIDModule SHA=42f87803d1, build_exit=0; embedded marker matched; SHA256 verified.",
+        "observed_commit": "42f87803d1",
+        "observed_config": "KunminghuV2Config",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-42f87803d10bc21bbc5df2807a2fc07db6c9dc89-KunminghuV2Config",
+        "required_commit": "42f87803d10bc21bbc5df2807a2fc07db6c9dc89",
+        "required_config": "KunminghuV2Config",
+        "required_cores": "1",
+        "sha": "42f87803d10bc21bbc5df2807a2fc07db6c9dc89",
+        "sha256": "d5bb009a32bb1dfc29117135b1785f4d36f4fb9c217058809517d7b4a18a7381",
+        "size_bytes": 295174664,
+        "source": "isolated /dev/shm build from shared read-only XiangShan git repository at commit 42f87803d10bc21bbc5df2807a2fc07db6c9dc89; binary and build log copied into package",
+        "status": "matched",
+        "target": "emu-42f87803d10bc21bbc5df2807a2fc07db6c9dc89-KunminghuV2Config",
+        "threads": "16",
+        "trace": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 5,
+          "text": "Core  0's Commit SHA is: 42f87803d1, dirty: 0"
+        },
+        {
+          "line": 8,
+          "text": "Assertion failed at /dev/shm/xs-repro-6683-42f8/XiangShan/build/rtl/NCBUpstreamRXREQ.sv:1253."
+        },
+        {
+          "line": 9,
+          "text": "The simulation stopped. There might be some assertion failed."
+        },
+        {
+          "line": 10,
+          "text": "Core 0: ABORT at pc = 0x800000cc"
+        },
+        {
+          "line": 11,
+          "text": "Core-0 instrCnt = 50, cycleCnt = 4,423, IPC = 0.011305"
+        },
+        {
+          "line": 14,
+          "text": "Assertion failed: illegal MemAttr asserted: Device"
+        }
+      ],
+      "exit_code": 1,
+      "instrCnt": 50,
+      "ipc": 0.011305,
+      "kind": "raw",
+      "log": "run/runs/uncache_pma-selfcheck/emu.log",
+      "metrics": {
+        "cycleCnt": 4423,
+        "instrCnt": 50,
+        "pc": "0x800000cc",
+        "terminal_event": "ABORT"
+      },
+      "model": "selfcheck",
+      "origin": "source/xs-rt-020-pma.zip:xs-rt-020-pma/case.bin",
+      "outcome": "assertion",
+      "program": "case/programs/bin/uncache_pma.bin",
+      "reference": null,
+      "seconds": 9.631,
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [],
+          "outcomes": [
+            "assertion"
+          ],
+          "regexes": [
+            "ABORT at pc = 0x800000cc",
+            "illegal MemAttr asserted: Device"
+          ],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [
+            "ABORT at pc = 0x800000cc",
+            "illegal MemAttr asserted: Device"
+          ],
+          "missing_regexes": [],
+          "outcome": "assertion"
+        }
+      },
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 12000.0,
+      "verified_embedded_commit": "42f87803d1",
+      "verified_sha256": "d5bb009a32bb1dfc29117135b1785f4d36f4fb9c217058809517d7b4a18a7381",
+      "wave": {
+        "full": {
+          "bytes": 873289271,
+          "capture_command": [
+            "artifacts/emulator/emu-42f87803d10bc21bbc5df2807a2fc07db6c9dc89-KunminghuV2Config",
+            "-i",
+            "case/programs/bin/uncache_pma.bin",
+            "--no-diff",
+            "--ram-size=256MB",
+            "-I",
+            "200000",
+            "-C",
+            "200000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/uncache_pma-selfcheck.vcd",
+            "-s",
+            "0"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/uncache_pma-selfcheck.vcd",
+          "path": "run/wave_full/uncache_pma-selfcheck.vcd",
+          "run_relative_path": "uncache_pma-selfcheck.vcd",
+          "sha256": "c75f9ee06a1704dcecc631f80677187b73a6f4a08ecb1acb1f1d5d6c7491a424",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-20T17:22:46+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-20T17:22:46+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "seconds": 9.631,
+  "short_commit": "42f87803d1",
+  "verdict": "reproduced",
+  "warnings": [
+    "issue 给出的 published Hunt Verilator emu SHA256（9f402402f5f2e8d15d1ef730650c9437d02a712940f23409b4454b991bfb7c55）本地不可得；共享 EMU 索引没有 42f87803 的 KunminghuV2Config（EnableCHI=true）EMU，因此本次在隔离 /dev/shm 中构建同 commit、同 CONFIG、1-core 的 trace-enabled EMU（SHA256 d5bb009a32bb1dfc29117135b1785f4d36f4fb9c217058809517d7b4a18a7381），二进制哈希与 issue 不同但源码 commit/config/core 完全匹配。",
+    "issue 与本次运行均使用 --no-diff，以程序自身 HIT GOOD TRAP 与 RTL 断言为裁决，未使用 NEMU/Spike 参考模型。",
+    "原始附件 xs-rt-020-pma.zip 仅提供预编译 raw BIN 与源码 uncache_pma.S/link.ld，未提供原始 ELF；本地 GCC 13.3.0 重建 BIN 与原附件逐字节一致（SHA256 643c4ca2146c9b04fddf7c83aff1184e9bf5330bde94eca2d0af891ec34f8129），ELF/disasm 为本地重建产物，详见 case/programs/rebuild.log。",
+    "issue metadata has_comments=false 且输入目录无 comments 文件，未执行 GitHub 评论抓取。",
+    "完整波形 873,289,271 bytes 用于波形分析，分析和报告完成后已按策略清理并保留路径、字节数、SHA256、complete 与清理元数据；完整波形不进入 deliver、manifest.json 或 SHA256SUMS，deliver 仅包含派生关键窗口 run/wave/ 与分析报告。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 873289271,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "d5bb009a32bb1dfc29117135b1785f4d36f4fb9c217058809517d7b4a18a7381",
+        "format": "vcd",
+        "path": "run/wave_full/uncache_pma-selfcheck.vcd",
+        "program": "uncache_pma.bin",
+        "purged": true,
+        "sha256": "c75f9ee06a1704dcecc631f80677187b73a6f4a08ecb1acb1f1d5d6c7491a424",
+        "source_run": "run/runs/uncache_pma-selfcheck/emu.log",
+        "purged_at": "2026-12-20T17:22:46+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/uncache_pma_window.vcd",
+    "window_waveforms": [
+      "run/wave/uncache_pma_window.vcd"
+    ],
+    "purged": true,
+    "purged_at": "2026-12-20T17:22:46+08:00",
+    "purge_reason": "analysis_and_report_complete",
+    "purged_full_waveforms": [
+      "run/wave_full/uncache_pma-selfcheck.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1
+}

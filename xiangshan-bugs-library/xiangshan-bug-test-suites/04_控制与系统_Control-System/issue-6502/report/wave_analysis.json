@@ -1,0 +1,431 @@
+{
+  "bug_consistency": {
+    "checks": [
+      {
+        "detail": "reproduced=true 且 is_rtl_bug=true，触发强制波形分析",
+        "evidence": [],
+        "id": "C1",
+        "name": "reproduced_and_rtl_bug",
+        "status": "pass"
+      },
+      {
+        "detail": "目标 PC 0x800000e4 来源：cli:--target-pc",
+        "evidence": [
+          "cli:--target-pc=0x800000e4"
+        ],
+        "id": "C2",
+        "name": "target_pc_resolved",
+        "status": "pass"
+      },
+      {
+        "detail": "反汇编 case/programs/disasm/nmie0_deleg_minimal.disasm: 800000e4:\t00000073          \tecall",
+        "evidence": [
+          "case/programs/disasm/nmie0_deleg_minimal.disasm"
+        ],
+        "id": "C3",
+        "name": "target_pc_in_disasm",
+        "status": "pass"
+      },
+      {
+        "detail": "在 8 个波形事件中观察到目标 PC",
+        "evidence": [
+          "rob_commit@10410",
+          "rob_commit@10411",
+          "rob_commit@10412",
+          "rob_commit@10413",
+          "rob_commit@10414",
+          "rob_commit@10415",
+          "rob_commit@10416",
+          "rob_commit@10417"
+        ],
+        "id": "C4",
+        "name": "target_pc_in_waveform",
+        "status": "pass"
+      },
+      {
+        "detail": "在 cycle 10388 观察到 mcause=0x3, scause=0x9, mepc=0x800000e4",
+        "evidence": [
+          "cycle=10388 mcause=0x3 scause=0x9 mepc=0x800000e4 sepc=0x8000005c"
+        ],
+        "id": "C5",
+        "name": "trap_mepc_matches_target",
+        "status": "pass"
+      },
+      {
+        "detail": "完整波形显示 phase1（NMIE=1）在 cycle 8478 正常产生 trapEntryHSEvent（valid=1, out_scause_valid=1, out_sepc_valid=1, cause=0x9, trapPc=0x80000058），endpoint CSR 在 cycle 8480 更新为 scause=0x9、sepc=0x80000058；phase2（NMIE=0）在 cycle 10419 已分类 trapToHS=1/handleTrapUnderHS=1 且 in_causeNO=0x9、in_trapPc=0x800000e4，但 trapEntryHSEvent.valid=0、out_scause_valid=0、out_sepc_valid=0，随后 cycle 10420 criticalErrorState=1、rob.io_csr_criticalErrorState=1、rob.blockCommit=1，且 cycle 10420..12000 rob.io_commits_isCommit 与 commitValid_0 恒为 0。endpoint scause/sepc 在 cycle 10424..12004 仍停留为 phase1 遗留值 0x9/0x8000005c，未更新为 0x800000e4。与 issue 所述 NMIE=0 委托 S-mode 异常触发 criticalError 并冻结一致。",
+        "evidence": [
+          "cycle=8478 NMIE=1 trapToHS=1 handleTrapUnderHS=1 trapEntryHSEvent.valid=1 out_scause_valid=1 out_sepc_valid=1 in_causeNO=0x9 in_trapPc=0x80000058",
+          "cycle=8480 endpoint scause=0x9 sepc=0x80000058",
+          "cycle=10419 NMIE=0 trapToHS=1 handleTrapUnderHS=1 trapEntryHSEvent_valid_isModeHS=1 in_causeNO=0x9 in_trapPc=0x800000e4 trapEntryHSEvent.valid=0 out_scause_valid=0 out_sepc_valid=0",
+          "cycle=10420 criticalErrorState=1 rob.io_csr_criticalErrorState=1 rob.blockCommit=1 rob.io_commits_isCommit=0 rob.io_commits_commitValid_0=0",
+          "cycles=10420..12000 criticalErrorState=1 rob.blockCommit=1 rob.io_commits_isCommit=0 rob.io_commits_commitValid_0=0",
+          "cycles=10424..12004 endpoint scause=0x9 sepc=0x8000005c"
+        ],
+        "id": "C6",
+        "name": "reported_actual_matches_waveform",
+        "status": "pass"
+      },
+      {
+        "detail": "完整波形的 difftest_uart_out_valid/ch 在 cycle 8793..9263 输出 `P1:OK\\n`，在 cycle 9463..10318 输出 `P2:NMIE=0\\n`，整个 12,000 周期运行未出现 `RESULT: OK`，与自检日志和 outcome=limit 一致。",
+        "evidence": [
+          "cycle=8793..9263 UART bytes=P1:OK\\n",
+          "cycle=9463..10318 UART bytes=P2:NMIE=0\\n",
+          "cycles=0..12000 UART bytes contain no RESULT: OK",
+          "run/runs/nmie0_deleg_minimal.bin-selfcheck/emu.log:8-9,29831-29832"
+        ],
+        "id": "C7",
+        "name": "uart_matches_run_result",
+        "status": "pass"
+      }
+    ],
+    "confidence": "high",
+    "contradictions": [],
+    "unverified": [
+      "未在 Spike 上重跑本最小程序；Spike 行为仅来自 issue 描述，规范结论以本地 v20260120 手册原文为准",
+      "未覆盖 M-mode 中 NMIE=0 触发 critical error 的预期路径，也未覆盖非委托的 S/U→M 异常与 VS-mode 路径",
+      "关键窗口仅保留 40 个选定信号；深层因果证据来自对完整波形的定点查询，完整波形仅存于 workplace 的 run/wave_full/"
+    ],
+    "verdict": "consistent"
+  },
+  "clock": "TOP.clock",
+  "covered": {
+    "programs": [
+      "nmie0_deleg_minimal.bin"
+    ],
+    "signals": [
+      "TOP.clock",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+      "TOP.SimTop.difftest_uart_out_ch[7:0]",
+      "TOP.SimTop.difftest_uart_out_valid",
+      "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_valid",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]"
+    ],
+    "time_windows": [
+      {
+        "end_cycle": 10717,
+        "end_time": 21434,
+        "start_cycle": 10238,
+        "start_time": 20476
+      }
+    ]
+  },
+  "disasm": "case/programs/disasm/nmie0_deleg_minimal.disasm",
+  "findings": [
+    {
+      "claim": "目标 PC 0x800000e4 在波形中被观察到",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 10410,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x800000e4"
+        },
+        {
+          "cycle": 10411,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x800000e4"
+        },
+        {
+          "cycle": 10412,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x800000e4"
+        },
+        {
+          "cycle": 10413,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x800000e4"
+        },
+        {
+          "cycle": 10414,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x800000e4"
+        },
+        {
+          "cycle": 10415,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x800000e4"
+        },
+        {
+          "cycle": 10416,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x800000e4"
+        },
+        {
+          "cycle": 10417,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x800000e4"
+        }
+      ],
+      "id": "W1"
+    },
+    {
+      "claim": "phase1 与 phase2 前后的 scause/sepc 演化显示 phase2 没有更新目标异常的 sepc",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 8480,
+          "signal": "TOP.SimTop.endpoint.csr.io_bits_scause[63:0],io_bits_sepc[63:0]",
+          "value": "scause=0x9, sepc=0x80000058"
+        },
+        {
+          "cycle": 8528,
+          "signal": "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+          "value": "sepc=0x8000005c（phase1 s_trap 将 sepc 加 4）"
+        },
+        {
+          "cycle": 10424,
+          "signal": "TOP.SimTop.endpoint.csr.io_bits_scause[63:0],io_bits_sepc[63:0]",
+          "value": "scause=0x9, sepc=0x8000005c（phase2 未写入 0x800000e4）"
+        },
+        {
+          "cycle": 12004,
+          "signal": "TOP.SimTop.endpoint.csr.io_bits_scause[63:0],io_bits_sepc[63:0]",
+          "value": "scause=0x9, sepc=0x8000005c（运行结束仍为 phase1 遗留值）"
+        }
+      ],
+      "id": "W2"
+    },
+    {
+      "claim": "phase1（NMIE=1）对照路径正常把 delegated S-mode ecall 送入 HS trap entry",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 8478,
+          "detail": "phase1 ecall at PC 0x80000058",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mnstatus.regOut_NMIE",
+          "value": "0x1"
+        },
+        {
+          "cycle": 8478,
+          "detail": "trap classified to HS and accepted",
+          "signal": "trapHandleMod.trapToHS / trapHandleMod.handleTrapUnderHS / trapEntryHSEvent.valid / trapEntryHSEvent.out_scause_valid / trapEntryHSEvent.out_sepc_valid",
+          "value": "1 / 1 / 1 / 1 / 1"
+        },
+        {
+          "cycle": 8478,
+          "detail": "delegated ecall cause and trap PC",
+          "signal": "trapEntryHSEvent.in_causeNO_ExceptionCode / trapEntryHSEvent.in_trapPc / trapEntryHSEvent_valid_isModeHS",
+          "value": "0x9 / 0x80000058 / 1"
+        }
+      ],
+      "id": "W3"
+    },
+    {
+      "claim": "目标 PC 与反汇编指令对应",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 10410,
+          "detail": "ecall",
+          "signal": "disasm",
+          "value": "00000073"
+        }
+      ],
+      "id": "W4"
+    },
+    {
+      "claim": "phase2（NMIE=0）delegated S-mode ecall 被分类为 HS trap 却未产生 trapEntryHSEvent，并锁存 criticalErrorState 冻结 ROB 提交",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 10419,
+          "detail": "NMIE=0 时目标 ecall 被 TrapHandleModule 分类为 HS trap",
+          "signal": "mnstatus.regOut_NMIE / trapHandleMod.trapToHS / trapHandleMod.handleTrapUnderHS",
+          "value": "0 / 1 / 1"
+        },
+        {
+          "cycle": 10419,
+          "detail": "cause 与 trapPC 已正确形成，但 HS trap entry 被 NMIE 门控为无效",
+          "signal": "trapEntryHSEvent.in_causeNO_ExceptionCode / in_trapPc / valid / out_scause_valid / out_sepc_valid",
+          "value": "0x9 / 0x800000e4 / 0 / 0 / 0"
+        },
+        {
+          "cycle": 10420,
+          "detail": "criticalErrorState 锁存并传入 ROB，阻止实际提交",
+          "signal": "criticalErrorState / rob.io_csr_criticalErrorState / rob.blockCommit / rob.io_commits_isCommit / rob.io_commits_commitValid_0",
+          "value": "1 / 1 / 1 / 0 / 0"
+        },
+        {
+          "cycle": 12000,
+          "detail": "从 cycle 10420 到 12000，criticalErrorState 与 rob.blockCommit 恒为 1，rob.io_commits_isCommit 和 commitValid_0 恒为 0",
+          "signal": "criticalErrorState / rob.blockCommit / rob.io_commits_isCommit / rob.io_commits_commitValid_0",
+          "value": "1 / 1 / 0 / 0（1581 个采样周期）"
+        }
+      ],
+      "id": "W5"
+    },
+    {
+      "claim": "完整波形 UART 输出与自检日志一致，证明程序走到 phase2 但从未输出 RESULT: OK",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 8793,
+          "detail": "cycle 8793..9263 逐字节输出 phase1 成功标记",
+          "signal": "TOP.SimTop.difftest_uart_out_valid / difftest_uart_out_ch[7:0]",
+          "value": "P1:OK\\n"
+        },
+        {
+          "cycle": 9463,
+          "detail": "cycle 9463..10318 逐字节输出 phase2 进入标记",
+          "signal": "TOP.SimTop.difftest_uart_out_valid / difftest_uart_out_ch[7:0]",
+          "value": "P2:NMIE=0\\n"
+        },
+        {
+          "cycle": 12000,
+          "detail": "整个 12,000 周期运行未出现 RESULT: OK；运行日志 L29831-L29832 记录 cycle limit 与 instrCnt=220",
+          "signal": "TOP.SimTop.difftest_uart_out_valid / difftest_uart_out_ch[7:0]",
+          "value": "无 RESULT: OK；outcome=limit"
+        }
+      ],
+      "id": "W6"
+    }
+  ],
+  "full_waveforms": [
+    {
+      "bytes": 2399491842,
+      "complete": true,
+      "delivery_included": false,
+      "emu_sha256": "646257d6364c4ea9ddc7386f4a2e69bb7087eb3d6af1d0df62bc78f47c5ba6fb",
+      "format": "vcd",
+      "path": "run/wave_full/nmie0_deleg_minimal.bin-selfcheck.vcd",
+      "program": "nmie0_deleg_minimal.bin",
+      "purged": true,
+      "sha256": "ba4e7a246971d9268029f60e43c57e32f214dc6782f54ff71a5c73ad8d770e94",
+      "source_run": "run/runs/nmie0_deleg_minimal.bin-selfcheck/emu.log",
+      "purged_at": "2026-12-20T16:16:48+08:00",
+      "purge_reason": "analysis_and_report_complete"
+    }
+  ],
+  "generated_at": "2026-12-20T16:16:35+08:00",
+  "issue_id": 6502,
+  "not_covered": [
+    "仅覆盖当前选中程序",
+    "自动脚本只读取有限的 PC/CSR/UART 信号，未证明完整流水线因果链",
+    "关键窗口为选定信号的派生 VCD；完整波形位于 run/wave_full/，分析/报告完成后清理并保留元数据，不随 deliver 交付"
+  ],
+  "notes": [],
+  "programs": [
+    "nmie0_deleg_minimal.bin"
+  ],
+  "sampling_edge": "posedge",
+  "schema_version": 2,
+  "source_runs": [
+    "run/runs/nmie0_deleg_minimal.bin-selfcheck/emu.log"
+  ],
+  "status": "pass",
+  "target_candidates": [
+    {
+      "source": "cli:--target-pc",
+      "value": "0x800000e4"
+    }
+  ],
+  "target_instruction": "ecall",
+  "target_pc": "0x800000e4",
+  "tool": {
+    "name": "wavekit",
+    "version": "0.8.3"
+  },
+  "wave_policy_version": 1,
+  "window_waveforms": [
+    {
+      "bytes": 21686,
+      "derived": true,
+      "format": "vcd",
+      "notes": "selected-signal window derived from full waveform using wavekit; not a binary truncation of the full file",
+      "path": "run/wave/nmie0_deleg_minimal_window.vcd",
+      "sha256": "5f7386cb07e0e78733619bacac6fe0a289916c1513a8f54630f036fae1465cac",
+      "signals": [
+        "TOP.clock",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+        "TOP.SimTop.difftest_uart_out_ch[7:0]",
+        "TOP.SimTop.difftest_uart_out_valid",
+        "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_valid",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]"
+      ],
+      "source_full": "run/wave_full/nmie0_deleg_minimal.bin-selfcheck.vcd",
+      "source_full_sha256": "ba4e7a246971d9268029f60e43c57e32f214dc6782f54ff71a5c73ad8d770e94",
+      "window": {
+        "end_cycle": 10717,
+        "end_time": 21434,
+        "start_cycle": 10238,
+        "start_time": 20476
+      }
+    }
+  ]
+}

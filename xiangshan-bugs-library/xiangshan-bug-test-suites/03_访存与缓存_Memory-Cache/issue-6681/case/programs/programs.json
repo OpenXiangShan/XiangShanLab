@@ -1,0 +1,25 @@
+{
+  "programs": [
+    {
+      "name": "gvma_addr_sel.bin",
+      "kind": "raw",
+      "origin": "source/xs-rt-018-gvma.zip:xs-rt-018-gvma/case.bin",
+      "binary": "case/programs/bin/gvma_addr_sel.bin",
+      "elf": "case/programs/elf/gvma_addr_sel.elf",
+      "disasm": "case/programs/disasm/gvma_addr_sel.disasm",
+      "source": "case/programs/src/gvma_addr_sel.S",
+      "assembly": "case/programs/src/gvma_addr_sel.s",
+      "note": "原始附件 xs-rt-018-gvma.zip 中的预编译 BIN。程序在 onlyStage2、Sv39x4、VMID=1 下依次验证 leaf 原地更新与 root non-leaf 重定向后的地址限定 hfence.gvma；RTL 观察到 s2=0x2222... 而 NEMU 期望 0x3333...。使用本地 riscv64 GCC 13.3.0 重建时 BIN 与原附件逐字节一致，ELF 哈希因工具链版本差异不同（disasm 仅文件头路径不同）。",
+      "binary_sha256": "205f2281afde4a5ac57cf71ccba27104254b94702de77ebc2f0fc35e7e144341",
+      "elf_sha256": "e2f65ee8ace4000b013799a2e622c992675be41c3e9c0cd0cf565661244f53fd",
+      "disasm_sha256": "37edc904b80fe01c3abc382057ab949d2d2ff33e9d3e634b8d73641283ee9e28",
+      "assembly_sha256": "fb903147df373c7ae8d402e5a7a2bd8aca0c3faa0ec70b944d8f06508bda4f3e"
+    }
+  ],
+  "warnings": [
+    "issue 的 program-01.txt 报告 instrCnt=147、cycleCnt=5024；本地运行相同短签名为 instrCnt=147、cycleCnt=9097，差异属于构建/流水线时序计数，不影响 difftest mismatch 与架构寄存器值。",
+    "本地重建 BIN 与原附件 BIN 逐字节一致；ELF 与 disasm 因本地 GCC 13.3.0 与 issue 的 GCC 12.0.1 工具链差异而不逐字节一致（disasm 仅 ELF 文件头路径不同），详见 case/programs/rebuild.log。",
+    "issue description.md 的 published Hunt Verilator emu SHA256（9f402402...）与本地 verified 42f87803 DefaultConfig EMU SHA256（8a897e67...）不同；source commit 42f87803 由附件 ISSUE.md 明确给出。",
+    "issue published NEMU SHA256（848dc936...）本地不可得；本次 ready-nemu.so 的 SHA256 为 a7c3c3e3...，其 commit 38f4687b 标记为 unverified。"
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "programs": [
+    {
+      "name": "xs_ppn_high_perm.bin",
+      "kind": "raw",
+      "origin": "case/attachments/xs_ppn_high_perm.bin.zip:xs_ppn_high_perm.bin",
+      "binary": "case/programs/bin/xs_ppn_high_perm.bin",
+      "elf": "case/programs/elf/xs_ppn_high_perm.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "rebuilt from case/programs/src/startup.s and case/programs/src/xs_ppn_high_perm.s with case/programs/src/build.sh",
+      "disasm": "case/programs/disasm/xs_ppn_high_perm.disasm",
+      "source": null,
+      "assembly": "case/programs/src/xs_ppn_high_perm.s",
+      "note": "原始附件为 raw BIN（无 ELF/原始源码），由 issue 附件直接提取。程序在 M-mode 建立 Sv39 映射，使 l0[1..4] 分别对应 0x40001008/0x40002008/0x40003000/0x40004008，四个 4KiB 叶 PTE 的 PPN 均为 0x80000080006（PTE bit 53 置位，超过 DefaultConfig 的 41-bit PPN），权限依次为 s3 DA_RV、s4 DAUXWRV、s5 DAWRV(no X)、s6 DAXWRV(no U)。mret 进入 S-mode 后依次执行 s3 sd、s4 ld、s5 jalr、s6 ld；期望 mcause 依次为 15/13/12/5，RTL 实际为 7/5/1/5；无 difftest 时以 res_8（0x800021c0）结束。可回编译源 case/programs/src/xs_ppn_high_perm.s + startup.s + link.ld 重建出的 BIN 与原附件逐字节一致（见 case/programs/rebuild.log）；现有 case/programs/elf/xs_ppn_high_perm.elf 由该重建源经 build.sh 确定性生成（SHA256 a02e3670c0567c97d2f7c4b795790c33adc1f270233b3a2dc87f282ee743e15a），不声称与原缺失 ELF 一致。",
+      "binary_sha256": "bdf51f89b66f54a014a93c62b625ca1649b46d95a18b1ca81e3bc49ff87b323e",
+      "disasm_sha256": "a6f54904db7b950c1d787c39a8f2b1d1d93f8fce01245c6c55ac12b61030a6fb",
+      "elf_sha256": "a02e3670c0567c97d2f7c4b795790c33adc1f270233b3a2dc87f282ee743e15a",
+      "assembly_sha256": "19e182a2f79d918320532a3a1a8281c942a9a13ea3ad0f5a6894feb2dedd083e",
+      "rebuild": {
+        "toolchain": "xPack GNU RISC-V Embedded GCC 15.2.0 (riscv64-unknown-elf-gcc) and /usr/bin/riscv64-linux-gnu-objcopy 2.42",
+        "march": "rv64gcv_b_h_zicbom_zicbop_zicboz_zicond_zawrs_zfa_zfh_zfhmin_zbc_zbkb_zbkc_zbkx_zkn_zknd_zkne_zknh_zks_zksed_zksh_zvfh_zvfhmin_svinval",
+        "mabi": "lp64d",
+        "sources": [
+          "case/programs/src/startup.s",
+          "case/programs/src/xs_ppn_high_perm.s"
+        ],
+        "linker_script": "case/programs/src/link.ld",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh <output-dir>",
+        "rebuilt_bin_sha256": "bdf51f89b66f54a014a93c62b625ca1649b46d95a18b1ca81e3bc49ff87b323e",
+        "rebuilt_elf_sha256": "a02e3670c0567c97d2f7c4b795790c33adc1f270233b3a2dc87f282ee743e15a",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true,
+        "elf_rebuilt_from_source": true,
+        "retained_elf_matches_rebuild": true,
+        "elf_note": "Original attachment contained no ELF; the retained ELF is the deterministic rebuild output from the reconstructed .s and is not claimed to match any original ELF."
+      }
+    },
+    {
+      "name": "xs_ppn_high_perm_s4.bin",
+      "kind": "raw",
+      "origin": "case/attachments/xs_ppn.zip:xs_ppn_high_perm_s4.bin",
+      "binary": "case/programs/bin/xs_ppn_high_perm_s4.bin",
+      "elf": "case/programs/elf/xs_ppn_high_perm_s4.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "rebuilt from case/programs/src/startup.s and case/programs/src/xs_ppn_high_perm_s4.s with case/programs/src/build.sh",
+      "disasm": "case/programs/disasm/xs_ppn_high_perm_s4.disasm",
+      "source": null,
+      "assembly": "case/programs/src/xs_ppn_high_perm_s4.s",
+      "note": "附件 xs_ppn.zip 中的 s4 变体：省略 s3，进入 S-mode 后先对 0x40002008 执行 ld t3,8(a4)（PC 0x800020ea，PTE 为 DAUXWRV 但 U=1 且 S-mode SUM=0），期望 load page fault 13，RTL 实际为 load access fault 5；随后保留 s5/s6 与结果表。可回编译源 case/programs/src/xs_ppn_high_perm_s4.s + startup.s + link.ld 重建出的 BIN 与原附件逐字节一致（见 case/programs/rebuild.log）；现有 case/programs/elf/xs_ppn_high_perm_s4.elf 由该重建源经 build.sh 确定性生成（SHA256 90d108a6d04b01222706c50edeb49ded13ae9b68aedd3d7e91ce9536efd4d88c），不声称与原缺失 ELF 一致。",
+      "binary_sha256": "aa7a6d80bc08fe18ee1b5a631f1630afef275a20878f18aeb8f904cf87b5170b",
+      "disasm_sha256": "b0867a5d94288a87e29784b1c41cedd20f28f08a538c0b4a1dca65041387df4a",
+      "elf_sha256": "90d108a6d04b01222706c50edeb49ded13ae9b68aedd3d7e91ce9536efd4d88c",
+      "assembly_sha256": "8164dbb5168acb6fe9f23ce42862f55bdc3e70cd45e2d9b05017f90e6376977b",
+      "rebuild": {
+        "toolchain": "xPack GNU RISC-V Embedded GCC 15.2.0 (riscv64-unknown-elf-gcc) and /usr/bin/riscv64-linux-gnu-objcopy 2.42",
+        "march": "rv64gcv_b_h_zicbom_zicbop_zicboz_zicond_zawrs_zfa_zfh_zfhmin_zbc_zbkb_zbkc_zbkx_zkn_zknd_zkne_zknh_zks_zksed_zksh_zvfh_zvfhmin_svinval",
+        "mabi": "lp64d",
+        "sources": [
+          "case/programs/src/startup.s",
+          "case/programs/src/xs_ppn_high_perm_s4.s"
+        ],
+        "linker_script": "case/programs/src/link.ld",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh <output-dir>",
+        "rebuilt_bin_sha256": "aa7a6d80bc08fe18ee1b5a631f1630afef275a20878f18aeb8f904cf87b5170b",
+        "rebuilt_elf_sha256": "90d108a6d04b01222706c50edeb49ded13ae9b68aedd3d7e91ce9536efd4d88c",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true,
+        "elf_rebuilt_from_source": true,
+        "retained_elf_matches_rebuild": true,
+        "elf_note": "Original attachment contained no ELF; the retained ELF is the deterministic rebuild output from the reconstructed .s and is not claimed to match any original ELF."
+      }
+    },
+    {
+      "name": "xs_ppn_high_perm_s5.bin",
+      "kind": "raw",
+      "origin": "case/attachments/xs_ppn.zip:xs_ppn_high_perm_s5.bin",
+      "binary": "case/programs/bin/xs_ppn_high_perm_s5.bin",
+      "elf": "case/programs/elf/xs_ppn_high_perm_s5.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "rebuilt from case/programs/src/startup.s and case/programs/src/xs_ppn_high_perm_s5.s with case/programs/src/build.sh",
+      "disasm": "case/programs/disasm/xs_ppn_high_perm_s5.disasm",
+      "source": null,
+      "assembly": "case/programs/src/xs_ppn_high_perm_s5.s",
+      "note": "附件 xs_ppn.zip 中的 s5 变体：省略 s3/s4，进入 S-mode 后先对 0x40003000 执行 jalr a4（PC 0x800020ea，PTE 为 DAWRV 无 X），期望 instruction page fault 12，RTL 实际为 instruction access fault 1；随后保留 s6 与结果表。可回编译源 case/programs/src/xs_ppn_high_perm_s5.s + startup.s + link.ld 重建出的 BIN 与原附件逐字节一致（见 case/programs/rebuild.log）；现有 case/programs/elf/xs_ppn_high_perm_s5.elf 由该重建源经 build.sh 确定性生成（SHA256 9d2db41319fa33c53fbdfe3179cecfeb657236785032464b38669aca77c0c7e6），不声称与原缺失 ELF 一致。",
+      "binary_sha256": "2762acae697810beaced171f5e661fbbbf72339350323ab1a21118873e2eb7d8",
+      "disasm_sha256": "36673165dab753f6d2c2b28538763dc113fa2249444ad86bd27a646f851f8946",
+      "elf_sha256": "9d2db41319fa33c53fbdfe3179cecfeb657236785032464b38669aca77c0c7e6",
+      "assembly_sha256": "ffb7f5f0032b2d5a1bc15953e4646b2ae23da03e9bf9d4b97c120c7b08cac0e5",
+      "rebuild": {
+        "toolchain": "xPack GNU RISC-V Embedded GCC 15.2.0 (riscv64-unknown-elf-gcc) and /usr/bin/riscv64-linux-gnu-objcopy 2.42",
+        "march": "rv64gcv_b_h_zicbom_zicbop_zicboz_zicond_zawrs_zfa_zfh_zfhmin_zbc_zbkb_zbkc_zbkx_zkn_zknd_zkne_zknh_zks_zksed_zksh_zvfh_zvfhmin_svinval",
+        "mabi": "lp64d",
+        "sources": [
+          "case/programs/src/startup.s",
+          "case/programs/src/xs_ppn_high_perm_s5.s"
+        ],
+        "linker_script": "case/programs/src/link.ld",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh <output-dir>",
+        "rebuilt_bin_sha256": "2762acae697810beaced171f5e661fbbbf72339350323ab1a21118873e2eb7d8",
+        "rebuilt_elf_sha256": "9d2db41319fa33c53fbdfe3179cecfeb657236785032464b38669aca77c0c7e6",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true,
+        "elf_rebuilt_from_source": true,
+        "retained_elf_matches_rebuild": true,
+        "elf_note": "Original attachment contained no ELF; the retained ELF is the deterministic rebuild output from the reconstructed .s and is not claimed to match any original ELF."
+      }
+    }
+  ],
+  "warnings": [
+    "原始附件仅提供 raw .bin，没有 ELF 和原始源码；已从二进制逐指令重建 case/programs/src/*.s（使用与反汇编编码一致的 .insn 指令）并验证 3 个重建 BIN 与原附件逐字节一致（cmp -s 与 SHA256 均匹配）。3 个现有 ELF 均由重建 .s 经 build.sh 确定性生成（SHA256 分别为 a02e3670c0567c97d2f7c4b795790c33adc1f270233b3a2dc87f282ee743e15a、90d108a6d04b01222706c50edeb49ded13ae9b68aedd3d7e91ce9536efd4d88c、9d2db41319fa33c53fbdfe3179cecfeb657236785032464b38669aca77c0c7e6），属重建产物，不与原缺失 ELF 比较。",
+    "xs_ppn_high_perm_s4.bin 与 xs_ppn_high_perm_s5.bin 在结果跳转表末尾各有一个 32 位字 0x00000001；重建源以 .word 0x00000001 精确保留该原始字节。",
+    "issue 分支文本写 kunminghu-v2，但 Environment 明确给出的精确 commit 09453ff8f44e9d2b526e6149c60e1dc3f08c7192 实际位于 origin/kunminghu-v3；本次运行使用 Environment 的精确 commit，并仅把 kunminghu-v2 (e7bab53e66) 作为分支参考记录。",
+    "issue 描述的 VS-mode G-stage 变体（store guest-page fault 23 vs store access fault 7，且 mtval2 置位）未随附独立二进制，本包未直接运行验证。"
+  ]
+}

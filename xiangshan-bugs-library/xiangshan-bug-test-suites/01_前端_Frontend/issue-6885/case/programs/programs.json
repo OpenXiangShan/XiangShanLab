@@ -1,0 +1,73 @@
+{
+  "programs": [
+    {
+      "name": "IGPFOFF01.elf",
+      "kind": "elf",
+      "origin": "comments.md:incorrect_mtval2_htval_for_PTE_fetch_faults_6885.zip:IGPFOFF01.elf",
+      "binary": "case/programs/bin/IGPFOFF01.bin",
+      "elf": "case/programs/elf/IGPFOFF01.elf",
+      "disasm": "case/programs/disasm/IGPFOFF01.disasm",
+      "source": null,
+      "assembly": "case/programs/src/IGPFOFF01.s",
+      "note": "Prebuilt ELF from GitHub comment attachment incorrect_mtval2_htval_for_PTE_fetch_faults_6885.zip; raw BIN extracted from ELF LOAD segments. Rebuildable lossless disassembly IGPFOFF01.s + link_IGPFOFF01.ld + build.sh rebuilds the BIN byte-for-byte (SHA256 07dc72f7dc02d18156dff2cb413836d09cdd057c1ef5bceeca17f5557d09bec9); the rebuilt ELF differs only in ELF/linker metadata (59 bytes; rebuilt 45ca77c02978ef679fb1c9498c0b0d4199cd5dbbb93ca4e565fe72805684af10 vs original 7cb9b0aef8cd87b48720022b4660d926c7d3040365fe51f61c30cc99080f5712).",
+      "binary_sha256": "07dc72f7dc02d18156dff2cb413836d09cdd057c1ef5bceeca17f5557d09bec9",
+      "elf_sha256": "7cb9b0aef8cd87b48720022b4660d926c7d3040365fe51f61c30cc99080f5712",
+      "disasm_sha256": "ce4499d0d5fd1420b8882feb2cfbac995aa1b9f4ca92d452f481da2b0efa29c8",
+      "assembly_sha256": "601a8806695d1b4909f1904b9b89923458d31cc5b7c832eb214f7c7d02fe60ec"
+    },
+    {
+      "name": "IGPFOFF06.elf",
+      "kind": "elf",
+      "origin": "comments.md:incorrect_mtval2_htval_for_PTE_fetch_faults_6885.zip:IGPFOFF06.elf",
+      "binary": "case/programs/bin/IGPFOFF06.bin",
+      "elf": "case/programs/elf/IGPFOFF06.elf",
+      "disasm": "case/programs/disasm/IGPFOFF06.disasm",
+      "source": null,
+      "assembly": "case/programs/src/IGPFOFF06.s",
+      "note": "Prebuilt ELF from GitHub comment attachment incorrect_mtval2_htval_for_PTE_fetch_faults_6885.zip; raw BIN extracted from ELF LOAD segments. Rebuildable lossless disassembly IGPFOFF06.s + link_IGPFOFF06.ld + build.sh rebuilds the BIN byte-for-byte (SHA256 0908633df4fca30de55f2e0259534652911904b219876926b70f46932c400eb3); the rebuilt ELF differs only in ELF/linker metadata (60 bytes; rebuilt 0167979b904351bd2807b29c0fb4a40c26d7bad3c12cb80e208bdfbe32db9732 vs original 71d460086b0ed0fc9749ea9ca5aef627edf2dc9cc3d038a997e0ca1d21e3200a).",
+      "binary_sha256": "0908633df4fca30de55f2e0259534652911904b219876926b70f46932c400eb3",
+      "elf_sha256": "71d460086b0ed0fc9749ea9ca5aef627edf2dc9cc3d038a997e0ca1d21e3200a",
+      "disasm_sha256": "bac24ca8696ce6b8c7b05522fc1973280611aa87738b7edaacb937ceb2447add",
+      "assembly_sha256": "e98e77833c529b252dbd75c2b7e75510c276977467ef56e05a9d7190ec8fb56f"
+    },
+    {
+      "name": "boot.bin",
+      "kind": "built",
+      "origin": "constructed/boot.s",
+      "binary": "case/programs/bin/boot.bin",
+      "elf": "case/programs/elf/boot.elf",
+      "elf_kind": "built",
+      "elf_origin": "built from case/programs/src/boot.s with case/programs/src/build.sh",
+      "disasm": "case/programs/disasm/boot.disasm",
+      "source": "case/programs/src/boot.s",
+      "assembly": "case/programs/src/boot.s",
+      "note": "Constructed 24-byte boot flash matching the KMHV2 Native Difftest built-in 6-instruction sequence (csrsi mnstatus,8; addiw t0,zero,1; slli t1,t0,0x2a; csrc mstatus,t1; slli t0,t0,0x1f; jr t0). Built from boot.s + link_boot.ld + build.sh; rebuilt boot.bin matches byte-for-byte (SHA256 02dc30a731b855987e452409b608251133dd4cc40cc40c82f7c7c5e68fbcb6ac), and boot.elf is the deterministic build artifact from boot.s (SHA256 30e34bdb2e8f9e34c752f999d62c7cbb45e6de12257a621cfa9b897980d51242). The original issue contained no boot ELF. Must be passed explicitly as --flash=boot.bin so DUT and NEMU use the same flash image.",
+      "binary_sha256": "02dc30a731b855987e452409b608251133dd4cc40cc40c82f7c7c5e68fbcb6ac",
+      "elf_sha256": "30e34bdb2e8f9e34c752f999d62c7cbb45e6de12257a621cfa9b897980d51242",
+      "disasm_sha256": "9e88136d6de9f4cca6db4f1b6c066243fd751c970b26acceb2797f721f4b1ef2",
+      "assembly_sha256": "b4dac0ca239d9688c9c1d99a0a76239182b34cd1ce328960e862280c7bab5f74",
+      "rebuild": {
+        "toolchain": "Simular riscv-toolchain (riscv64-unknown-elf-as/ld/objcopy, GNU Binutils 2.47.20260726)",
+        "march": "rv64im_zicsr_zifencei",
+        "mabi": "lp64",
+        "source": "case/programs/src/boot.s",
+        "linker_script": "case/programs/src/link_boot.ld",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh <output-dir>",
+        "rebuilt_bin_sha256": "02dc30a731b855987e452409b608251133dd4cc40cc40c82f7c7c5e68fbcb6ac",
+        "rebuilt_elf_sha256": "30e34bdb2e8f9e34c752f999d62c7cbb45e6de12257a621cfa9b897980d51242",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true,
+        "cmp_s_elf": true,
+        "elf_byte_identical": true,
+        "elf_note": "Original issue provided no boot ELF; boot.elf is deterministically built from the constructed boot.s and matches the retained rebuild byte-for-byte."
+      }
+    }
+  ],
+  "warnings": [
+    "6885 的 GitHub 评论附件 incorrect_mtval2_htval_for_PTE_fetch_faults_6885.zip 仅含预编译 IGPFOFF01.elf、IGPFOFF06.elf、原始日志和 FST，无源码；已保留原始 ELF、从 LOAD 段导出 BIN，并从反汇编恢复可回编译 .s。重建的 IGPFOFF01.bin 与 IGPFOFF06.bin 均与原 BIN 逐字节一致（SHA256 分别为 07dc72f7dc02d18156dff2cb413836d09cdd057c1ef5bceeca17f5557d09bec9 与 0908633df4fca30de55f2e0259534652911904b219876926b70f46932c400eb3）；重建 ELF 因 ELF/链接元数据差异未与原 ELF 逐字节一致（IGPFOFF01 59 字节差异：重建 45ca77c02978ef679fb1c9498c0b0d4199cd5dbbb93ca4e565fe72805684af10 vs 原 7cb9b0aef8cd87b48720022b4660d926c7d3040365fe51f61c30cc99080f5712；IGPFOFF06 60 字节差异：重建 0167979b904351bd2807b29c0fb4a40c26d7bad3c12cb80e208bdfbe32db9732 vs 原 71d460086b0ed0fc9749ea9ca5aef627edf2dc9cc3d038a997e0ca1d21e3200a）。",
+    "必须显式传入 --flash=boot.bin。Native Difftest 在未指定 flash 时对 KMHV2 使用 6 条指令内置 boot flash（difftest/src/test/csrc/common/flash.cpp L63-L75）；NEMU 112f2fd1 未指定 flash 时使用 3 条指令内置 boot flash（src/device/Kconfig L215-L217），会造成第一条指令后立即出现非目标差异。已按 DUT 内置序列构造并保留 case/programs/src/boot.s、case/programs/bin/boot.bin 与 case/programs/elf/boot.elf；重建 boot.bin 与 boot.elf 均逐字节一致（SHA256 分别为 02dc30a731b855987e452409b608251133dd4cc40cc40c82f7c7c5e68fbcb6ac 与 30e34bdb2e8f9e34c752f999d62c7cbb45e6de12257a621cfa9b897980d51242），原 issue 无 boot ELF。",
+    "输入 metadata.json 标 has_comments=false，但 GitHub issue 实际有 2 条评论（作者附件、维护者确认 v2 修复已合并且 v3 不复现）；已抓取并保留到 case/comments.json 与 case/comments.md，case/issue.json 中已将 has_comments 更新为 true。",
+    "固定 build 中匹配 commit 的 EMU 为 DefaultConfig 构建（build log L2、L639-L643），而 issue Environment 标称 KunminghuV2Config（Configs.scala L481-L485 = L2CacheConfig + DefaultConfig + WithCHI）；内嵌 marker 为 1fd6f25746, dirty: 0，且该 EMU 精确复现了 issue 的 mtval2/htval mismatch。"
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "number": 6259,
+  "title": "Variant of HLV.WU ignores SPVP=VU effective privilege for final PMP checks found on NEMU",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/6259",
+  "branch": "kunminghu-v2",
+  "metadata": {
+    "number": 6259,
+    "title": "Variant of HLV.WU ignores SPVP=VU effective privilege for final PMP checks found on NEMU",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/6259",
+    "state": "open",
+    "labels": [
+      "type: bug/reported",
+      "module: unknown"
+    ],
+    "author": "ZhongYic00",
+    "created_at": "2026-07-21T04:36:58Z",
+    "updated_at": "2026-07-28T06:01:26Z",
+    "submitted_at": "2026-07-21",
+    "source_files": [
+      "issue-6259/source/hlv-spvp-variant.zip",
+      "issue-6259/source/program-01.txt",
+      "issue-6259/source/program-02.txt"
+    ],
+    "archive_files": [
+      "issue-6259/source/hlv-spvp-variant.zip"
+    ],
+    "branch": "kunminghu-v2",
+    "rtl_commit": "7be121c71f",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": false,
+    "commit_log_files": [],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "commit_candidates": [
+    {
+      "sha": "7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+      "source": "metadata.json; description.md Environment; case/original_logs/difftest.log line 4",
+      "reason": "触发版本 RTL commit。description.md 的 Environment 明确给出 7be121c71f；原始 difftest.log 第 4 行 marker 为 `Core  0's Commit SHA is: 7be121c71f, dirty: 0`；本地 XiangShan 仓库解析为完整提交 7be121c71ff0534982ee0521e0b7fe8f2605a67c。"
+    },
+    {
+      "sha": "04c0d157ef640ae8a1dad564953c846d7551e7d5",
+      "source": "local XiangShan git history (origin/kunminghu-v2)",
+      "reason": "后续修复提交（不是触发版本）。2026-07-21 的 `fix(MMU): use SPVP mode for HLV, HLVX, and HSV PMP checks (#6250)` 将 TLB 计算出的请求 mode 传入 MemBlock PMPChecker，直接修复 HLV/HLVX/HSV 由 hstatus.SPVP 决定的最终 PMP 检查缺陷。"
+    },
+    {
+      "sha": "e79a6313ecb05b3beb85954baf555bcfe427eae9",
+      "source": "XiangShan 7be121c71ff0534982ee0521e0b7fe8f2605a67c submodule ready-to-run",
+      "reason": "触发版本对应的 ready-to-run 子模块提交，提供 `riscv64-nemu-interpreter-so`；其提交说明记录 NEMU commit 67da68a2590e3402d81729c7f9103fb1041fff80。"
+    },
+    {
+      "sha": "67da68a2590e3402d81729c7f9103fb1041fff80",
+      "source": "ready-to-run@e79a6313ecb05b3beb85954baf555bcfe427eae9 commit message",
+      "reason": "ready-to-run 中 `riscv64-nemu-interpreter-so` 对应的 NEMU 提交（非 XiangShan RTL 提交）。issue 明确说明该 NEMU 也共享最终 PMP 检查忽略 hstatus.SPVP 的缺陷，因此 difftest 不会报 mismatch。"
+    }
+  ],
+  "configuration": {
+    "branch": "kunminghu-v2",
+    "rtl_commit": "7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+    "rtl_commit_source": "explicit",
+    "emu_config": "DefaultConfig",
+    "emu_config_source": "inferred from Makefile defaults and verified build log/index",
+    "emu_config_note": "issue 正文未显式给出 CONFIG/NUM_CORES。7be121c71f 的 Makefile 第 53-54 行为 `CONFIG ?= DefaultConfig`、`NUM_CORES ?= 1`；issue 使用默认 `./build/emu` 命令，且索引中的 DefaultConfig/1-core EMU 的 build log 明确记录 `--config DefaultConfig`、`--num-cores 1`、`NUM_CORES=1`、`rc=0`。索引另有 MinimalConfig/1-core 候选，但未使用。",
+    "cores": 1,
+    "ram_size": "default (difftest.log reports Using simulated 8386560MB RAM)",
+    "run_command": [
+      "artifacts/emulator/emu-7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+      "-i",
+      "case/programs/bin/bug-6126-hlv-spvp-pmp-riscv64-xs.bin",
+      "--diff",
+      "artifacts/references/ready-nemu.so"
+    ],
+    "difftest": true
+  },
+  "reference": "nemu",
+  "reference_command": "./build/emu -i bug-6126-hlv-spvp-pmp-riscv64-xs.bin --diff ready-to-run/riscv64-nemu-interpreter-so",
+  "selfcheck": true,
+  "selfcheck_marker": "BUG REPRODUCED: HLV.WU ignored SPVP=VU for PMP check",
+  "expected": "M-mode 下 hstatus.SPVP=0（VU 有效权限）、vsatp=0、hgatp=0，PMP entry0 为未锁定 NAPOT deny（覆盖 0x80100000 的 4 KiB 页）且 entry1 为 allow-all 时，HLV.WU 必须触发 load access fault（mcause=5，mtval=0x80100000），不得返回受保护数据；修复后程序应走 `NO BUG: load access fault taken (mcause=5)` 路径。",
+  "observed": "运行原始 PoC 输出 `[test: hlv.wu SPVP=VU] val = 0x5ec3e7, trap_count = 0, mcause = 0, mtval = 0x0`，随后打印 `BUG REPRODUCED: HLV.WU ignored SPVP=VU for PMP check`，并在 pc=0x800003c2 的 AM `_halt(1)` 指令（0x0005006b）处以 `HIT BAD TRAP` 退出（exit code 1）；difftest 已启用但无 mismatch。",
+  "target_pc": "0x8000029a",
+  "target_instruction": "8000029a: 6815c573 .insn 4, 0x6815c573 (HLV.WU a0, (a1); 编码匹配 HLV_WU 011010000001?????100?????1110011)",
+  "failing_pc": "0x800003c2",
+  "failing_instruction": "800003c2: 0005006b .insn 4, 0x0005006b (AM _halt(1) trap; 打印 BUG REPRODUCED 后主动触发 bad trap)",
+  "comments_count": 0,
+  "comments_note": "metadata.json 标明 has_comments=false；issue 目录没有 comments.md/comments.json，未执行评论抓取。",
+  "evidence": {
+    "archive": "source/hlv-spvp-variant.zip",
+    "binary": "bug-6126-hlv-spvp-pmp-riscv64-xs.bin",
+    "original_log": "difftest.log",
+    "binary_sha256": "431a91bdfe724cfb5ed3b8f5638cab056d970f8afb1a47e3c7cd8c729cdb8f9d",
+    "original_log_sha256": "6f0a52094b61e9195035f0542c04955f6dffbf198cc41c067ae69cc41bb20d3f",
+    "original_log_commit_marker": "Core  0's Commit SHA is: 7be121c71f, dirty: 0",
+    "issue_notes_nemu_same_bug": "issue 明确说明 ready-to-run NEMU 的最终 PMP 权限检查也只从 cpu.mode/mstatus 推导 mode，未使用 hstatus.SPVP；因此 difftest 静默属于预期，复现依据为程序自检输出。"
+  }
+}

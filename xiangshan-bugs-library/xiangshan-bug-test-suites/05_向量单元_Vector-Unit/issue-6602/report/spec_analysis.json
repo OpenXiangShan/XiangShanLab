@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "issue_id": 6602,
+  "manual": {
+    "title": "RISC-V Unprivileged and Privileged Architecture",
+    "edition": "v20260120 Official Release",
+    "volume": "unprivileged+privileged",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/"
+  },
+  "overall_verdict": "implementation_defined",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "unprivileged",
+      "section": "31.3.2",
+      "title": "Vector Context Status in mstatus",
+      "printed_page": 280,
+      "pdf_page": 299,
+      "requirement": "When mstatus.VS is Initial or Clean, executing any instruction that changes vector state, including the vector CSRs, changes mstatus.VS to Dirty; implementations may also change mstatus.VS from Initial or Clean to Dirty at any time, even when there is no change in vector state.",
+      "quote": "When mstatus.VS is set to Initial or Clean, executing any instruction that changes vector state, including the vector CSRs, will change mstatus.VS to Dirty. Implementations may also change mstatus.VS from Initial or Clean to Dirty at any time, even when there is no change in vector state.",
+      "expected": "Under the issue's precise-tracking expectation, vl=0 vle64.v writes no vector register or vector CSR state element, so mstatus.VS should remain Clean (0b10) and SD should remain 0 (mstatus=0x0000000a00000400).",
+      "observed": "At cycle 1520 (csrw sstatus at 0x80000034) mstatus=0x0000000a00000400 (VS=Clean, SD=0) and sstatus=0x0000000200000400. After the vl=0 vle64.v at PC 0x80000038 commits (cycle 1525..1542), cycle 1541 shows mstatus=0x8000000a00000600 (VS=0b11 Dirty, SD=1) and sstatus=0x8000000200000600. NEMU reports right=0x0000000a00000400 / 0x0000000200000400, wrong=0x8000000a00000600 / 0x8000000200000600.",
+      "verdict": "implementation_defined",
+      "reasoning": "The first sentence requires Dirty when an instruction actually changes vector state. The second sentence explicitly permits an implementation to change VS from Initial or Clean to Dirty at any time, even without a vector-state change. Therefore setting VS=Dirty on a vl=0 vector load is architecturally permitted and is not a normative ISA violation in v20260120.",
+      "evidence_refs": [
+        "run/runs/poc.elf-nemu/emu.log:175-176",
+        "run/wave/text/poc_events.txt:cycle 1520,1541",
+        "case/programs/disasm/poc.disasm:0x80000034,0x80000038",
+        "src/main/scala/xiangshan/backend/rename/Rename.scala:369-386 @ f86f50b834c26597426b5ede7c25afaff84d11ce"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "unprivileged",
+      "section": "31.3.2",
+      "title": "Vector Context Status in mstatus (NOTE: accurate setting is an optimization)",
+      "printed_page": 280,
+      "pdf_page": 299,
+      "requirement": "Accurate setting of mstatus.VS is an optimization; implementations may conservatively report the vector state as Dirty.",
+      "quote": "Accurate setting of mstatus.VS is an optimization. Software will typically use VS to reduce context-swap overhead.",
+      "expected": "An implementation that conservatively sets VS to Dirty without a vector-state change remains architecturally compliant, though it may cause unnecessary context saves.",
+      "observed": "XiangShan f86f50b834 conservatively reports VS=Dirty (and SD=1) after a vl=0 vector load; this matches the spec's permitted imprecise-tracking behavior, but disagrees with the more precise NEMU reference model used by difftest.",
+      "verdict": "compliant",
+      "reasoning": "The specification classifies accurate VS tracking as an optimization, not a correctness requirement. The RTL behavior therefore complies with the ISA, but it is still a genuine XiangShan precision/difftest defect relative to its intended tracking and NEMU parity.",
+      "evidence_refs": [
+        "report/wave_analysis_report.md",
+        "run/runs/poc.elf-nemu/emu.log:175-176"
+      ]
+    },
+    {
+      "id": "F3",
+      "volume": "unprivileged",
+      "section": "31.3.7",
+      "title": "Vector Start Index (vstart) Register",
+      "printed_page": 286,
+      "pdf_page": 305,
+      "requirement": "All vector instructions begin at the element index in vstart and reset the vstart CSR to zero at the end of execution.",
+      "quote": "All vector instructions are defined to begin execution with the element number given in the vstart CSR, leaving earlier elements in the destination vector undisturbed, and to reset the vstart CSR to zero at the end of execution.",
+      "expected": "A completing vector instruction writes vstart=0; if vstart was already zero, the vector CSR contents do not actually change.",
+      "observed": "The PoC does not set a non-zero vstart (reset value is 0) before vsetivli and vle64.v; the instruction completes without altering vector CSR contents. The RTL nevertheless asserts dirtyVs based on instruction type.",
+      "verdict": "compliant",
+      "reasoning": "The vstart reset is itself a write to a vector CSR, which explains why an accurate implementation may still need to dirty VS when vstart was non-zero. With vstart=0 the contents are unchanged; the spec still permits conservative dirtying under F1/F2.",
+      "evidence_refs": [
+        "case/programs/disasm/poc.disasm:0x80000020,0x80000038",
+        "src/main/scala/xiangshan/backend/rob/Rob.scala:726-728 @ f86f50b834c26597426b5ede7c25afaff84d11ce"
+      ]
+    },
+    {
+      "id": "F4",
+      "volume": "unprivileged",
+      "section": "31.5.4",
+      "title": "Prestart, Active, Inactive, Body, and Tail Element Definitions",
+      "printed_page": 297,
+      "pdf_page": 316,
+      "requirement": "When vstart >= vl there are no body elements, and no elements are updated in any destination vector register group, including tail elements.",
+      "quote": "When vstart ≥ vl, there are no body elements, and no elements are updated in any destination vector register group, including that no tail elements are updated with agnostic values. As a consequence, when vl=0, no elements, including agnostic elements, are updated in the destination vector register group regardless of vstart.",
+      "expected": "With vl=0, vle64.v does not update any vector register elements, so no vector register state is written.",
+      "observed": "vsetivli zero,0,e64,m1,tu,ma at 0x80000020 sets vl=0 before vle64.v at 0x80000038. The vector registers are not updated, yet mstatus.VS becomes Dirty at the instruction's commit (cycle 1541).",
+      "verdict": "compliant",
+      "reasoning": "The RTL respects the vl=0 no-element-update requirement at the architectural level. The observed issue is solely the conservative VS dirtying, which the specification permits at any time (F1/F2).",
+      "evidence_refs": [
+        "case/programs/disasm/poc.disasm:0x80000020,0x80000038",
+        "run/wave/text/poc_events.txt:cycle 1541"
+      ]
+    },
+    {
+      "id": "F5",
+      "volume": "privileged",
+      "section": "3.1.6.7",
+      "title": "Extension Context Status in mstatus Register",
+      "printed_page": 39,
+      "pdf_page": 46,
+      "requirement": "Implementations may track the dirtiness of vector register state imprecisely, including setting VS to Dirty when software attempts to set VS=Initial or Clean; SD is read-only and set when VS==0b11.",
+      "quote": "Implementations may choose to track the dirtiness of the vector register state in an analogous imprecise fashion, including possibly setting VS to Dirty when software attempts to set VS=Initial or VS=Clean. When VS=Initial or VS=Clean, it is implementation-defined whether an instruction that writes a vector register or vector CSR but does not alter its contents causes VS to transition to Dirty. ... The SD bit is read-only and is set when either the FS, VS, or XS bits encode a Dirty state (i.e., SD=(FS==0b11 OR XS==0b11 OR VS==0b11)).",
+      "expected": "SD must be 1 whenever VS=0b11, and conservative/imprecise VS dirtying is permitted.",
+      "observed": "At cycle 1541 the waveform shows mstatus.VS=0b11 and mstatus.SD=1, and sstatus (the shared shadow) shows VS=0b11 and SD=1. The SD update correctly follows the VS transition.",
+      "verdict": "implementation_defined",
+      "reasoning": "Volume II independently confirms that imprecise VS tracking is allowed and that SD must track VS=Dirty. The observed SD=1 is required once VS becomes 0b11; the underlying VS transition is spec-permitted but differs from the NEMU reference and XiangShan's intended precise behavior.",
+      "evidence_refs": [
+        "run/wave/text/poc_events.txt:cycle 1541",
+        "run/runs/poc.elf-nemu/emu.log:175-176",
+        "src/main/scala/xiangshan/backend/fu/CSR.scala:1059-1064 @ f86f50b834c26597426b5ede7c25afaff84d11ce"
+      ]
+    }
+  ],
+  "not_verified": [
+    "未运行完整 RISC-V 架构合规测试套件；本次仅核对与 #6602 直接相关的 Volume I §31.3.2、§31.3.7、§31.5.4 与 Volume II §3.1.6.7。",
+    "issue 所引用的精确跟踪措辞未在 v20260120 手册中以强制语义出现；v20260120 §31.3.2 明确允许不精确跟踪，未追溯该措辞来自哪个历史版本。",
+    "NEMU 期望值来自包内 ready-nemu.so 的 difftest 日志，未在独立参考模型或独立平台复验。",
+    "未核对向量扩展与 Hypervisor 扩展交互（如 V=1 时 vsstatus.VS 的同步更新）在本次单核 M-mode 运行中的路径。"
+  ],
+  "references": [
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-unprivileged.pdf#page=299",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-unprivileged.pdf#page=305",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-unprivileged.pdf#page=316",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=46",
+    "https://github.com/OpenXiangShan/XiangShan/issues/6602",
+    "https://github.com/OpenXiangShan/XiangShan/issues/6561",
+    "XiangShan f86f50b834c26597426b5ede7c25afaff84d11ce: src/main/scala/xiangshan/backend/rename/Rename.scala, src/main/scala/xiangshan/backend/rob/Rob.scala, src/main/scala/xiangshan/backend/fu/CSR.scala",
+    "Related upstream fix for store path: db2a9c26b424ba7733abe11a66db83835548a5a4 (fix(rename): avoid dirtying vector state for vector store helper uops (#6570))"
+  ]
+}

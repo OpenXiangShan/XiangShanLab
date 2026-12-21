@@ -1,0 +1,25 @@
+{
+  "programs": [
+    {
+      "name": "mtval_wrong_instruction_repro.elf",
+      "kind": "elf",
+      "origin": "source/mtval_wrong_instruction_repro.zip:mtval_wrong_instruction_repro/mtval_wrong_instruction_repro.elf",
+      "binary": "case/programs/bin/mtval_wrong_instruction_repro.bin",
+      "elf": "case/programs/elf/mtval_wrong_instruction_repro.elf",
+      "disasm": "case/programs/disasm/mtval_wrong_instruction_repro.disasm",
+      "source": "case/programs/src/mtval_wrong_instruction_repro.S",
+      "assembly": "case/programs/src/mtval_wrong_instruction_repro.s",
+      "note": "issue 附件 mtval_wrong_instruction_repro.zip 提供预编译 ELF/IMG、原始 .S 和 link.ld；原始 .S 与 source/mtval_wrong_instruction_repro.S.txt 逐字节一致。保留的原始 .S 与可回编译 .s 相同（SHA256 e5f9257bc7d4433e34dc48b4054c56ab3db01101289fd92c3ccdf9eb957cdd77）。build.sh 使用原 link.ld 重建 ELF 和 IMG，两者均与原附件逐字节一致（cmp -s 通过）。入口 0x80000000，故障 CSR 指令位于 0x8000101c。",
+      "binary_sha256": "cf8b1735b951e08b917ca40ffd63ed5aa000f2f4704de56b42616b10caf2a8f6",
+      "elf_sha256": "2806491bb95ee9c2f7b2e56e5656463edd65fc64cd5df8cdcac2f896648fcad6",
+      "disasm_sha256": "790ae6c8f26de3eeebf93ff4fcbc25da5e9121b92967a4981a20ae72b97ffa58",
+      "source_sha256": "e5f9257bc7d4433e34dc48b4054c56ab3db01101289fd92c3ccdf9eb957cdd77",
+      "assembly_sha256": "e5f9257bc7d4433e34dc48b4054c56ab3db01101289fd92c3ccdf9eb957cdd77"
+    }
+  ],
+  "warnings": [
+    "issue 报告的 Spike commit 40a76fd18e7bea5b8a29b4f12b195f14ec7c4958 在本地不可用；本次使用 RTL b381818d 的 ready-to-run 子模块 ba2253e6 中的 riscv64-spike-so（对应 ready-to-run@4869618 记录的 Spike 611a62b7cee89447ae722b1fb5e55bf9b9ff4297），未声称使用报告提交。",
+    "静态链接 EMU 直接加载 ready-spike.so 时在 host C++ 异常 TLS 路径崩溃（exit 139）；artifacts/references/host-shim/libstdc++.so.6 仅修复 host libstdc++ EH globals，不修改 EMU、Spike 库或 guest 镜像语义。",
+    "mtval_wrong_instruction_repro.S 与可回编译 mtval_wrong_instruction_repro.s 逐字节一致；build.sh 重建的 ELF（SHA256 2806491b...）和 IMG（SHA256 cf8b1735...）均与原附件逐字节一致。"
+  ]
+}

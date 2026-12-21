@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "issue_id": 6498,
+  "manual": {
+    "title": "RISC-V Privileged Architecture",
+    "edition": "v20260120",
+    "volume": "privileged",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf"
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "privileged",
+      "section": "12.4.1",
+      "title": "Addressing and Memory Protection",
+      "printed_page": 136,
+      "pdf_page": 143,
+      "requirement": "In Sv39, instruction fetch addresses and 64-bit load/store effective addresses must have bits 63-39 all equal to bit 38, or else a page-fault exception must occur. Each portion of a misaligned access has its own effective address and is subject to this check.",
+      "quote": "Instruction fetch addresses and load and store effective addresses, which are 64 bits, must have bits 63–39 all equal to bit 38, or else a page-fault exception will occur.",
+      "expected": "The misaligned SD at VA 0x0000003ffffffffc has a high-half effective address 0x0000004000000000 whose bits 63-39 are 0 while bit 38 is 1; Sv39 must raise a store/AMO page fault and must not commit the store.",
+      "observed": "RTL StoreMisalignBuffer splits the SD at cycle 18804 into low SW @0x3ffffffffc/mask=0xf000 and high SW @0x4000000000/mask=0xf (50-bit VAddrBits, high bits zero-extended). The misalign-buffer StoreUnit flow drives checkfullva=0 and frm_mabuf=1; DTLB prepf_0 stays 0 and io_requestor_0_resp_bits_excp_0_pf_st stays 0. DTLB eventually returns paddr=0x80009000 at cycle 18916 (P_HI alias), SBuffer emits both stores at cycle 18920, and ROB commits PC 0x800003de at cycle 18921 with no trap CSR update.",
+      "verdict": "violation",
+      "reasoning": "The manual uses mandatory language ('must ... or else a page-fault exception will occur'). The high half of the SD is a 64-bit effective address 0x0000004000000000 and is non-canonical under Sv39. RTL's 50-bit VAddrBits truncation and checkfullva=0 misalign-buffer flow skip the required prefault check, so no page fault is raised and the store is committed/aliased. This is a direct violation of the Sv39 addressing rule, not an implementation-defined choice.",
+      "evidence_refs": [
+        "run/runs/misalign-canon-min-riscv64-xs.bin-nemu/emu.log",
+        "case/attachments/misalign-canon-poc-results/run_nodiff.log",
+        "case/attachments/misalign-canon-poc-results/run_diff_nemu.log",
+        "case/programs/disasm/misalign-canon-min-riscv64-xs.disasm",
+        "report/wave_analysis_report.md",
+        "report/wave_analysis.json",
+        "XiangShan@2e148b41d5:src/main/scala/xiangshan/mem/pipeline/StoreUnit.scala:113-117,189-197,214-229,306,396-398",
+        "XiangShan@2e148b41d5:src/main/scala/xiangshan/mem/lsqueue/StoreMisalignBuffer.scala:349-364,452-504",
+        "XiangShan@2e148b41d5:src/main/scala/xiangshan/cache/mmu/TLB.scala:195-225,464-478"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "privileged",
+      "section": "12.1.8",
+      "title": "Supervisor Cause (scause) Register",
+      "printed_page": 121,
+      "pdf_page": 128,
+      "requirement": "When a store/AMO page fault is taken into S-mode, scause.Exception Code must report 15 (Store/AMO page fault).",
+      "quote": "0    15    Store/AMO page fault",
+      "expected": "Taking the required store page fault would set scause.Exception Code to 15 and sepc to the faulting instruction PC 0x800003de.",
+      "observed": "Waveform cycles 18680-18925 show scause=0, stval=0, mcause=0, mtval=0, vscause=0, vstval=0 and htval=0 throughout; sepc remains 0x80000740 (old value), mepc=0. ROB commits the target store at cycle 18921 with commitValid_0=1, PC 0x800003de, robIdx 0x1a.",
+      "verdict": "violation",
+      "reasoning": "The expected store/AMO page fault (cause 15) was never taken, so no cause CSR was written. This is the CSR-level manifestation of the missing page fault in F1; it is not a separate implementation option.",
+      "evidence_refs": [
+        "run/runs/misalign-canon-min-riscv64-xs.bin-nemu/emu.log",
+        "report/wave_analysis_report.md",
+        "report/wave_analysis.json",
+        "XiangShan@2e148b41d5:src/main/scala/xiangshan/cache/mmu/TLB.scala:464-478"
+      ]
+    },
+    {
+      "id": "F3",
+      "volume": "privileged",
+      "section": "12.1.9",
+      "title": "Supervisor Trap Value (stval) Register",
+      "printed_page": 121,
+      "pdf_page": 128,
+      "requirement": "The hardware platform specifies which exceptions must write stval informatively and which may write zero. If a nonzero stval is written for a misaligned load/store page fault, stval must contain the virtual address of the portion of the access that caused the fault.",
+      "quote": "The hardware platform will specify which exceptions must set stval informatively, which may unconditionally set it to zero, and which may exhibit either behavior, depending on the underlying event that caused the exception. If stval is written with a nonzero value when a misaligned load or store causes an access-fault, page-fault, or hardware-error exception, then stval will contain the virtual address of the portion of the access that caused the fault.",
+      "expected": "The issue expects stval=0x4000000000 (the high-half faulting portion VA), which is a permitted informative value if the platform requires nonzero stval for this page fault; writing zero is also permitted depending on the platform.",
+      "observed": "No trap was taken at all, so stval remained 0 and no faulting-portion VA was recorded. The absence of the trap itself is the violation captured in F1.",
+      "verdict": "implementation_defined",
+      "reasoning": "The spec allows the platform to set stval to zero or to the faulting VA; therefore stval=0 alone is not proof of a spec violation once a trap is properly taken. The actual defect in this issue is the missing page fault and subsequent alias commit (F1/F2), not the choice of stval encoding.",
+      "evidence_refs": [
+        "case/issue.json",
+        "report/wave_analysis_report.md",
+        "report/wave_analysis.json"
+      ]
+    }
+  ],
+  "not_verified": [
+    "Sv48 path was not dynamically exercised; the minimal reproducer uses Sv39 (satp=0x8000000000080003). The Sv48 rule is cited only as background.",
+    "Only the T3 store path was executed and analyzed in this run; the load (T4) and sh (T5) paths from the original harness were not separately executed.",
+    "Physical memory arrays were not directly read to verify final P_LOW/P_HI bytes; waveform evidence uses DTLB final physical addresses and SBuffer/difftest interfaces.",
+    "No independent clean-environment rerun was performed; validation/reproduce.json is not_run."
+  ],
+  "references": [
+    {
+      "label": "RISC-V Privileged Architecture v20260120 Official Release",
+      "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf",
+      "sections": [
+        "Volume II §12.4.1 Addressing and Memory Protection (Sv39), printed p136 / PDF p143",
+        "Volume II §12.1.8 Supervisor Cause (scause) Register / Table 37, printed p120-121 / PDF p127-128",
+        "Volume II §12.1.9 Supervisor Trap Value (stval) Register, printed p121 / PDF p128",
+        "Volume II §12.5.1 Addressing and Memory Protection (Sv48), printed p137 / PDF p144"
+      ]
+    },
+    {
+      "label": "XiangShan RTL commit 2e148b41d52307bb90d0e7812462dacd90bc8b33",
+      "paths": [
+        "src/main/scala/xiangshan/mem/pipeline/StoreUnit.scala",
+        "src/main/scala/xiangshan/mem/lsqueue/StoreMisalignBuffer.scala",
+        "src/main/scala/xiangshan/cache/mmu/TLB.scala"
+      ]
+    }
+  ]
+}

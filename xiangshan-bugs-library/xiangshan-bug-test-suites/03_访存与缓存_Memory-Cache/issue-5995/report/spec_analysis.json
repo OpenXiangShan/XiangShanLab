@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "issue_id": 5995,
+  "manual": {
+    "title": "RISC-V Privileged Architecture",
+    "edition": "v20260120 Official Release",
+    "volume": "privileged",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/"
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "privileged",
+      "section": "15.3.1",
+      "title": "Hypervisor Virtual-Machine Load and Store Instructions",
+      "printed_page": 168,
+      "pdf_page": 175,
+      "requirement": "HLVX.HU/WU replace read permission with execute permission during both translation stages, but for the resulting supervisor physical address the supervisor physical memory attributes must grant both execute and read permissions; the attributes include machine PMAs as modified by PMP.",
+      "quote": "For the supervisor physical address that results from address translation, the supervisor physical memory attributes must grant both execute and read permissions. (The supervisor physical memory attributes are the machine’s physical memory attributes as modified by physical memory protection, Physical Memory Protection, for supervisor level.)",
+      "expected": "In hlvx-pma-xperm-riscv64-xs, PMA entry 0 is configured as a 4 KiB NAPOT region covering target_page with W and R set but X clear. HLVX.WU at 0x800001fe must therefore not read the page and must raise a load access fault: trap_count=1, mcause=5, mtval=0x80002000, mtval2=0, htval=0, and the self-check must print `hlvx-pma-xperm pass` followed by HIT GOOD TRAP.",
+      "observed": "At RTL 4d1d56db9374d8163c1475e0ebf41265ec85d240 with XSNoCTopConfig, the PoC prints trap_count=0, mcause=0, mtval=0x0, mtval2=0x0, htval=0x0, hlvx=0xc33ca55a (the bytes 5a a5 3c c3 at target_page[0..3]), then `FAIL hlvx bypassed PMA execute permission` and HIT BAD TRAP at pc 0x800002ca.",
+      "verdict": "violation",
+      "reasoning": "The PMA entry grants R and W but explicitly omits X. Section 15.3.1 requires both execute and read permissions in the final supervisor physical memory attributes for HLVX, so returning data instead of raising a load access fault violates the architectural permission check. The page translation is disabled and no VS-stage/G-stage alternative can exempt the final PMA execute check.",
+      "evidence_refs": [
+        "case/programs/src/main.c",
+        "case/programs/disasm/hlvx-pma-xperm-riscv64-xs.disasm:147",
+        "run/runs/hlvx-pma-xperm-riscv64-xs-nemu/emu.log",
+        "case/issue.json"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "privileged",
+      "section": "15.3.1",
+      "title": "Hypervisor Virtual-Machine Load and Store Instructions (exception classification)",
+      "printed_page": 168,
+      "pdf_page": 175,
+      "requirement": "HLVX instructions raise the same exceptions as other load instructions rather than fetch exceptions.",
+      "quote": "Although HLVX instructions’ explicit memory accesses require execute permissions, they still raise the same exceptions as other load instructions, rather than raising fetch exceptions instead.",
+      "expected": "When the PMA execute check denies HLVX.WU, the trap must be a load access fault (mcause=5), not an instruction access fault and not no-trap success.",
+      "observed": "No exception was raised at all: trap_count=0 and mcause=0, while HLVX.WU returned the raw target bytes in hlvx=0xc33ca55a.",
+      "verdict": "violation",
+      "reasoning": "The expected exception class is load access fault, consistent with the PoC self-check. The observed absence of any trap is a direct consequence of the missing final PMA execute check in F1 and violates both the permission requirement and the expected load-exception class.",
+      "evidence_refs": [
+        "case/programs/src/main.c",
+        "run/runs/hlvx-pma-xperm-riscv64-xs-nemu/emu.log",
+        "case/issue.json"
+      ]
+    },
+    {
+      "id": "F3",
+      "volume": "privileged",
+      "section": "3.7.1",
+      "title": "Physical Memory Protection (PMP permission checks)",
+      "printed_page": 72,
+      "pdf_page": 79,
+      "requirement": "PMP R, W, and X bits control the corresponding access types; a load that accesses a physical address in a PMP region without read permission raises a load access-fault exception, and §15.3.1 states supervisor PMAs incorporate PMP.",
+      "quote": "Attempting to execute a load, load-reserved, or cache-block management instruction which accesses a physical address within a PMP region without read permissions raises a load access-fault exception.",
+      "expected": "For an HLVX access, final supervisor physical attributes must grant the required permissions; a region lacking execute or read permission must raise a load access fault rather than allow the read.",
+      "observed": "The PoC exercises the implementation's PMA CSRs (0x7c0/0x7c8) rather than a standard PMP entry, so the PMP-specific path is not independently exercised. The failing path is the final PMA execute-permission check described in F1.",
+      "verdict": "not_covered",
+      "reasoning": "The cited PMP clause is consistent with the required permission semantics but is not the configured mechanism in this PoC. This finding records the boundary rather than a separate observed PMP failure.",
+      "evidence_refs": [
+        "case/programs/src/main.c",
+        "case/issue.json"
+      ]
+    }
+  ],
+  "not_verified": [
+    "未运行完整 RISC-V 架构合规测试套件；仅核对与 HLVX 与最终物理内存权限检查直接相关的 Volume II §3.7.1 与 §15.3.1。",
+    "PoC 通过 XiangShan 自定义 PMA CSR 0x7c0/0x7c8 配置区域，未单独覆盖标准 PMP 条目路径，也未开启 VS-stage/G-stage 地址翻译。",
+    "未独立复验上游修复提交的源码变更；结论基于匹配 commit/config 的 trace-enabled EMU 运行、NEMU 参考逻辑与规范文本。"
+  ],
+  "references": [
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=79",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=175",
+    "https://github.com/OpenXiangShan/XiangShan/issues/5995",
+    "XiangShan 4d1d56db9374d8163c1475e0ebf41265ec85d240: XSNoCTopConfig trace-enabled EMU"
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "issue_id": 6482,
+  "manual": {
+    "title": "RISC-V Instruction Set Manual, Volume II: Privileged Architecture",
+    "edition": "v20260120 Official Release",
+    "volume": "privileged",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf"
+  },
+  "overall_verdict": "implementation_defined",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "privileged",
+      "section": "3.1.15",
+      "title": "Machine Cause (mcause) Register",
+      "printed_page": 50,
+      "pdf_page": 57,
+      "requirement": "Exception code 5 with interrupt bit 0 denotes Load access fault in mcause.",
+      "quote": "0 5 Load access fault",
+      "expected": "Both the vector load at 0x80001038 that accesses address 0x4 and the subsequent vector load at 0x80001040 that accesses address 0x8 should trap to M-mode with mcause=0x5 (Load access fault).",
+      "observed": "The commit trace records [25] exception pc 0x80001038 inst 020f8407 cause 0x5 and [31] exception pc 0x80001040 inst 020f8c07 cause 0x5. The reference CSR dump at the second trap reports mcause=0x5, and the waveform at cycle 8982 also shows mcause=0x5.",
+      "verdict": "compliant",
+      "reasoning": "The RTL raised Load access fault for both faults and encoded exception code 5 in mcause, matching Table 16. The mismatch is isolated to mtval, not mcause.",
+      "evidence_refs": [
+        "case/original_logs/001_unit__to__unit.log:58,64,90,188",
+        "run/runs/001_unit__to__unit.elf-nemu/emu.log:59,65,91,189",
+        "run/wave/text/001_unit__to__unit.elf-nemu_events.txt",
+        "report/wave_analysis.json:W2,C5"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "privileged",
+      "section": "3.1.14",
+      "title": "Machine Exception Program Counter (mepc) Register",
+      "printed_page": 49,
+      "pdf_page": 56,
+      "requirement": "When a trap is taken into M-mode, mepc is written with the virtual address of the instruction that was interrupted or that encountered the exception.",
+      "quote": "When a trap is taken into M-mode, mepc is written with the virtual address of the instruction that was interrupted or that encountered the exception.",
+      "expected": "For the second vector load access fault at PC 0x80001040 (vle8.v v24,(t6)), the trap entry should record mepc=0x80001040.",
+      "observed": "The reference CSR dump and the waveform trap event at cycle 8982 both record mepc=0x80001040. The first fault at 0x80001038 is also recorded with mepc=0x80001038 before the trap handler advances mepc by 4 and returns.",
+      "verdict": "compliant",
+      "reasoning": "mepc identifies the instruction that encountered the exception for both traps, so no exception-PC deviation is present.",
+      "evidence_refs": [
+        "case/original_logs/001_unit__to__unit.log:90",
+        "run/runs/001_unit__to__unit.elf-nemu/emu.log:91",
+        "case/programs/disasm/001_unit__to__unit.disasm:1123",
+        "report/wave_analysis.json:W2,C5"
+      ]
+    },
+    {
+      "id": "F3",
+      "volume": "privileged",
+      "section": "3.1.16",
+      "title": "Machine Trap Value (mtval) Register",
+      "printed_page": 52,
+      "pdf_page": 59,
+      "requirement": "When mtval is written with a nonzero value for an access-fault exception on a load, mtval contains the faulting virtual address. The manual also allows the hardware platform to specify which exceptions set mtval informatively and which may set it to zero.",
+      "quote": "When a trap is taken into M-mode, mtval is either set to zero or written with exception-specific information to assist software in handling the trap. ... The hardware platform will specify which exceptions must set mtval informatively, which may unconditionally set it to zero, and which may exhibit either behavior, depending on the underlying event that caused the exception. ... If mtval is written with a nonzero value when a breakpoint, address-misaligned, access-fault, page-fault, or hardware-error exception occurs on an instruction fetch, load, or store, then mtval will contain the faulting virtual address.",
+      "expected": "This platform's NEMU reference model selects informative mtval for Load access faults and expects mtval=0x8 for the second vector load fault at PC 0x80001040 (address 0x8). Under §3.1.16, if the platform writes a nonzero mtval for a load access fault, it must contain the faulting virtual address 0x8.",
+      "observed": "The DUT reports mtval=0x4 for the second fault while NEMU reports right=0x8 and wrong=0x4 at pc=0x008000016a. The waveform shows cycle 8899 (first trap) with mcause=0x5, mepc=0x80001038, mtval=0x4 and cycle 8982 (second trap) with mcause=0x5, mepc=0x80001040, mtval=0x4. Full-waveform inspection shows the first fault's robIdx=56/fullva=0x4 entry survives a flushAfter redirect in LoadExceptionBuffer and suppresses the second fault's robIdx=61/fullva=0x8 entry.",
+      "verdict": "implementation_defined",
+      "reasoning": "The ISA leaves it implementation-defined whether a platform sets mtval to zero or informative values for access faults, and this run has satp=0 (virtual memory disabled), so the policy choice itself is not mandated by the bare ISA text. However, the configured platform/reference model (NEMU difftest) selects informative mtval and the RTL's 0x4 is not a valid platform choice: it is neither zero nor the current faulting VA 0x8, but a stale LoadExceptionBuffer record caused by downgrading the VLS exception redirect to flushAfter. Upstream commit 195b433c321c50f4db1417050adb619e29897816 explicitly fixes this RTL bug for #6482. Thus this is a platform-contract RTL defect and is classified as implementation-defined under the ISA's platform-selectable mtval policy.",
+      "evidence_refs": [
+        "case/original_logs/001_unit__to__unit.log:64,90,188",
+        "run/runs/001_unit__to__unit.elf-nemu/emu.log:65,91,189",
+        "case/programs/disasm/001_unit__to__unit.disasm:1123",
+        "report/wave_analysis.json:W5,W6,C6",
+        "src/main/scala/xiangshan/mem/MemBlock.scala:401-403,1427 @ 5d393413277b3fab3043be145a1d48710586babf",
+        "src/main/scala/xiangshan/mem/lsqueue/LoadQueue.scala:263,269-281 @ 5d393413277b3fab3043be145a1d48710586babf",
+        "src/main/scala/xiangshan/mem/lsqueue/LSQWrapper.scala:187,214 @ 5d393413277b3fab3043be145a1d48710586babf",
+        "src/main/scala/xiangshan/mem/lsqueue/LoadExceptionBuffer.scala:44-95 @ 5d393413277b3fab3043be145a1d48710586babf",
+        "src/main/scala/xiangshan/backend/rob/RobBundles.scala:210-213 @ 5d393413277b3fab3043be145a1d48710586babf"
+      ]
+    }
+  ],
+  "not_verified": [
+    "未运行完整 RISC-V 指令集合规套件；本次仅核对与 #6482 直接相关的 §3.1.14、§3.1.15、§3.1.16。",
+    "未在独立平台配置下验证 mtval 平台策略；本结论依据本 issue 使用的 NEMU ready-nemu.so 参考行为与上游修复提交。",
+    "未逐一运行 reproduce_elf.zip 中的 98 个组合程序，也未覆盖虚拟内存开启（satp!=0）或 store→store 路径的同类 LoadExceptionBuffer/StoreExceptionBuffer 污染。"
+  ],
+  "references": [
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=57",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=56",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=59",
+    "https://github.com/OpenXiangShan/XiangShan/issues/6482",
+    "XiangShan 5d393413277b3fab3043be145a1d48710586babf: src/main/scala/xiangshan/mem/MemBlock.scala, src/main/scala/xiangshan/mem/lsqueue/LoadQueue.scala, src/main/scala/xiangshan/mem/lsqueue/LSQWrapper.scala, src/main/scala/xiangshan/mem/lsqueue/LoadExceptionBuffer.scala, src/main/scala/xiangshan/backend/rob/RobBundles.scala",
+    "Upstream fix commit: 195b433c321c50f4db1417050adb619e29897816 (fix(MemBlock): split VLS exception redirect by flush level (#6548), Fixes #6399, #6482, #6540)"
+  ]
+}

@@ -1,0 +1,146 @@
+{
+  "exit_code": 1,
+  "timed_out": false,
+  "timeout_seconds": 12000.0,
+  "startup_error": false,
+  "duration_seconds": 148.051,
+  "outcome": "bad_trap",
+  "base_outcome": "bad_trap",
+  "events": [
+    {
+      "line": 5,
+      "text": "Core  0's Commit SHA is: 2acbf327cf, dirty: 0"
+    },
+    {
+      "line": 8,
+      "text": "RESULT: BUG minstret=X+1"
+    },
+    {
+      "line": 1614,
+      "text": "[PERF ][time=               10720] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    5"
+    },
+    {
+      "line": 6165,
+      "text": "[PERF ][time=               10720] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+    },
+    {
+      "line": 29830,
+      "text": "[PERF ][time=               10720] SimTop.cpu.l_soc.core_with_l2.l2top.inner.Core 0: HIT BAD TRAP at pc = 0x8000002c"
+    },
+    {
+      "line": 29831,
+      "text": "Core-0 instrCnt = 226, cycleCnt = 10,715, IPC = 0.021092"
+    }
+  ],
+  "diffs": [],
+  "assertions": [],
+  "metrics": {
+    "instrCnt": 226,
+    "cycleCnt": 10715,
+    "terminal_event": "HIT BAD TRAP",
+    "pc": "0x8000002c"
+  },
+  "selfcheck": {
+    "expected": {
+      "regexes": [
+        "RESULT: BUG minstret=X\\+1"
+      ],
+      "forbidden_regexes": [
+        "RESULT: OK"
+      ],
+      "outcomes": [
+        "bad_trap"
+      ],
+      "selfcheck_mismatch": false
+    },
+    "observed": {
+      "matched_regexes": [
+        "RESULT: BUG minstret=X\\+1"
+      ],
+      "missing_regexes": [],
+      "forbidden_hits": [],
+      "outcome": "bad_trap"
+    },
+    "expected_mismatch": false,
+    "matches_expected": true
+  },
+  "command": [
+    "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08",
+    "-i",
+    "case/programs/bin/minstret_write_minimal.bin",
+    "--no-diff",
+    "-I",
+    "100000",
+    "-C",
+    "12000",
+    "--dump-wave-full",
+    "--wave-path=run/wave_full/minstret_write_minimal.bin-selfcheck.vcd"
+  ],
+  "emu": {
+    "target": "emu-2acbf327cf7fb514593acc00d4c41117ec499e08",
+    "sha": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+    "config": "DefaultConfig",
+    "cores": "1",
+    "status": "matched",
+    "path": "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08",
+    "sha256": "646257d6364c4ea9ddc7386f4a2e69bb7087eb3d6af1d0df62bc78f47c5ba6fb",
+    "embedded_commit": "2acbf327cf",
+    "marker_status": "matched",
+    "required_commit": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "observed_commit": "2acbf327cf",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "commit_verified": true,
+    "config_verified": true,
+    "config_match": true
+  },
+  "verified_sha256": "646257d6364c4ea9ddc7386f4a2e69bb7087eb3d6af1d0df62bc78f47c5ba6fb",
+  "verified_embedded_commit": "2acbf327cf",
+  "reference": null,
+  "program": "case/programs/bin/minstret_write_minimal.bin",
+  "log": "run/runs/minstret_write_minimal.bin-selfcheck/emu.log",
+  "env": {},
+  "wave_policy_version": 1,
+  "wave": {
+    "policy_version": 1,
+    "required": true,
+    "status": "captured",
+    "trace_supported": true,
+    "trace_info": {
+      "supported": true,
+      "format": "vcd",
+      "vcd": true,
+      "fst": false
+    },
+    "full": {
+      "path": "run/wave_full/minstret_write_minimal.bin-selfcheck.vcd",
+      "run_relative_path": "minstret_write_minimal.bin-selfcheck.vcd",
+      "package_path": "run/wave_full/minstret_write_minimal.bin-selfcheck.vcd",
+      "format": "vcd",
+      "capture_command": [
+        "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08",
+        "-i",
+        "case/programs/bin/minstret_write_minimal.bin",
+        "--no-diff",
+        "-I",
+        "100000",
+        "-C",
+        "12000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/minstret_write_minimal.bin-selfcheck.vcd"
+      ],
+      "bytes": 2119883468,
+      "sha256": "387ad8b6d3b29da090f557e7f3e9861cc72bbe230e4b9a6eb4f240142d489b2a",
+      "complete": true,
+      "truncated": false,
+      "purged": true,
+      "purged_at": "2026-12-20T16:10:13+08:00",
+      "purge_reason": "analysis_and_report_complete"
+    },
+    "purged": true,
+    "purged_at": "2026-12-20T16:10:13+08:00",
+    "purge_reason": "analysis_and_report_complete"
+  }
+}

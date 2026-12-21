@@ -1,0 +1,315 @@
+{
+  "issue_id": 5943,
+  "folder": ".",
+  "case": "case",
+  "run": "run",
+  "report_dir": "report",
+  "verdict": "reproduced",
+  "reproduced": true,
+  "evidence": "diff_mismatch",
+  "is_rtl_bug": true,
+  "rtl_bug_reason": "复现 vsse16.v 触发 store access fault 时 mtval=0x31（期望 0x19）的真实 RTL 缺陷；根因是 StoreExceptionBuffer.selectOldest 环形 sqIdx 排序错误，上游已由 PR #6108（9045e06331）修复。",
+  "deliver": true,
+  "deterministic_verdict": "reproduced",
+  "deterministic_evidence": "diff_mismatch",
+  "warnings": [
+    "issue 附件 testcase.zip 仅含预编译 seeds_894_.elf，无源码；已保留原始 ELF 并从其 LOAD 段生成 raw BIN。反汇编恢复的 seeds_894_.s 经 build.sh 重建后导出 BIN 与原 BIN 逐字节一致（SHA256 a23af523a62be6d58e07a8890caabcc234650fdf2e960731556accdd9b6e8d35），但重建 ELF 因符号表/RISC-V 属性元数据不同不与原 ELF 逐字节一致（重建 1ce6e8e93a0c2dfb846248615754f6c15c32d6d9f38559bc41f8e10410c11336 vs 原 b97093606ec12e03d63d92a7916594e53f7dd0a28f82207898a84a1900cb8ad7）。",
+    "固定 build 目录中的 emu-f3cc750109cc2a0ff6c12a920221f1a5a324bc75 为 DefaultConfig；issue 报告与维护者评论确认该问题仅在 MinimalConfig（StoreQueueSize=20, VSMergeBufferSize=8）下稳定复现，因此本次使用 worktree f3cc750-minimal 中按 MinimalConfig 构建的 EMU（内嵌 commit f3cc750109, dirty: 0，SHA256 c883b5f0a006b687d66182b21afb5e1348b9baf4daab21a55d2e2323e2e759e1）。",
+    "维护者评论指出该问题由 2bec9bddf90fa1ddd2690f344ef3f34e4346bb9e（PR #5292）引入，并已由 9045e0633128bd6486859a6bbe97f96633a5da4f（PR #6108）修复。"
+  ],
+  "runs": [
+    {
+      "_run_dir": "seeds_894_.elf-nemu",
+      "assertions": [],
+      "base_outcome": "diff_mismatch",
+      "command": [
+        "artifacts/emulator/emu-f3cc750109cc2a0ff6c12a920221f1a5a324bc75",
+        "-i",
+        "case/programs/elf/seeds_894_.elf",
+        "--diff",
+        "artifacts/references/ready-nemu.so",
+        "-C",
+        "200000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/seeds_894_.elf-nemu.vcd"
+      ],
+      "cycleCnt": 18342,
+      "diffs": [
+        {
+          "pc": "0x0080002328",
+          "register": "mtval",
+          "right": "0x0000000000000019",
+          "wrong": "0x0000000000000031"
+        }
+      ],
+      "difftest_enabled": true,
+      "duration_seconds": 31.774,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "MinimalConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "f3cc750109",
+        "log_config": "MinimalConfig",
+        "log_cores": "1",
+        "log_has_rc0": false,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Package build.log records commit f3cc750109 dirty=0, --config MinimalConfig, --num-cores 1; trace-enabled binary embedded marker matched and SHA256 verified. Trace support verified directly in the binary (VerilatedVcdC).",
+        "observed_commit": "f3cc750109",
+        "observed_config": "MinimalConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-f3cc750109cc2a0ff6c12a920221f1a5a324bc75",
+        "required_commit": "f3cc750109cc2a0ff6c12a920221f1a5a324bc75",
+        "required_config": "MinimalConfig",
+        "required_cores": "1",
+        "sha": "f3cc750109cc2a0ff6c12a920221f1a5a324bc75",
+        "sha256": "be249681a901c8bef7d1a691f2e3d75792b4a705daf1c7300e2d3aa9de46bfce",
+        "size_bytes": 193475352,
+        "source": "trace-enabled MinimalConfig build verified by binary marker, SHA256 and VCD trace support",
+        "status": "matched",
+        "target": "emu-f3cc750109cc2a0ff6c12a920221f1a5a324bc75",
+        "threads": "0",
+        "trace": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 5,
+          "text": "Core  0's Commit SHA is: f3cc750109, dirty: 0"
+        },
+        {
+          "line": 189,
+          "text": "  mtval different at pc = 0x0080002328, right = 0x0000000000000019, wrong = 0x0000000000000031"
+        },
+        {
+          "line": 190,
+          "text": "Core 0: ABORT at pc = 0x80002328"
+        },
+        {
+          "line": 191,
+          "text": "Core-0 instrCnt = 2047, cycleCnt = 18342, IPC = 0.111602"
+        }
+      ],
+      "exit_code": 1,
+      "instrCnt": 2047,
+      "kind": "elf",
+      "log": "run/runs/seeds_894_.elf-nemu/emu.log",
+      "metrics": {
+        "cycleCnt": 18342,
+        "instrCnt": 2047,
+        "pc": "0x80002328",
+        "terminal_event": "ABORT"
+      },
+      "model": "nemu",
+      "origin": "source/testcase.zip:seeds_894_.elf",
+      "outcome": "diff_mismatch",
+      "program": "case/programs/elf/seeds_894_.elf",
+      "reference": {
+        "commit": "e79a6313ecb05b3beb85954baf555bcfe427eae9",
+        "commit_source": "user_supplied_unverified",
+        "commit_verified": false,
+        "model": "nemu",
+        "path": "artifacts/references/ready-nemu.so",
+        "sha256": "4cf138520da175976d603b2b619dd216813fe2ac2b9a7dc73ddca11dbe090657",
+        "sha256_verified": true,
+        "size_bytes": 563312
+      },
+      "seconds": 31.774,
+      "selfcheck": null,
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 3600.0,
+      "verified_embedded_commit": "f3cc750109",
+      "verified_sha256": "be249681a901c8bef7d1a691f2e3d75792b4a705daf1c7300e2d3aa9de46bfce",
+      "wave": {
+        "full": {
+          "bytes": 2728973311,
+          "capture_command": [
+            "artifacts/emulator/emu-f3cc750109cc2a0ff6c12a920221f1a5a324bc75",
+            "-i",
+            "case/programs/elf/seeds_894_.elf",
+            "--diff",
+            "artifacts/references/ready-nemu.so",
+            "-C",
+            "200000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/seeds_894_.elf-nemu.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/seeds_894_.elf-nemu.vcd",
+          "path": "run/wave_full/seeds_894_.elf-nemu.vcd",
+          "run_relative_path": "seeds_894_.elf-nemu.vcd",
+          "sha256": "02d100936f3017da2c9911281e84fde43008df757bff0d8ac9f05a7745d2e1fb",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-20T01:40:21+08:00",
+          "purge_reason": "wave_analysis_report_written"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-20T01:40:21+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "programs": [
+    {
+      "name": "seeds_894_.elf",
+      "kind": "elf",
+      "origin": "source/testcase.zip:seeds_894_.elf",
+      "binary": "case/programs/bin/seeds_894_.bin",
+      "elf": "case/programs/elf/seeds_894_.elf",
+      "disasm": "case/programs/disasm/seeds_894_.disasm",
+      "source": null,
+      "assembly": "case/programs/src/seeds_894_.s",
+      "note": "Prebuilt ELF from issue attachment testcase.zip; raw BIN extracted from ELF LOAD segments. Rebuildable lossless disassembly seeds_894_.s + seeds_894_.ld + build.sh rebuilds the BIN byte-for-byte (SHA256 a23af523a62be6d58e07a8890caabcc234650fdf2e960731556accdd9b6e8d35); the rebuilt ELF differs only in symbol/attribute metadata.",
+      "binary_sha256": "a23af523a62be6d58e07a8890caabcc234650fdf2e960731556accdd9b6e8d35",
+      "elf_sha256": "b97093606ec12e03d63d92a7916594e53f7dd0a28f82207898a84a1900cb8ad7",
+      "disasm_sha256": "49dc18d7ec8572ae54e6d1909d598719baf0f99538cfaa3c53255a841d8424be",
+      "assembly_sha256": "679a3e8cb3bf6e5094c51b3a506c1ab16347d9fdf1015be9bde566ec732ca130"
+    }
+  ],
+  "constructed": {
+    "sources": [],
+    "warnings": []
+  },
+  "commit": "f3cc750109cc2a0ff6c12a920221f1a5a324bc75",
+  "short_commit": "f3cc750109",
+  "emulator": {
+    "available": true,
+    "build_status": "done",
+    "chiseldb": "1",
+    "commit_verified": true,
+    "config": "MinimalConfig",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_verified": true,
+    "cores": "1",
+    "difftest": "1",
+    "dirty": false,
+    "embedded_commit": "f3cc750109",
+    "hash_matches_recorded": true,
+    "issue_config": "MinimalConfig",
+    "log_config": "MinimalConfig",
+    "log_cores": "1",
+    "log_has_rc0": false,
+    "log_path": "artifacts/emulator/build.log",
+    "marker_expected": true,
+    "marker_status": "matched",
+    "note": "Package build.log records commit f3cc750109 dirty=0, --config MinimalConfig, --num-cores 1; trace-enabled binary embedded marker matched and SHA256 verified. Trace support verified directly in the binary (VerilatedVcdC).",
+    "observed_commit": "f3cc750109",
+    "observed_config": "MinimalConfig",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-f3cc750109cc2a0ff6c12a920221f1a5a324bc75",
+    "required_commit": "f3cc750109cc2a0ff6c12a920221f1a5a324bc75",
+    "required_config": "MinimalConfig",
+    "required_cores": "1",
+    "sha": "f3cc750109cc2a0ff6c12a920221f1a5a324bc75",
+    "sha256": "be249681a901c8bef7d1a691f2e3d75792b4a705daf1c7300e2d3aa9de46bfce",
+    "size_bytes": 193475352,
+    "source": "trace-enabled MinimalConfig build verified by binary marker, SHA256 and VCD trace support",
+    "status": "matched",
+    "target": "emu-f3cc750109cc2a0ff6c12a920221f1a5a324bc75",
+    "threads": "0",
+    "trace": "vcd"
+  },
+  "commit_evidence": {
+    "sha": "f3cc750109",
+    "source": "comments.md",
+    "reason": "报告者在评论中明确说明使用 commit f3cc750 复现"
+  },
+  "reference": {
+    "commit": "e79a6313ecb05b3beb85954baf555bcfe427eae9",
+    "commit_source": "user_supplied_unverified",
+    "commit_verified": false,
+    "model": "nemu",
+    "nemu": {
+      "commit": "e79a6313ecb05b3beb85954baf555bcfe427eae9",
+      "model": "nemu",
+      "path": "artifacts/references/ready-nemu.so",
+      "sha256": "4cf138520da175976d603b2b619dd216813fe2ac2b9a7dc73ddca11dbe090657"
+    },
+    "path": "artifacts/references/ready-nemu.so",
+    "sha256": "4cf138520da175976d603b2b619dd216813fe2ac2b9a7dc73ddca11dbe090657",
+    "sha256_verified": true,
+    "size_bytes": 563312
+  },
+  "ai_triage": {
+    "status": "ok",
+    "program": "seeds_894_.elf",
+    "model": "nemu",
+    "verdict": "matches_issue",
+    "confidence": 0.99,
+    "issue_expected": "在 PC=0x800023dc 执行 vsse16.v v20,(s3),t4（s3=0x19, t4=1, vl=25）时，应触发 store access fault（mcause=7）并将 mtval 记录为首个出错元素地址 0x19，而不是较晚元素地址 0x31。",
+    "observed": "在匹配 f3cc750109 的 MinimalConfig EMU 上，commit trace 最后一条为 exception pc=0x800023dc inst=0bd9da27 cause=7（vsse16.v）；difftest 在 pc=0x0080002328 报告 mtval different：right=0x19、wrong=0x31，随后 ABORT（instrCnt=2047, cycleCnt=18342）。",
+    "reason": "异常由目标 vsse16.v 正确触发（mcause=7, mepc=0x800023dc），但 DUT 的 mtval 为 0x31（element 24 地址）而 NEMU 为 0x19（element 0 地址），与 issue 描述的 mtval 被较晚向量元素覆盖完全一致。RTL 中 StoreExceptionBuffer.selectOldest 使用环形 sqIdx 排序，MinimalConfig 下 StoreQueueSize=20 导致 25 元素拆分 flow 回绕并选错最早异常。",
+    "alternate_explanation": "无；同一提交、同一 MinimalConfig 参数（StoreQueueSize=20, VSMergeBufferSize=8）与原始附件 ELF 下复现出与 issue 相同的 mismatch PC 与 mtval 值。DefaultConfig 下因 StoreQueueSize 较大不触发该回绕，与评论说明一致。",
+    "evidence_lines": [
+      "L4: Core  0's Commit SHA is: f3cc750109, dirty: 0",
+      "L64: [31] exception pc 00000000800023dc inst 0bd9da27 cause 0000000000000007 <--",
+      "L90: mcause: 0x0000000000000007      mepc: 0x00000000800023dc     mtval: 0x0000000000000019",
+      "L188: mtval different at pc = 0x0080002328, right = 0x0000000000000019, wrong = 0x0000000000000031",
+      "L189: Core 0: ABORT at pc = 0x80002328",
+      "L190: Core-0 instrCnt = 2047, cycleCnt = 18342, IPC = 0.111602"
+    ]
+  },
+  "reason": null,
+  "seconds": 4.63,
+  "report": "report/run_report.md",
+  "wave_policy_version": 1,
+  "wave_analysis_required": true,
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 2728973311,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "be249681a901c8bef7d1a691f2e3d75792b4a705daf1c7300e2d3aa9de46bfce",
+        "format": "vcd",
+        "path": "run/wave_full/seeds_894_.elf-nemu.vcd",
+        "program": "seeds_894_.elf",
+        "purged": true,
+        "run": "seeds_894_.elf-nemu",
+        "sha256": "02d100936f3017da2c9911281e84fde43008df757bff0d8ac9f05a7745d2e1fb",
+        "source_run": "run/runs/seeds_894_.elf-nemu/emu.log",
+        "purged_at": "2026-12-20T01:40:21+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "purged": true,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/seeds_894_.elf-nemu_window.vcd",
+    "window_waveforms": [
+      "run/wave/seeds_894_.elf-nemu_window.vcd"
+    ],
+    "purged_at": "2026-12-20T01:40:21+08:00",
+    "purge_reason": "wave_analysis_report_written",
+    "purged_full_waveforms": [
+      "run/wave_full/seeds_894_.elf-nemu.vcd"
+    ]
+  }
+}

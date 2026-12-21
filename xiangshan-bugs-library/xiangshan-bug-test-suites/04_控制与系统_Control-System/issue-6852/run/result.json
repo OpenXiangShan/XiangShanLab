@@ -1,0 +1,362 @@
+{
+  "ai_triage": {
+    "alternate_explanation": "不存在 cycle/time 读取时刻未定义的歧义：本复现只使用架构上必须精确统计已退休指令的 instret/minstret，且同一段 8 条指令的重复差值稳定暴露顺序错误。",
+    "confidence": 0.99,
+    "evidence_lines": [
+      "run/runs/instret-selfcheck/emu.log:3-7 A-E counter deltas not 9",
+      "run/runs/instret-selfcheck/emu.log:8 FAIL",
+      "run/runs/instret-selfcheck/emu.log:27870-27874 marker e7bab53e66, HIT BAD TRAP at pc=0x80000180, instrCnt=4648, cycleCnt=26499",
+      "case/programs/disasm/instret.disasm: 0x80000180 bad-trap 指令",
+      "RTL e7bab53e66 src/main/scala/xiangshan/backend/fu/NewCSR/CSROoORead.scala:10-38: waitForwardInOrderCsrReadList 缺少 instret/minstret",
+      "RTL e7bab53e66 src/main/scala/xiangshan/backend/rename/Rename.scala:290-297: 非列表 csrr 不 wait-forward/block-backward"
+    ],
+    "issue_expected": "显式 CSR 读发生在所有可能修改 instret/minstret 的更老指令之后，且返回本指令执行前的状态；两次 csrr 之间 8 条指令的差值必须为 9。",
+    "issue_validity": "valid",
+    "model": "selfcheck",
+    "observed": "A/B 为 0x5 0x0 0x0 0x0，C 为 0x5 0x5 0x0 0x22，D/E 全为 0x0；程序打印 FAIL 并以 HIT BAD TRAP 结束于 pc=0x80000180（instrCnt=4648、cycleCnt=26499）。",
+    "program": "instret.bin",
+    "reason": "A–E 全部差值错误且程序 bad trap 位置与 issue 报告一致；RTL 的 waitForwardInOrderCsrReadList 缺少 instret/minstret，Rename 对其不阻塞旧指令回写，正好解释计数器读到尚未包含已退休指令的旧值。",
+    "run_model": "codex",
+    "semantic_verdict": "matches_issue",
+    "status": "ok",
+    "verdict": "matches_issue"
+  },
+  "attempts": [
+    {
+      "config": "KunminghuV2Config",
+      "config_match": true,
+      "emulator_status": "matched",
+      "reason": "metadata.json 与 description.md 均给出 XiangShan commit e7bab53e66dfb3c4a1d11cf9519b0396f8576cae（kunminghu-v2，KunminghuV2Config）；build.log 记录 config=KunminghuV2Config、threads=16、--num-cores 1、sha=e7bab53e66、dirty=0、unshare/make rc=0；运行 marker 为 e7bab53e66, dirty: 0。",
+      "resolved": "e7bab53e66dfb3c4a1d11cf9519b0396f8576cae",
+      "sha": "e7bab53e66dfb3c4a1d11cf9519b0396f8576cae",
+      "source": "metadata.json:rtl_commit; description.md Environment; artifacts/emulator/build.log; runtime EMU marker",
+      "usable_for_difftest": false
+    }
+  ],
+  "case": "case",
+  "commit": "e7bab53e66dfb3c4a1d11cf9519b0396f8576cae",
+  "commit_evidence": {
+    "reason": "metadata.json 与 description.md 均给出 XiangShan commit e7bab53e66dfb3c4a1d11cf9519b0396f8576cae（kunminghu-v2，KunminghuV2Config）；build.log 记录 config=KunminghuV2Config、threads=16、--num-cores 1、sha=e7bab53e66、dirty=0、unshare/make rc=0；运行 marker 为 e7bab53e66, dirty: 0。",
+    "sha": "e7bab53e66dfb3c4a1d11cf9519b0396f8576cae",
+    "source": "metadata.json:rtl_commit; description.md Environment; artifacts/emulator/build.log; runtime EMU marker"
+  },
+  "constructed": {
+    "sources": [],
+    "warnings": [
+      "未新构造最小复现程序；使用 issue 原始附件中的程序四件套（部分汇编/ELF 为从原始产物恢复或重建，详见 case/programs/programs.json）。"
+    ]
+  },
+  "deliver": true,
+  "deterministic_evidence": "selfcheck_instret_delta_mismatch_and_bad_trap_at_0x80000180",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "L2: === 2026-12-18T11:51:05+08:00 start emu-e7bab53e66dfb3c4a1d11cf9519b0396f8576cae-KunminghuV2Config on bug-static-open15-w17 (config=KunminghuV2Config threads=16 trace=1 difftest=1 chisel=1)",
+      "L64: HEAD is now at e7bab53e66 submodule(ready-to-run): Bump nemu ref in ready-to-run",
+      "L590: === 2026-12-18T11:53:51+08:00 make config=KunminghuV2Config threads=16 trace=1 difftest=1 chisel=1 jobs=12 ldflags=-static",
+      "L595: --num-cores 1 --with-chiseldb --target systemverilog ... --enable-difftest --full-stacktrace",
+      "L2166: [860] [CommitIDModule] SHA=e7bab53e66",
+      "L2167: [860] [CommitIDModule] dirty=0",
+      "L3087: === 2026-12-18T12:36:29+08:00 make complete",
+      "L3088: ### 2026-12-18T12:36:31+08:00 unshare/make rc=0 timeout=False"
+    ],
+    "build_log_sha256": "921d15d96a284cbda8d61d4e213c0af85f481d57feac84d7c945b2e48f58f3c5",
+    "build_status": "done",
+    "chiseldb": "1",
+    "commit_verified": true,
+    "config": "KunminghuV2Config",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_note": "description.md Environment 明确给出 XiangShan e7bab53e66、KunminghuV2Config；build.log 记录 --config KunminghuV2Config、--num-cores 1，运行日志为单 Core 0。",
+    "config_source": "explicit: description.md Environment; build log --config KunminghuV2Config and --num-cores 1; single Core 0 runtime log",
+    "config_verified": true,
+    "cores": "1",
+    "difftest": "1",
+    "dirty": false,
+    "embedded_commit": "e7bab53e66",
+    "embedded_commit_marker": "Core  0's Commit SHA is: e7bab53e66, dirty: 0",
+    "log_config": "KunminghuV2Config",
+    "log_cores": "1",
+    "log_has_rc0": true,
+    "log_path": "artifacts/emulator/build.log",
+    "marker_expected": true,
+    "marker_status": "matched",
+    "note": "Trace-enabled VerilatedVcdC EMU for exact commit e7bab53e66dfb3c4a1d11cf9519b0396f8576cae, KunminghuV2Config, 1 core; embedded marker verified.",
+    "observed_commit": "e7bab53e66",
+    "observed_config": "KunminghuV2Config",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-e7bab53e66dfb3c4a1d11cf9519b0396f8576cae-KunminghuV2Config",
+    "required_commit": "e7bab53e66dfb3c4a1d11cf9519b0396f8576cae",
+    "required_config": "KunminghuV2Config",
+    "required_cores": "1",
+    "sha": "e7bab53e66dfb3c4a1d11cf9519b0396f8576cae",
+    "sha256": "772b62d05e9d9e3a5458d571ba8d24d9e9c1bcfd97fe907e4d645ff87dc14120",
+    "size_bytes": 295773544,
+    "source": "shared artifacts/legacy-build build emu-e7bab53e66dfb3c4a1d11cf9519b0396f8576cae-KunminghuV2Config with build log copied into package; shared emulator index and legacy build directory were not modified",
+    "status": "matched",
+    "target": "emu-e7bab53e66dfb3c4a1d11cf9519b0396f8576cae-KunminghuV2Config",
+    "threads": "16",
+    "trace": "vcd"
+  },
+  "evidence": "selfcheck cases A-E counter deltas not 9 (A/B=5 0 0 0, C=5 5 0 0x22, D/E=0 0 0 0); FAIL; HIT BAD TRAP at pc=0x80000180",
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 6852,
+  "issue_validity": "valid",
+  "program_reproduced": true,
+  "programs": [
+    {
+      "assembly": "case/programs/src/instret.s",
+      "assembly_sha256": "09e50419474745174af174c5f65b5de3e133b90c670b35c50f6b6e5f94c6c756",
+      "binary": "case/programs/bin/instret.bin",
+      "binary_sha256": "b5f7e00f18b701059ac68a99aa48da5e5350630e78846468f11d209fc1e3c804",
+      "disasm": "case/programs/disasm/instret.disasm",
+      "disasm_sha256": "95b484d4b7d22ed8ee8f9b7e3b32bee10746ed9402bd88e1900cf62f19a76a99",
+      "elf": "case/programs/elf/instret.elf",
+      "elf_kind": "original",
+      "elf_origin": "case/attachments/xiangshan-instret-read-order.tar.gz:xiangshan-instret-read-order/instret.elf (exactly preserved as case/programs/elf/instret.elf)",
+      "elf_sha256": "6ffad82dc2a5eb0e5336f292d835ef29a1da0b5555c4b2a01773e1ed749ec5d4",
+      "key_addresses": {
+        "case_a_read_loop": "0x80000024",
+        "entry": "0x80000000",
+        "fail_bad_trap": "0x80000180"
+      },
+      "kind": "raw",
+      "name": "instret.bin",
+      "note": "Issue 附件原样提供 instret.S、link.ld 与 instret.elf；包内 ELF 与附件 ELF 逐字节一致，assembly 与附件源码逐字节一致。包内 flat BIN 由原始 ELF 导出，并与 case/programs/src/build.sh 从 instret.s 重建的 BIN 逐字节一致（SHA256 b5f7e00f18b701059ac68a99aa48da5e5350630e78846468f11d209fc1e3c804）；重建 ELF 因链接/ELF 元数据差异未与原 ELF 逐字节一致（重建 SHA256 ef85bb186203cbcd440efc9ebdbccfea0aef4d64af65894abf37494077b00362）。",
+      "origin": "case/attachments/xiangshan-instret-read-order.tar.gz:xiangshan-instret-read-order/instret.elf (flat BIN derived from original ELF; byte-identical to rebuild from original instret.S)",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "elf_byte_identical": false,
+        "elf_note": "包内 ELF 为原始附件精确副本；重建 ELF 仅链接/ELF 元数据不同，重建 BIN 与原始 BIN 逐字节一致。",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64",
+        "march": "rv64gc_zicsr_zicntr",
+        "rebuilt_bin_sha256": "b5f7e00f18b701059ac68a99aa48da5e5350630e78846468f11d209fc1e3c804",
+        "rebuilt_elf_sha256": "ef85bb186203cbcd440efc9ebdbccfea0aef4d64af65894abf37494077b00362",
+        "source": "case/programs/src/instret.s",
+        "toolchain": "riscv64-unknown-elf-gcc + objcopy"
+      },
+      "source": "case/attachments/extracted/xiangshan-instret-read-order/instret.S"
+    }
+  ],
+  "reason": "reproduced：在精确匹配 commit e7bab53e66dfb3c4a1d11cf9519b0396f8576cae、KunminghuV2Config、1 core 的 trace-enabled RTL EMU 上运行 instret.bin（selfcheck），A/B 差值为 5 0 0 0、C 为 5 5 0 0x22、D/E 全 0，均非要求的 9；程序打印 FAIL 并 HIT BAD TRAP at pc=0x80000180（instrCnt=4648、cycleCnt=26499），与 issue 报告完全一致。RTL 中 waitForwardInOrderCsrReadList 缺少 instret/minstret，rename 未使其等待更老指令，构成真实运行时 RTL bug，deliver=true。",
+  "reference": {
+    "commit": "",
+    "model": "selfcheck",
+    "note": "程序自带差值检查并以 bad trap 结束；附件 Sail 输出仅作规范期望对照证据，不依赖 NEMU/Spike 参考库。",
+    "path": null
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "在精确匹配 commit e7bab53e66dfb3c4a1d11cf9519b0396f8576cae（KunminghuV2Config，1 core）的 RTL EMU 上实际运行 instret.bin：A–E 五组 csrr(instret/minstret) 差值均非 9（0/5/0x22 等），程序最终 FAIL 并以 bad trap 结束。RTL src/main/scala/xiangshan/backend/fu/NewCSR/CSROoORead.scala:10-38 的 waitForwardInOrderCsrReadList 未包含 instret/minstret（也未覆盖事件计数器）；src/main/scala/xiangshan/backend/rename/Rename.scala:290-297 对不在该列表中的 CSRR 不设置 waitForward/blockBackward。因此 csrr 可能在更老指令提交或更新计数器前读值，违反显式 CSR 读必须排在可能修改该 CSR 的更老指令之后的架构顺序要求。",
+  "run": "run",
+  "runs": [
+    {
+      "_run_dir": "instret-selfcheck",
+      "assertions": [],
+      "base_outcome": "bad_trap",
+      "command": [
+        "artifacts/emulator/emu-e7bab53e66dfb3c4a1d11cf9519b0396f8576cae-KunminghuV2Config",
+        "-i",
+        "case/programs/bin/instret.bin",
+        "--no-diff",
+        "--ram-size=8386560MB",
+        "-C",
+        "2000000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/instret-selfcheck.vcd"
+      ],
+      "diffs": [],
+      "duration_seconds": 165.324,
+      "emu": {
+        "commit_verified": true,
+        "config": "KunminghuV2Config",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "embedded_commit": "e7bab53e66",
+        "marker_status": "matched",
+        "observed_commit": "e7bab53e66",
+        "observed_config": "KunminghuV2Config",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-e7bab53e66dfb3c4a1d11cf9519b0396f8576cae-KunminghuV2Config",
+        "required_commit": "e7bab53e66dfb3c4a1d11cf9519b0396f8576cae",
+        "required_config": "KunminghuV2Config",
+        "required_cores": "1",
+        "sha": "e7bab53e66dfb3c4a1d11cf9519b0396f8576cae",
+        "sha256": "772b62d05e9d9e3a5458d571ba8d24d9e9c1bcfd97fe907e4d645ff87dc14120",
+        "status": "matched",
+        "target": "emu-e7bab53e66dfb3c4a1d11cf9519b0396f8576cae-KunminghuV2Config"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 8,
+          "text": "FAIL"
+        },
+        {
+          "line": 1494,
+          "text": "[PERF ][time=               26504] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    7"
+        },
+        {
+          "line": 6036,
+          "text": "[PERF ][time=               26504] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 27870,
+          "text": "Core  0's Commit SHA is: e7bab53e66, dirty: 0"
+        },
+        {
+          "line": 27873,
+          "text": "Core 0: HIT BAD TRAP at pc = 0x80000180"
+        },
+        {
+          "line": 27874,
+          "text": "Core-0 instrCnt = 4,648, cycleCnt = 26,499, IPC = 0.175403"
+        }
+      ],
+      "exit_code": 1,
+      "kind": "raw",
+      "log": "run/runs/instret-selfcheck/emu.log",
+      "metrics": {
+        "cycleCnt": 26499,
+        "instrCnt": 4648,
+        "pc": "0x80000180",
+        "terminal_event": "HIT BAD TRAP"
+      },
+      "model": "selfcheck",
+      "origin": "case/attachments/xiangshan-instret-read-order.tar.gz:xiangshan-instret-read-order/instret.elf (flat BIN derived from original ELF; byte-identical to rebuild from original instret.S)",
+      "outcome": "bad_trap",
+      "program": "case/programs/bin/instret.bin",
+      "reference": null,
+      "seconds": 165.324,
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [],
+          "outcomes": [
+            "bad_trap"
+          ],
+          "regexes": [
+            "A  minstret, 8 addi.*0x5 0x0 0x0 0x0",
+            "^FAIL$"
+          ],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [
+            "A  minstret, 8 addi.*0x5 0x0 0x0 0x0",
+            "^FAIL$"
+          ],
+          "missing_regexes": [],
+          "outcome": "bad_trap"
+        }
+      },
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 3600.0,
+      "verified_embedded_commit": "e7bab53e66",
+      "verified_sha256": "772b62d05e9d9e3a5458d571ba8d24d9e9c1bcfd97fe907e4d645ff87dc14120",
+      "wave": {
+        "full": {
+          "bytes": 5081818745,
+          "capture_command": [
+            "artifacts/emulator/emu-e7bab53e66dfb3c4a1d11cf9519b0396f8576cae-KunminghuV2Config",
+            "-i",
+            "case/programs/bin/instret.bin",
+            "--no-diff",
+            "--ram-size=8386560MB",
+            "-C",
+            "2000000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/instret-selfcheck.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/instret-selfcheck.vcd",
+          "path": "run/wave_full/instret-selfcheck.vcd",
+          "run_relative_path": "instret-selfcheck.vcd",
+          "sha256": "25c9f50fdb624d5418ad78f6bedaaa4e3d133a99ee6a51938c993decf67fe00e",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-21T06:19:20+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-21T06:19:20+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "seconds": 165.324,
+  "semantic_verdict": "matches_issue",
+  "short_commit": "e7bab53e66",
+  "title": "[Bug] csrr of minstret/instret is not ordered after older instructions (counters missing from waitForwardInOrderCsrReadList)",
+  "verdict": "reproduced",
+  "warnings": [
+    "原始附件 xiangshan-instret-read-order.tar.gz 提供 instret.S、link.ld 与原 ELF；包内 ELF 与源码为附件精确副本。",
+    "包内 flat BIN 由原始 ELF 导出，并与从 instret.s 隔离重建的 BIN 逐字节一致；重建 ELF 因链接/ELF 元数据差异未与原 ELF 逐字节一致。",
+    "输入 metadata.json 标明 has_comments=false；未抓取或伪造 GitHub 评论。",
+    "该程序为 selfcheck，不依赖包内 NEMU/Spike 参考库；附件 Sail 结果仅作为 issue 原始期望证据保留。",
+    "完整波形仅在分析期间保留在 run/wave_full/；分析报告完成后清理并保留元数据；交付关键窗口位于 run/wave/。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "medium",
+    "full_waveforms": [
+      {
+        "bytes": 5081818745,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "772b62d05e9d9e3a5458d571ba8d24d9e9c1bcfd97fe907e4d645ff87dc14120",
+        "format": "vcd",
+        "path": "run/wave_full/instret-selfcheck.vcd",
+        "program": "instret.bin",
+        "purged": true,
+        "run": "instret-selfcheck",
+        "sha256": "25c9f50fdb624d5418ad78f6bedaaa4e3d133a99ee6a51938c993decf67fe00e",
+        "source_run": "run/runs/instret-selfcheck/emu.log",
+        "purged_at": "2026-12-21T06:19:20+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "purged": true,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/instret-selfcheck_window.vcd",
+    "window_waveforms": [
+      "run/wave/instret-selfcheck_window.vcd"
+    ],
+    "purged_at": "2026-12-21T06:19:20+08:00",
+    "purge_reason": "analysis_and_report_complete",
+    "purged_full_waveforms": [
+      "run/wave_full/instret-selfcheck.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1
+}

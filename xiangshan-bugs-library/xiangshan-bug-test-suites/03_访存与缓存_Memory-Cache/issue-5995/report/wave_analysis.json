@@ -1,0 +1,376 @@
+{
+  "bug_consistency": {
+    "checks": [
+      {
+        "detail": "reproduced=true 且 is_rtl_bug=true，触发强制波形分析",
+        "evidence": [],
+        "id": "C1",
+        "name": "reproduced_and_rtl_bug",
+        "run": "hlvx-pma-xperm-riscv64-xs-nemu",
+        "status": "pass"
+      },
+      {
+        "detail": "目标 PC 0x800001fe 来源：cli:--target-pc",
+        "evidence": [
+          "cli:--target-pc=0x800001fe",
+          "case/issue.json:failing_pc=0x800002ca"
+        ],
+        "id": "C2",
+        "name": "target_pc_resolved",
+        "run": "hlvx-pma-xperm-riscv64-xs-nemu",
+        "status": "pass"
+      },
+      {
+        "detail": "反汇编 case/programs/disasm/hlvx-pma-xperm-riscv64-xs.disasm: 800001fe:\t6835c573          \t.word\t0x6835c573",
+        "evidence": [
+          "case/programs/disasm/hlvx-pma-xperm-riscv64-xs.disasm"
+        ],
+        "id": "C3",
+        "name": "target_pc_in_disasm",
+        "run": "hlvx-pma-xperm-riscv64-xs-nemu",
+        "status": "pass"
+      },
+      {
+        "detail": "在 8 个波形事件中观察到目标 PC",
+        "evidence": [
+          "rob_commit@7505",
+          "rob_commit@7506",
+          "rob_commit@7507",
+          "rob_commit@7508",
+          "rob_commit@7509",
+          "rob_commit@7510",
+          "rob_commit@7511",
+          "rob_commit@7512"
+        ],
+        "id": "C4",
+        "name": "target_pc_in_waveform",
+        "run": "hlvx-pma-xperm-riscv64-xs-nemu",
+        "status": "pass"
+      },
+      {
+        "detail": "人工复核：目标 HLVX 指令在 cycle 7505-7512 提交，期间未出现 mcause/mepc/mtval/stval/scause/sepc 写入，mcause=0/mepc=0/mtval=0 保持不变；该缺失 trap 正是 buggy RTL 的预期观察（规范要求产生 load access fault）",
+        "evidence": [
+          "run/wave/text/hlvx-pma-xperm-riscv64-xs-nemu_events.txt: CSR changed=mtvec at cycle 7332 (mtvec=0x8000012c), mcause=0 mepc=0 mtval=0",
+          "run/wave/text/hlvx-pma-xperm-riscv64-xs-nemu_events.txt: no CSR/trap update recorded at cycles 7505-7512"
+        ],
+        "id": "C5",
+        "name": "trap_mepc_matches_target",
+        "run": "hlvx-pma-xperm-riscv64-xs-nemu",
+        "status": "pass"
+      },
+      {
+        "detail": "人工复核：波形 UART 输出 trap_count=0 mcause=0 mtval=0x0 mtval2=0x0 htval=0x0 hlvx=0xc33ca55a 与 run 日志及 PoC 自检失败签名一致；HLVX 成功读回 0xc33ca55a，未触发 load access fault",
+        "evidence": [
+          "run/wave/text/hlvx-pma-xperm-riscv64-xs-nemu_events.txt: trap_count=0 mcause=0 mtval=0x0 mtval2=0x0 htval=0x0 hlvx=0xc33ca55a",
+          "run/wave/text/hlvx-pma-xperm-riscv64-xs-nemu_events.txt: FAIL hlvx bypassed PMA execute permission",
+          "run/runs/hlvx-pma-xperm-riscv64-xs-nemu/emu.log"
+        ],
+        "id": "C6",
+        "name": "reported_actual_matches_waveform",
+        "run": "hlvx-pma-xperm-riscv64-xs-nemu",
+        "status": "pass"
+      },
+      {
+        "detail": "人工复核：完整波形导出的 UART 事件文本与 run/runs/hlvx-pma-xperm-riscv64-xs-nemu/emu.log 的启动行、trap_count/FAIL 行及断言行一致",
+        "evidence": [
+          "run/wave/text/hlvx-pma-xperm-riscv64-xs-nemu_events.txt: hlvx-pma-xperm start",
+          "run/wave/text/hlvx-pma-xperm-riscv64-xs-nemu_events.txt: Assertion fail at main.c:124",
+          "run/runs/hlvx-pma-xperm-riscv64-xs-nemu/emu.log"
+        ],
+        "id": "C7",
+        "name": "uart_matches_run_result",
+        "run": "hlvx-pma-xperm-riscv64-xs-nemu",
+        "status": "pass"
+      }
+    ],
+    "confidence": "high",
+    "contradictions": [],
+    "unverified": [
+      "自动脚本完成确定性核对；人工已复核目标 HLVX 提交与 CSR/UART 证据，未展开完整流水线逐级因果链"
+    ],
+    "verdict": "consistent"
+  },
+  "clock": "TOP.clock",
+  "covered": {
+    "programs": [
+      "hlvx-pma-xperm-riscv64-xs.bin"
+    ],
+    "signals": [
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+      "TOP.SimTop.difftest_uart_out_ch[7:0]",
+      "TOP.SimTop.difftest_uart_out_valid",
+      "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_valid",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]",
+      "TOP.clock"
+    ],
+    "time_windows": [
+      {
+        "end_cycle": 7812,
+        "end_time": 15624,
+        "run": "hlvx-pma-xperm-riscv64-xs-nemu",
+        "start_cycle": 7355,
+        "start_time": 14710
+      }
+    ]
+  },
+  "disasm": "case/programs/disasm/hlvx-pma-xperm-riscv64-xs.disasm",
+  "findings": [
+    {
+      "claim": "目标 PC 0x800001fe 在波形中被观察到",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 7505,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x800001fe"
+        },
+        {
+          "cycle": 7506,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x800001fe"
+        },
+        {
+          "cycle": 7507,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x800001fe"
+        },
+        {
+          "cycle": 7508,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x800001fe"
+        },
+        {
+          "cycle": 7509,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x800001fe"
+        },
+        {
+          "cycle": 7510,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x800001fe"
+        },
+        {
+          "cycle": 7511,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x800001fe"
+        },
+        {
+          "cycle": 7512,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x800001fe"
+        }
+      ],
+      "id": "W1",
+      "run": "hlvx-pma-xperm-riscv64-xs-nemu"
+    },
+    {
+      "claim": "目标 PC 与反汇编指令对应",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 7505,
+          "detail": ".word\t0x6835c573",
+          "signal": "disasm",
+          "value": "6835c573"
+        }
+      ],
+      "id": "W4",
+      "run": "hlvx-pma-xperm-riscv64-xs-nemu"
+    },
+    {
+      "claim": "目标 HLVX 提交期间没有 trap CSR 更新，符合 buggy RTL 未拦截非法 PMA 访问的实际行为",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 7332,
+          "detail": "CSR changed=mtvec; mcause=0 mepc=0 mtval=0 privilegeMode=0x3",
+          "signal": "CSR snapshot",
+          "value": "mcause=0x0 mepc=0x0 mtval=0x0"
+        },
+        {
+          "cycle": 7505,
+          "detail": "HLVX.WU at 0x800001fe retires with no trap CSR write through cycle 7512",
+          "signal": "rob_commit + CSR snapshot",
+          "value": "no_trap"
+        }
+      ],
+      "id": "W5",
+      "run": "hlvx-pma-xperm-riscv64-xs-nemu"
+    },
+    {
+      "claim": "波形 UART 输出与 run 日志的 PoC 自检失败签名一致",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 7812,
+          "detail": "UART: trap_count=0 mcause=0 mtval=0x0 mtval2=0x0 htval=0x0 hlvx=0xc33ca55a; FAIL hlvx bypassed PMA execute permission",
+          "signal": "TOP.SimTop.difftest_uart_out_ch[7:0]",
+          "value": "trap_count=0 hlvx=0xc33ca55a FAIL"
+        }
+      ],
+      "id": "W6",
+      "run": "hlvx-pma-xperm-riscv64-xs-nemu"
+    }
+  ],
+  "full_waveforms": [
+    {
+      "bytes": 7272389059,
+      "complete": true,
+      "delivery_included": false,
+      "emu_sha256": "590ed1b2a56a9cbc9f42503d0d0090796bbeb062ee89b02009b5d9226aa30cc8",
+      "format": "vcd",
+      "path": "run/wave_full/hlvx-pma-xperm-riscv64-xs-nemu.vcd",
+      "program": "hlvx-pma-xperm-riscv64-xs.bin",
+      "purged": true,
+      "run": "hlvx-pma-xperm-riscv64-xs-nemu",
+      "sha256": "78161e537e4bac4cda0b004296b5f861c0c57db6905332cb980ab6fa894ec79d",
+      "source_run": "run/runs/hlvx-pma-xperm-riscv64-xs-nemu/emu.log",
+      "purged_at": "2026-12-20T05:03:07+08:00",
+      "purge_reason": "wave_analysis_report_written"
+    }
+  ],
+  "generated_at": "2026-12-20T05:03:07+08:00",
+  "issue_id": 5995,
+  "not_covered": [
+    "仅覆盖当前选中程序",
+    "自动脚本只读取有限的 PC/CSR/UART 信号，未证明完整流水线因果链",
+    "关键窗口为选定信号的派生 VCD；完整波形位于 run/wave_full/，分析/报告完成后清理并保留元数据，不随 deliver 交付"
+  ],
+  "notes": [],
+  "programs": [
+    "hlvx-pma-xperm-riscv64-xs.bin"
+  ],
+  "run_targets": [
+    {
+      "run": "hlvx-pma-xperm-riscv64-xs-nemu",
+      "target_pc": "0x800001fe"
+    }
+  ],
+  "sampling_edge": "posedge",
+  "schema_version": 2,
+  "source_runs": [
+    "run/runs/hlvx-pma-xperm-riscv64-xs-nemu/emu.log"
+  ],
+  "status": "pass",
+  "target_candidates": [
+    {
+      "source": "cli:--target-pc",
+      "value": "0x800001fe"
+    },
+    {
+      "source": "case/issue.json:failing_pc",
+      "value": "0x800002ca"
+    }
+  ],
+  "target_instruction": ".word\t0x6835c573",
+  "target_pc": "0x800001fe",
+  "tool": {
+    "name": "wavekit",
+    "version": "0.8.3"
+  },
+  "wave_policy_version": 1,
+  "window_waveforms": [
+    {
+      "bytes": 43236,
+      "derived": true,
+      "format": "vcd",
+      "notes": "selected-signal window derived from full waveform using wavekit; not a binary truncation of the full file",
+      "path": "run/wave/hlvx-pma-xperm-riscv64-xs-nemu_window.vcd",
+      "run": "hlvx-pma-xperm-riscv64-xs-nemu",
+      "sha256": "c3a72cd3ca141cd8896e814056943e575830ebe03187af06e237b33e667a4b80",
+      "signals": [
+        "TOP.clock",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+        "TOP.SimTop.difftest_uart_out_ch[7:0]",
+        "TOP.SimTop.difftest_uart_out_valid",
+        "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_valid",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]"
+      ],
+      "source_full": "run/wave_full/hlvx-pma-xperm-riscv64-xs-nemu.vcd",
+      "source_full_sha256": "78161e537e4bac4cda0b004296b5f861c0c57db6905332cb980ab6fa894ec79d",
+      "source_run": "run/runs/hlvx-pma-xperm-riscv64-xs-nemu/emu.log",
+      "window": {
+        "end_cycle": 7812,
+        "end_time": 15624,
+        "start_cycle": 7355,
+        "start_time": 14710
+      }
+    }
+  ]
+}
