@@ -1,0 +1,156 @@
+{
+  "checked_at": "2026-12-19T23:26:43+08:00",
+  "commands": [
+    {
+      "command": [
+        "artifacts/emulator/emu-f86f50b834c26597426b5ede7c25afaff84d11ce-MinimalConfig",
+        "-i",
+        "case/programs/elf/poc.elf",
+        "--diff",
+        "artifacts/references/ready-nemu.so",
+        "--ram-size=256MB",
+        "-I",
+        "100000",
+        "-C",
+        "100000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/poc.elf-nemu.vcd"
+      ],
+      "duration_seconds": 1.868,
+      "expected_exit_code": 1,
+      "expected_outcome": "diff_mismatch",
+      "observed_exit_code": 1,
+      "requested_command": [
+        "artifacts/emulator/emu-f86f50b834c26597426b5ede7c25afaff84d11ce-MinimalConfig",
+        "-i",
+        "case/programs/elf/poc.elf",
+        "--diff",
+        "artifacts/references/ready-nemu.so",
+        "--ram-size=256MB",
+        "-I",
+        "100000",
+        "-C",
+        "100000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/poc.elf-nemu.vcd"
+      ],
+      "run": "poc.elf-nemu",
+      "status": "pass",
+      "wave_file": "run/wave_full/poc.elf-nemu.vcd"
+    },
+    {
+      "command": [
+        "artifacts/emulator/emu-f86f50b834c26597426b5ede7c25afaff84d11ce-MinimalConfig",
+        "-i",
+        "case/programs/elf/poc.elf",
+        "--no-diff",
+        "--ram-size=256MB",
+        "-I",
+        "100000",
+        "-C",
+        "100000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/poc.elf-nodiff.vcd"
+      ],
+      "duration_seconds": 2.019,
+      "expected_exit_code": 0,
+      "expected_outcome": "good_trap",
+      "observed_exit_code": 0,
+      "requested_command": [
+        "artifacts/emulator/emu-f86f50b834c26597426b5ede7c25afaff84d11ce-MinimalConfig",
+        "-i",
+        "case/programs/elf/poc.elf",
+        "--no-diff",
+        "--ram-size=256MB",
+        "-I",
+        "100000",
+        "-C",
+        "100000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/poc.elf-nodiff.vcd"
+      ],
+      "run": "poc.elf-nodiff",
+      "status": "pass",
+      "wave_file": "run/wave_full/poc.elf-nodiff.vcd"
+    }
+  ],
+  "comparison": {
+    "all_checks_passed": true,
+    "all_expected_signatures_matched": true,
+    "expected_runs": 2,
+    "failed_runs": 0,
+    "observed_runs": 2,
+    "passed_runs": 2
+  },
+  "environment": "isolated_package_copy_same_host",
+  "issue_id": 6602,
+  "notes": [
+    "Executed from an isolated copy of the package under a temporary /dev/shm directory; the run used package-relative paths from validation/portability.json and did not rely on workplace/ or deliver/.",
+    "The isolated copy passed SHA256SUMS verification; external project environment variables were cleared; every emulator run was forced to capture a full waveform under the isolated run/wave_full/ directory.",
+    "The temporary isolated directory was removed after the passing rerun."
+  ],
+  "observed": {
+    "runs": [
+      {
+        "checks": {
+          "cycleCnt": true,
+          "diffs": true,
+          "event_signatures": true,
+          "exit_code": true,
+          "failure_signature": true,
+          "instrCnt": true,
+          "outcome": true,
+          "selfcheck_forbidden": true,
+          "selfcheck_regexes": true,
+          "trap_pc": true,
+          "uart_markers": true,
+          "wave_file": true
+        },
+        "duration_seconds": 1.868,
+        "finished_at": "2026-12-19T23:26:40+08:00",
+        "missing": [],
+        "observed_exit_code": 1,
+        "raw_returncode": 1,
+        "run": "poc.elf-nemu",
+        "started_at": "2026-12-19T23:26:39+08:00",
+        "wave_files": [
+          {
+            "bytes": 277733489,
+            "path": "run/wave_full/poc.elf-nemu.vcd"
+          }
+        ]
+      },
+      {
+        "checks": {
+          "cycleCnt": true,
+          "diffs": true,
+          "event_signatures": true,
+          "exit_code": true,
+          "failure_signature": true,
+          "instrCnt": true,
+          "outcome": true,
+          "selfcheck_forbidden": true,
+          "selfcheck_regexes": true,
+          "trap_pc": true,
+          "uart_markers": true,
+          "wave_file": true
+        },
+        "duration_seconds": 2.019,
+        "finished_at": "2026-12-19T23:26:43+08:00",
+        "missing": [],
+        "observed_exit_code": 0,
+        "raw_returncode": 0,
+        "run": "poc.elf-nodiff",
+        "started_at": "2026-12-19T23:26:41+08:00",
+        "wave_files": [
+          {
+            "bytes": 281992676,
+            "path": "run/wave_full/poc.elf-nodiff.vcd"
+          }
+        ]
+      }
+    ]
+  },
+  "schema_version": 1,
+  "status": "pass"
+}

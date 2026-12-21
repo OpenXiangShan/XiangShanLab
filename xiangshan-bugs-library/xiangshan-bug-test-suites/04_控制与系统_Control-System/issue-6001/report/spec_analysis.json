@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "issue_id": 6001,
+  "manual": {
+    "title": "RISC-V Instruction Set Manual, Volume II: Privileged Architecture",
+    "edition": "v20260120 Official Release",
+    "volume": "privileged",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf"
+  },
+  "additional_manuals": [
+    {
+      "title": "The RISC-V Advanced Interrupt Architecture",
+      "edition": "Version 1.0, Revised 20250312",
+      "url": "https://docs.riscv.org/reference/aia/v1.0/_attachments/riscv-interrupts.pdf"
+    }
+  ],
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "AIA 1.0",
+      "section": "5.4.1",
+      "title": "Configuring priorities of major interrupts at supervisor level",
+      "printed_page": 65,
+      "pdf_page": 66,
+      "requirement": "If bit 9 of mideleg or mvien and mvip is one, making sip.SEIP one, but there is no supervisor-level interrupt from the hart's external interrupt controller (APLIC or IMSIC), the SEI is assigned a priority number of 256.",
+      "quote": "If bit 9 for a supervisor external interrupt (SEI) is one in mideleg or mvien and in mvip, causing sip.SEIP to be one, but there is no supervisor-level interrupt from the hart’s external interrupt controller (APLIC or IMSIC), then a priority number for the SEI is not supplied by the external interrupt controller as usual. In that case, the SEI is assigned a priority number of 256.",
+      "expected": "With sip.SEIP=1 caused by M-mode software injection (mvip.SEIP=1) and no APLIC/IMSIC SEI source, the supervisor-level SEI must be assigned priority 256, which ranks below every interrupt with priority 1..255; it must not be represented as priority 0.",
+      "observed": "At cycle 8623, mvip.SEIP=1 and sip.SEIP=1 with no external EIC SEI source, but the SEI candidate outputs hsipriosSort_27_greaterThan255=0, hsipriosSort_27_isZero=0, and hsipriosSort_27_prioNum=0. The priority 256 assignment is therefore lost.",
+      "verdict": "violation",
+      "reasoning": "The issue reproduces exactly the AIA §5.4.1 case of an SEI injected through mvip without an external interrupt controller. RTL commit abd0f867a86b66a92d4fc5d3c6d62944725c747f only derives greaterThan255 from stopei.IPRIO[10:8] and does not set it for an injected software-only SEI, so the injected SEI is encoded with prioNum=0 instead of the mandatory priority number 256.",
+      "evidence_refs": [
+        "run/runs/aia-sei-riscv64-xs-selfcheck/emu.log",
+        "run/wave/text/aia-sei-riscv64-xs_events.txt",
+        "run/wave/aia-sei-riscv64-xs_window.vcd: cycles 8623-8624",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/InterruptFilter.scala:97-101 @ abd0f867a86b66a92d4fc5d3c6d62944725c747f",
+        "XiangShan fix commit 4bece77adfda491d393e697ce8d5734492b0a359 (adds injectSEI/SEIfromEIC and sets greaterThan255 for injected non-EIC SEI)"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "AIA 1.0",
+      "section": "5.4.2",
+      "title": "Supervisor top interrupt CSR (stopi)",
+      "printed_page": 65,
+      "pdf_page": 66,
+      "requirement": "When there is a pending-and-enabled major interrupt for supervisor level, stopi.IID is the major identity number of the highest-priority interrupt and stopi.IPRIO indicates its priority. An interrupt with priority number greater than 255 is lowest (IPRIO=255 when reported), while priorities 1..255 report their numeric value.",
+      "quote": "When there is a pending-and-enabled major interrupt for supervisor level, field IID is the major identity number of the highest-priority interrupt, and field IPRIO indicates its priority.",
+      "expected": "When SSI with priority 5 and a software-injected SEI with priority 256 are both pending and enabled at supervisor level, the highest-priority interrupt is SSI (IID=1), so stopi must report IID=1 and IPRIO=5 instead of IID=9 and IPRIO=0.",
+      "observed": "At cycle 8607, with SSI pending (priority 5), hsipriosReg_3_idx=0x1c (SSI), stopi_IID=1 and stopi_IPRIO=5. After SEIP becomes pending at cycle 8623, cycle 8624 shows hsipriosReg_3_idx=0x1b (SEI), stopi_IID=9 and stopi_IPRIO=0. The target program reads stopi=0x90000 (iid=9, iprio=0) at PC 0x80000180.",
+      "verdict": "violation",
+      "reasoning": "Because the injected SEI was mis-encoded as prioNum=0, the RTL minimum-priority-number selection at InterruptFilter.scala:173-179 chooses SEI over SSI and reports IID=9/IPRIO=0. This contradicts the mandatory highest-priority interrupt selection and the expected SSI winner. The UART self-check confirms the observed value: [*] observed stopi=0x90000 iid=9 iprio=0 and === BUG CONFIRMED? ===.",
+      "evidence_refs": [
+        "run/runs/aia-sei-riscv64-xs-selfcheck/emu.log",
+        "run/wave/text/aia-sei-riscv64-xs_events.txt",
+        "run/wave/aia-sei-riscv64-xs_window.vcd: cycles 8606-8624 and 8716-8738",
+        "case/programs/disasm/aia-sei-riscv64-xs.disasm:0x80000180",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/InterruptFilter.scala:173-179 @ abd0f867a86b66a92d4fc5d3c6d62944725c747f"
+      ]
+    },
+    {
+      "id": "F3",
+      "volume": "AIA 1.0",
+      "section": "5.4.1",
+      "title": "Configuring priorities of major interrupts at supervisor level (Table 12)",
+      "printed_page": 64,
+      "pdf_page": 65,
+      "requirement": "Major interrupts with a nonzero priority number are ordered by that number: priorities 1..255 rank in ascending order, priorities 256 and above rank below 255, and priority 0 has the default-order meaning only when the interrupt's priority number is actually zero. The default priority order is used only when a priority number is zero.",
+      "quote": "When an interrupt’s priority number in the array is zero (either read-only zero or set to zero), its priority is the default order from Section 5.1. ... Table 12. Effect of the supervisor-level iprio array on the priorities of interrupts taken in S-mode. For interrupts with the same priority number, the default order of Section 5.1 prevails.",
+      "expected": "SSI with configured priority number 5 must outrank an injected SEI assigned priority number 256; the comparison must not treat the injected SEI's 256 as a numeric 0 that beats 5.",
+      "observed": "The RTL produces hsipriosSort_27_prioNum=0 with greaterThan255=0 for the injected SEI and compares prioNum values directly, so prioNum=0 is selected as higher priority than prioNum=5. The resulting ordering reverses the normative Table 12 order (5 above 256).",
+      "verdict": "violation",
+      "reasoning": "Table 12 places priority 256 and above below 255, and priority 0 for an interrupt whose default priority is above SEI at the top; however, §5.4.1 explicitly assigns injected software-only SEI priority 256, so its priority number is not zero. The RTL's failure to distinguish priority 256 from 0 causes minSelect to invert the required ordering. AIA §5.1 Table 8 (printed p. 54 / PDF p. 55) default order 9,1,5 applies only when the priority number is zero, and does not override the explicit 256 assignment.",
+      "evidence_refs": [
+        "run/wave/text/aia-sei-riscv64-xs_events.txt",
+        "run/wave/aia-sei-riscv64-xs_window.vcd: cycles 8623-8624",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/InterruptFilter.scala:97-101,173-179 @ abd0f867a86b66a92d4fc5d3c6d62944725c747f"
+      ]
+    },
+    {
+      "id": "F4",
+      "volume": "privileged",
+      "section": "3.1.9",
+      "title": "Machine Interrupt (mip and mie) Registers",
+      "printed_page": 45,
+      "pdf_page": 52,
+      "requirement": "SEIP is writable in mip, and M-mode software may write it to indicate to S-mode that an external interrupt is pending; the readable value is the OR of the software-writable bit and the external interrupt controller signal.",
+      "quote": "SEIP is writable in mip, and may be written by M-mode software to indicate to S-mode that an external interrupt is pending.",
+      "expected": "M-mode can legitimately set mvip.SEIP (the software-writable alias) to make sip.SEIP pending for S-mode; this is a valid architectural injection scenario, not an illegal test setup.",
+      "observed": "At cycle 8623, mip.mvip_SEIP=1 and io_in_sip_SEIP=1 while sip/sie are enabled; the program's UART log confirms observed sip=0x202 sie=0x202, showing the software-injected SEIP is pending and enabled as expected.",
+      "verdict": "compliant",
+      "reasoning": "The injection mechanism used by the PoC is explicitly permitted by the Privileged Architecture §3.1.9. This finding establishes that the reproduced scenario is architecturally valid and that the defect lies in the priority encoding and stopi selection, not in the SEIP injection path.",
+      "evidence_refs": [
+        "run/runs/aia-sei-riscv64-xs-selfcheck/emu.log",
+        "run/wave/text/aia-sei-riscv64-xs_events.txt",
+        "run/wave/aia-sei-riscv64-xs_window.vcd: cycles 8589, 8623",
+        "case/programs/src/aia-sei-riscv64-xs.s"
+      ]
+    }
+  ],
+  "not_verified": [
+    "未使用 Spike/NEMU 参考模型独立复核；本次为带内置 selfcheck 的附件 PoC 直接运行。",
+    "未覆盖带真实 APLIC/IMSIC 外部中断控制器来源的 SEI 场景；本次只验证了无 EIC 来源的 M-mode 注入路径。",
+    "触发 RTL commit 由 issue 创建时间与 kunminghu-v2 分支推断，并已由 EMU commit marker 与 RTL 源码交叉确认。"
+  ],
+  "references": [
+    "RISC-V Instruction Set Manual, Volume II: Privileged Architecture, v20260120 Official Release, §3.1.9 (printed p. 45 / PDF p. 52): https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=52",
+    "The RISC-V Advanced Interrupt Architecture, Version 1.0, Revised 20250312, §5.1 Table 8 (printed p. 54 / PDF p. 55): https://docs.riscv.org/reference/aia/v1.0/_attachments/riscv-interrupts.pdf#page=55",
+    "The RISC-V Advanced Interrupt Architecture, Version 1.0, Revised 20250312, §5.4.1 Table 12 (printed p. 64 / PDF p. 65): https://docs.riscv.org/reference/aia/v1.0/_attachments/riscv-interrupts.pdf#page=65",
+    "The RISC-V Advanced Interrupt Architecture, Version 1.0, Revised 20250312, §5.4.1 (printed pp. 64-65 / PDF pp. 65-66): https://docs.riscv.org/reference/aia/v1.0/_attachments/riscv-interrupts.pdf#page=66",
+    "The RISC-V Advanced Interrupt Architecture, Version 1.0, Revised 20250312, §5.4.2 (printed p. 65 / PDF p. 66): https://docs.riscv.org/reference/aia/v1.0/_attachments/riscv-interrupts.pdf#page=66",
+    "XiangShan issue #6001: https://github.com/OpenXiangShan/XiangShan/issues/6001",
+    "XiangShan RTL @ abd0f867a86b66a92d4fc5d3c6d62944725c747f: src/main/scala/xiangshan/backend/fu/NewCSR/InterruptFilter.scala:97-101,173-179",
+    "XiangShan fix 4bece77adfda491d393e697ce8d5734492b0a359 (PR #6010)"
+  ]
+}

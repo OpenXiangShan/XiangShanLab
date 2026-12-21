@@ -1,0 +1,28 @@
+=== bug: fetch fall-through across canonical boundary ===
+[test] entering S-mode, jr 0x3FFFFFFFC0 (NOP sled), fall-through ...
+[test] back in M, ecall mcause = 9
+[test] trap = 1, mcause = 12, mtval = 0x4000000000, mepc = 0x4000000000, alias flag = 0x0
+CORRECT: fall-through to non-canonical VA raised IPF
+[1;34m[src/isa/riscv64/init.c:239,init_isa] NEMU will start from pc 0x80000000[0m
+[1;34m[src/device/io/port-io.c:35,add_pio_map_with_diff] Add port-io map 'uart16550' at [0x00000000000003f8, 0x0000000000000417][0m
+[1;34m[src/device/io/port-io.c:35,add_pio_map_with_diff] Add port-io map 'uartlite' at [0x00000000000003f8, 0x0000000000000404][0m
+[1;34m[src/device/io/port-io.c:35,add_pio_map_with_diff] Add port-io map 'screen' at [0x0000000000000100, 0x0000000000000107][0m
+[1;34m[src/device/io/port-io.c:35,add_pio_map_with_diff] Add port-io map 'keyboard' at [0x0000000000000060, 0x0000000000000063][0m
+[1;34m[src/device/sdcard.c:137,init_sdcard] Can not find sdcard image: [0m
+[1;34m[src/monitor/image_loader.c:204,load_img] Loading image (checkpoint/bare metal app/bbl) from cmdline: /media/bugcandidates/xs-ifetch-noncanonical/bug-canonical-fetch-fallthrough-riscv64-xs.bin
+[0m
+[1;34m[src/monitor/image_loader.c:260,load_img] Read 7060 bytes from file /media/bugcandidates/xs-ifetch-noncanonical/bug-canonical-fetch-fallthrough-riscv64-xs.bin to 0x0x76915da00000[0m
+[1;34m[src/monitor/monitor.c:63,welcome] Debug: [1;32mOFF[0m[0m
+[1;34m[src/monitor/monitor.c:68,welcome] Build time: 08:11:22, Jul 21 2026[0m
+Welcome to [1;41m[1;33mriscv64[0m-NEMU!
+For help, type "help"
+[1;34m[/xs-env/NEMU/src/isa/riscv64/include/../instr/special.h:38,execute] nemu_trap case 0[0m
+No memory dump file is specified, memory dump skipped.
+No register dump file is specified, register dump skipped.
+[1;34m[src/cpu/cpu-exec.c:943,cpu_exec] nemu: [1;32mHIT GOOD TRAP[0m at pc = 0x00000000800004e4[0m
+[1;34m[src/cpu/cpu-exec.c:949,cpu_exec] trap code:0[0m
+[1;34m[src/cpu/cpu-exec.c:155,monitor_statistic] host time spent = 14028 us[0m
+[1;34m[src/cpu/cpu-exec.c:157,monitor_statistic] total guest instructions = 12460[0m
+[1;34m[src/cpu/cpu-exec.c:158,monitor_statistic] vst count = 0, vst unit count = 0, vst unit optimized count = 0[0m
+[1;34m[src/cpu/cpu-exec.c:161,monitor_statistic] simulation frequency = 888223 instr/s[0m
+[1;34m[src/utils/state.c:30,is_exit_status_bad] NEMU exit with good state: 2, halt ret: 0[0m

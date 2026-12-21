@@ -1,0 +1,148 @@
+{
+  "exit_code": 1,
+  "timed_out": false,
+  "timeout_seconds": 12000.0,
+  "startup_error": false,
+  "duration_seconds": 485.853,
+  "outcome": "bad_trap",
+  "base_outcome": "bad_trap",
+  "events": [
+    {
+      "line": 6,
+      "text": "RESULT: dcsr=00000000400004C3 mcycle=0000000000005E4F-0000000000005F26 minstret=00000000000059D1-0000000000005AE2 cycle=0000000000005E46-0000000000005E46 instret=00000000000059D0-00000000000059D0 post_instret=0000000000005B34 BUG_REPRODUCED"
+    },
+    {
+      "line": 1619,
+      "text": "[PERF ][time=               38082] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    8"
+    },
+    {
+      "line": 6173,
+      "text": "[PERF ][time=               38082] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+    },
+    {
+      "line": 29897,
+      "text": "Core  0's Commit SHA is: e12436c7cb, dirty: 0"
+    },
+    {
+      "line": 29900,
+      "text": "Core 0: HIT BAD TRAP at pc = 0x80000174"
+    },
+    {
+      "line": 29901,
+      "text": "Core-0 instrCnt = 26,162, cycleCnt = 38,077, IPC = 0.687081"
+    }
+  ],
+  "diffs": [],
+  "assertions": [],
+  "metrics": {
+    "instrCnt": 26162,
+    "cycleCnt": 38077,
+    "terminal_event": "HIT BAD TRAP",
+    "pc": "0x80000174"
+  },
+  "selfcheck": {
+    "expected": {
+      "regexes": [
+        "^RESULT: .* BUG_REPRODUCED$"
+      ],
+      "forbidden_regexes": [],
+      "outcomes": [
+        "bad_trap"
+      ],
+      "selfcheck_mismatch": false
+    },
+    "observed": {
+      "matched_regexes": [
+        "^RESULT: .* BUG_REPRODUCED$"
+      ],
+      "missing_regexes": [],
+      "forbidden_hits": [],
+      "outcome": "bad_trap"
+    },
+    "expected_mismatch": false,
+    "matches_expected": true
+  },
+  "command": [
+    "artifacts/emulator/emu-e12436c7cba86b195deec24981976d78bc263661",
+    "-i",
+    "case/programs/bin/dcsr_stopcount.bin",
+    "--no-diff",
+    "--ram-size=256MB",
+    "-C",
+    "200000",
+    "--dump-wave-full",
+    "--wave-path=run/wave_full/dcsr_stopcount.bin-selfcheck.vcd",
+    "--enable-jtag",
+    "--remote-jtag-port",
+    "23334"
+  ],
+  "emu": {
+    "target": "emu-e12436c7cba86b195deec24981976d78bc263661",
+    "sha": "e12436c7cba86b195deec24981976d78bc263661",
+    "config": "DefaultConfig",
+    "cores": "1",
+    "status": "matched",
+    "path": "artifacts/emulator/emu-e12436c7cba86b195deec24981976d78bc263661",
+    "sha256": "94bbacdba9cd5d11b3eae3570a4d10a5a6e9845ed587757946a8d1991546da65",
+    "embedded_commit": "e12436c7cb",
+    "marker_status": "matched",
+    "required_commit": "e12436c7cba86b195deec24981976d78bc263661",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "observed_commit": "e12436c7cb",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "commit_verified": true,
+    "config_verified": true,
+    "config_match": true
+  },
+  "verified_sha256": "94bbacdba9cd5d11b3eae3570a4d10a5a6e9845ed587757946a8d1991546da65",
+  "verified_embedded_commit": "e12436c7cb",
+  "reference": null,
+  "program": "case/programs/bin/dcsr_stopcount.bin",
+  "log": "run/runs/dcsr_stopcount.bin-selfcheck/emu.log",
+  "env": {},
+  "wave_policy_version": 1,
+  "wave": {
+    "policy_version": 1,
+    "required": true,
+    "status": "captured",
+    "trace_supported": true,
+    "trace_info": {
+      "supported": true,
+      "format": "vcd",
+      "vcd": true,
+      "fst": false
+    },
+    "full": {
+      "path": "run/wave_full/dcsr_stopcount.bin-selfcheck.vcd",
+      "run_relative_path": "dcsr_stopcount.bin-selfcheck.vcd",
+      "package_path": "run/wave_full/dcsr_stopcount.bin-selfcheck.vcd",
+      "format": "vcd",
+      "capture_command": [
+        "artifacts/emulator/emu-e12436c7cba86b195deec24981976d78bc263661",
+        "-i",
+        "case/programs/bin/dcsr_stopcount.bin",
+        "--no-diff",
+        "--ram-size=256MB",
+        "-C",
+        "200000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/dcsr_stopcount.bin-selfcheck.vcd",
+        "--enable-jtag",
+        "--remote-jtag-port",
+        "23334"
+      ],
+      "bytes": 8411685551,
+      "sha256": "0b6713df9f41819ca759855c24436f569f961392f74417868178e999a5ad741f",
+      "complete": true,
+      "truncated": false,
+      "purged": true,
+      "purged_at": "2026-12-20T14:56:20+08:00",
+      "purge_reason": "analysis_and_report_complete"
+    },
+    "purged": true,
+    "purged_at": "2026-12-20T14:56:20+08:00",
+    "purge_reason": "analysis_and_report_complete"
+  }
+}

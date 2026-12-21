@@ -1,0 +1,156 @@
+{
+  "exit_code": 1,
+  "timed_out": false,
+  "timeout_seconds": 3600.0,
+  "startup_error": false,
+  "duration_seconds": 1039.394,
+  "outcome": "bad_trap",
+  "base_outcome": "bad_trap",
+  "events": [
+    {
+      "line": 5,
+      "text": "Core  0's Commit SHA is: 7be121c71f, dirty: 0"
+    },
+    {
+      "line": 1625,
+      "text": "[PERF ][time=               82389] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                   14"
+    },
+    {
+      "line": 6176,
+      "text": "[PERF ][time=               82389] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+    },
+    {
+      "line": 29841,
+      "text": "[PERF ][time=               82389] SimTop.cpu.l_soc.core_with_l2.l2top.inner.Core 0: HIT BAD TRAP at pc = 0x800003c2"
+    },
+    {
+      "line": 29842,
+      "text": "Core-0 instrCnt = 22664, cycleCnt = 82384, IPC = 0.275102"
+    }
+  ],
+  "diffs": [],
+  "assertions": [],
+  "metrics": {
+    "instrCnt": 22664,
+    "cycleCnt": 82384,
+    "terminal_event": "HIT BAD TRAP",
+    "pc": "0x800003c2"
+  },
+  "selfcheck": {
+    "expected": {
+      "regexes": [
+        "BUG REPRODUCED: HLV\\.WU ignored SPVP=VU for PMP check"
+      ],
+      "forbidden_regexes": [
+        "^NO BUG:"
+      ],
+      "outcomes": [
+        "bad_trap"
+      ],
+      "selfcheck_mismatch": false
+    },
+    "observed": {
+      "matched_regexes": [
+        "BUG REPRODUCED: HLV\\.WU ignored SPVP=VU for PMP check"
+      ],
+      "missing_regexes": [],
+      "forbidden_hits": [],
+      "outcome": "bad_trap"
+    },
+    "expected_mismatch": false,
+    "matches_expected": true,
+    "expected_marker": "BUG REPRODUCED: HLV.WU ignored SPVP=VU for PMP check",
+    "failure_signature": "BUG REPRODUCED: HLV.WU ignored SPVP=VU for PMP check",
+    "program_selfcheck_failed": true,
+    "reproduction_expectation_matched": true,
+    "result_line": "BUG REPRODUCED: HLV.WU ignored SPVP=VU for PMP check",
+    "trap_outcome": "bad_trap",
+    "trap_pc": "0x800003c2"
+  },
+  "command": [
+    "artifacts/emulator/emu-7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+    "-i",
+    "case/programs/bin/bug-6126-hlv-spvp-pmp-riscv64-xs.bin",
+    "--diff",
+    "artifacts/references/ready-nemu.so",
+    "-C",
+    "200000",
+    "--dump-wave-full",
+    "--wave-path=run/wave_full/bug-6126-hlv-spvp-pmp-riscv64-xs-nemu.vcd"
+  ],
+  "emu": {
+    "target": "emu-7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+    "sha": "7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+    "config": "DefaultConfig",
+    "cores": "1",
+    "status": "matched",
+    "path": "artifacts/emulator/emu-7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+    "sha256": "440c23b59a7057a29f1bb98c98ce29f29d73aabbaa4c267e8d0d88011e4d1b18",
+    "embedded_commit": "7be121c71f",
+    "marker_status": "matched",
+    "required_commit": "7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "observed_commit": "7be121c71f",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "commit_verified": true,
+    "config_verified": true,
+    "config_match": true
+  },
+  "verified_sha256": "440c23b59a7057a29f1bb98c98ce29f29d73aabbaa4c267e8d0d88011e4d1b18",
+  "verified_embedded_commit": "7be121c71f",
+  "reference": {
+    "model": "nemu",
+    "path": "artifacts/references/ready-nemu.so",
+    "sha256": "4cf138520da175976d603b2b619dd216813fe2ac2b9a7dc73ddca11dbe090657",
+    "sha256_verified": true,
+    "commit": "67da68a2590e3402d81729c7f9103fb1041fff80",
+    "commit_verified": false,
+    "commit_source": "user_supplied_unverified",
+    "size_bytes": 563312
+  },
+  "program": "case/programs/bin/bug-6126-hlv-spvp-pmp-riscv64-xs.bin",
+  "log": "run/runs/bug-6126-hlv-spvp-pmp-riscv64-xs-nemu/emu.log",
+  "env": {},
+  "wave_policy_version": 1,
+  "wave": {
+    "policy_version": 1,
+    "required": true,
+    "status": "captured",
+    "trace_supported": true,
+    "trace_info": {
+      "supported": true,
+      "format": "vcd",
+      "vcd": true,
+      "fst": false
+    },
+    "full": {
+      "path": "run/wave_full/bug-6126-hlv-spvp-pmp-riscv64-xs-nemu.vcd",
+      "run_relative_path": "bug-6126-hlv-spvp-pmp-riscv64-xs-nemu.vcd",
+      "package_path": "run/wave_full/bug-6126-hlv-spvp-pmp-riscv64-xs-nemu.vcd",
+      "format": "vcd",
+      "capture_command": [
+        "artifacts/emulator/emu-7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+        "-i",
+        "case/programs/bin/bug-6126-hlv-spvp-pmp-riscv64-xs.bin",
+        "--diff",
+        "artifacts/references/ready-nemu.so",
+        "-C",
+        "200000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/bug-6126-hlv-spvp-pmp-riscv64-xs-nemu.vcd"
+      ],
+      "bytes": 16956178111,
+      "sha256": "5d8389a0f67af0deee188c346ca1ca6b6ebb3b711dd2966792bf34317689952f",
+      "complete": true,
+      "truncated": false,
+      "purged": true,
+      "purged_at": "2026-12-20T12:31:52+08:00",
+      "purge_reason": "wave_analysis_report_written"
+    },
+    "purged": true,
+    "purged_at": "2026-12-20T12:31:52+08:00",
+    "purge_reason": "wave_analysis_report_written"
+  }
+}

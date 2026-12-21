@@ -1,0 +1,23 @@
+emu compiled at Jan  1 1980, 00:00:00
+Using simulated 32768B flash
+Core  0's Commit SHA is: 2e148b41d5, dirty: 0
+Using simulated 8386560MB RAM
+The image is /data/xs-env/nexus-am/apps/lcofip-lost-poc/build/lcofip-lost-poc-riscv64-xs.bin
+=== mip.LCOFIP lost-on-CSR-write PoC ===
+mcountinhibit=0 mideleg=1444 mie=0 mip=0 scountovf=0
+probe backend event 4: 258 events during 4x csrrc mip burst
+probe backend event 6: 41 events during 4x csrrc mip burst
+probe backend event 2: 246 events during 4x csrrc mip burst
+using mhpmevent11 = event 4
+csrrc x0,mip,SSIP      E=258 swept k=1..262  overflow=262  LOST=48  weird=0  first_lost_k=43
+csrrc mip (1/cycle ev) E=43 swept k=1..47  overflow=44  LOST=8  weird=3  first_lost_k=8
+csrrc x0,sip,SSIP      E=258 swept k=1..262  overflow=262  LOST=48  weird=0  first_lost_k=43
+ctrl csrrc mscratch    E=258 swept k=1..262  overflow=262  LOST=0  weird=0  first_lost_k=0
+ctrl nop               E=42 swept k=1..46  overflow=46  LOST=0  weird=0  first_lost_k=0
+replay k=43: mhpmevent11.OF=1 mip.LCOFIP=0
+after delay: mip.LCOFIP=0 scountovf[11]=1 mhpmevent11.OF=1 -> PERMANENTLY LOST
+=== BUG CONFIRMED: 104 overflow requests lost to same-cycle mip/sip writes ===
+[0m[35mCore-0 instrCnt = 83,226, cycleCnt = 212,264, IPC = 0.392087
+[0m[34mSeed=0 Guest cycle spent: 212,269 (this will be different from cycleCnt if emu loads a snapshot)
+[0m[34mHost time spent: 481,772ms
+[0m12268] SimTop.cpu.l_soc.l3cacheOpt.slices_0.mshrAlloc: mshr_latency_max,                   46

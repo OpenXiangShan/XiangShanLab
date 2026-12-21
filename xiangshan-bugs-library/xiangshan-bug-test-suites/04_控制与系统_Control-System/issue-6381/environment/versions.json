@@ -1,0 +1,134 @@
+{
+  "current_host": {
+    "hostname": "open15",
+    "kernel": "7.0.0-31-generic",
+    "machine": "x86_64",
+    "os": "Ubuntu 24.04.3 LTS",
+    "platform": "Linux-7.0.0-31-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "relevant_env": {
+      "NEMU_HOME": "/nfs/home/yaoliping/xs-env/NEMU",
+      "NOOP_HOME": "/nfs/home/yaoliping/xs-env/XiangShan"
+    },
+    "tools": {
+      "cmake": null,
+      "g++": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+      "gcc": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+      "git": "git version 2.43.0",
+      "make": "GNU Make 4.3",
+      "objdump": "GNU objdump (GNU Binutils for Ubuntu) 2.42",
+      "python3": "3.12.3",
+      "riscv64-unknown-elf-gcc": "riscv64-unknown-elf-gcc (xPack GNU RISC-V Embedded GCC x86_64) 15.2.0",
+      "riscv64-unknown-elf-objdump": "GNU objdump (xPack GNU RISC-V Embedded GCC x86_64) 2.45",
+      "spike": "/nfs/home/yaoliping/.local/share/riscv-arch-test/spike-master/bin/spike: unrecognized option --version",
+      "verilator": "Verilator 5.052 2026-09-05 rev v5.052"
+    },
+    "uid": 1725
+  },
+  "generated_at": "2026-12-20T14:31:57+08:00",
+  "issue_id": 6381,
+  "notes": [
+    "Run-time toolchain versions were not recorded in run/version.json; current_host reflects packaging-time tools only."
+  ],
+  "recorded_run": {
+    "build": {
+      "build_log": "artifacts/emulator/build.log",
+      "build_log_evidence": [
+        "L415: make config=DefaultConfig threads=0 trace=1 difftest=1 chisel=1 jobs=12 ldflags=-static",
+        "L419: --target-dir build/rtl --config DefaultConfig --issue E.b ...",
+        "L420: --num-cores 1 --with-chiseldb ... --enable-difftest --full-stacktrace",
+        "L816: make config=DefaultConfig threads=0 trace=1 difftest=1 chisel=1 jobs=10 ldflags=-static",
+        "L820: --target-dir build/rtl --config DefaultConfig --issue E.b ...",
+        "L821: --num-cores 1 --with-chiseldb ... --enable-difftest --full-stacktrace",
+        "L12462: make complete",
+        "L12463: unshare/make rc=0 timeout=False"
+      ]
+    },
+    "emulator": {
+      "available": true,
+      "build_log": "artifacts/emulator/build.log",
+      "build_log_evidence": [
+        "L415: make config=DefaultConfig threads=0 trace=1 difftest=1 chisel=1 jobs=12 ldflags=-static",
+        "L419: --target-dir build/rtl --config DefaultConfig --issue E.b ...",
+        "L420: --num-cores 1 --with-chiseldb ... --enable-difftest --full-stacktrace",
+        "L816: make config=DefaultConfig threads=0 trace=1 difftest=1 chisel=1 jobs=10 ldflags=-static",
+        "L820: --target-dir build/rtl --config DefaultConfig --issue E.b ...",
+        "L821: --num-cores 1 --with-chiseldb ... --enable-difftest --full-stacktrace",
+        "L12462: make complete",
+        "L12463: unshare/make rc=0 timeout=False"
+      ],
+      "commit_verified": true,
+      "config": "DefaultConfig",
+      "config_match": true,
+      "config_matches_issue": true,
+      "config_source": "inferred from Makefile defaults at e12436c7c (CONFIG ?= DefaultConfig, NUM_CORES ?= 1), corroborated by verified EMU index and build log",
+      "config_verified": true,
+      "cores": "1",
+      "dirty": false,
+      "embedded_commit": "e12436c7cb",
+      "embedded_commit_marker": "Core  0's Commit SHA is: e12436c7cb, dirty: 0",
+      "hash_matches_recorded": true,
+      "marker_status": "matched",
+      "observed_commit": "e12436c7cb",
+      "observed_config": "DefaultConfig",
+      "observed_cores": "1",
+      "path": "artifacts/emulator/emu-e12436c7cba86b195deec24981976d78bc263661",
+      "required_commit": "e12436c7cba86b195deec24981976d78bc263661",
+      "required_config": "DefaultConfig",
+      "required_cores": "1",
+      "sha": "e12436c7cba86b195deec24981976d78bc263661",
+      "sha256": "94bbacdba9cd5d11b3eae3570a4d10a5a6e9845ed587757946a8d1991546da65",
+      "size_bytes": 284582792,
+      "status": "matched",
+      "target": "emu-e12436c7cba86b195deec24981976d78bc263661"
+    },
+    "recorded_toolchain": null,
+    "reference": {
+      "classification": "selfcheck",
+      "model": "unknown",
+      "note": "issue 明确说明 NEMU/Spike 参考模型也可能存在同类 SDT/SIE 问题；本次以 --no-diff 运行构造的自检程序，由 RESULT 字节与随后的 HIT BAD TRAP 判定，未使用 difftest reference。",
+      "selfcheck": true
+    },
+    "result": {
+      "deliver": true,
+      "deterministic_verdict": "reproduced",
+      "evidence": "selfcheck_bad_trap",
+      "is_rtl_bug": true,
+      "reproduced": true,
+      "rtl_bug_reason": "在匹配 RTL 提交 e12436c7c 的 EMU 上，menvcfg.DTE=0 且 mstatus.SDT=1 时显式写 sstatus.SIE=1，随后观察到 sstatus.SIE=0、mstatus.SIE=0、mstatus.SDT=1、sstatus.SDT=0；而清 mstatus.SDT 后的对照写入正常得到 sstatus.SIE=1。该行为与 issue 描述一致：MachineLevel.scala 中 writeSstatusSDT 在 menvcfg.DTE=0 时误用 reg.SDT，导致 writeSDT 触发 reg.SIE := false.B，属于真实运行时 RTL 缺陷。",
+      "verdict": "reproduced",
+      "warnings": [
+        "issue-6381 输入目录只有 description.md、metadata.json 与源码片段 program-01..06，没有预编译 .bin/.elf；已依据 issue 触发条件与 RTL 构造纯汇编最小自检程序 case/programs/src/sstatus_dte0_sdt1.s。",
+        "重建一致性：在临时目录隔离执行 case/programs/src/build.sh，sstatus_dte0_sdt1.bin、sstatus_dte0_sdt1.elf 与 sstatus_dte0_sdt1.disasm 均与保留文件逐字节一致（cmp -s 通过，SHA256 相同）。",
+        "issue 说明 NEMU 与 Spike 参考模型也可能存在同类 SDT/SIE 缺陷；本次采用 --no-diff 程序内自检（RESULT 字节 + bad_trap）判定，不以 difftest mismatch 作为复现依据。",
+        "metadata.json 标明 has_comments=false；issue 输入目录没有评论文件，未抓取 GitHub 评论。",
+        "独立环境复跑尚未执行；validation/reproduce.json 如实记录为 not_run。"
+      ]
+    },
+    "rtl": {
+      "commit": "e12436c7cba86b195deec24981976d78bc263661",
+      "commit_evidence": {
+        "full_sha": "e12436c7cba86b195deec24981976d78bc263661",
+        "reason": "metadata.json 明确给出 rtl_commit=e12436c7c，本地 XiangShan 仓库解析为完整提交 e12436c7cba86b195deec24981976d78bc263661；运行时 EMU 日志也打印 `Core  0's Commit SHA is: e12436c7cb, dirty: 0`。",
+        "sha": "e12436c7c",
+        "source": "metadata.json:rtl_commit; runtime EMU marker"
+      },
+      "short_commit": "e12436c7c",
+      "source": {
+        "available": true,
+        "commit_info": "2026-08-14 09:36:34 +0800 fix(Store): prevent rdataptr from advancing out of order (#6353)",
+        "commit_verified": true,
+        "repository": "/nfs/home/yaoliping/xs-env/XiangShan"
+      }
+    }
+  },
+  "schema_version": 1,
+  "timeline": [
+    {
+      "at": "2026-12-20T14:31:57+08:00",
+      "event": "package_metadata_generated",
+      "source": "environment/versions.json"
+    }
+  ],
+  "title": "[BUG] With menvcfg.DTE=0, sstatus write clears mstatus.SIE when mstatus.SDT is 1"
+}

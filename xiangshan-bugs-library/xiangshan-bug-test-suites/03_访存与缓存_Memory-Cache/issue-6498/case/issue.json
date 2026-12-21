@@ -1,0 +1,99 @@
+{
+  "number": 6498,
+  "title": "Misaligned load/store whose second half crosses into the non-canonical Sv39/Sv48 hole is not page-faulted; the high half aliases to the upper-half mapping",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/6498",
+  "branch": "kunminghu-v2",
+  "state": "open",
+  "labels": [
+    "type: bug/confirmed",
+    "module: memory"
+  ],
+  "metadata": {
+    "number": 6498,
+    "title": "Misaligned load/store whose second half crosses into the non-canonical Sv39/Sv48 hole is not page-faulted; the high half aliases to the upper-half mapping",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/6498",
+    "state": "open",
+    "labels": [
+      "type: bug/confirmed",
+      "module: memory"
+    ],
+    "author": "oChunCai",
+    "created_at": "2026-09-05T23:37:56Z",
+    "updated_at": "2026-09-07T02:49:54Z",
+    "submitted_at": "2026-09-05",
+    "source_files": [
+      "issue-6498/source/misalign-canon-poc-results.zip",
+      "issue-6498/source/program-01.txt",
+      "issue-6498/source/program-02.txt"
+    ],
+    "archive_files": [
+      "issue-6498/source/misalign-canon-poc-results.zip"
+    ],
+    "branch": "kunminghu-v2",
+    "rtl_commit": "",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": false,
+    "commit_log_files": [],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "commit_candidates": [
+    {
+      "sha": "2e148b41d52307bb90d0e7812462dacd90bc8b33",
+      "source": "case/attachments/misalign-canon-poc-results/ISSUE.md (Environment); run_nodiff.log and run_diff_nemu.log embedded commit marker",
+      "reason": "原 issue Environment 给出 XiangShan branch kunminghu-v2、commit `2e148b41d5`；附件 run_nodiff.log/run_diff_nemu.log 均记录 `Core  0's Commit SHA is: 2e148b41d5, dirty: 0`；本地 XiangShan 仓库解析该短提交为 2e148b41d52307bb90d0e7812462dacd90bc8b33。"
+    },
+    {
+      "sha": "e79a6313ecb05b3beb85954baf555bcfe427eae9",
+      "source": "XiangShan 2e148b41d52307bb90d0e7812462dacd90bc8b33 ready-to-run submodule",
+      "reason": "git ls-tree 2e148b41d5 确认 ready-to-run 子模块指向 e79a6313ecb0；本地该提交的 riscv64-nemu-interpreter-so SHA256 为 4cf138520da175976d603b2b619dd216813fe2ac2b9a7dc73ddca11dbe090657。"
+    },
+    {
+      "sha": "67da68a2590e3402d81729c7f9103fb1041fff80",
+      "source": "XiangShan 2e148b41d5 commit message (NEMU commit)",
+      "reason": "2e148b41d5 的提交信息记录 ready-to-run 中 NEMU 对应提交 67da68a2590e3402d81729c7f9103fb1041fff80；该 NEMU 提交无法由本地独立 NEMU 仓库对象验证，作为 provenance 记录。"
+    }
+  ],
+  "configuration": {
+    "branch": "kunminghu-v2",
+    "rtl_commit": "2e148b41d52307bb90d0e7812462dacd90bc8b33",
+    "rtl_commit_source": "embedded EMU marker and issue attachment log (2e148b41d5)",
+    "emu_config": "DefaultConfig",
+    "emu_config_source": "issue 未显式指定 CONFIG；按 kmh2 默认配置推断，并选用同 commit 的 DefaultConfig verified 1-core EMU（构建日志记录 --config DefaultConfig、--num-cores 1）",
+    "cores": 1,
+    "cores_source": "issue 未显式指定 NUM_CORES；原始日志使用单核 Core 0，同 commit DefaultConfig 1-core verified EMU",
+    "ram_size": "issue 原始日志为 8386560MB；本次未显式覆盖，EMU 默认同值",
+    "reference_model": "NEMU",
+    "reference_library": "ready-to-run/riscv64-nemu-interpreter-so",
+    "reference_commit": "e79a6313ecb05b3beb85954baf555bcfe427eae9",
+    "difftest": true
+  },
+  "reference_command": "./build/emu -i misalign-canon-poc-riscv64-xs.bin --no-diff; ./build/emu -i misalign-canon-poc-riscv64-xs.bin --diff ready-to-run/riscv64-nemu-interpreter-so",
+  "difftest": true,
+  "selfcheck": true,
+  "expected_behavior": "Sv39 开启时，`sd` at VA 0x0000003FFFFFF_FFFC 的第二个 4 字节半部有效地址为 0x0000004000000000，非 canonical（bits 63-39 不都等于 bit 38），必须触发 Store/AMO page fault（cause 15，stval=0x4000000000），且不得写入低半或高半别名页。",
+  "actual_behavior": "RTL 未触发 page fault。原始 no-diff 日志中 T3 `sd @3ffffffffc` 记录 traps=0 cause=0 tval=0，低 4 字节写入 P_LOW 尾部，高 4 字节 0x55 66 77 88 写入映射在 0xFFFF_FFC0_0000_0000 的 P_HI，程序打印 BUG CONFIRMED。最小复现运行中，difftest 在 T3（PC 0x800003de）拆分后的 store commit 报 `Mismatch for store commits`，DUT commits addr 0x80008ff8 data 0x4433221100000000 mask 0x00f0 pc 0x800003de robidx 0x1a，随后 ABORT at pc 0x80001f72（instrCnt=7973, cycleCnt=18872）；REF 侧打印 pc=0x800003a8（上一笔成功匹配的初始化 store），表明 NEMU 未提交该 T3 store。",
+  "assertion_text": "Mismatch for store commits; REF commits addr 0x0000000080008ff8, data 0x4433221100000000, mask 0x00f0, pc 0x00000000800003a8; DUT commits addr 0x0000000080008ff8, data 0x4433221100000000, mask 0x00f0, pc 0x00000000800003de, robidx 0x1a; Core 0: ABORT at pc = 0x80001f72",
+  "target_pc": "0x800003de",
+  "target_instruction": "800003de: e31c sd a5,0(a4); effective address 0x0000003FFFFFF_FFFC, high half 0x0000004000000000",
+  "failing_pc": "0x800003de",
+  "failing_effective_address": "0x0000003FFFFFF_FFFC",
+  "failing_second_half_address": "0x0000004000000000",
+  "mismatch_pc": "0x80001f72",
+  "comments_count": 0,
+  "comments_note": "metadata.json 标明 has_comments=false；输入目录没有 comments.md/comments.json，未抓取或伪造 GitHub 评论。",
+  "evidence": {
+    "original_issue_attachment": "case/attachments/misalign-canon-poc-results/ISSUE.md",
+    "original_nodiff_log": "case/attachments/misalign-canon-poc-results/run_nodiff.log",
+    "original_diff_log": "case/attachments/misalign-canon-poc-results/run_diff_nemu.log",
+    "original_sources": [
+      "case/programs/src/original/poc/src/main.c",
+      "case/programs/src/original/poc/Makefile"
+    ],
+    "final_run_log": "run/runs/misalign-canon-min-riscv64-xs.bin-nemu/emu.log"
+  },
+  "semantic_note": "issue 标注 type: bug/confirmed、module: memory。Sv39 规范 §12.4.1 明确要求非 canonical load/store effective address 触发 page fault；RTL 在 misalign 拆分后半部跳过 canonical 检查并别名到 P_HI，导致 difftest 在 T3 store commit 失配，属于真实运行时 RTL 缺陷。"
+}

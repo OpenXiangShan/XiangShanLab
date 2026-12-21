@@ -1,0 +1,299 @@
+{
+  "ai_triage": {
+    "alternate_explanation": "无已知替代解释：当前 EMU 的 commit、CONFIG（KunminghuV2Config）、核数（1）、seed（241027）与参考模型均与 issue 报告一致，失败断言、ABORT PC、instrCnt、cycleCnt 与错误时间均完全匹配。",
+    "confidence": 0.99,
+    "evidence_lines": [
+      "L5: Core  0's Commit SHA is: 4d1d56db93, dirty: 0",
+      "L10: Assertion failed at /nfs/home/yaoliping/xs_workspace/TASK/XiangShan-bug-repro/build/mnt/static/ws/build/rtl/LoadQueueReplay.sv:22765.",
+      "L12: Core 0: ABORT at pc = 0x80000258",
+      "L13: Core-0 instrCnt = 5361, cycleCnt = 7468, IPC = 0.717863",
+      "L18: [ERROR][time=                7472] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.lsq.loadQueue.loadQueueReplay: vector load, should not have replay entry 8 when commit or flush."
+    ],
+    "issue_expected": "Kunminghu-v2 在带 Sv39 地址翻译的向量 byte load/store 序列中不应触发 LoadQueueReplay 断言；期望定位到 VL merge buffer commit/flush 反馈与 LoadQueueReplay 残留 replay entry 的生命周期问题，而不是 ABORT。",
+    "model": "nemu",
+    "observed": "在 RTL 4d1d56db93、KunminghuV2Config（NUM_CORES=1）EMU、seed 241027 与 NEMU 参考库下运行原始 BIN，于 pc=0x80000258 触发同一 LoadQueueReplay.sv:22765 断言，instrCnt=5361，cycleCnt=7468，报错为 vector load, should not have replay entry 8 when commit or flush.；退出码 1。",
+    "program": "kmh-v2-vector-replay-min-poc.bin",
+    "reason": "失败断言文本、ABORT PC 0x80000258、instrCnt 5361、cycleCnt 7468 均与 issue 原始日志完全一致，且当前 EMU 为 issue 评论要求的 KunminghuV2Config NUM_CORES=1；直接对应 LoadQueueReplay 对向量 load commit/flush 反馈的残留 replay entry 断言；issue 提供的参考补丁也只针对同一反馈释放逻辑。",
+    "run_model": "codex",
+    "status": "ok",
+    "verdict": "matches_issue"
+  },
+  "case": "case",
+  "commit": "4d1d56db9374d8163c1475e0ebf41265ec85d240",
+  "commit_evidence": {
+    "reason": "Environment 中明确给出 XiangShan commit id",
+    "sha": "4d1d56db9374d8163c1475e0ebf41265ec85d240",
+    "source": "description.md"
+  },
+  "constructed": {
+    "sources": [],
+    "warnings": []
+  },
+  "deliver": true,
+  "deterministic_evidence": "assertion",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "L1: === start 2026-12-19T14:29:13+08:00",
+      "L2: HEAD=4d1d56db9374d8163c1475e0ebf41265ec85d240",
+      "L7: --target-dir build/rtl --config KunminghuV2Config --issue E.b --firtool-opt \"--repl-seq-mem --repl-seq-mem-file=SimTop.sv.conf\" --num-cores 1 --with-chiseldb --target systemverilog --firtool-opt \"-O=release --disable-annotation-unknown --lowering-options=explicitBitcast,disallowLocalVariables,disallowPortDeclSharing,locationInfoStyle=none\" --split-verilog --dump-fir --enable-difftest --full-stacktrace",
+      "L140: [860] FPGASoC cores: 1 banks: 4 block size: 64 bus size: 256",
+      "L398: [860] enableCHI: true",
+      "L2462: === make complete 2026-12-19T15:15:10+08:00",
+      "Core  0's Commit SHA is: 4d1d56db93, dirty: 0"
+    ],
+    "built_at": "2026-12-19T15:15:10+08:00",
+    "commit_verified": true,
+    "config": "KunminghuV2Config",
+    "config_evidence_file": "artifacts/emulator/difftest_profile.json",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_verified": true,
+    "dirty": false,
+    "embedded_commit": "4d1d56db93",
+    "hash_matches_recorded": false,
+    "historical_sha256": "2bbe8ec99a0c5d76dc2e2c9c8eeebf76315896fc5f8e992f56df0439fbad6ea4",
+    "note": "共享 build/ 仅有同 commit 4d1d56db93 的 DefaultConfig EMU，不满足 issue 评论要求的 CONFIG=KunminghuV2Config NUM_CORES=1。已在隔离 /dev/shm 工作区按精确 commit + KunminghuV2Config + NUM_CORES=1 重建 EMU（共享 build/ 未改动），构建退出码 0；build.log 与 difftest_profile.json 记录 --config KunminghuV2Config、--num-cores 1，运行日志内嵌 marker 为 4d1d56db93, dirty: 0。",
+    "observed_config": "KunminghuV2Config",
+    "observed_cores": 1,
+    "path": "artifacts/emulator/emu-4d1d56db9374d8163c1475e0ebf41265ec85d240",
+    "required_config": "KunminghuV2Config",
+    "required_cores": 1,
+    "sha256": "750e105f1c5fe64f450efa435765ea9068962e1d794f1012194179ce8050cb8f",
+    "sha256_origin": "computed_from_packaged_binary",
+    "size_bytes": 295913840,
+    "status": "matched"
+  },
+  "evidence": "assertion",
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 5958,
+  "programs": [
+    {
+      "assembly": "case/programs/src/kmh-v2-vector-replay-min-poc.s",
+      "assembly_sha256": "caa8fc01e908a6755e1deb4bd61a8dd2d66a61d99d966463b5765e2c28900d24",
+      "binary": "case/programs/bin/kmh-v2-vector-replay-min-poc.bin",
+      "binary_sha256": "be312ebce2e5e091d4938e3742d19f6df5c3a95165a5dfcad9f59a782336d34e",
+      "disasm": "case/programs/disasm/kmh-v2-vector-replay-min-poc.disasm",
+      "disasm_sha256": "49dfd22a27ca8383269af832a86294983827df2e8f0ce2689ed99b31cfdbba26",
+      "elf": "case/programs/elf/kmh-v2-vector-replay-min-poc.elf",
+      "elf_sha256": "ecaac421bc57f6fab2c8c5946acf9c8e5c345728be4b314538ccd1b96c8e5636",
+      "kind": "raw",
+      "name": "kmh-v2-vector-replay-min-poc.bin",
+      "note": "Prebuilt raw BIN from issue attachment; retained ELF built from attached source and exact-matches the source build. Rebuildable disassembly kmh-v2-vector-replay-min-poc.s + linker.ld + build.sh rebuilds the BIN byte-for-byte; the rebuilt ELF differs in section/symbol metadata.",
+      "origin": "kmh-v2-vector-replay-issue.tar.gz:attachments/bin/kmh-v2-vector-replay-min-poc.bin",
+      "source": "case/programs/src/main.c"
+    }
+  ],
+  "reason": null,
+  "reference": {
+    "nemu": {
+      "commit": "e79a6313ecb05b3beb85954baf555bcfe427eae9",
+      "model": "nemu",
+      "path": "artifacts/references/ready-nemu.so",
+      "sha256": "4cf138520da175976d603b2b619dd216813fe2ac2b9a7dc73ddca11dbe090657"
+    }
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "复现 LoadQueueReplay 断言 'vector load, should not have replay entry 8 when commit or flush.'（ABORT pc=0x80000258），为跨页向量访存 replay entry 未释放的真实 RTL 缺陷。",
+  "run": "run",
+  "runs": [
+    {
+      "assertion": "LoadQueueReplay: vector load, should not have replay entry 8 when commit or flush.",
+      "assertions": [
+        "Assertion failed at /nfs/home/yaoliping/xs_workspace/TASK/XiangShan-bug-repro/build/mnt/static/ws/build/rtl/LoadQueueReplay.sv:22765.",
+        "The simulation stopped. There might be some assertion failed.",
+        "Assertion failed",
+        "at LogUtils.scala:132 assert(false.B) //assert at current module for better error location"
+      ],
+      "base_outcome": "assertion",
+      "command": [
+        "artifacts/emulator/emu-4d1d56db9374d8163c1475e0ebf41265ec85d240",
+        "-i",
+        "case/programs/bin/kmh-v2-vector-replay-min-poc.bin",
+        "--diff",
+        "artifacts/references/ready-nemu.so",
+        "-C",
+        "200000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/kmh-v2-vector-replay-min-poc-nemu.vcd",
+        "-s",
+        "241027"
+      ],
+      "cycleCnt": 7468,
+      "diffs": [],
+      "duration_seconds": 26.63,
+      "emu": {
+        "commit_verified": true,
+        "config": "KunminghuV2Config",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "embedded_commit": "4d1d56db93",
+        "marker_status": "matched",
+        "observed_commit": "4d1d56db93",
+        "observed_config": "KunminghuV2Config",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-4d1d56db9374d8163c1475e0ebf41265ec85d240",
+        "required_commit": "4d1d56db9374d8163c1475e0ebf41265ec85d240",
+        "required_config": "KunminghuV2Config",
+        "required_cores": "1",
+        "sha": "4d1d56db9374d8163c1475e0ebf41265ec85d240",
+        "sha256": "750e105f1c5fe64f450efa435765ea9068962e1d794f1012194179ce8050cb8f",
+        "status": "matched",
+        "target": "emu-4d1d56db9374d8163c1475e0ebf41265ec85d240"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 6,
+          "text": "Core  0's Commit SHA is: 4d1d56db93, dirty: 0"
+        },
+        {
+          "line": 11,
+          "text": "Assertion failed at /nfs/home/yaoliping/xs_workspace/TASK/XiangShan-bug-repro/build/mnt/static/ws/build/rtl/LoadQueueReplay.sv:22765."
+        },
+        {
+          "line": 12,
+          "text": "The simulation stopped. There might be some assertion failed."
+        },
+        {
+          "line": 13,
+          "text": "Core 0: ABORT at pc = 0x80000258"
+        },
+        {
+          "line": 14,
+          "text": "Core-0 instrCnt = 5361, cycleCnt = 7468, IPC = 0.717863"
+        },
+        {
+          "line": 18,
+          "text": "Assertion failed"
+        }
+      ],
+      "exit_code": 1,
+      "instrCnt": 5361,
+      "kind": "raw",
+      "log": "run/runs/kmh-v2-vector-replay-min-poc-nemu/emu.log",
+      "metrics": {
+        "cycleCnt": 7468,
+        "instrCnt": 5361,
+        "pc": "0x80000258",
+        "terminal_event": "ABORT"
+      },
+      "model": "nemu",
+      "origin": "kmh-v2-vector-replay-issue.tar.gz:attachments/bin/kmh-v2-vector-replay-min-poc.bin",
+      "outcome": "assertion",
+      "program": "case/programs/bin/kmh-v2-vector-replay-min-poc.bin",
+      "reference": {
+        "commit": "e79a6313ecb05b3beb85954baf555bcfe427eae9",
+        "commit_source": "user_supplied_unverified",
+        "commit_verified": false,
+        "model": "nemu",
+        "path": "artifacts/references/ready-nemu.so",
+        "sha256": "4cf138520da175976d603b2b619dd216813fe2ac2b9a7dc73ddca11dbe090657",
+        "sha256_verified": true,
+        "size_bytes": 563312
+      },
+      "seconds": 26.63,
+      "selfcheck": null,
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 3600.0,
+      "verified_embedded_commit": "4d1d56db93",
+      "verified_sha256": "750e105f1c5fe64f450efa435765ea9068962e1d794f1012194179ce8050cb8f",
+      "wave": {
+        "full": {
+          "bytes": 1648690158,
+          "capture_command": [
+            "artifacts/emulator/emu-4d1d56db9374d8163c1475e0ebf41265ec85d240",
+            "-i",
+            "case/programs/bin/kmh-v2-vector-replay-min-poc.bin",
+            "--diff",
+            "artifacts/references/ready-nemu.so",
+            "-C",
+            "200000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/kmh-v2-vector-replay-min-poc-nemu.vcd",
+            "-s",
+            "241027"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/kmh-v2-vector-replay-min-poc-nemu.vcd",
+          "path": "run/wave_full/kmh-v2-vector-replay-min-poc-nemu.vcd",
+          "run_relative_path": "kmh-v2-vector-replay-min-poc-nemu.vcd",
+          "sha256": "296f53e9392c8e0e4a032bb37fee09dc0b882e7d8e8db8fd8389b124c0312f3b",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-20T03:51:25+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-20T03:51:25+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "seconds": 26.63,
+  "short_commit": "4d1d56db93",
+  "verdict": "reproduced",
+  "warnings": [
+    "issue 评论确认报告者使用 CONFIG=KunminghuV2Config NUM_CORES=1；本包已使用同 commit 4d1d56db93 在隔离工作区重建的 KunminghuV2Config EMU（NUM_CORES=1，SHA256 750e105f1c5fe64f450efa435765ea9068962e1d794f1012194179ce8050cb8f）重跑原始 BIN，复现结果与 issue 原日志逐项一致：pc=0x80000258、instrCnt=5361、cycleCnt=7468、time=7472。",
+    "5958 的保留 ELF 由附件源码 Makefile 重建，与源码构建结果逐字节一致；反汇编恢复的 kmh-v2-vector-replay-min-poc.s 经 build.sh 重建后导出 BIN 与原 BIN 逐字节一致（SHA256 be312ebce2e5e091d4938e3742d19f6df5c3a95165a5dfcad9f59a782336d34e），但重建 ELF 因 .rodata/.comment/符号表等链接元数据不同不与保留 ELF 逐字节一致（重建 02edef05d190a15bcdd14e6c1b76eac7b9f686b8c67c98dd188bf18ccba48ef1 vs 保留 ecaac421bc57f6fab2c8c5946acf9c8e5c345728be4b314538ccd1b96c8e5636）。",
+    "迁移打包时发现原始历史运行记录的 EMU SHA256 为 2bbe8ec99a0c5d76dc2e2c9c8eeebf76315896fc5f8e992f56df0439fbad6ea4；共享 build/ 中同 commit 的 EMU 为 DefaultConfig（SHA256 54adcd23c32f04a03a6e0519de3ad9cac0a29b0f3ac4e922d9ebfa47d1821ac1），不满足 issue 评论要求的 KunminghuV2Config，未作为最终复现证据。本次已在隔离工作区按同 commit 4d1d56db9374d8163c1475e0ebf41265ec85d240 + KunminghuV2Config + NUM_CORES=1 重建 EMU（SHA256 750e105f1c5fe64f450efa435765ea9068962e1d794f1012194179ce8050cb8f），历史 SHA 仅保留在 run/version.json 的 historical_sha256 字段，hash_matches_recorded=false，未伪造历史运行记录。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 1648690158,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "750e105f1c5fe64f450efa435765ea9068962e1d794f1012194179ce8050cb8f",
+        "format": "vcd",
+        "path": "run/wave_full/kmh-v2-vector-replay-min-poc-nemu.vcd",
+        "program": "kmh-v2-vector-replay-min-poc.bin",
+        "purged": true,
+        "run": "kmh-v2-vector-replay-min-poc-nemu",
+        "sha256": "296f53e9392c8e0e4a032bb37fee09dc0b882e7d8e8db8fd8389b124c0312f3b",
+        "source_run": "run/runs/kmh-v2-vector-replay-min-poc-nemu/emu.log",
+        "purged_at": "2026-12-20T03:51:25+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "purged": true,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/kmh-v2-vector-replay-min-poc-nemu_window.vcd",
+    "window_waveforms": [
+      "run/wave/kmh-v2-vector-replay-min-poc-nemu_window.vcd"
+    ],
+    "purged_at": "2026-12-20T03:51:25+08:00",
+    "purge_reason": "analysis_and_report_complete",
+    "purged_full_waveforms": [
+      "run/wave_full/kmh-v2-vector-replay-min-poc-nemu.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1
+}

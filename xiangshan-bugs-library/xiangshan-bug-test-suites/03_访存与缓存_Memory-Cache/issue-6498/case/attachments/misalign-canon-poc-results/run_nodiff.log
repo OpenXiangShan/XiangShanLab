@@ -1,0 +1,28 @@
+emu compiled at Jan  1 1980, 00:00:00
+Using simulated 32768B flash
+Core  0's Commit SHA is: 2e148b41d5, dirty: 0
+Using simulated 8386560MB RAM
+The image is /data/xs-env/nexus-am/apps/misalign-canon-poc/build/misalign-canon-poc-riscv64-xs.bin
+=== misaligned cross-canonical-boundary PoC (candidate 0010) ===
+enable_pmp
+timer interrupt inc 2048
+in S-mode, sstatus=200000020
+satp=8000000000080004 (Sv39)
+T0 aligned: low=102030405060708 hi=a1a2a3a4a5a6a7a8 traps=0
+T1 sd @4000000000 (non-canonical start): traps=1 cause=15 tval=4000000000
+  P_HI[0..7] = 22 22 22 22 22 22 22 22
+T2 sd @3fffffeffc (canonical cross-page): traps=0
+  P_CTL[0xff8..] = 33 33 33 33 11 22 33 44
+  P_LOW[0..7]    = 55 66 77 88 11 11 11 11
+T3 sd @3ffffffffc (crosses into non-canonical): traps=0 cause=0 tval=0
+  P_LOW[0xff8..] = 11 11 11 11 11 22 33 44
+  P_HI [0..7]    = 55 66 77 88 22 22 22 22
+  -> BUG: no page fault; high half written to the page mapped at ffffffc000000000
+T4 ld @3ffffffffc (crosses into non-canonical): traps=0 cause=0 tval=0 data=a3a2a1a0b3b2b1b0
+  -> BUG: no page fault; high half read from the page mapped at ffffffc000000000
+T5 sh @3fffffffff: traps=0 cause=0 tval=0 P_HI[0]=cd
+=== BUG CONFIRMED: misaligned access crossing into the non-canonical hole is not faulted (mask 7) ===
+[0m[35mCore-0 instrCnt = 70,821, cycleCnt = 128,348, IPC = 0.551789
+[0m[34mSeed=0 Guest cycle spent: 128,353 (this will be different from cycleCnt if emu loads a snapshot)
+[0m[34mHost time spent: 268,290ms
+[0m28352] SimTop.cpu.l_soc.l3cacheOpt.slices_0.mshrAlloc: mshr_latency_max,                   46

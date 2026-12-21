@@ -1,0 +1,463 @@
+{
+  "bug_consistency": {
+    "checks": [
+      {
+        "detail": "reproduced=true 且 is_rtl_bug=true，触发强制波形分析",
+        "evidence": [],
+        "id": "C1",
+        "name": "reproduced_and_rtl_bug",
+        "run": "bcv-d0-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "目标 PC 0x80000188 来源：cli:--target-pc",
+        "evidence": [
+          "cli:--target-pc=0x80000188"
+        ],
+        "id": "C2",
+        "name": "target_pc_resolved",
+        "run": "bcv-d0-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "反汇编 case/programs/disasm/bcv-d0.disasm: 80000188:\t00043303          \tld\tt1,0(s0)",
+        "evidence": [
+          "case/programs/disasm/bcv-d0.disasm"
+        ],
+        "id": "C3",
+        "name": "target_pc_in_disasm",
+        "run": "bcv-d0-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "在 60 个波形事件中观察到目标 PC",
+        "evidence": [
+          "ibuffer@8395",
+          "ibuffer@8396",
+          "ibuffer@8411",
+          "ibuffer@8412",
+          "ibuffer@8427",
+          "ibuffer@8428",
+          "ibuffer@8443",
+          "ibuffer@8444"
+        ],
+        "id": "C4",
+        "name": "target_pc_in_waveform",
+        "run": "bcv-d0-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "在 cycle 11348, 12077, 12775, 13490 观察到 mcause=0x5, mepc=0x80000188",
+        "evidence": [
+          "cycle=11348 mcause=0x5 mepc=0x80000188",
+          "cycle=12077 mcause=0x5 mepc=0x80000188",
+          "cycle=12775 mcause=0x5 mepc=0x80000188",
+          "cycle=13490 mcause=0x5 mepc=0x80000188"
+        ],
+        "id": "C5",
+        "name": "trap_mepc_matches_target",
+        "run": "bcv-d0-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "issue/日志未给出可映射到 CSR 的 RTL 实际值；深层微架构行为需人工按 07 文档复核",
+        "evidence": [],
+        "id": "C6",
+        "name": "reported_actual_matches_waveform",
+        "run": "bcv-d0-selfcheck",
+        "status": "unknown"
+      },
+      {
+        "detail": "无自检 RESULT 行或波形 UART 信号不可用",
+        "evidence": [],
+        "id": "C7",
+        "name": "uart_matches_run_result",
+        "run": "bcv-d0-selfcheck",
+        "status": "unknown"
+      }
+    ],
+    "confidence": "high",
+    "contradictions": [],
+    "unverified": [
+      "bcv-d0-selfcheck C6 reported_actual_matches_waveform: issue/日志未给出可映射到 CSR 的 RTL 实际值；深层微架构行为需人工按 07 文档复核",
+      "bcv-d0-selfcheck C7 uart_matches_run_result: 无自检 RESULT 行或波形 UART 信号不可用",
+      "自动脚本完成确定性核对；完整因果解释仍需按 07-wavekit-instruction-trace.md 人工复核"
+    ],
+    "verdict": "consistent"
+  },
+  "clock": "TOP.clock",
+  "covered": {
+    "programs": [
+      "bcv-d0.bin"
+    ],
+    "signals": [
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.decode.decodeChannels.in_mops_0_bits_ctrl_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.decode.decodeChannels.in_mops_1_bits_ctrl_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.decode.decodeChannels.in_mops_2_bits_ctrl_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.decode.decodeChannels.in_mops_3_bits_ctrl_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.decode.decodeChannels.in_mops_4_bits_ctrl_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.decode.decodeChannels.in_mops_5_bits_ctrl_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.decode.decodeChannels.in_mops_6_bits_ctrl_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.decode.decodeChannels.in_mops_7_bits_ctrl_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.decode.decodeChannels.out_uops_0_bits_ctrl_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.decode.decodeChannels.out_uops_1_bits_ctrl_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.decode.decodeChannels.out_uops_2_bits_ctrl_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.decode.decodeChannels.out_uops_3_bits_ctrl_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.decode.decodeChannels.out_uops_4_bits_ctrl_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.decode.decodeChannels.out_uops_5_bits_ctrl_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.decode.decodeChannels.out_uops_6_bits_ctrl_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.decode.decodeChannels.out_uops_7_bits_ctrl_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rename.io_out_0_bits_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rename.io_out_1_bits_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rename.io_out_2_bits_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rename.io_out_3_bits_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rename.io_out_4_bits_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rename.io_out_5_bits_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rename.io_out_6_bits_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rename.io_out_7_bits_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ibuffer.deqEntries_0_bits_pc_addr[48:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ibuffer.deqEntries_1_bits_pc_addr[48:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ibuffer.deqEntries_2_bits_pc_addr[48:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ibuffer.deqEntries_3_bits_pc_addr[48:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ibuffer.deqEntries_4_bits_pc_addr[48:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ibuffer.deqEntries_5_bits_pc_addr[48:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ibuffer.deqEntries_6_bits_pc_addr[48:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ibuffer.deqEntries_7_bits_pc_addr[48:0]",
+      "TOP.SimTop.difftest_uart_out_ch[7:0]",
+      "TOP.SimTop.difftest_uart_out_valid",
+      "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_valid",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]",
+      "TOP.clock"
+    ],
+    "time_windows": [
+      {
+        "end_cycle": 11245,
+        "end_time": 22490,
+        "run": "bcv-d0-selfcheck",
+        "start_cycle": 8245,
+        "start_time": 16490
+      }
+    ]
+  },
+  "disasm": "case/programs/disasm/bcv-d0.disasm",
+  "findings": [
+    {
+      "claim": "目标 PC 0x80000188 在波形中被观察到",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 8395,
+          "detail": "stage=ibuffer match=halfword",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ibuffer.deqEntries_5_bits_pc_addr[48:0]",
+          "value": "0x400000c4"
+        },
+        {
+          "cycle": 8396,
+          "detail": "stage=ibuffer match=halfword",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ibuffer.deqEntries_2_bits_pc_addr[48:0]",
+          "value": "0x400000c4"
+        },
+        {
+          "cycle": 8411,
+          "detail": "stage=ibuffer match=halfword",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ibuffer.deqEntries_5_bits_pc_addr[48:0]",
+          "value": "0x400000c4"
+        },
+        {
+          "cycle": 8412,
+          "detail": "stage=ibuffer match=halfword",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ibuffer.deqEntries_2_bits_pc_addr[48:0]",
+          "value": "0x400000c4"
+        },
+        {
+          "cycle": 8427,
+          "detail": "stage=ibuffer match=halfword",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ibuffer.deqEntries_5_bits_pc_addr[48:0]",
+          "value": "0x400000c4"
+        },
+        {
+          "cycle": 8428,
+          "detail": "stage=ibuffer match=halfword",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ibuffer.deqEntries_2_bits_pc_addr[48:0]",
+          "value": "0x400000c4"
+        },
+        {
+          "cycle": 8443,
+          "detail": "stage=ibuffer match=halfword",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ibuffer.deqEntries_5_bits_pc_addr[48:0]",
+          "value": "0x400000c4"
+        },
+        {
+          "cycle": 8444,
+          "detail": "stage=ibuffer match=halfword",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ibuffer.deqEntries_2_bits_pc_addr[48:0]",
+          "value": "0x400000c4"
+        },
+        {
+          "cycle": 8459,
+          "detail": "stage=ibuffer match=halfword",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ibuffer.deqEntries_5_bits_pc_addr[48:0]",
+          "value": "0x400000c4"
+        },
+        {
+          "cycle": 8460,
+          "detail": "stage=ibuffer match=halfword",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ibuffer.deqEntries_2_bits_pc_addr[48:0]",
+          "value": "0x400000c4"
+        },
+        {
+          "cycle": 8475,
+          "detail": "stage=ibuffer match=halfword",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ibuffer.deqEntries_5_bits_pc_addr[48:0]",
+          "value": "0x400000c4"
+        },
+        {
+          "cycle": 8476,
+          "detail": "stage=ibuffer match=halfword",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ibuffer.deqEntries_2_bits_pc_addr[48:0]",
+          "value": "0x400000c4"
+        }
+      ],
+      "id": "W1",
+      "run": "bcv-d0-selfcheck"
+    },
+    {
+      "claim": "约在目标指令窗口内观察到 trap/CSR 状态更新",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 11348,
+          "signal": "csr.mcause,mepc,mstatus,mtval",
+          "value": "hstatus=0x200000000, mcause=0x5, mepc=0x80000188, mstatus=0x40a00021800, mtval=0x40000000, mtvec=0x800001f0, privilegeMode=0x3, satp=0x8000000000080200, sstatus=0x200000000, vsscratch=0xfc3a86b20d513dab, vsstatus=0x200000000"
+        },
+        {
+          "cycle": 11384,
+          "signal": "csr.mepc",
+          "value": "hstatus=0x200000000, mcause=0x5, mepc=0x8000018c, mstatus=0x40a00021800, mtval=0x40000000, mtvec=0x800001f0, privilegeMode=0x3, satp=0x8000000000080200, sstatus=0x200000000, vsscratch=0xfc3a86b20d513dab, vsstatus=0x200000000"
+        },
+        {
+          "cycle": 12077,
+          "signal": "csr.mepc,mstatus",
+          "value": "hstatus=0x200000000, mcause=0x5, mepc=0x80000188, mstatus=0x40a00021800, mtval=0x40000000, mtvec=0x800001f0, privilegeMode=0x3, satp=0x8000000000080200, sstatus=0x200000000, vsscratch=0xfc3a86b20d513dab, vsstatus=0x200000000"
+        },
+        {
+          "cycle": 12114,
+          "signal": "csr.mepc",
+          "value": "hstatus=0x200000000, mcause=0x5, mepc=0x8000018c, mstatus=0x40a00021800, mtval=0x40000000, mtvec=0x800001f0, privilegeMode=0x3, satp=0x8000000000080200, sstatus=0x200000000, vsscratch=0xfc3a86b20d513dab, vsstatus=0x200000000"
+        },
+        {
+          "cycle": 12775,
+          "signal": "csr.mepc,mstatus",
+          "value": "hstatus=0x200000000, mcause=0x5, mepc=0x80000188, mstatus=0x40a00021800, mtval=0x40000000, mtvec=0x800001f0, privilegeMode=0x3, satp=0x8000000000080200, sstatus=0x200000000, vsscratch=0xfc3a86b20d513dab, vsstatus=0x200000000"
+        },
+        {
+          "cycle": 12811,
+          "signal": "csr.mepc",
+          "value": "hstatus=0x200000000, mcause=0x5, mepc=0x8000018c, mstatus=0x40a00021800, mtval=0x40000000, mtvec=0x800001f0, privilegeMode=0x3, satp=0x8000000000080200, sstatus=0x200000000, vsscratch=0xfc3a86b20d513dab, vsstatus=0x200000000"
+        },
+        {
+          "cycle": 13490,
+          "signal": "csr.mepc,mstatus",
+          "value": "hstatus=0x200000000, mcause=0x5, mepc=0x80000188, mstatus=0x40a00021800, mtval=0x40000000, mtvec=0x800001f0, privilegeMode=0x3, satp=0x8000000000080200, sstatus=0x200000000, vsscratch=0xfc3a86b20d513dab, vsstatus=0x200000000"
+        },
+        {
+          "cycle": 13526,
+          "signal": "csr.mepc",
+          "value": "hstatus=0x200000000, mcause=0x5, mepc=0x8000018c, mstatus=0x40a00021800, mtval=0x40000000, mtvec=0x800001f0, privilegeMode=0x3, satp=0x8000000000080200, sstatus=0x200000000, vsscratch=0xfc3a86b20d513dab, vsstatus=0x200000000"
+        },
+        {
+          "cycle": 14221,
+          "signal": "csr.mepc,mstatus",
+          "value": "hstatus=0x200000000, mcause=0x5, mepc=0x80000188, mstatus=0x40a00021800, mtval=0x40000000, mtvec=0x800001f0, privilegeMode=0x3, satp=0x8000000000080200, sstatus=0x200000000, vsscratch=0xfc3a86b20d513dab, vsstatus=0x200000000"
+        },
+        {
+          "cycle": 14257,
+          "signal": "csr.mepc",
+          "value": "hstatus=0x200000000, mcause=0x5, mepc=0x8000018c, mstatus=0x40a00021800, mtval=0x40000000, mtvec=0x800001f0, privilegeMode=0x3, satp=0x8000000000080200, sstatus=0x200000000, vsscratch=0xfc3a86b20d513dab, vsstatus=0x200000000"
+        }
+      ],
+      "id": "W2",
+      "run": "bcv-d0-selfcheck"
+    },
+    {
+      "claim": "目标 PC 与反汇编指令对应",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 8395,
+          "detail": "ld\tt1,0(s0)",
+          "signal": "disasm",
+          "value": "00043303"
+        }
+      ],
+      "id": "W4",
+      "run": "bcv-d0-selfcheck"
+    }
+  ],
+  "full_waveforms": [
+    {
+      "bytes": 10173419608,
+      "complete": true,
+      "delivery_included": false,
+      "emu_sha256": "9818442cafbeb45f1947ecf3289ff9b848d1ec83ab6484dad30aefba666840c1",
+      "format": "vcd",
+      "path": "run/wave_full/bcv-d0-selfcheck.vcd",
+      "program": "bcv-d0.bin",
+      "purged": true,
+      "run": "bcv-d0-selfcheck",
+      "sha256": "c611393107e79af8a90d6632fca3bb16d43fbe9240d2dcbfbe26869fd393b1bd",
+      "source_run": "run/runs/bcv-d0-selfcheck/emu.log",
+      "purged_at": "2026-12-20T23:28:47+08:00",
+      "purge_reason": "wave_analysis_report_written"
+    }
+  ],
+  "generated_at": "2026-12-20T23:28:47+08:00",
+  "issue_id": 6969,
+  "not_covered": [
+    "仅覆盖当前选中程序",
+    "自动脚本只读取有限的 PC/CSR/UART 信号，未证明完整流水线因果链",
+    "关键窗口为选定信号的派生 VCD；完整波形位于 run/wave_full/，分析/报告完成后清理并保留元数据，不随 deliver 交付"
+  ],
+  "notes": [],
+  "programs": [
+    "bcv-d0.bin"
+  ],
+  "run_targets": [
+    {
+      "run": "bcv-d0-selfcheck",
+      "target_pc": "0x80000188"
+    }
+  ],
+  "sampling_edge": "posedge",
+  "schema_version": 2,
+  "source_runs": [
+    "run/runs/bcv-d0-selfcheck/emu.log"
+  ],
+  "status": "pass",
+  "target_candidates": [
+    {
+      "source": "cli:--target-pc",
+      "value": "0x80000188"
+    }
+  ],
+  "target_instruction": "ld\tt1,0(s0)",
+  "target_pc": "0x80000188",
+  "tool": {
+    "name": "wavekit",
+    "version": "0.8.3"
+  },
+  "wave_policy_version": 1,
+  "window_waveforms": [
+    {
+      "bytes": 1204209,
+      "derived": true,
+      "format": "vcd",
+      "notes": "selected-signal window derived from full waveform using wavekit; not a binary truncation of the full file",
+      "path": "run/wave/bcv-d0-selfcheck_window.vcd",
+      "run": "bcv-d0-selfcheck",
+      "sha256": "2968fb9401f6920f98e507e390833ecfc3d8e88123ef45eb748bdd7c2a72d680",
+      "signals": [
+        "TOP.clock",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.decode.decodeChannels.in_mops_0_bits_ctrl_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.decode.decodeChannels.in_mops_1_bits_ctrl_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.decode.decodeChannels.in_mops_2_bits_ctrl_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.decode.decodeChannels.in_mops_3_bits_ctrl_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.decode.decodeChannels.in_mops_4_bits_ctrl_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.decode.decodeChannels.in_mops_5_bits_ctrl_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.decode.decodeChannels.in_mops_6_bits_ctrl_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.decode.decodeChannels.in_mops_7_bits_ctrl_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.decode.decodeChannels.out_uops_0_bits_ctrl_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.decode.decodeChannels.out_uops_1_bits_ctrl_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.decode.decodeChannels.out_uops_2_bits_ctrl_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.decode.decodeChannels.out_uops_3_bits_ctrl_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.decode.decodeChannels.out_uops_4_bits_ctrl_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.decode.decodeChannels.out_uops_5_bits_ctrl_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.decode.decodeChannels.out_uops_6_bits_ctrl_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.decode.decodeChannels.out_uops_7_bits_ctrl_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rename.io_out_0_bits_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rename.io_out_1_bits_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rename.io_out_2_bits_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rename.io_out_3_bits_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rename.io_out_4_bits_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rename.io_out_5_bits_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rename.io_out_6_bits_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rename.io_out_7_bits_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ibuffer.deqEntries_0_bits_pc_addr[48:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ibuffer.deqEntries_1_bits_pc_addr[48:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ibuffer.deqEntries_2_bits_pc_addr[48:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ibuffer.deqEntries_3_bits_pc_addr[48:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ibuffer.deqEntries_4_bits_pc_addr[48:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ibuffer.deqEntries_5_bits_pc_addr[48:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ibuffer.deqEntries_6_bits_pc_addr[48:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ibuffer.deqEntries_7_bits_pc_addr[48:0]",
+        "TOP.SimTop.difftest_uart_out_ch[7:0]",
+        "TOP.SimTop.difftest_uart_out_valid",
+        "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_valid",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]"
+      ],
+      "source_full": "run/wave_full/bcv-d0-selfcheck.vcd",
+      "source_full_sha256": "c611393107e79af8a90d6632fca3bb16d43fbe9240d2dcbfbe26869fd393b1bd",
+      "source_run": "run/runs/bcv-d0-selfcheck/emu.log",
+      "window": {
+        "end_cycle": 11245,
+        "end_time": 22490,
+        "start_cycle": 8245,
+        "start_time": 16490
+      }
+    }
+  ]
+}

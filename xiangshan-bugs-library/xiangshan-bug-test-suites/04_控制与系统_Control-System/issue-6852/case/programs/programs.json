@@ -1,0 +1,47 @@
+{
+  "programs": [
+    {
+      "name": "instret.bin",
+      "kind": "raw",
+      "origin": "case/attachments/xiangshan-instret-read-order.tar.gz:xiangshan-instret-read-order/instret.elf (flat BIN derived from original ELF; byte-identical to rebuild from original instret.S)",
+      "binary": "case/programs/bin/instret.bin",
+      "elf": "case/programs/elf/instret.elf",
+      "elf_kind": "original",
+      "elf_origin": "case/attachments/xiangshan-instret-read-order.tar.gz:xiangshan-instret-read-order/instret.elf (exactly preserved as case/programs/elf/instret.elf)",
+      "disasm": "case/programs/disasm/instret.disasm",
+      "source": "case/attachments/extracted/xiangshan-instret-read-order/instret.S",
+      "assembly": "case/programs/src/instret.s",
+      "note": "Issue 附件原样提供 instret.S、link.ld 与 instret.elf；包内 ELF 与附件 ELF 逐字节一致，assembly 与附件源码逐字节一致。包内 flat BIN 由原始 ELF 导出，并与 case/programs/src/build.sh 从 instret.s 重建的 BIN 逐字节一致（SHA256 b5f7e00f18b701059ac68a99aa48da5e5350630e78846468f11d209fc1e3c804）；重建 ELF 因链接/ELF 元数据差异未与原 ELF 逐字节一致（重建 SHA256 ef85bb186203cbcd440efc9ebdbccfea0aef4d64af65894abf37494077b00362）。",
+      "binary_sha256": "b5f7e00f18b701059ac68a99aa48da5e5350630e78846468f11d209fc1e3c804",
+      "elf_sha256": "6ffad82dc2a5eb0e5336f292d835ef29a1da0b5555c4b2a01773e1ed749ec5d4",
+      "disasm_sha256": "95b484d4b7d22ed8ee8f9b7e3b32bee10746ed9402bd88e1900cf62f19a76a99",
+      "assembly_sha256": "09e50419474745174af174c5f65b5de3e133b90c670b35c50f6b6e5f94c6c756",
+      "rebuild": {
+        "toolchain": "riscv64-unknown-elf-gcc + objcopy",
+        "march": "rv64gc_zicsr_zicntr",
+        "mabi": "lp64",
+        "source": "case/programs/src/instret.s",
+        "linker_script": "case/programs/src/link.ld",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh <output-dir>",
+        "rebuilt_bin_sha256": "b5f7e00f18b701059ac68a99aa48da5e5350630e78846468f11d209fc1e3c804",
+        "rebuilt_elf_sha256": "ef85bb186203cbcd440efc9ebdbccfea0aef4d64af65894abf37494077b00362",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true,
+        "elf_byte_identical": false,
+        "elf_note": "包内 ELF 为原始附件精确副本；重建 ELF 仅链接/ELF 元数据不同，重建 BIN 与原始 BIN 逐字节一致。"
+      },
+      "key_addresses": {
+        "entry": "0x80000000",
+        "case_a_read_loop": "0x80000024",
+        "fail_bad_trap": "0x80000180"
+      }
+    }
+  ],
+  "warnings": [
+    "原始附件 xiangshan-instret-read-order.tar.gz 提供 instret.S、link.ld 与原 ELF；包内 ELF 与源码为附件精确副本。",
+    "包内 flat BIN 由原始 ELF 导出，并与从 instret.s 隔离重建的 BIN 逐字节一致；重建 ELF 因链接/ELF 元数据差异未与原 ELF 逐字节一致。",
+    "输入 metadata.json 标明 has_comments=false；未抓取或伪造 GitHub 评论。",
+    "该程序为 selfcheck，不依赖包内 NEMU/Spike 参考库；附件 Sail 结果仅作为 issue 原始期望证据保留。"
+  ]
+}

@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "issue_id": 6022,
+  "manual": {
+    "title": "RISC-V Instruction Set Manual, Volume I (Unprivileged) and Volume II (Privileged Architecture)",
+    "edition": "v20260120 Official Release",
+    "volume": "unprivileged, privileged",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/"
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "unprivileged",
+      "section": "31.7.2, 31.7.5",
+      "title": "Vector Load/Store Addressing Modes; Vector Constant-Stride Instructions",
+      "printed_page": 303,
+      "pdf_page": 322,
+      "requirement": "For a vector constant-stride load, the base effective address of the first element is the contents of the GPR named by rs1; vlse64.v is the 64-bit constant-stride load using that base and the byte stride in rs2.",
+      "quote": "The base effective address for all vector accesses is given by the contents of the x register named in rs1. ... Vector constant-stride operations access the first memory element at the base effective address, and then access subsequent elements at address increments given by the byte offset contained in the x register specified by rs2. ... vlse64.v vd, (rs1), rs2, vm # 64-bit constant-stride load",
+      "expected": "At PC 0x80001348, `vlse64.v v16,(s5),a6` with s5=0x000000000000ffff must access a memory element at effective address 0xffff, and therefore must either complete that access or report a precise exception for that element.",
+      "observed": "The disassembly confirms 0x80001348 is `vlse64.v v16,(s5),a6` (encoding 0b0af807). The run log records the preceding `mulhu` at 0x8000133c writing x21 (s5)=0xffff. The target PC appears in the ROB commit-debug PC window at cycles 11071-11078 and 11083-11090, but the DUT then records 15000 cycles with no instruction commit and never completes or precisely traps this vector load.",
+      "verdict": "violation",
+      "reasoning": "The architectural base effective address is unambiguously s5=0xffff. The DUT neither completes the load nor raises the precise exception required for the illegal access; instead it stalls without architectural progress. This is the vec load hang described in the issue and confirmed by the maintainer comment.",
+      "evidence_refs": [
+        "case/programs/disasm/seeds_221_.disasm:1306-1309",
+        "run/runs/seeds_221_.elf-nemu/emu.log:14",
+        "run/runs/seeds_221_.elf-nemu/emu.log:68",
+        "run/wave/text/seeds_221_.elf-nemu_events.txt:cycle=11071-11078,11083-11090",
+        "report/wave_analysis.json:W1,W3,W4"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "privileged",
+      "section": "3.6",
+      "title": "Physical Memory Attributes",
+      "printed_page": 64,
+      "pdf_page": 71,
+      "requirement": "Physical memory accesses are checked against platform PMAs; where possible, PMA violations should be precisely trapped as instruction, load, or store access-fault exceptions rather than hanging.",
+      "quote": "PMAs are checked for any access to physical memory, including accesses that have undergone virtual to physical memory translation. To aid in system debugging, we strongly recommend that, where possible, RISC-V processors precisely trap physical memory accesses that fail PMA checks. Precisely trapped PMA violations manifest as instruction, load, or store access-fault exceptions, distinct from virtual-memory page-fault exceptions.",
+      "expected": "Accessing the unmapped/illegal address 0xffff from `vlse64.v` is expected by the platform reference and the issue to raise a load access fault promptly, rather than stalling the pipeline indefinitely.",
+      "observed": "The DUT produces no load access fault for 0xffff. The run log reports `No instruction of core 0 commits for 15000 cycles, maybe get stuck`, and the CSR state remains the earlier illegal-instruction trap rather than an access fault for the vector load.",
+      "verdict": "violation",
+      "reasoning": "The specification describes PMA mapping as platform-defined but emphasizes precise access-fault trapping over hangs where possible, and the reference model/issue define 0xffff as an illegal address for this platform. The observed DUT behavior is a hang with no access-fault reporting, matching the maintainer-confirmed vec load hang rather than the platform's expected access-fault behavior.",
+      "evidence_refs": [
+        "case/issue.json:expected_behavior",
+        "case/comments.md:PR #6020 fix confirmation",
+        "run/runs/seeds_221_.elf-nemu/emu.log:14",
+        "run/runs/seeds_221_.elf-nemu/emu.log:192-195",
+        "report/wave_analysis.json:W3,W5"
+      ]
+    },
+    {
+      "id": "F3",
+      "volume": "privileged",
+      "section": "3.1.14, 3.1.15, 3.1.16",
+      "title": "mepc, mcause, and mtval Registers",
+      "printed_page": 49,
+      "pdf_page": 56,
+      "requirement": "When a trap is taken into M-mode, mepc is written with the virtual address of the instruction that encountered the exception; mcause exception code 5 denotes Load access fault; if mtval is written nonzero for a load access fault, it contains the faulting virtual address.",
+      "quote": "When a trap is taken into M-mode, mepc is written with the virtual address of the instruction that was interrupted or that encountered the exception. ... 0 5 Load access fault ... If mtval is written with a nonzero value when a breakpoint, address-misaligned, access-fault, page-fault, or hardware-error exception occurs on an instruction fetch, load, or store, then mtval will contain the faulting virtual address.",
+      "expected": "For the load access fault on `vlse64.v` at PC 0x80001348 with faulting address 0xffff, the architectural trap CSRs should report mcause=5, mepc=0x80001348, and mtval=0x000000000000ffff (with mstatus reflecting entry into the trap handler).",
+      "observed": "The waveform and final mismatch show DUT CSRs retained the earlier illegal-instruction trap: mcause=0x2, mepc=0x8000133c (the preceding `mulhu`), mtval=0x4923a657 (the encoding of the earlier illegal instruction at 0x80001338), and mstatus=0x8000000a004067aa. NEMU reports mcause=5, mepc=0x80001348, and mtval=0xffff at the same mismatch PC 0x008000110c.",
+      "verdict": "violation",
+      "reasoning": "The DUT's trap CSRs point to a stale illegal-instruction exception rather than the target vector load access fault. mcause, mepc, and mtval all disagree with the architectural load access-fault reporting required for the illegal address access.",
+      "evidence_refs": [
+        "run/runs/seeds_221_.elf-nemu/emu.log:94",
+        "run/runs/seeds_221_.elf-nemu/emu.log:192-195",
+        "run/wave/text/seeds_221_.elf-nemu_events.txt:cycle=11038",
+        "run/wave/text/seeds_221_.elf-nemu_events.txt:cycle=11070",
+        "run/wave/text/seeds_221_.elf-nemu_events.txt:cycle=11078",
+        "report/wave_analysis.json:C6,C8,W3,W5"
+      ]
+    },
+    {
+      "id": "F4",
+      "volume": "unprivileged",
+      "section": "31.17, 31.17.1",
+      "title": "Exception Handling; Precise vector traps",
+      "printed_page": 369,
+      "pdf_page": 388,
+      "requirement": "On a trap during a vector instruction, the existing *epc CSR points to the trapping vector instruction and vstart contains the trapping element index; precise vector traps require correct ordering and implementations must eventually guarantee forward progress for the trapping element or segment.",
+      "quote": "On a trap during a vector instruction (caused by either a synchronous exception or an asynchronous interrupt), the existing *epc CSR is written with a pointer to the trapping vector instruction, while the vstart CSR contains the element index on which the trap was taken. ... Implementations must ensure forward progress can be eventually guaranteed for the element or segment reported by vstart.",
+      "expected": "A synchronous exception on the vector load should report *epc=0x80001348 (the trapping vector instruction), record the offending element in vstart, and allow forward progress via the trap path rather than a permanent commit stall.",
+      "observed": "Waveform CSR snapshots before and after the target PC window never record mepc=0x80001348 or mcause=5; they retain mepc=0x8000133c and mcause=0x2. The log records 15000 cycles without a commit after the `mulhu` at 0x8000133c, and the run terminates by difftest mismatch rather than by a trap at the target vector instruction. vstart was not retained in the bounded waveform signal set.",
+      "verdict": "violation",
+      "reasoning": "The vector trap's *epc does not identify the trapping vector instruction, and the DUT fails to make forward progress to either completion or a precise trap for the vector load. This violates the precise vector trap and forward-progress requirements and matches the observed hang.",
+      "evidence_refs": [
+        "run/runs/seeds_221_.elf-nemu/emu.log:14",
+        "run/wave/text/seeds_221_.elf-nemu_events.txt:cycle=11070,11078",
+        "report/wave_analysis.json:C5,C8,W1,W3,W5"
+      ]
+    }
+  ],
+  "not_verified": [
+    "未运行完整 RISC-V 架构合规测试套件；仅核对与 #6022 直接相关的向量 load 寻址、向量精确异常/前进性以及 privileged CSR 章节。",
+    "保留的关键窗口未包含 vstart 信号，因此无法从波形逐周期确认 vstart 的具体元素索引；也没有保留向量寄存器与 LSQ/DCache 内部信号，不能仅凭窗口证明 hang 的内部 RTL 模块位置。",
+    "0xffff 的具体平台 PMA 映射未从 RTL 源单独提取；该地址被判为非法访问的依据是 issue 描述以及匹配 NEMU 参考模型实际产生的 load access fault。",
+    "未重建 PR #6020 修复后的 EMU 做对照验证；issue 评论已确认该问题由 vec load hang 导致并已由 PR #6020 修复。"
+  ],
+  "references": [
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-unprivileged.pdf#page=322",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-unprivileged.pdf#page=325",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-unprivileged.pdf#page=388",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-unprivileged.pdf#page=389",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=71",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=56",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=57",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=59",
+    "https://github.com/OpenXiangShan/XiangShan/issues/6022",
+    "https://github.com/OpenXiangShan/XiangShan/pull/6020"
+  ]
+}

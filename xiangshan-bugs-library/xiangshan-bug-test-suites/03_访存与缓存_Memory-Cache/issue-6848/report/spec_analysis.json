@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "issue_id": 6848,
+  "manual": {
+    "title": "RISC-V Instruction Set Manual, Volume II: Privileged Architecture",
+    "edition": "v20260120 Official Release",
+    "edition_status": "latest_verified",
+    "volume": "privileged",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/"
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "privileged",
+      "section": "15.5.1",
+      "title": "Guest Physical Address Translation",
+      "printed_page": 175,
+      "pdf_page": 182,
+      "requirement": "For Sv39x4 G-stage translation, bits 63:41 of an incoming guest physical address must all be zeros; otherwise a guest-page-fault exception occurs.",
+      "quote": "Address bits 63:41 must all be zeros, or else a guest-page-fault exception occurs.",
+      "expected": "The target GPA 2^41 (0x8000000000) is outside the Sv39x4 G-stage address range. Under the new hgatp=Sv39x4 mode it must raise a guest-page fault (scause=21) rather than complete the load and return unrelated data.",
+      "observed": "On the exact matched RTL EMU (commit fe2288cb09361b65afa26be3f403520c4b496dbf, DefaultConfig, 1 core) with NEMU difftest, mm007f1b.bin reaches pc=0x80000548 with a1 wrong=0xdead000012345678 (right=0xbad), scause wrong=0xd (right=0x15), and htval wrong=0 (right=0x8000000000), then ABORTs with instrCnt=2056 and cycleCnt=11874. No new guest-page fault is taken on the phase 6/7 load.",
+      "verdict": "violation",
+      "reasoning": "The stale stage1Hit fault state in PageTableWalker suppresses gvpn_gpf, and the cached stage-1 response in PageTableCache is reused. Consequently the out-of-range GPA bypasses the mandatory Sv39x4 63:41 all-zero check and returns a third mapping (the magic value) that is neither the old Bare result (0) nor the new-mode guest-page fault. The no-diff run also stops at pc=0x80000680 at the 50,000-cycle limit without printing MM007F1B DONE, consistent with the DUT path described by the issue.",
+      "evidence_refs": [
+        "run/runs/mm007f1b-nemu/emu.log:6,189,194,197,198-199",
+        "run/runs/mm007f1b-nodiff/emu.log:29846,29849-29850",
+        "case/programs/disasm/mm007f1b.disasm",
+        "src/main/scala/xiangshan/cache/mmu/PageTableWalker.scala:161,173-176,219-229,245-260,323-332",
+        "src/main/scala/xiangshan/cache/mmu/PageTableCache.scala:220,363-383,651-660,714-732",
+        "report/wave_analysis.json:R1.C6"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "privileged",
+      "section": "15.5",
+      "title": "Two-Stage Address Translation",
+      "printed_page": 174,
+      "pdf_page": 181,
+      "requirement": "When virtualization mode V=1, a virtual memory access is first translated by VS-stage translation into a guest physical address and then translated by G-stage translation controlled by hgatp; guest-page-fault exceptions are raised for invalid G-stage translation.",
+      "quote": "For any virtual memory access, the original virtual address is converted in the first stage by VS-level address translation, as controlled by the vsatp register, into a guest physical address. The guest physical address is then converted in the second stage by guest physical address translation, as controlled by the hgatp register, into a supervisor physical address.",
+      "expected": "A cached VS-stage translation to GPA 2^41 must still undergo the G-stage Sv39x4 range and permission checks before becoming a supervisor physical address.",
+      "observed": "The cached stage-1 result reaches the final access without raising the G-stage range fault; the load returns the magic value from an unrelated physical page instead of faulting or retaining the old Bare translation.",
+      "verdict": "violation",
+      "reasoning": "The issue and the matching difftest run isolate a third translation outcome that violates the two-stage translation contract: the address is neither mapped by the old Bare mode nor rejected by the new Sv39x4 G-stage mode. The RTL PageTableWalker/PageTableCache path explains how the cached stage-1 result bypasses the second-stage check.",
+      "evidence_refs": [
+        "run/runs/mm007f1b-nemu/emu.log:189,194,197,198-199",
+        "run/runs/mm007f1b-nodiff/emu.log:29849-29850",
+        "src/main/scala/xiangshan/cache/mmu/PageTableWalker.scala:161,173-176,219-229,245-260,323-332",
+        "src/main/scala/xiangshan/cache/mmu/PageTableCache.scala:220,363-383,651-660,714-732"
+      ]
+    },
+    {
+      "id": "F3",
+      "volume": "privileged",
+      "section": "15.3.2",
+      "title": "Hypervisor Memory-Management Fence Instructions",
+      "printed_page": 170,
+      "pdf_page": 177,
+      "requirement": "If hgatp.MODE is changed for a given VMID, an HFENCE.GVMA with rs1=x0 (and rs2=x0 or the VMID) must be executed to order subsequent guest translations with the MODE change, even when the old or new MODE is Bare.",
+      "quote": "If hgatp.MODE is changed for a given VMID, an HFENCE.GVMA with rs1=x0 (and rs2 set to either x0 or the VMID) must be executed to order subsequent guest translations with the MODE change—even if the old MODE or new MODE is Bare.",
+      "expected": "The under-fenced address-specific sequence may select between an old Bare translation and the new Sv39x4 translation, but the specification does not authorize an arbitrary third mapping; a full HFENCE.GVMA with rs1=x0 must enforce the MODE change.",
+      "observed": "Under the insufficient address-specific HFENCE.GVMA sequence the DUT returns a third mapping (magic value); after the full-fence control, the issue's existing run reports the expected guest-page fault.",
+      "verdict": "ambiguous",
+      "reasoning": "The fence qualification is important: NEMU's new-mode GPF is not by itself a complete oracle for an under-fenced sequence because the specification permits historical translation choices. However, omission of a fence does not authorize a third translation outcome, so the decisive violation is captured by F1/F2 rather than by treating the missing full fence as an independent mandatory-trap rule.",
+      "evidence_refs": [
+        "case/attachments/original_input/description.md",
+        "run/runs/mm007f1b-nemu/emu.log:189,194,197,198-199"
+      ]
+    }
+  ],
+  "not_verified": [
+    "未运行完整 RISC-V 架构合规测试套件；仅核对与本 issue 直接相关的 Virtualization/Two-Stage Address Translation、Guest-Page Faults 与 HFENCE.GVMA 章节。",
+    "目标 PA 0x80020000 的归属由源码、内存布局、唯一 magic 数据和控制实验推断，不声称波形或当前运行直接观察到最终总线 PA。",
+    "波形关键窗口只包含有限 PC/CSR/UART 信号，未采样最终物理地址总线；C5 为目标 PC 与异常 mepc 不具可比性，C7 因无 UART 信号为 unknown。",
+    "NEMU 参考库仅记录 SHA256，未记录 NEMU 源提交；未在修复后的 RTL commit 上重建 EMU 做回归验证。"
+  ],
+  "references": [
+    "https://docs.riscv.org/reference/isa/v20260120/",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=181",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=182",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=183",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=177",
+    "https://github.com/OpenXiangShan/XiangShan/issues/6848"
+  ]
+}

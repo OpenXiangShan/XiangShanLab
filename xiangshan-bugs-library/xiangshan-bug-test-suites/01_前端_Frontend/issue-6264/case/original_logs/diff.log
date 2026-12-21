@@ -1,0 +1,157 @@
+Running in mode=sim
+fuzzer compiled at Jul  3 2026, 07:19:55
+[INFO] init for constantin: loaded from init.
+Using simulated 32768B flash
+Core  0's Commit SHA is: 7be121c71f, dirty: 0
+Using simulated 8386560MB RAM
+The image is /media/bugcandidates/xs-ifetch-noncanonical/bug-canonical-fetch-fallthrough-riscv64-xs.bin
+The reference model is ready-to-run/riscv64-nemu-interpreter-so
+The first instruction of core 0 has commited. Difftest enabled. 
+=== bug: fetch fall-through across canonical boundary ===
+[test] entering S-mode, jr 0x3FFFFFFFC0 (NOP sled), fall-through ...
+
+============== Commit Group Trace (Core 0) ==============
+commit group [00]: pc 008000023c cmtcnt 3
+commit group [01]: pc 0080000246 cmtcnt 3
+commit group [02]: pc 008000024e cmtcnt 1
+commit group [03]: pc 0080000252 cmtcnt 1
+commit group [04]: pc 0080000256 cmtcnt 1
+commit group [05]: pc 008000025a cmtcnt 2
+commit group [06]: pc 0080000262 cmtcnt 1
+commit group [07]: pc 0080000266 cmtcnt 1
+commit group [08]: pc 008000026a cmtcnt 1
+commit group [09]: pc 00800001cc cmtcnt 3
+commit group [10]: pc 00800001d6 cmtcnt 1
+commit group [11]: pc 3fffffffc0 cmtcnt 6
+commit group [12]: pc 3fffffffd8 cmtcnt 2
+commit group [13]: pc 3fffffffe0 cmtcnt 6
+commit group [14]: pc 3ffffffff8 cmtcnt 2
+commit group [15]: pc 4000000000 cmtcnt 1 <--
+
+============== Commit Instr Trace ==============
+[00] commit pc 00000000800003f6 inst 7407bf23 wen 0 dst 30 data 0000000000000000 idx 02c (07) sd      zero, 1886(a5)
+[01] commit pc 00000000800003fa inst 00001797 wen 1 dst 15 data 00000000800013fa idx 02d auipc   a5, 0x1
+[02] commit pc 00000000800003fe inst 7407bf23 wen 0 dst 30 data 00000000800013ea idx 02e (08) sd      zero, 1886(a5)
+[03] commit pc 0000000080000402 inst 00001797 wen 1 dst 15 data 0000000080001402 idx 02f auipc   a5, 0x1
+[04] commit pc 0000000080000406 inst 7207af23 wen 0 dst 30 data 00000000800013ea idx 000 (09) sw      zero, 1854(a5)
+[05] commit pc 000000008000040a inst 00000797 wen 1 dst 15 data 000000008000040a idx 001 auipc   a5, 0x0
+[06] commit pc 000000008000040e inst dce78793 wen 1 dst 15 data 00000000800001d8 idx 002 addi    a5, a5, -562
+[07] commit pc 0000000080000412 inst 00000517 wen 1 dst 10 data 0000000080000412 idx 003 auipc   a0, 0x0
+[08] commit pc 0000000080000416 inst dba50513 wen 1 dst 10 data 00000000800001cc idx 004 addi    a0, a0, -582
+[09] commit pc 000000008000041a inst 00001717 wen 1 dst 14 data 000000008000141a idx 005 auipc   a4, 0x1
+[10] commit pc 000000008000041e inst 74f73323 wen 0 dst 06 data 00000000800013ea idx 006 (0a) sd      a5, 1862(a4)
+[11] commit pc 0000000080000422 inst e1bff0ef wen 1 dst 01 data 0000000080000426 idx 007 jal     pc - 0x1e6
+[12] commit pc 000000008000023c inst 30002773 wen 1 dst 14 data 8000000a00006000 idx 008 csrr    a4, mstatus
+[13] commit pc 0000000080000240 inst fc0007b7 wen 1 dst 15 data fffffffffbffffff idx 009 lui     a5, 0xfc000
+[14] commit pc 0000000080000246 inst 00d79793 wen 1 dst 15 data ffffff7fffffe000 idx 00a slli    a5, a5, 13
+[15] commit pc 000000008000024e inst 28b79793 wen 1 dst 15 data 8000000a00006800 idx 00b bseti   a5, a5, 11
+[16] commit pc 0000000080000252 inst 30079073 wen 0 dst 00 data 8000000a00006800 idx 00c csrw    mstatus, a5
+[17] commit pc 0000000080000256 inst 00000297 wen 1 dst 05 data 0000000080000256 idx 00d auipc   t0, 0x0
+[18] commit pc 000000008000025a inst 01828293 wen 1 dst 05 data 000000008000026e idx 00e addi    t0, t0, 24
+[19] commit pc 000000008000025e inst 00002317 wen 1 dst 06 data 000000008000225e idx 00f auipc   t1, 0x2
+[20] commit pc 0000000080000262 inst 90533923 wen 0 dst 18 data 000000008000026e idx 010 (0b) sd      t0, -1774(t1)
+[21] commit pc 0000000080000266 inst 34151073 wen 0 dst 00 data 000000008000026e idx 011 csrw    mepc, a0
+[22] commit pc 000000008000026a inst 30200073 wen 0 dst 00 data 000000008000026e idx 012 mret
+[23] commit pc 00000000800001cc inst 0010029b wen 1 dst 05 data 0000000000000001 idx 013 addiw   t0, zero, 1
+[24] commit pc 00000000800001d6 inst 00028067 wen 0 dst 00 data 0000000000000001 idx 014 jr      t0
+[25] commit pc 0000003fffffffc0 inst 00000013 wen 0 dst 00 data 0000000000000001 idx 015 nop
+[26] commit pc 0000003fffffffd8 inst 00000013 wen 0 dst 00 data 0000000000000001 idx 016 nop
+[27] commit pc 0000003fffffffdc inst 00000013 wen 0 dst 00 data 000000008000225e idx 017 nop
+[28] commit pc 0000003fffffffe0 inst 00000013 wen 0 dst 00 data 0000000000000001 idx 018 nop
+[29] commit pc 0000003ffffffff8 inst 00000013 wen 0 dst 00 data 0000000000000001 idx 019 nop
+[30] commit pc 0000003ffffffffc inst 00000013 wen 0 dst 00 data 000000008000225e idx 01a nop
+[31] commit pc 0000004000000000 inst 820102b7 wen 1 dst 05 data ffffffff82010000 idx 01b lui     t0, 0x82010 <--
+
+==============  REF Regs  ==============
+---------------- Intger Registers ----------------
+  $0: 0x0000000000000000   ra: 0x0000000080000426   sp: 0x0000000080009fd0   gp: 0x0000000000000000 
+  tp: 0x0000000000000000   t0: 0x0000003fffffffc0   t1: 0x000000008000225e   t2: 0x0000000000000000 
+  s0: 0x0000000082010000   s1: 0x0000000000000000   a0: 0x00000000800001cc   a1: 0x0000000080009f70 
+  a2: 0x0000000000000045   a3: 0xffffffffffffffff   a4: 0x8000000a00006000   a5: 0x8000000a00006800 
+  a6: 0x0000000000000000   a7: 0x0000000000000000   s2: 0x0000000000000000   s3: 0x0000000000000000 
+  s4: 0x0000000000000000   s5: 0x0000000000000000   s6: 0x0000000000000000   s7: 0x0000000000000000 
+  s8: 0x0000000000000000   s9: 0x0000000000000000  s10: 0x0000000000000000  s11: 0x0000000000000000 
+  t3: 0x0000000000008000   t4: 0x0000000000000000   t5: 0x0000000000000000   t6: 0x0000000000000000 
+---------------- Float Registers ----------------
+ ft0: 0xffffffff00000000  ft1: 0xffffffff00000000  ft2: 0xffffffff00000000  ft3: 0xffffffff00000000 
+ ft4: 0xffffffff00000000  ft5: 0xffffffff00000000  ft6: 0xffffffff00000000  ft7: 0xffffffff00000000 
+ fs0: 0xffffffff00000000  fs1: 0xffffffff00000000  fa0: 0xffffffff00000000  fa1: 0xffffffff00000000 
+ fa2: 0xffffffff00000000  fa3: 0xffffffff00000000  fa4: 0xffffffff00000000  fa5: 0xffffffff00000000 
+ fa6: 0xffffffff00000000  fa7: 0xffffffff00000000  fs2: 0xffffffff00000000  fs3: 0xffffffff00000000 
+ fs4: 0xffffffff00000000  fs5: 0xffffffff00000000  fs6: 0xffffffff00000000  fs7: 0xffffffff00000000 
+ fs8: 0xffffffff00000000  fs9: 0xffffffff00000000 fs10: 0xffffffff00000000 fs11: 0xffffffff00000000 
+ ft8: 0xffffffff00000000  ft9: 0xffffffff00000000 ft10: 0xffffffff00000000 ft11: 0xffffffff00000000 
+ fcsr: 0x0000000000000000 fflags: 0x0000000000000000 frm: 0x0000000000000000
+---------------- Privileged CSRs ----------------
+pc: 0x000000008000012c  privilege mode: M (mode: 3  v: 0  debug: 0)
+   mstatus: 0x8000040a00006800   sstatus: 0x8000000200006000  vsstatus: 0x0000000200000000
+   hstatus: 0x0000000200000000  mnstatus: 0x0000000000000008
+    mcause: 0x000000000000000c      mepc: 0x0000004000000000     mtval: 0x0000004000000000
+    scause: 0x0000000000000000      sepc: 0x0000000000000000     stval: 0x0000000000000000
+   vscause: 0x0000000000000000     vsepc: 0x0000000000000000    vstval: 0x0000000000000000
+   mncause: 0x0000000000000000     mnepc: 0x0000000000000000 mnscratch: 0x0000000000000000
+    mtval2: 0x0000000000000000     htval: 0x0000000000000000
+    mtinst: 0x0000000000000000    htinst: 0x0000000000000000
+  mscratch: 0x6a0c1435d9a59d1d  sscratch: 0x50376967aeff4d7a vsscratch: 0x1a8e5925429b9636
+     mtvec: 0x000000008000012c     stvec: 0x0000000000000000    vstvec: 0x0000000000000000
+       mip: 0x0000000000000000       mie: 0x0000000000000000
+   mideleg: 0x0000000000001444   medeleg: 0x0000000000000000
+   hideleg: 0x0000000000000000   hedeleg: 0x0000000000000000
+      satp: 0x8000000000082000     hgatp: 0x0000000000000000     vsatp: 0x0000000000000000
+ mcounteren: 0x0000000000000000 scounteren: 0x0000000000000000 hcounteren: 0x0000000000000000
+  miselect: 0x0000000000000000  siselect: 0x0000000000000000 vsiselect: 0x0000000000000000
+     mireg: 0x0000000000000000     sireg: 0x0000000000000000    vsireg: 0x0000000000000000
+     mtopi: 0x0000000000000000     stopi: 0x0000000000000000    vstopi: 0x0000000000000000
+     mvien: 0x0000000000000000     hvien: 0x0000000000000000      mvip: 0x0000000000000000
+    mtopei: 0x0000000000000000    stopei: 0x0000000000000000   vstopei: 0x0000000000000000
+    hvictl: 0x0000000000000000  hviprio1: 0x0000000000000000  hviprio2: 0x0000000000000000
+---------------- PMP CSRs ----------------
+pmp: 16 entries active, details:
+ 0: cfg:0x1f addr:0x00003fffffffffff| 1: cfg:0x00 addr:0x0000000000000000
+ 2: cfg:0x00 addr:0x0000000000000000| 3: cfg:0x00 addr:0x0000000000000000
+ 4: cfg:0x00 addr:0x0000000000000000| 5: cfg:0x00 addr:0x0000000000000000
+ 6: cfg:0x00 addr:0x0000000000000000| 7: cfg:0x00 addr:0x0000000000000000
+ 8: cfg:0x00 addr:0x0000000000000000| 9: cfg:0x00 addr:0x0000000000000000
+10: cfg:0x00 addr:0x0000000000000000|11: cfg:0x00 addr:0x0000000000000000
+12: cfg:0x00 addr:0x0000000000000000|13: cfg:0x00 addr:0x0000000000000000
+14: cfg:0x00 addr:0x0000000000000000|15: cfg:0x00 addr:0x0000000000000000
+---------------- Vector Registers ----------------
+v0 : 0x137ed93c511f5782_bae1d2ef82700155  v1 : 0x8c58729ad27f17da_7dfb07cbecafad84  
+v2 : 0x54e651237d6fb870_6194c82fe015fb0a  v3 : 0xd4b8874e4ada21d2_66a6038b36fe9a82  
+v4 : 0xd8914d0794303709_23489157cd5b6fb7  v5 : 0x706f4ae66afdcd4c_6026e76477ed29c1  
+v6 : 0x141f45e8f2210fab_41d7ee26f6e37d82  v7 : 0x3b6321aefa8d83e7_26f4182bf45d8ca5  
+v8 : 0x6f14ef75f062b67c_d3fb6136977a97ca  v9 : 0x6c070ad69068d218_9960d9fb9eb3e493  
+v10: 0xb0e500757f11cd5b_7e37fdafa0eb81c6  v11: 0x0ec8b9e38b3c8278_11d89a5244c6f8f6  
+v12: 0x0c7d10da2b1480d8_7f8e1109f16a0310  v13: 0xc30707ccbcbe9e80_d1ddc1739db1b3ae  
+v14: 0x86a2c99c6c14ff39_5b5882a0996a1490  v15: 0x2089f43c7c05b2e2_22f70f624b74d892  
+v16: 0x7af694a80ca07f64_d851df4b5fef45c2  v17: 0xbf874cab56989c47_6864ddda79022d50  
+v18: 0xfe8b6cb9ed54cf9d_65a9cb88192fbc4a  v19: 0x7e3f4fd2b366d619_dca7660253c24b7e  
+v20: 0x08f045bad82fa281_ed5b14e61b69e318  v21: 0x605a0fc91c6e6b9a_3297e5ce5cbc5b5f  
+v22: 0xabb9f8f5c1d9a1ab_73924d4173dd2c24  v23: 0xc4914a25c0b6e0ab_925d97018068ce09  
+v24: 0xd432ad53b7f9a83e_b0aa386665621721  v25: 0x44b96c42f803fb7f_b4df5973d1df77cf  
+v26: 0x56f427add0212718_5a54e488bf997087  v27: 0x32107334a6af3a8d_d50780edc93d50b1  
+v28: 0xe376e61c24ded1fa_cd4840c19223b7dd  v29: 0x2733f91fa858bad2_86464b0ab0de91e8  
+v30: 0x2085ad5b014be9a4_ad58080c21c68839  v31: 0x024a97f564631138_df14c0c389e7c949  
+  vtype: 0x8000000000000000 vstart: 0x0000000000000000  vxsat: 0x0000000000000000
+   vxrm: 0x0000000000000000     vl: 0x0000000000000000   vcsr: 0x0000000000000000
+---------------- Triggers ----------------
+ tselect: 0x0000000000000000
+ 0: tdata1: 0xf000000000000000 tdata2: 0x0000000000000000
+ 1: tdata1: 0xf000000000000000 tdata2: 0x765f7465675f7473
+ 2: tdata1: 0xf000000000000000 tdata2: 0x6572006d754e6476
+ 3: tdata1: 0xf000000000000000 tdata2: 0x76637369722f6e75
+ 4: tdata1: 0x2d756d656e2d3436 tdata2: 0x6572707265746e69
+privilegeMode: 1
+     t0 different at pc = 0x00800003da, right = 0x0000003fffffffc0, wrong = 0xffffffff82010000
+   mode different at pc = 0x00800003da, right = 0x0000000000000003, wrong = 0x0000000000000001
+mstatus different at pc = 0x00800003da, right = 0x8000040a00006800, wrong = 0x8000000a00006080
+   mepc different at pc = 0x00800003da, right = 0x0000004000000000, wrong = 0x00000000800001cc
+  mtval different at pc = 0x00800003da, right = 0x0000004000000000, wrong = 0x0000000000000000
+ mcause different at pc = 0x00800003da, right = 0x000000000000000c, wrong = 0x0000000000000000
+Core 0: [31mABORT at pc = 0x800003da
+[0m[35mCore-0 instrCnt = 6836, cycleCnt = 25724, IPC = 0.265744
+[0mSimMemory: img_size 882, req_all 1928, req_in_range 306
+[34mSeed=0 Guest cycle spent: 25729 (this will be different from cycleCnt if emu loads a snapshot)
+[0m[34mHost time spent: 17289ms
+[0m[32mCOVERAGE: branch, 258398, 60028, 60028
+[0m

@@ -1,0 +1,90 @@
+{
+  "number": 6669,
+  "title": "Leaf PTE with PPN bits above the physical address width is used at the truncated address, without an access fault, after accesses through the other PTEs of its 8-PTE block",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/6669",
+  "branch": "kunminghu-v2",
+  "metadata": {
+    "number": 6669,
+    "title": "Leaf PTE with PPN bits above the physical address width is used at the truncated address, without an access fault, after accesses through the other PTEs of its 8-PTE block",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/6669",
+    "state": "open",
+    "labels": [
+      "type: bug/reported",
+      "module: unknown"
+    ],
+    "author": "youzi27",
+    "created_at": "2026-10-05T02:04:48Z",
+    "updated_at": "2026-10-06T05:57:11Z",
+    "submitted_at": "2026-10-05",
+    "source_files": [
+      "issue-6669/source/xs_ppn_high_seq_g.elf.zip",
+      "issue-6669/source/program-01.S",
+      "issue-6669/source/program-02.txt",
+      "issue-6669/source/program-03.txt"
+    ],
+    "archive_files": [
+      "issue-6669/source/xs_ppn_high_seq_g.elf.zip"
+    ],
+    "branch": "kunminghu-v2",
+    "rtl_commit": "09453ff8f44e9d2b526e6149c60e1dc3f08c7192",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": false,
+    "commit_log_files": [],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "commit_candidates": [
+    {
+      "sha": "09453ff8f44e9d2b526e6149c60e1dc3f08c7192",
+      "source": "description.md",
+      "reason": "Environment 明确给出 XiangShan commit id 09453ff8f44e9d2b526e6149c60e1dc3f08c7192（并称其为 kunminghu-v3 latest default-branch commit）；本地 build/ 中存在该提交的 trace-enabled DefaultConfig/1-core EMU。"
+    },
+    {
+      "sha": "e7bab53e66dfb3c4a1d11cf9519b0396f8576cae",
+      "source": "description.md",
+      "reason": "Description 提及 kunminghu-v2 (e7bab53e66) 同样受影响；仅作为分支参考记录，本次运行使用 Environment 明确给出的精确 commit 09453ff8f44e。"
+    }
+  ],
+  "expected_behavior": "Sv39 下叶 PTE 的 PPN 高于物理地址宽度（PTE bit 52 / PPN bit 42）时，访问必须触发 load access fault（mcause=5、mepc=0x8000213a、mtval=0x40007000），与此前是否访问同 8-PTE 块中的其他 PTE 无关。Spike 与 NEMU 均应在目标指令处 fault；无 reference 时程序应停在 test_exit。",
+  "actual_behavior": "在 l0[0..6] 各执行一次 load+store 后，l0[7] 对应的 0x40007000 地址访问未触发 access fault；difftest 的 L1 TLB 检查报告 DUT PPN 被截断为 0x80006（REF 为 0x40000080006）。目标 ld 在 0x8000213a 提交 tgt 数据 0x1122334455667788，随后程序以 mcause=0、mepc=0x800020ec、mtval=0 结束，并在无 difftest 时停在 fail（0x80002170）而非 test_exit。",
+  "assertion_text": "difftest: REF ppn 0x40000080006 != DUT ppn 0x80006; [30] commit pc 0x8000213a inst 00073e83 data 1122334455667788; mepc right 0x8000213a wrong 0x800020ec; mtval right 0x40007000 wrong 0; mcause right 5 wrong 0.",
+  "failing_pc": "0x8000213a",
+  "failing_instruction": "ld t4,0(a4)",
+  "reference_command": "./build/emu -i xs_ppn_high_seq_g.bin --diff ready-to-run/riscv64-nemu-interpreter-so -I 1000",
+  "configuration": {
+    "issue": "make emu CONFIG=DefaultConfig OPT_FAST=\\\"-O3 -fno-tree-slp-vectorize\\\"; NUM_CORES 未显式给出，按 1 core 复现",
+    "required_config": "DefaultConfig",
+    "required_cores": 1,
+    "local_emu": "DefaultConfig（1 core，trace=1，difftest=1）",
+    "local_emu_path": "artifacts/emulator/emu-09453ff8f44e9d2b526e6149c60e1dc3f08c7192-DefaultConfig",
+    "local_emu_build_log": "artifacts/emulator/build.log",
+    "local_emu_config_evidence": "artifacts/emulator/local_index.json",
+    "config_verified": true,
+    "config_match": true
+  },
+  "reference": {
+    "expected_model": "nemu",
+    "nemu_commit": "4cf9983",
+    "difftest_commit": "4c64fe86b17e0564232b52bb3800d9b15c45a3a0",
+    "expected_signature": "L1 TLB REF/DUT PPN mismatch and mcause/mepc/mtval load-access-fault mismatch at 0x8000213a",
+    "note": "issue 使用 bundled ready-to-run NEMU interpreter（commit 4cf9983）作为 difftest 参考；NEMU 与 Spike 均应在 0x40007000 上触发 load access fault（mcause=5）。"
+  },
+  "rtl_evidence": [
+    "src/main/scala/xiangshan/cache/mmu/MMUConst.scala:144-172 (09453ff8f44e): ppnLen = PAddrBits - 12 (41 for DefaultConfig), ptePPNLen = 44, gvpnLen = GPAddrBits - 12 (38 for SV48x4)",
+    "src/main/scala/xiangshan/cache/mmu/MMUBundle.scala:851-852 (09453ff8f44e): PteBundle.isAf() = !(ppn_high === 0.U) && perm.v marks a leaf PTE with high PPN bits as access-fault",
+    "src/main/scala/xiangshan/cache/mmu/MMUBundle.scala:1031-1044 (09453ff8f44e): PtwEntries.ppns is Vec(num, UInt(gvpnLen.W)), so the L0 page-table cache stores only 38 PPN bits and drops the high PPN bits",
+    "src/main/scala/xiangshan/cache/mmu/MMUBundle.scala:1066-1075,1086-1092 (09453ff8f44e): PtwEntries.hit only checks tag/asid/vmid/vs and genEntries stores truncated getPPN(); no per-entry PPN-high access-fault state is preserved",
+    "src/main/scala/xiangshan/cache/mmu/MMUBundle.scala:1020-1025 (09453ff8f44e): PtwSectorEntry.ppn uses sectorptePPNLen = ptePPNLen - 3 = 41, so L2TLB sector entries preserve the high PPN bits",
+    "src/main/scala/xiangshan/cache/mmu/PageTableCache.scala:837-843,989-1009 (09453ff8f44e): L0 refill caches the whole 8-PTE block from a 64B memory read; on an L0 page-cache hit the cached PPN/v/pf are returned with af=false (PageTableCache.scala:769-809)",
+    "src/main/scala/xiangshan/cache/mmu/L2TLB.scala:916-952 (09453ff8f44e): contiguous_pte_to_merge_ptwResp preserves pte_in.getPPN()(ptePPNLen-1, sectortlbwidth) in PtwMergeEntry and computes isAf = pte_in.isAf() && ... && !isPf, so first-walk refills carry the access-fault indication while L0 page-cache hits do not"
+  ],
+  "comments": {
+    "found_locally": false,
+    "fetched": false,
+    "count": 0,
+    "note": "输入 metadata.json has_comments=false，输入目录无 comments 文件，未执行 GitHub 抓取。"
+  }
+}

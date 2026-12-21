@@ -1,0 +1,98 @@
+{
+  "number": 6057,
+  "title": "Illegal-instruction `mtval` uses a younger instruction encoding instead of the faulting instruction",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/6057",
+  "branch": "master (kunminghu-v2)",
+  "metadata": {
+    "number": 6057,
+    "title": "Illegal-instruction `mtval` uses a younger instruction encoding instead of the faulting instruction",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/6057",
+    "state": "open",
+    "labels": [
+      "type: bug/reported",
+      "module: unknown"
+    ],
+    "author": "ra4ing",
+    "created_at": "2026-06-05T07:19:55Z",
+    "updated_at": "2026-06-11T04:17:35Z",
+    "source_files": [
+      "issue-6057/source/xiangshan_difftest_mtval_mismatch.log",
+      "issue-6057/source/mtval_wrong_instruction_repro.S.txt",
+      "issue-6057/source/mtval_wrong_instruction_repro.zip",
+      "issue-6057/source/program-01.txt",
+      "issue-6057/source/program-02.txt",
+      "issue-6057/source/program-03.txt",
+      "issue-6057/source/program-04.txt",
+      "issue-6057/source/program-05.txt",
+      "issue-6057/source/program-06.txt",
+      "issue-6057/source/program-07.txt",
+      "issue-6057/source/program-08.txt",
+      "issue-6057/source/program-09.txt",
+      "issue-6057/source/program-10.S"
+    ],
+    "archive_files": [
+      "issue-6057/source/xiangshan_difftest_mtval_mismatch.log",
+      "issue-6057/source/mtval_wrong_instruction_repro.S.txt",
+      "issue-6057/source/mtval_wrong_instruction_repro.zip"
+    ],
+    "has_comments": true
+  },
+  "commit_candidates": [
+    {
+      "sha": "b381818d9242cd587d9e9ebf8567ad62bfd1d15b",
+      "source": "description.md",
+      "reason": "Environment 中给出 XiangShan commit id；本地仓库确认该提交位于 origin/kunminghu-v2，且存在精确匹配的 verified EMU。"
+    },
+    {
+      "sha": "40a76fd18e7bea5b8a29b4f12b195f14ec7c4958",
+      "source": "description.md",
+      "reason": "Environment 中报告的 SPIKE commit id；本地仓库与 ready-to-run 历史无该对象，本次未使用，也未声称使用该版本。"
+    },
+    {
+      "sha": "ba2253e6f3433747d101d74669d46eda86adf836",
+      "source": "XiangShan b381818d ready-to-run submodule",
+      "reason": "精确 RTL commit 对应的 ready-to-run 子模块提交；其中 riscv64-spike-so 与保留的 artifacts/references/ready-spike.so 逐字节一致（SHA256 45329fde...）。"
+    },
+    {
+      "sha": "611a62b7cee89447ae722b1fb5e55bf9b9ff4297",
+      "source": "ready-to-run@4869618365b3be663a2849e808de0d5f4954a854 commit message",
+      "reason": "保留的 ready-spike.so 对应 Spike commit；ready-to-run 提交 4869618（bump spike ref in ready-to-run）明确记录该 Spike commit。"
+    },
+    {
+      "sha": "48658ded025fe5fd905cbe0ab5871e115f992597",
+      "source": "case/comments.md, PR #6084",
+      "reason": "维护者评论确认该 bug 并由 PR #6084 修复；修复提交在本地仓库存在且位于 origin/kunminghu-v2。"
+    }
+  ],
+  "expected_behavior": "在 PC=0x8000101c 执行故障指令 `csrrs a3, frm, zero`（编码 0x002026f3）触发非法指令异常（mcause=2）时，mtval 可以为 0，或必须为故障指令编码 0x00000000002026f3；不应写入更年轻指令的编码。",
+  "actual_behavior": "XiangShan 在故障 PC=0x8000101c（mepc=0x8000101c, mcause=2）上把 mtval 写为 0x00000000c02cf5d3，即 PC+8（0x80001024）处更年轻指令 `fcvt.l.s a1, fs9, dyn` 的编码；Difftest 在 pc=0x0080001014 报 `mtval different`，随后 ABORT。",
+  "assertion_text": "exception pc 000000008000101c inst 002026f3 cause 0000000000000002 csrr a3, frm\nmtval different at pc = 0x0080001014, right = 0x00000000002026f3, wrong = 0x00000000c02cf5d3",
+  "failing_pc": "0x8000101c",
+  "failing_instruction": "csrrs a3, frm, zero (0x002026f3; objdump mnemonic frrm a3)",
+  "mismatch_pc": "0x0080001014",
+  "wrong_mtval_instruction": "fcvt.l.s a1, fs9, dyn (0xc02cf5d3, PC 0x80001024 / faulting PC+8)",
+  "reference_command": "./build/emu -b 0 -e 0 -i /path/to/mtval_wrong_instruction_repro.img --diff /path/to/ready-to-run/riscv64-spike-so",
+  "configuration": {
+    "config": "DefaultConfig",
+    "num_cores": 1,
+    "config_source": "issue 未显式指定 CONFIG/NUM_CORES；采用 EMU 索引中与 RTL commit b381818d 精确匹配的唯一 verified EMU（DefaultConfig, 1 core），并由构建日志确认。",
+    "run_flags": [
+      "-b",
+      "0",
+      "-e",
+      "0"
+    ],
+    "run_limits": [
+      "-I",
+      "100000",
+      "-C",
+      "60000"
+    ],
+    "reference_model": "Spike",
+    "reference_library": "ready-to-run/riscv64-spike-so",
+    "reference_library_sha256": "45329fdec4c8ae8cfd3f931cdd2636745d0575c6179cc4cc0f90576c340442eb",
+    "reference_commit_reported": "40a76fd18e7bea5b8a29b4f12b195f14ec7c4958",
+    "reference_commit_used": "611a62b7cee89447ae722b1fb5e55bf9b9ff4297",
+    "host_shim": "artifacts/references/host-shim/libstdc++.so.6"
+  }
+}

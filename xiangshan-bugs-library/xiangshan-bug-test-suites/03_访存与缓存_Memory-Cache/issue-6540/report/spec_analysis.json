@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "issue_id": 6540,
+  "manual": {
+    "title": "RISC-V Instruction Set Manual, Volume II: Privileged Architecture",
+    "edition": "v20260120 Official Release",
+    "volume": "privileged",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf"
+  },
+  "overall_verdict": "implementation_defined",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "privileged",
+      "section": "12.1.8",
+      "title": "Supervisor Cause (scause) Register",
+      "printed_page": 121,
+      "pdf_page": 128,
+      "requirement": "When a trap is taken into S-mode, scause is written with a code indicating the event that caused the trap. Table 37 assigns exception code 15 with interrupt bit 0 to Store/AMO page fault.",
+      "quote": "0 15 Store/AMO page fault",
+      "expected": "Both the vector store vse32.v v26,(t1) at VA 0x26d8 (t1=0x10020) and the subsequent scalar store fsd fs10,-24(t3) at VA 0x26f6 (t3-24=0x600fa) should trap to S-mode with scause=0xf (Store/AMO page fault).",
+      "observed": "The commit trace records [31] exception pc 0x26f6 inst ffae3427 cause 0xf; the reference CSR dump reports scause=0x000000000000000f, and the waveform at cycles 14052 and 14454 shows scause=0xf.",
+      "verdict": "compliant",
+      "reasoning": "The RTL raised Store/AMO page fault for both faults and encoded exception code 15 in scause, matching Table 37. The mismatch is isolated to stval, not scause.",
+      "evidence_refs": [
+        "case/original_logs/stock_repro_5d393413.log:69,96",
+        "run/runs/id_0_1043.elf-nemu/emu.log:70,97",
+        "run/wave/text/id_0_1043_events.txt",
+        "report/wave_analysis.json:W2,C5"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "privileged",
+      "section": "12.1.7",
+      "title": "Supervisor Exception Program Counter (sepc) Register",
+      "printed_page": 119,
+      "pdf_page": 126,
+      "requirement": "When a trap is taken into S-mode, sepc is written with the virtual address of the instruction that was interrupted or that encountered the exception.",
+      "quote": "When a trap is taken into S-mode, sepc is written with the virtual address of the instruction that was interrupted or that encountered the exception.",
+      "expected": "For the second fault at fsd fs10,-24(t3) (ELF physical address 0x800026f6, runtime S-mode virtual address 0x26f6), trap entry should record sepc=0x26f6.",
+      "observed": "The reference CSR dump and the waveform trap event at cycle 14454 both record sepc=0x26f6. The first vector store fault at VA 0x26d8 is also recorded with sepc=0x26d8 at cycle 14052 before the trap handler advances sepc and returns.",
+      "verdict": "compliant",
+      "reasoning": "sepc identifies the virtual address of the instruction that encountered the exception for both traps, so no exception-PC deviation is present. The address 0x800026f6 in the ELF disassembly is the corresponding physical address under Sv39 (satp=0x8000000000080006).",
+      "evidence_refs": [
+        "case/original_logs/stock_repro_5d393413.log:96",
+        "run/runs/id_0_1043.elf-nemu/emu.log:97",
+        "case/programs/disasm/id_0_1043.disasm:877",
+        "report/wave_analysis.json:W2,W4,C5"
+      ]
+    },
+    {
+      "id": "F3",
+      "volume": "privileged",
+      "section": "12.1.9",
+      "title": "Supervisor Trap Value (stval) Register",
+      "printed_page": 121,
+      "pdf_page": 128,
+      "requirement": "When stval is written with a nonzero value for a page-fault exception on an instruction fetch, load, or store, stval must contain the faulting virtual address. The hardware platform specifies which exceptions set stval informatively, which may unconditionally set it to zero, and which may exhibit either behavior.",
+      "quote": "When a trap is taken into S-mode, stval is written with exception-specific information to assist software in handling the trap. ... The hardware platform will specify which exceptions must set stval informatively, which may unconditionally set it to zero, and which may exhibit either behavior, depending on the underlying event that caused the exception. ... If stval is written with a nonzero value when a breakpoint, address-misaligned, access-fault, page-fault, or hardware-error exception occurs on an instruction fetch, load, or store, then stval will contain the faulting virtual address.",
+      "expected": "This platform's NEMU reference model selects informative stval for Store/AMO page faults and expects stval=0x600fa for the second fault fsd fs10,-24(t3) at VA 0x26f6 (t3=0x60112, t3-24=0x600fa). Under §12.1.9, once the platform writes a nonzero stval for a page fault, it must contain the current faulting virtual address 0x600fa.",
+      "observed": "The DUT reports stval=0x10020 for the second fault while NEMU reports right=0x600fa and wrong=0x10020 at pc=0xffffffffffe001d8. The waveform shows cycle 14052 (first fault) with scause=0xf, sepc=0x26d8, stval=0x10020 and cycle 14454 (second fault) with scause=0xf, sepc=0x26f6, stval=0x10020. Full-waveform inspection shows the first fault's robIdx=34/fullva=0x10020 entry survives a flushAfter redirect in StoreExceptionBuffer and suppresses the second fault's robIdx=157/fullva=0x600fa entry.",
+      "verdict": "implementation_defined",
+      "reasoning": "The ISA leaves it to the platform whether to set stval to zero or to an informative value for page faults, so the bare ISA text alone does not mandate a nonzero stval. However, the configured platform/reference model (NEMU difftest) selects informative stval and requires the current faulting virtual address 0x600fa; the RTL's 0x10020 is not a valid platform choice because it is neither zero nor the current faulting VA, but a stale StoreExceptionBuffer record caused by downgrading the VLS exception redirect to flushAfter. Upstream commit 195b433c321c50f4db1417050adb619e29897816 (fix(MemBlock): split VLS exception redirect by flush level (#6548), Fixes #6399, #6482, #6540) explicitly fixes this RTL bug for #6540. Thus this is a platform-contract RTL defect, classified as implementation-defined under the ISA's platform-selectable stval policy.",
+      "evidence_refs": [
+        "case/original_logs/stock_repro_5d393413.log:69,96,193",
+        "run/runs/id_0_1043.elf-nemu/emu.log:70,97,194",
+        "case/programs/disasm/id_0_1043.disasm:863,877",
+        "report/wave_analysis.json:W2,W5,W6,C6",
+        "src/main/scala/xiangshan/mem/MemBlock.scala:401-403,1427 @ 5d393413277b3fab3043be145a1d48710586babf",
+        "src/main/scala/xiangshan/mem/lsqueue/StoreQueue.scala:73-144,229 @ 5d393413277b3fab3043be145a1d48710586babf",
+        "src/main/scala/xiangshan/mem/lsqueue/LSQWrapper.scala:187 @ 5d393413277b3fab3043be145a1d48710586babf",
+        "src/main/scala/xiangshan/backend/rob/RobBundles.scala:210-213 @ 5d393413277b3fab3043be145a1d48710586babf"
+      ]
+    }
+  ],
+  "not_verified": [
+    "未运行完整 RISC-V 指令集合规套件；本次仅核对与 #6540 直接相关的 Volume II §12.1.7、§12.1.8、§12.1.9。",
+    "未在独立平台配置下验证 stval 平台策略；本结论依据本 issue 使用的 NEMU ready-nemu.so 参考行为与上游修复提交。",
+    "未覆盖其他虚拟内存映射、其他页故障边界或非 Sv39 配置下的同类 StoreExceptionBuffer 污染路径；本次仅复现 issue 附带的单个 ELF 程序。"
+  ],
+  "references": [
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=128",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=126",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=127",
+    "https://github.com/OpenXiangShan/XiangShan/issues/6540",
+    "XiangShan 5d393413277b3fab3043be145a1d48710586babf: src/main/scala/xiangshan/mem/MemBlock.scala, src/main/scala/xiangshan/mem/lsqueue/StoreQueue.scala, src/main/scala/xiangshan/mem/lsqueue/LSQWrapper.scala, src/main/scala/xiangshan/backend/rob/RobBundles.scala",
+    "Upstream fix commit: 195b433c321c50f4db1417050adb619e29897816 (fix(MemBlock): split VLS exception redirect by flush level (#6548), Fixes #6399, #6482, #6540)"
+  ]
+}

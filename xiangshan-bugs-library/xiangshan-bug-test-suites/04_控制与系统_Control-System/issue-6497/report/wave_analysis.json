@@ -1,0 +1,540 @@
+{
+  "bug_consistency": {
+    "checks": [
+      {
+        "detail": "reproduced=true 且 is_rtl_bug=true，触发强制波形分析",
+        "evidence": [],
+        "id": "C1",
+        "name": "reproduced_and_rtl_bug",
+        "status": "pass"
+      },
+      {
+        "detail": "目标 PC 0x8000013e 来源：cli:--target-pc",
+        "evidence": [
+          "cli:--target-pc=0x8000013e",
+          "run.events:abort_pc=0x800002a8",
+          "run.log:mepc=0x0"
+        ],
+        "id": "C2",
+        "name": "target_pc_resolved",
+        "status": "pass"
+      },
+      {
+        "detail": "反汇编 case/programs/disasm/lcofip-lost-poc-riscv64-xs.disasm: 8000013e:\t34463073          \tcsrc\tmip,a2",
+        "evidence": [
+          "case/programs/disasm/lcofip-lost-poc-riscv64-xs.disasm"
+        ],
+        "id": "C3",
+        "name": "target_pc_in_disasm",
+        "status": "pass"
+      },
+      {
+        "detail": "在 60 个波形事件中观察到目标 PC",
+        "evidence": [
+          "rob_commit@39085",
+          "rob_commit@39086",
+          "rob_commit@39087",
+          "rob_commit@39088",
+          "rob_commit@39089",
+          "rob_commit@39090",
+          "rob_commit@39091",
+          "rob_commit@39092"
+        ],
+        "id": "C4",
+        "name": "target_pc_in_waveform",
+        "status": "pass"
+      },
+      {
+        "detail": "本 issue 为直接 CSR 写与计数溢出请求竞争，未进入 trap 路径；C5（trap mepc/mcause）不适用",
+        "evidence": [],
+        "id": "C5",
+        "name": "trap_mepc_matches_target",
+        "status": "unknown"
+      },
+      {
+        "detail": "波形 CSR 值与 issue/日志报告的 RTL 实际行为一致：cycle 43593 lcofiReq=1 且 OF=0；cycle 43594 OF=1、mip.LCOFIP=1、mip.w_wen=1、mip.w_wdata=0x0；cycle 43595 LCOFIP/endpoint mip 被清回 0 并保持到 cycle 43599，而 OF 保持 1；与日志 mip different at pc=0x8000013e（right=0x2000, wrong=0x0）一致",
+        "evidence": [
+          "cycle=43593 mhpmcounters_8.toMhpmeventOF=1, Mhpmevent11.regOut_OF=0, mip.lcofiReq=1, csr.wen=1, csr.io_in_valid=1",
+          "cycle=43594 Mhpmevent11.regOut_OF=1, mip.regOut_LCOFIP=1, mip.w_wen=1, mip.w_wdata[13]=0, endpoint.csr.io_bits_mip=0x2000",
+          "cycle=43595 mip.regOut_LCOFIP=0, endpoint.csr.io_bits_mip=0x0, Mhpmevent11.regOut_OF=1, mip.lcofiReq=0",
+          "cycle=43595..43599 endpoint.csr.io_bits_mip=0x0, Mhpmevent11.regOut_OF=1",
+          "run/runs/lcofip-lost-poc-riscv64-xs.bin-nemu/emu.log:L191 mip different at pc = 0x008000013e, right = 0x0000000000002000, wrong = 0x0000000000000000"
+        ],
+        "id": "C6",
+        "name": "reported_actual_matches_waveform",
+        "status": "pass"
+      },
+      {
+        "detail": "本 issue 使用 NEMU difftest，不依赖程序内 RESULT 行；UART 仅输出 PoC 横幅，无自检 RESULT",
+        "evidence": [],
+        "id": "C7",
+        "name": "uart_matches_run_result",
+        "status": "unknown"
+      }
+    ],
+    "confidence": "high",
+    "contradictions": [],
+    "unverified": [
+      "C5 trap_mepc_matches_target: 本 issue 无 trap 路径（直接 CSR 写与计数溢出竞争），C5 不适用",
+      "C7 uart_matches_run_result: 无自检 RESULT 行；以 difftest mip 差异与波形 CSR 值对齐作为判定依据",
+      "NEMU 期望值 0x2000 来自 ready-nemu.so difftest 日志，NEMU 内部状态不在 DUT 波形中"
+    ],
+    "verdict": "consistent"
+  },
+  "clock": "TOP.clock",
+  "covered": {
+    "programs": [
+      "lcofip-lost-poc-riscv64-xs.bin"
+    ],
+    "signals": [
+      "TOP.clock",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_commit_v",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_instr[31:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_commit_v",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_instr[31:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_commit_v",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_instr[31:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_commit_v",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_instr[31:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_commit_v",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_instr[31:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_commit_v",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_instr[31:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_commit_v",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_instr[31:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_commit_v",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_instr[31:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_isCommit",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.Mhpmevent11.ofFromPerfCnt",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.Mhpmevent11.regOut_OF",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mhpmcounters_8.counterAdd[64:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mhpmcounters_8.perf_value[5:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mhpmcounters_8.regOut_ALL[63:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mhpmcounters_8.toMhpmeventOF",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mip.fromSip_LCOFIP_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mip.fromVSip_LCOFIP_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mip.lcofiReq",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mip.regOut_LCOFIP",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mip.reg_LCOFIP",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mip.w_wdata[63:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mip.w_wen",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.sip.toMip_LCOFIP_bits",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.sip.toMip_LCOFIP_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.wen",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.io_in_bits_ctrl_fuOpType[8:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.io_in_bits_ctrl_robIdx_value[7:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.io_in_ready",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.io_in_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.io_out_bits_ctrl_robIdx_value[7:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.io_out_valid",
+      "TOP.SimTop.difftest_uart_out_ch[7:0]",
+      "TOP.SimTop.difftest_uart_out_valid",
+      "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mip[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_valid",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]"
+    ],
+    "time_windows": [
+      {
+        "end_cycle": 43599,
+        "end_time": 87198,
+        "start_cycle": 43450,
+        "start_time": 86900
+      }
+    ]
+  },
+  "disasm": "case/programs/disasm/lcofip-lost-poc-riscv64-xs.disasm",
+  "findings": [
+    {
+      "claim": "目标 PC 0x8000013e 在最终失败窗口 cycles 43592..43597 以 commit_v=1 提交，对应指令 0x34463073（csrc mip,a2）",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 43592,
+          "detail": "stage=rob_commit commit_v=1 port=0 instr=0x34463073",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x8000013e"
+        },
+        {
+          "cycle": 43593,
+          "detail": "stage=rob_commit commit_v=1 port=0 instr=0x34463073",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x8000013e"
+        },
+        {
+          "cycle": 43594,
+          "detail": "stage=rob_commit commit_v=1 port=0 instr=0x34463073",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x8000013e"
+        },
+        {
+          "cycle": 43595,
+          "detail": "stage=rob_commit commit_v=1 port=0 instr=0x34463073",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x8000013e"
+        },
+        {
+          "cycle": 43596,
+          "detail": "stage=rob_commit commit_v=1 port=0 instr=0x34463073",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x8000013e"
+        },
+        {
+          "cycle": 43597,
+          "detail": "stage=rob_commit commit_v=1 port=7 instr=0x34463073",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x8000013e"
+        }
+      ],
+      "id": "W1"
+    },
+    {
+      "claim": "目标 PC 0x8000013e 的反汇编指令位与波形提交指令位一致",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 43593,
+          "detail": "8000013e: 34463073 csrc mip,a2；与 ROB debug_instr=0x34463073 一致",
+          "signal": "disasm",
+          "value": "34463073"
+        }
+      ],
+      "id": "W4"
+    },
+    {
+      "claim": "hpmcounter11 溢出在 cycles 43593 产生单拍 lcofiReq，并与 csrc mip,a2 的 RMW 执行窗口重叠",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 43593,
+          "detail": "计数达到全 1，即将无符号回绕",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mhpmcounters_8.regOut_ALL[63:0]",
+          "value": "0xffffffffffffffff"
+        },
+        {
+          "cycle": 43593,
+          "detail": "65 位加法进位 bit64=1",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mhpmcounters_8.counterAdd[64:0]",
+          "value": "0x10000000000000005"
+        },
+        {
+          "cycle": 43593,
+          "detail": "计数溢出脉冲",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mhpmcounters_8.toMhpmeventOF",
+          "value": "1"
+        },
+        {
+          "cycle": 43593,
+          "detail": "mhpmevent11 溢出输入",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.Mhpmevent11.ofFromPerfCnt",
+          "value": "1"
+        },
+        {
+          "cycle": 43593,
+          "detail": "溢出前 OF=0，允许产生请求",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.Mhpmevent11.regOut_OF",
+          "value": "0"
+        },
+        {
+          "cycle": 43593,
+          "detail": "单拍 count-overflow request（new CSR 内部）",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mip.lcofiReq",
+          "value": "1"
+        },
+        {
+          "cycle": 43593,
+          "detail": "csrc mip,a2 在 CSR 单元执行（fuOpType=11, robIdx=117）",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.io_in_valid",
+          "value": "1"
+        },
+        {
+          "cycle": 43593,
+          "detail": "同一拍 CSR RMW 写意图激活",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.wen",
+          "value": "1"
+        }
+      ],
+      "id": "W5"
+    },
+    {
+      "claim": "RMW 在 T0 采样的旧写回值于 T1 写入 mip，将已置位的 LCOFIP 清回 0；OF 保持 1 后 lcofiReq 不再产生，请求永久丢失",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 43594,
+          "detail": "溢出请求将 LCOFIP 置 1",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mip.regOut_LCOFIP",
+          "value": "1"
+        },
+        {
+          "cycle": 43594,
+          "detail": "OF 置 1（sticky）",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.Mhpmevent11.regOut_OF",
+          "value": "1"
+        },
+        {
+          "cycle": 43594,
+          "detail": "csrc mip,a2 的 RMW 写使能",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mip.w_wen",
+          "value": "1"
+        },
+        {
+          "cycle": 43594,
+          "detail": "T0 采样的 stale RMW 写回值，bit13=0",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mip.w_wdata[63:0]",
+          "value": "0x0"
+        },
+        {
+          "cycle": 43594,
+          "detail": "写回前短暂出现 LCOFIP=1",
+          "signal": "TOP.SimTop.endpoint.csr.io_bits_mip[63:0]",
+          "value": "0x2000"
+        },
+        {
+          "cycle": 43595,
+          "detail": "T1 stale 写回后 LCOFIP=0",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mip.regOut_LCOFIP",
+          "value": "0"
+        },
+        {
+          "cycle": 43595,
+          "detail": "写回后 endpoint mip=0x0",
+          "signal": "TOP.SimTop.endpoint.csr.io_bits_mip[63:0]",
+          "value": "0x0"
+        },
+        {
+          "cycle": 43595,
+          "detail": "OF 仍为 1，禁止后续请求",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.Mhpmevent11.regOut_OF",
+          "value": "1"
+        },
+        {
+          "cycle": 43595,
+          "detail": "lcofiReq 为单拍脉冲，之后不再产生",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mip.lcofiReq",
+          "value": "0"
+        },
+        {
+          "cycle": 43599,
+          "detail": "直到波形末尾 LCOFIP 仍为 0",
+          "signal": "TOP.SimTop.endpoint.csr.io_bits_mip[63:0]",
+          "value": "0x0"
+        },
+        {
+          "cycle": 43599,
+          "detail": "直到波形末尾 OF 仍为 1",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.Mhpmevent11.regOut_OF",
+          "value": "1"
+        }
+      ],
+      "id": "W6"
+    },
+    {
+      "claim": "波形 CSR mip 与 difftest 运行日志一致：NEMU 期望 0x2000，而 DUT 实际 mip=0x0",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 43595,
+          "detail": "DUT mip 在写回后为 0，与 run/runs/lcofip-lost-poc-riscv64-xs.bin-nemu/emu.log L191 wrong=0x0 一致",
+          "signal": "TOP.SimTop.endpoint.csr.io_bits_mip[63:0]",
+          "value": "0x0"
+        },
+        {
+          "cycle": 43593,
+          "detail": "mip different at pc = 0x008000013e（L191）",
+          "signal": "run/runs/lcofip-lost-poc-riscv64-xs.bin-nemu/emu.log",
+          "value": "right=0x0000000000002000 wrong=0x0000000000000000"
+        }
+      ],
+      "id": "W7"
+    }
+  ],
+  "full_waveforms": [
+    {
+      "bytes": 8950419174,
+      "complete": true,
+      "delivery_included": false,
+      "emu_sha256": "a3b90572eae792981dbf62a65cd1ef21bffbec8d641002e868af75d17e8baed2",
+      "format": "vcd",
+      "path": "run/wave_full/lcofip-lost-poc-riscv64-xs.bin-nemu.vcd",
+      "program": "lcofip-lost-poc-riscv64-xs.bin",
+      "purged": true,
+      "sha256": "56c9595d454c8cf0135e5b2ca5bb45429190f4036f7628e4f02e49708423d91d",
+      "source_run": "run/runs/lcofip-lost-poc-riscv64-xs.bin-nemu/emu.log",
+      "purged_at": "2026-12-20T15:32:49+08:00",
+      "purge_reason": "analysis_and_report_complete"
+    }
+  ],
+  "generated_at": "2026-12-20T15:31:45+08:00",
+  "issue_id": 6497,
+  "not_covered": [
+    "仅覆盖当前选中程序",
+    "自动脚本只读取有限的 PC/CSR/UART 信号，未证明完整流水线因果链",
+    "关键窗口为选定信号的派生 VCD；完整波形位于 run/wave_full/，分析/报告完成后清理并保留元数据，不随 deliver 交付"
+  ],
+  "notes": [],
+  "programs": [
+    "lcofip-lost-poc-riscv64-xs.bin"
+  ],
+  "sampling_edge": "posedge",
+  "schema_version": 2,
+  "source_runs": [
+    "run/runs/lcofip-lost-poc-riscv64-xs.bin-nemu/emu.log"
+  ],
+  "status": "pass",
+  "target_candidates": [
+    {
+      "source": "cli:--target-pc",
+      "value": "0x8000013e"
+    },
+    {
+      "source": "run.events:abort_pc",
+      "value": "0x800002a8"
+    },
+    {
+      "source": "run.log:mepc",
+      "value": "0x0"
+    }
+  ],
+  "target_instruction": "csrc\tmip,a2",
+  "target_pc": "0x8000013e",
+  "tool": {
+    "name": "wavekit",
+    "version": "0.8.3"
+  },
+  "wave_policy_version": 1,
+  "window_waveforms": [
+    {
+      "bytes": 56550,
+      "derived": true,
+      "format": "vcd",
+      "notes": "selected-signal window derived from full waveform using wavekit; not a binary truncation of the full file",
+      "path": "run/wave/lcofip-lost-poc-riscv64-xs_window.vcd",
+      "sha256": "81eaa136f8edcea380d0fa44a25dd1bc247c0dc521f84d51d974f5a3f3861c03",
+      "signals": [
+        "TOP.clock",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_commit_v",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_instr[31:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_commit_v",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_instr[31:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_commit_v",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_instr[31:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_commit_v",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_instr[31:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_commit_v",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_instr[31:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_commit_v",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_instr[31:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_commit_v",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_instr[31:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_commit_v",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_instr[31:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_isCommit",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.Mhpmevent11.ofFromPerfCnt",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.Mhpmevent11.regOut_OF",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mhpmcounters_8.counterAdd[64:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mhpmcounters_8.perf_value[5:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mhpmcounters_8.regOut_ALL[63:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mhpmcounters_8.toMhpmeventOF",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mip.fromSip_LCOFIP_valid",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mip.fromVSip_LCOFIP_valid",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mip.lcofiReq",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mip.regOut_LCOFIP",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mip.reg_LCOFIP",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mip.w_wdata[63:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mip.w_wen",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.sip.toMip_LCOFIP_bits",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.sip.toMip_LCOFIP_valid",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.wen",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.io_in_bits_ctrl_fuOpType[8:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.io_in_bits_ctrl_robIdx_value[7:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.io_in_ready",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.io_in_valid",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.io_out_bits_ctrl_robIdx_value[7:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.io_out_valid",
+        "TOP.SimTop.difftest_uart_out_ch[7:0]",
+        "TOP.SimTop.difftest_uart_out_valid",
+        "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mip[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_valid",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]"
+      ],
+      "source_full": "run/wave_full/lcofip-lost-poc-riscv64-xs.bin-nemu.vcd",
+      "source_full_sha256": "56c9595d454c8cf0135e5b2ca5bb45429190f4036f7628e4f02e49708423d91d",
+      "window": {
+        "end_cycle": 43599,
+        "end_time": 87198,
+        "start_cycle": 43450,
+        "start_time": 86900
+      }
+    }
+  ]
+}

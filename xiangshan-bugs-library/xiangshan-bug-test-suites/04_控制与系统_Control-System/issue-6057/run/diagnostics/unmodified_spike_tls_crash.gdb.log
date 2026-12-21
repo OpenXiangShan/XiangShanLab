@@ -1,0 +1,43 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.ubuntu.com>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
+emu-b381818d9242cd587d9e9ebf8567ad62bfd1d15b compiled at Dec 18 2026, 01:56:08
+[WARNING] /nfs/home/yaoliping/xs-env/XiangShan/build/constantin.txt does not exist, so all constants default to initialized values.
+[Detaching after vfork from child process 3966641]
+
+Thread 1 "emu-b381818d924" received signal SIGSEGV, Segmentation fault.
+0x00006800f5cbb369 in __cxa_throw () from /lib/x86_64-linux-gnu/libstdc++.so.6
+PC=0x6800f5cbb369
+   0x6800f5cbb359 <__cxa_throw+25>:	or     %dl,-0x174df18(%rax)
+   0x6800f5cbb35f <__cxa_throw+31>:	decl   -0x16(%rcx,%rcx,4)
+   0x6800f5cbb363 <__cxa_throw+35>:	mov    %r12,%rsi
+   0x6800f5cbb366 <__cxa_throw+38>:	mov    %rbx,%rdi
+=> 0x6800f5cbb369 <__cxa_throw+41>:	addl   $0x1,0x8(%rax)
+   0x6800f5cbb36d <__cxa_throw+45>:	call   0x6800f5ca3ef0 <__cxa_init_primary_exception@plt>
+   0x6800f5cbb372 <__cxa_throw+50>:	movl   $0x1,(%rax)
+   0x6800f5cbb378 <__cxa_throw+56>:	lea    0x60(%rax),%rbx
+rax            0x0                 0
+rbx            0x6800f5b82d10      114353331776784
+rcx            0x0                 0
+rdx            0x6800f62a76a0      114353339266720
+rsi            0x6800f67e8e80      114353344777856
+rdi            0x6800f5b82d10      114353331776784
+rsp            0x7fffffffd930      0x7fffffffd930
+rbp            0x7fffffffd950      0x7fffffffd950
+#0  0x00006800f5cbb369 in __cxa_throw () from /lib/x86_64-linux-gnu/libstdc++.so.6
+#1  0x00006800f60df23a in float_csr_t::verify_permissions(insn_t, bool) const [clone .cold] () from /nfs/home/yaoliping/xs_workspace/TASK/XiangShan-bug-repro/2026_issue_kmhv2/workplace/issue-6057/run/references/ready-spike.so
+#2  0x00006800f6373d01 in fast_rv64i_fmv_x_d(processor_t*, insn_t, unsigned long) () from /nfs/home/yaoliping/xs_workspace/TASK/XiangShan-bug-repro/2026_issue_kmhv2/workplace/issue-6057/run/references/ready-spike.so
+#3  0x00006800f66c4508 in processor_t::step(unsigned long) () from /nfs/home/yaoliping/xs_workspace/TASK/XiangShan-bug-repro/2026_issue_kmhv2/workplace/issue-6057/run/references/ready-spike.so
+#4  0x00006800f62ac3e4 in sim_t::step(unsigned long) () from /nfs/home/yaoliping/xs_workspace/TASK/XiangShan-bug-repro/2026_issue_kmhv2/workplace/issue-6057/run/references/ready-spike.so
+#5  0x0000000001055b43 in ArchEventChecker::do_exception(DifftestArchEvent const&) ()
+#6  0x0000000001055965 in ArchEventChecker::check(DifftestArchEvent const&) ()
+#7  0x0000000001055d14 in ProbeChecker<DifftestArchEvent>::step() ()
+#8  0x0000000001059bcb in Difftest::check_all() ()
+#9  0x0000000001058dbc in difftest_nstep(int, bool) ()
+#10 0x000000000105df92 in Emulator::tick() ()
+#11 0x000000000105ebc4 in main ()

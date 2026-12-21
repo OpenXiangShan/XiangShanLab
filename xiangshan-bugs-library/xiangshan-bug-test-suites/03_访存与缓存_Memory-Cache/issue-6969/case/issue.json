@@ -1,0 +1,69 @@
+{
+  "number": 6969,
+  "title": "BitmapCache: flush-cycle refill sets bcv but not the data",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/6969",
+  "branch": "kunminghu-v3",
+  "metadata": {
+    "number": 6969,
+    "title": "BitmapCache: flush-cycle refill sets bcv but not the data",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/6969",
+    "state": "closed",
+    "labels": [
+      "topic: security",
+      "type: bug/reported",
+      "module: memory",
+      "version: kunminghu-v2",
+      "version: kunminghu-v3"
+    ],
+    "author": "DFPMTS",
+    "created_at": "2026-11-14T12:42:46Z",
+    "updated_at": "2026-11-19T06:01:51Z",
+    "submitted_at": "2026-11-14",
+    "source_files": [
+      "issue-6969/source/bcv-e716c76.tar.gz",
+      "issue-6969/source/program-01.scala",
+      "issue-6969/source/program-02.S"
+    ],
+    "archive_files": [
+      "issue-6969/source/bcv-e716c76.tar.gz"
+    ],
+    "branch": "kunminghu-v3",
+    "rtl_commit": "",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": true,
+    "commit_log_files": [
+      "issue-6969/commit-log.md"
+    ],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "commit_candidates": [
+    {
+      "sha": "e716c765824900ff78816b92ac827fd4aa2cab35",
+      "source": "description.md",
+      "reason": "Issue Environment 明确给出 kunminghu-v3 DefaultConfig commit e716c76582；attachment README 标明 EMU 为 kunminghu-v3 e716c76582、DefaultConfig；路径中的 EMU 内嵌 commit marker 为 e716c76582, dirty: 0，build.log 记录 DefaultConfig、--num-cores 1、unshare/make rc=0。"
+    }
+  ],
+  "expected_behavior": "在 M-mode 通过 MPRV/MPP=S 访问 Sv39 页并按文档顺序撤销页面（set W, fence, sfence.vma, hfence.vvma, hfence.gvma, BCLEAR）后，非安全模式访问被撤销的页 P 必须触发 load access fault（mcause=5、mepc=0x80000188）。若 refill 落在 flush 周期，bitmap cache 的数据与 bcv 必须同时更新或同时不更新；不得把 flush 周期写入的 bcv 位置 valid 却保留旧数据，导致 BCLEAR 后的旧 word 复活。",
+  "actual_behavior": "Issue 报告在 kunminghu-v3 e716c76582（DefaultConfig，1 core）上：bcv-d0.bin 在 check_ld（0x80000188）未触发预期的 load access fault，退出 PC 为 0x80000224（应 0x80000218）；bcv-d1.bin 退出 PC 0x80000232 且 UART 输出 H0000000000000044/N0000000000000001（应 0x8000022c/N0000000000000000）；bcv-u1.bin 退出 PC 0x80000236 且 UART 输出 H000000000000003c/N0000000000000001（应 0x80000230/N0000000000000000）；bcv-d2.bin（无 prefetch 对照）退出 PC 0x80000214、UART N0000000000000000，与预期一致。",
+  "assertion_text": "bcv-d0.bin: expected exit PC 0x80000218 / UART N0000000000000000; actual exit PC 0x80000224\nbcv-d1.bin: expected exit PC 0x8000022c / UART N0000000000000000; actual exit PC 0x80000232 / UART H0000000000000044 N0000000000000001\nbcv-d2.bin: expected and actual exit PC 0x80000214 / UART N0000000000000000\nbcv-u1.bin: expected exit PC 0x80000230 / UART N0000000000000000; actual exit PC 0x80000236 / UART H000000000000003c N0000000000000001",
+  "failing_pc": "0x80000188",
+  "triggering_instruction_pc": "0x80000188",
+  "failing_instruction": "check_ld 的 ld t1,0(s0)（0x80000188）在页面撤销后本应触发 load access fault（mcause=5、mepc=0x80000188）；DUT 未 trap 并继续到 0x8000018c，随后 bcv-d0 以 exit PC 0x80000224 结束",
+  "mismatch_pc": "0x80000188",
+  "reference_command": "artifacts/emulator/emu-e716c765824900ff78816b92ac827fd4aa2cab35 -i case/programs/bin/bcv-d0.bin --no-diff -C 200000 --dump-wave-full",
+  "configuration": {
+    "config": "DefaultConfig",
+    "cores": 1,
+    "reference_model": "selfcheck",
+    "flags": [
+      "--no-diff",
+      "-C",
+      "200000"
+    ],
+    "note": "包内无带 bitmap 检查的 NEMU 参考库；使用 --no-diff 与程序自身的 UART/退出 PC 自检，并对照 attachment README 给出的 expected/actual 表。"
+  }
+}

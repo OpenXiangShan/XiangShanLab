@@ -1,0 +1,96 @@
+emu-b381818d9242cd587d9e9ebf8567ad62bfd1d15b compiled at Dec 18 2026, 01:56:08
+[WARNING] /nfs/home/yaoliping/xs-env/XiangShan/build/constantin.txt does not exist, so all constants default to initialized values.
+Using simulated 32768B flash
+dump wave to run/wave_full/mtval_wrong_instruction_repro-spike.vcd...
+Core  0's Commit SHA is: b381818d92, dirty: 0
+Using simulated 8386560MB RAM
+The image is case/programs/bin/mtval_wrong_instruction_repro.bin
+The reference model is artifacts/references/ready-spike.so
+The first instruction of core 0 has commited. Difftest enabled. 
+
+============== Commit Group Trace (Core 0) ==============
+commit group [00]: pc 0080000024 cmtcnt 1
+commit group [01]: pc 0080000028 cmtcnt 1
+commit group [02]: pc 008000002c cmtcnt 1
+commit group [03]: pc 0080000030 cmtcnt 2
+commit group [04]: pc 0080000038 cmtcnt 2
+commit group [05]: pc 008000003e cmtcnt 1
+commit group [06]: pc 0080000042 cmtcnt 1
+commit group [07]: pc 0080000044 cmtcnt 1
+commit group [08]: pc 0080000048 cmtcnt 1
+commit group [09]: pc 008000004a cmtcnt 1
+commit group [10]: pc 008000004e cmtcnt 1
+commit group [11]: pc 0080001000 cmtcnt 1
+commit group [12]: pc 0080001004 cmtcnt 1
+commit group [13]: pc 0080001008 cmtcnt 1
+commit group [14]: pc 008000100c cmtcnt 1
+commit group [15]: pc 0080001014 cmtcnt 2 <--
+
+============== Commit Instr Trace ==============
+[00] commit pc 0000000010000000 inst 0010029b wen 1 dst 05 data 0000000000000001 idx 000
+[01] commit pc 0000000010000004 inst 01f29293 wen 1 dst 05 data 0000000080000000 idx 001
+[02] commit pc 0000000010000008 inst 00028067 wen 0 dst 00 data 0000000080000000 idx 002
+[03] commit pc 0000000080000000 inst fff0069b wen 1 dst 13 data ffffffffffffffff idx 003
+[04] commit pc 0000000080000010 inst 12d68693 wen 1 dst 13 data 800000000084112d idx 004
+[05] commit pc 0000000080000014 inst 30169073 wen 0 dst 00 data 800000000084112d idx 005
+[06] commit pc 0000000080000018 inst 00001697 wen 1 dst 13 data 0000000080001018 idx 006
+[07] commit pc 000000008000001c inst fe868693 wen 1 dst 13 data 0000000080001000 idx 007
+[08] commit pc 0000000080000020 inst 30569073 wen 0 dst 00 data 0000000080001000 idx 008
+[09] commit pc 0000000080000024 inst 00001697 wen 1 dst 13 data 0000000080001024 idx 009
+[10] commit pc 0000000080000028 inst fec68693 wen 1 dst 13 data 0000000080001010 idx 00a
+[11] commit pc 000000008000002c inst 34169073 wen 0 dst 00 data 0000000080001010 idx 00b
+[12] commit pc 0000000080000030 inst 05480d37 wen 1 dst 26 data 00000000054801b1 idx 00c
+[13] commit pc 0000000080000038 inst 00dd1d13 wen 1 dst 26 data 000000a900362000 idx 00d
+[14] commit pc 000000008000003e inst 300d1073 wen 0 dst 00 data 000000a900362000 idx 00e
+[15] commit pc 0000000080000042 inst fff00813 wen 1 dst 16 data ffffffffffffffff idx 00f
+[16] commit pc 0000000080000044 inst 3b081073 wen 0 dst 00 data ffffffffffffffff idx 010
+[17] commit pc 0000000080000048 inst 01f00813 wen 1 dst 16 data 000000000000001f idx 011
+[18] commit pc 000000008000004a inst 3a081073 wen 0 dst 00 data 000000000000001f idx 012
+[19] commit pc 000000008000004e inst 30200073 wen 0 dst 00 data 000000000000001f idx 013
+[20] exception pc 0000000080001010 inst e20b8953 cause 0000000000000002
+[21] commit pc 0000000080001000 inst 341026f3 wen 1 dst 13 data 0000000080001010 idx 014
+[22] commit pc 0000000080001004 inst 00468693 wen 1 dst 13 data 0000000080001014 idx 015
+[23] commit pc 0000000080001008 inst 34169073 wen 0 dst 00 data 0000000080001014 idx 016
+[24] commit pc 000000008000100c inst 30200073 wen 0 dst 00 data 0000000080001014 idx 017
+[25] commit pc 0000000080001014 inst 02696bb3 wen 1 dst 23 data 0000000000000000 idx 018
+[26] exception pc 000000008000101c inst 002026f3 cause 0000000000000002 <--
+
+==============  REF Regs  ==============
+zero: 0x0000000000000000   ra: 0x0000000000000000   sp: 0x0000000000000000   gp: 0x0000000000000000 
+  tp: 0x0000000000000000   t0: 0x0000000080000000   t1: 0x0000000000000000   t2: 0x0000000000000000 
+  s0: 0x0000000000000000   s1: 0x0000000000000000   a0: 0x0000000000000000   a1: 0x0000000000000000 
+  a2: 0x0000000000000000   a3: 0x0000000080001014   a4: 0x0000000000000000   a5: 0x0000000000000000 
+  a6: 0x000000000000001f   a7: 0x0000000000000000   s2: 0x0000000000000000   s3: 0x0000000000000000 
+  s4: 0x0000000000000000   s5: 0x0000000000000000   s6: 0x0000000000000000   s7: 0x0000000000000000 
+  s8: 0x0000000000000000   s9: 0x0000000000000000  s10: 0x000000a900362240  s11: 0x0000000000000000 
+  t3: 0x0000000000000000   t4: 0x0000000000000000   t5: 0x0000000000000000   t6: 0x0000000000000000 
+ ft0: 0xdbcb9e2739d05a3e  ft1: 0x535c8f4f7f4bd370  ft2: 0x135bbe43c60ec5d9  ft3: 0x268931bf078308a9 
+ ft4: 0xc97414243f5637ff  ft5: 0x4b5b2a9d1b97a394  ft6: 0x4ca2cf2a25f4fd80  ft7: 0x927f292c25061f64 
+ fs0: 0xf26bcaf23428b170  fs1: 0xe88f210b1e6d5b20  fa0: 0x169905de193673a0  fa1: 0x54c8e5fa1487d55a 
+ fa2: 0x31216ce1e2303b44  fa3: 0x1f73e953d0931124  fa4: 0x057dbee116305bba  fa5: 0xc3d903498e039920 
+ fa6: 0xfae352a5552cb1a9  fa7: 0x913551e50ef3756a  fs2: 0xed4c99f8f1488043  fs3: 0x4a39acfa928da52c 
+ fs4: 0x729935462c1dd7c3  fs5: 0xdf699f59dd998eef  fs6: 0xb565b0c818794401  fs7: 0x38675b1141f40012 
+ fs8: 0xff047869fc6db7fe  fs9: 0x73803cdf29193a29 fs10: 0x26aa188e00dfbc4d fs11: 0x4ea30df8a322a53a 
+ ft8: 0xcd0ba932d7a2a90a  ft9: 0x43e3a6e162831090 ft10: 0xaa982f16e08b81da ft11: 0x39f58975fff8f749 
+pc: 0x0000000080001000 mstatus: 0x0000048a00342200 mcause: 0x0000000000000002 mepc: 0x000000008000101c
+                       sstatus: 0x0000000200042200 scause: 0x0000000000000000 sepc: 0x0000000000000000
+satp: 0x0000000000000000
+mip: 0x0000000000000000 mie: 0x0000000000000000 mscratch: 0x2bcb43970dfb7f88 sscratch: 0x2bcb43970dfb7f88
+mideleg: 0x0000000000001444 medeleg: 0x0000000000000000
+mtval: 0x00000000002026f3 stval: 0x0000000000000000 mtvec: 0x0000000080001000 stvec: 0x0000000000000000
+privilege mode:3
+ 0: cfg:0x1f addr:0x00003fffffffffff |  1: cfg:0x00 addr:0x0000000000000000
+ 2: cfg:0x00 addr:0x0000000000000000 |  3: cfg:0x00 addr:0x0000000000000000
+ 4: cfg:0x00 addr:0x0000000000000000 |  5: cfg:0x00 addr:0x0000000000000000
+ 6: cfg:0x00 addr:0x0000000000000000 |  7: cfg:0x00 addr:0x0000000000000000
+ 8: cfg:0x00 addr:0x0000000000000000 |  9: cfg:0x00 addr:0x0000000000000000
+10: cfg:0x00 addr:0x0000000000000000 | 11: cfg:0x00 addr:0x0000000000000000
+12: cfg:0x00 addr:0x0000000000000000 | 13: cfg:0x00 addr:0x0000000000000000
+14: cfg:0x00 addr:0x0000000000000000 | 15: cfg:0x00 addr:0x0000000000000000
+privilegeMode: 3
+  mtval different at pc = 0x0080001014, right = 0x00000000002026f3, wrong = 0x00000000c02cf5d3
+Core 0: [31mABORT at pc = 0x8000103a
+[0m[35mCore-0 instrCnt = 33, cycleCnt = 8532, IPC = 0.003868
+[0m[34mSeed=0 Guest cycle spent: 8536 (this will be different from cycleCnt if emu loads a snapshot)
+[0m[34mHost time spent: 177889ms
+[0m

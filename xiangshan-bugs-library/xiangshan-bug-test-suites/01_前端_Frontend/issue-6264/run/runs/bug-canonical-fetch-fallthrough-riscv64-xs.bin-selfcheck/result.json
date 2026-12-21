@@ -1,0 +1,151 @@
+{
+  "exit_code": 1,
+  "timed_out": false,
+  "timeout_seconds": 3600.0,
+  "startup_error": false,
+  "duration_seconds": 949.931,
+  "outcome": "bad_trap",
+  "base_outcome": "bad_trap",
+  "events": [
+    {
+      "line": 5,
+      "text": "Core  0's Commit SHA is: 7be121c71f, dirty: 0"
+    },
+    {
+      "line": 1619,
+      "text": "[PERF ][time=               44843] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    9"
+    },
+    {
+      "line": 6170,
+      "text": "[PERF ][time=               44843] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+    },
+    {
+      "line": 29835,
+      "text": "[PERF ][time=               44843] SimTop.cpu.l_soc.core_with_l2.l2top.inner.Core 0: HIT BAD TRAP at pc = 0x800004e4"
+    },
+    {
+      "line": 29836,
+      "text": "Core-0 instrCnt = 13073, cycleCnt = 44838, IPC = 0.291561"
+    }
+  ],
+  "diffs": [],
+  "assertions": [],
+  "metrics": {
+    "instrCnt": 13073,
+    "cycleCnt": 44838,
+    "terminal_event": "HIT BAD TRAP",
+    "pc": "0x800004e4"
+  },
+  "selfcheck": {
+    "expected": {
+      "regexes": [
+        "BUG REPRODUCED",
+        "alias flag = 0xfa"
+      ],
+      "forbidden_regexes": [],
+      "outcomes": [
+        "bad_trap"
+      ],
+      "selfcheck_mismatch": false
+    },
+    "observed": {
+      "matched_regexes": [
+        "BUG REPRODUCED",
+        "alias flag = 0xfa"
+      ],
+      "missing_regexes": [],
+      "forbidden_hits": [],
+      "outcome": "bad_trap"
+    },
+    "expected_mismatch": false,
+    "matches_expected": true,
+    "expected_marker": "BUG REPRODUCED: fetch crossed canonical boundary without",
+    "failure_signature": "BUG REPRODUCED: fetch crossed canonical boundary without",
+    "program_selfcheck_failed": true,
+    "reproduction_expectation_matched": true,
+    "result_line": "[test] trap = 0, mcause = 0, mtval = 0x0, mepc = 0x0, alias flag = 0xfa",
+    "trap_outcome": "bad_trap",
+    "trap_pc": "0x800004e4"
+  },
+  "command": [
+    "artifacts/emulator/emu-7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+    "-i",
+    "case/programs/bin/bug-canonical-fetch-fallthrough-riscv64-xs.bin",
+    "--no-diff",
+    "--ram-size=8386560MB",
+    "-I",
+    "100000",
+    "-C",
+    "50000",
+    "--dump-wave-full",
+    "--wave-path=run/wave_full/bug-canonical-fetch-fallthrough-riscv64-xs.bin-selfcheck.vcd"
+  ],
+  "emu": {
+    "target": "emu-7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+    "sha": "7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+    "config": "DefaultConfig",
+    "cores": "1",
+    "status": "matched",
+    "path": "artifacts/emulator/emu-7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+    "sha256": "440c23b59a7057a29f1bb98c98ce29f29d73aabbaa4c267e8d0d88011e4d1b18",
+    "embedded_commit": "7be121c71f",
+    "marker_status": "matched",
+    "required_commit": "7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "observed_commit": "7be121c71f",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "commit_verified": true,
+    "config_verified": true,
+    "config_match": true
+  },
+  "verified_sha256": "440c23b59a7057a29f1bb98c98ce29f29d73aabbaa4c267e8d0d88011e4d1b18",
+  "verified_embedded_commit": "7be121c71f",
+  "reference": null,
+  "program": "case/programs/bin/bug-canonical-fetch-fallthrough-riscv64-xs.bin",
+  "log": "run/runs/bug-canonical-fetch-fallthrough-riscv64-xs.bin-selfcheck/emu.log",
+  "env": {},
+  "wave_policy_version": 1,
+  "wave": {
+    "policy_version": 1,
+    "required": true,
+    "status": "captured",
+    "trace_supported": true,
+    "trace_info": {
+      "supported": true,
+      "format": "vcd",
+      "vcd": true,
+      "fst": false
+    },
+    "full": {
+      "path": "run/wave_full/bug-canonical-fetch-fallthrough-riscv64-xs.bin-selfcheck.vcd",
+      "run_relative_path": "bug-canonical-fetch-fallthrough-riscv64-xs.bin-selfcheck.vcd",
+      "package_path": "run/wave_full/bug-canonical-fetch-fallthrough-riscv64-xs.bin-selfcheck.vcd",
+      "format": "vcd",
+      "capture_command": [
+        "artifacts/emulator/emu-7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+        "-i",
+        "case/programs/bin/bug-canonical-fetch-fallthrough-riscv64-xs.bin",
+        "--no-diff",
+        "--ram-size=8386560MB",
+        "-I",
+        "100000",
+        "-C",
+        "50000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/bug-canonical-fetch-fallthrough-riscv64-xs.bin-selfcheck.vcd"
+      ],
+      "bytes": 9305089180,
+      "sha256": "15f14237d4efe5558845de390d4ed15eefb4d1cad568e7dabda261bf434f7640",
+      "complete": true,
+      "truncated": false,
+      "purged": true,
+      "purged_at": "2026-12-20T13:30:42+08:00",
+      "purge_reason": "wave_analysis_report_written"
+    },
+    "purged": true,
+    "purged_at": "2026-12-20T13:30:42+08:00",
+    "purge_reason": "wave_analysis_report_written"
+  }
+}

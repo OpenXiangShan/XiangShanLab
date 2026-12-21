@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "issue_id": 6500,
+  "manual": {
+    "title": "RISC-V Instruction Set Manual, Volume II: Privileged Architecture",
+    "edition": "v20260120 Official Release",
+    "volume": "privileged",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf"
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "privileged",
+      "section": "3.3.3",
+      "title": "Wait for Interrupt",
+      "printed_page": 62,
+      "pdf_page": 69,
+      "requirement": "If an enabled interrupt is present or later becomes present while the hart is stalled on WFI, the interrupt trap must be taken on the instruction following the WFI, i.e. execution resumes in the trap handler and mepc = pc(WFI) + 4.",
+      "quote": "If an enabled interrupt is present or later becomes present while the hart is stalled, the interrupt trap will be taken on the following instruction, i.e., execution resumes in the trap handler and mepc = pc + 4.",
+      "expected": "WFI at 0x8000004c is stalled and then woken by an enabled machine timer interrupt (MTI); the trap must be taken on the following instruction at 0x80000050 (the 2-byte compressed c.ld a0,0(s0), bits 6008), with mcause=0x8000000000000007 and mepc=0x80000050 (wfi+4). c.ld must not commit before the handler; after the handler sets flag=1 and returns, c.ld should read ld_flag=1.",
+      "observed": "The RTL committed c.ld at 0x80000050 before taking the trap and read stale flag=0; the trap was taken on the following nop at 0x80000052 with mcause=0x8000000000000007 and mepc=0x80000052 (mepc-wfi=6). The program printed `RESULT: mcause=0x8000000000000007 mepc_wfi=6 ld_flag=0 BUG_REPRODUCED` and reached the intentional bad trap at 0x8000011c. The original attachment log also reports mepc-wfi=+6 for wfi;ld and wfi;sd, +8 for wfi;csrr and wfi;fence, and +10 for wfi;ld x3.",
+      "verdict": "violation",
+      "reasoning": "The normative sentence is unconditional for a stalled hart woken by an enabled interrupt: the interrupt trap is taken on the instruction following WFI and mepc=pc+4. XiangShan does stall WFI (Rob.scala hasWFI keeps the WFI in the ROB and io.cpu_halt is asserted while hasWFI && wfiSafe), and in this run the wake-up cause was the enabled MTI itself (mcause=0x8000000000000007), not a non-interrupt resume or timeout. Therefore the WFI-as-NOP allowance in the following NOTE does not apply. Taking the trap on 0x80000052 after committing 0x80000050 violates §3.3.3 and the mepc rule of §3.1.14; the observed mcause=0x8000000000000007 itself matches §3.1.15 Table 16 (Machine timer interrupt). RTL root cause: Rob.scala:407-423 only clears hasWFI when io.csr.wfiEvent is seen, while Rob.scala:576 requires deqPtrEntry.interrupt_safe for intrEnable and Rob.scala:1137-1151 marks load/store/fence/CSR/vset/AMO as interrupt_safe=false; therefore c.ld commits before the interrupt is taken. NewCSR.scala:1141-1142 asserts wfiEvent on pending enabled interrupts without coupling it to the WFI successor.",
+      "evidence_refs": [
+        "run/runs/wfi-ld-min-selfcheck/emu.log:5,8,29830,29831",
+        "case/programs/disasm/wfi-ld-min.disasm:27-29",
+        "case/original_logs/emu_nodiff_trimmed.log:4,27,47,53",
+        "case/issue.json:expected_behavior,actual_behavior",
+        "run/wave/text/wfi-ld-min_events.txt",
+        "report/wave_analysis.json",
+        "src/main/scala/xiangshan/backend/rob/Rob.scala:404-423,572-576,1137-1151 @ 2e148b41d52307bb90d0e7812462dacd90bc8b33",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala:1141-1142 @ 2e148b41d52307bb90d0e7812462dacd90bc8b33"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "privileged",
+      "section": "3.1.14",
+      "title": "Machine Exception Program Counter (mepc) Register",
+      "printed_page": 49,
+      "pdf_page": 56,
+      "requirement": "When a trap is taken into M-mode, mepc is written with the virtual address of the instruction that was interrupted or that encountered the exception; combined with §3.3.3, for an interrupt taken after WFI this is the address of the instruction following WFI (WFI pc + 4).",
+      "quote": "When a trap is taken into M-mode, mepc is written with the virtual address of the instruction that was interrupted or that encountered the exception.",
+      "expected": "For the interrupt taken after `wfi` at 0x8000004c, the interrupted instruction is the following instruction at 0x80000050, so mepc should be 0x80000050.",
+      "observed": "The run log and waveform report mepc=0x80000052 (the nop after c.ld), while the address of the WFI successor is 0x80000050. The offset mepc - wfi is 6 instead of 4.",
+      "verdict": "violation",
+      "reasoning": "§3.3.3 fixes the trap point to the instruction following WFI and explicitly writes mepc = pc + 4; §3.1.14 requires mepc to identify the interrupted instruction. Here the RTL interrupted 0x80000052 after allowing 0x80000050 to retire/commit, so mepc points past the instruction that should have taken the trap.",
+      "evidence_refs": [
+        "run/runs/wfi-ld-min-selfcheck/emu.log:8",
+        "case/programs/disasm/wfi-ld-min.disasm:27-29",
+        "case/original_logs/emu_nodiff_trimmed.log:27",
+        "report/wave_analysis.json",
+        "src/main/scala/xiangshan/backend/rob/Rob.scala:572-576,1137-1151 @ 2e148b41d52307bb90d0e7812462dacd90bc8b33"
+      ]
+    },
+    {
+      "id": "F3",
+      "volume": "privileged",
+      "section": "3.1.15",
+      "title": "Machine Cause (mcause) Register",
+      "printed_page": 50,
+      "pdf_page": 57,
+      "requirement": "When a trap is taken into M-mode, mcause records the event; Interrupt=1 and Exception Code=7 denote a Machine timer interrupt, i.e. mcause.MXLEN-1=1 and Exception Code=7 (0x8000000000000007 on RV64).",
+      "quote": "The Interrupt bit in the mcause register is set if the trap was caused by an interrupt. The Exception Code field contains a code identifying the last exception or interrupt. ... Table 16. Machine cause (mcause) register values after trap. ... 1 7 Machine timer interrupt",
+      "expected": "The timer interrupt taken after the stalled WFI should report mcause=0x8000000000000007 (Interrupt=1, Exception Code=7).",
+      "observed": "The program output and waveform report mcause=0x8000000000000007 for the timer interrupt.",
+      "verdict": "compliant",
+      "reasoning": "The mcause encoding is correct; the defect is not the interrupt cause code but the trap take-point/mepc and the premature execution of the WFI successor.",
+      "evidence_refs": [
+        "run/runs/wfi-ld-min-selfcheck/emu.log:8",
+        "case/original_logs/emu_nodiff_trimmed.log:27",
+        "report/wave_analysis.json"
+      ]
+    }
+  ],
+  "not_verified": [
+    "未在独立平台配置或虚拟化/中断委派（mideleg、S-mode timer）下验证 WFI 后继指令抢跑。",
+    "构造的最小程序只运行了 2 字节压缩 c.ld 的后继场景；原始附件程序覆盖 sd/csrr/fence 与三段 ld，但本次未重跑其完整 531,111 周期测试。",
+    "未运行完整 RISC-V 架构合规套件，也未逐一测试 vset/AMO 后继指令的同类路径。"
+  ],
+  "references": [
+    {
+      "title": "RISC-V Privileged Architecture v20260120, §3.3.3 Wait for Interrupt",
+      "printed_page": 62,
+      "pdf_page": 69,
+      "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=69"
+    },
+    {
+      "title": "RISC-V Privileged Architecture v20260120, §3.1.14 Machine Exception Program Counter (mepc) Register",
+      "printed_page": 49,
+      "pdf_page": 56,
+      "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=56"
+    },
+    {
+      "title": "RISC-V Privileged Architecture v20260120, §3.1.15 Machine Cause (mcause) Register, Table 16",
+      "printed_page": 50,
+      "pdf_page": 57,
+      "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=57"
+    },
+    {
+      "title": "XiangShan issue #6500",
+      "url": "https://github.com/OpenXiangShan/XiangShan/issues/6500"
+    }
+  ]
+}

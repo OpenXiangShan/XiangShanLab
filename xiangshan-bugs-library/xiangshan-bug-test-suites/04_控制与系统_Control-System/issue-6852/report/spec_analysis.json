@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "issue_id": 6852,
+  "manual": {
+    "title": "RISC-V Instruction Set Manual, Volume I: Unprivileged Architecture",
+    "edition": "v20260120 Official Release",
+    "edition_status": "latest_verified",
+    "volume": "unprivileged",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/"
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "unprivileged",
+      "section": "6.1",
+      "title": "CSR Instructions",
+      "printed_page": 49,
+      "pdf_page": 68,
+      "requirement": "Some CSRs, such as instret, are modified as side effects of instruction execution; if a CSR access instruction reads such a CSR, it reads the value prior to the execution of that instruction.",
+      "quote": "Some CSRs, such as the instructions-retired counter, instret, may be modified as side effects of instruction execution. In these cases, if a CSR access instruction reads a CSR, it reads the value prior to the execution of the instruction.",
+      "expected": "The two csrr reads separated by 8 instructions must return values differing by exactly 9 (the first csrr plus the 8 subsequent instructions), because every older retired instruction updates instret/minstret before the explicit CSR read observes it.",
+      "observed": "On the exact matched RTL EMU (commit e7bab53e66dfb3c4a1d11cf9519b0396f8576cae, KunminghuV2Config, 1 core), instret.bin reports A/B deltas 0x5 0x0 0x0 0x0, C delta 0x5 0x5 0x0 0x22, and D/E all zero instead of 0x9 for every pair; the program prints FAIL and HIT BAD TRAP at pc=0x80000180 with instrCnt=4648 and cycleCnt=26499.",
+      "verdict": "violation",
+      "reasoning": "The program reads architecturally defined instruction-retired counters around a fixed sequence of 8 older instructions. The DUT returns deltas of 0, 5, or 34, so at least one explicit CSR read observes state from before older instructions have completed. CSROoORead.scala:10-38 omits instret/minstret from waitForwardInOrderCsrReadList, and Rename.scala:290-297 does not set waitForward/blockBackward for CSRRs outside that list. The resulting out-of-order CSR read violates the side-effect read-before-execution rule in §6.1.",
+      "evidence_refs": [
+        "run/runs/instret-selfcheck/emu.log:3-8,27870,27873-27874",
+        "case/programs/disasm/instret.disasm",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/CSROoORead.scala:10-38",
+        "src/main/scala/xiangshan/backend/rename/Rename.scala:290-297",
+        "report/wave_analysis.json:C6"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "unprivileged",
+      "section": "6.1.1",
+      "title": "CSR Access Ordering",
+      "printed_page": 49,
+      "pdf_page": 68,
+      "requirement": "A CSR access is performed after execution of any prior instructions in program order whose behavior modifies or is modified by the CSR state, and an explicit CSR read returns the CSR state before the execution of the instruction.",
+      "quote": "In particular, unless specified otherwise, a CSR access is performed after the execution of any prior instructions in program order whose behavior modifies or is modified by the CSR state and before the execution of any subsequent instructions in program order whose behavior modifies or is modified by the CSR state. Furthermore, an explicit CSR read returns the CSR state before the execution of the instruction.",
+      "expected": "Every retired instruction modifies instret/minstret, so each csrr(instret/minstret) must be ordered after all older instructions and observe their counter updates; the required delta across the eight intervening instructions is exactly 9.",
+      "observed": "The RTL allows csrr of instret/minstret to execute without waiting for older instructions because waitForwardInOrderCsrReadList omits both counters; observed deltas across all five cases are not 9 and the selfcheck ends with FAIL and a bad trap.",
+      "verdict": "violation",
+      "reasoning": "This finding states the ordering obligation separate from the read-before-execution value rule. The issue's A-E cases include independent ALU instructions, dependent multiply/load/divide sequences, and minstret/instret variants; all fail, so the defect is not a cycle/timer sampling ambiguity but a violation of CSR ordering after older instructions.",
+      "evidence_refs": [
+        "run/runs/instret-selfcheck/emu.log:3-8",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/CSROoORead.scala:10-38",
+        "src/main/scala/xiangshan/backend/rename/Rename.scala:290-297"
+      ]
+    }
+  ],
+  "not_verified": [
+    "未运行完整 RISC-V 架构合规测试套件；仅核对与本 issue 直接相关的 CSR Instructions 与 CSR Access Ordering 章节。",
+    "issue 还提到 HPM/event counters 的类似现象，但本次实际运行的程序只覆盖 instret/minstret；未单独运行 HPM counter 用例。",
+    "波形关键窗口只采样有限 PC/CSR/UART 信号，未采样内部 instret/minstret CSR 总线，未读取到 trap CSR 更新；C5/C7 为 unknown。",
+    "未在本次会话重新运行附件 Sail 模拟器；其输出仅作 issue 原始期望对照。未在修复后的 RTL commit 上重建 EMU 做回归验证。"
+  ],
+  "references": [
+    "https://docs.riscv.org/reference/isa/v20260120/",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-unprivileged.pdf#page=68",
+    "https://github.com/OpenXiangShan/XiangShan/issues/6852"
+  ]
+}

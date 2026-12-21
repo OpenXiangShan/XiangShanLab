@@ -1,0 +1,30 @@
+# xs-repro waveform event trace
+issue_id: 6259
+full_waveform: run/wave_full/bug-6126-hlv-spvp-pmp-riscv64-xs-nemu.vcd
+full_waveform_sha256: 5d8389a0f67af0deee188c346ca1ca6b6ebb3b711dd2966792bf34317689952f
+clock: TOP.clock
+sampling_edge: posedge
+target_pc: 0x8000029a
+window_cycles: 52517..55517
+
+[cycle=52667 time=105334] PC 0x8000029a hit stage=rob_commit signal=TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0] match=exact
+[cycle=53228 time=106456] PC 0x8000029a hit stage=rob_commit signal=TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0] match=exact
+[cycle=8322 time=16644] CSR changed=mstatus,sstatus hedeleg=0x0 hgatp=0x0 hideleg=0x0 hstatus=0x200000000 htinst=0x0 htval=0x0 mcause=0x0 mepc=0x0 mstatus=0xa00002000 mtinst=0x0 mtval=0x0 mtval2=0x0 mtvec=0x0 privilegeMode=0x3 satp=0x0 scause=0x0 sepc=0x0 sstatus=0x200002000 stval=0x0 stvec=0x0 virtMode=0x0 vsatp=0x0 vscause=0x0 vsepc=0x0 vsscratch=0x789b836f16320633 vsstatus=0x200000000 vstval=0x0 vstvec=0x0
+[cycle=8347 time=16694] CSR changed=mstatus,sstatus hedeleg=0x0 hgatp=0x0 hideleg=0x0 hstatus=0x200000000 htinst=0x0 htval=0x0 mcause=0x0 mepc=0x0 mstatus=0x8000000a00006000 mtinst=0x0 mtval=0x0 mtval2=0x0 mtvec=0x0 privilegeMode=0x3 satp=0x0 scause=0x0 sepc=0x0 sstatus=0x8000000200006000 stval=0x0 stvec=0x0 virtMode=0x0 vsatp=0x0 vscause=0x0 vsepc=0x0 vsscratch=0x789b836f16320633 vsstatus=0x200000000 vstval=0x0 vstvec=0x0
+[cycle=23292 time=46584] CSR changed=mtvec hedeleg=0x0 hgatp=0x0 hideleg=0x0 hstatus=0x200000000 htinst=0x0 htval=0x0 mcause=0x0 mepc=0x0 mstatus=0x8000000a00006000 mtinst=0x0 mtval=0x0 mtval2=0x0 mtvec=0x8000012c privilegeMode=0x3 satp=0x0 scause=0x0 sepc=0x0 sstatus=0x8000000200006000 stval=0x0 stvec=0x0 virtMode=0x0 vsatp=0x0 vscause=0x0 vsepc=0x0 vsscratch=0x789b836f16320633 vsstatus=0x200000000 vstval=0x0 vstvec=0x0
+[cycle=65612 time=131224] CSR changed=mcause,mepc,mstatus,mtval hedeleg=0x0 hgatp=0x0 hideleg=0x0 hstatus=0x200000000 htinst=0x0 htval=0x0 mcause=0x5 mepc=0x80000320 mstatus=0x8000044a00007800 mtinst=0x0 mtval=0x80100000 mtval2=0x0 mtvec=0x8000012c privilegeMode=0x3 satp=0x0 scause=0x0 sepc=0x0 sstatus=0x8000000200006000 stval=0x0 stvec=0x0 virtMode=0x0 vsatp=0x0 vscause=0x0 vsepc=0x0 vsscratch=0x789b836f16320633 vsstatus=0x200000000 vstval=0x0 vstvec=0x0
+[cycle=65653 time=131306] CSR changed=mepc hedeleg=0x0 hgatp=0x0 hideleg=0x0 hstatus=0x200000000 htinst=0x0 htval=0x0 mcause=0x5 mepc=0x80000324 mstatus=0x8000044a00007800 mtinst=0x0 mtval=0x80100000 mtval2=0x0 mtvec=0x8000012c privilegeMode=0x3 satp=0x0 scause=0x0 sepc=0x0 sstatus=0x8000000200006000 stval=0x0 stvec=0x0 virtMode=0x0 vsatp=0x0 vscause=0x0 vsepc=0x0 vsscratch=0x789b836f16320633 vsstatus=0x200000000 vstval=0x0 vstvec=0x0
+[cycle=65661 time=131322] CSR changed=mstatus hedeleg=0x0 hgatp=0x0 hideleg=0x0 hstatus=0x200000000 htinst=0x0 htval=0x0 mcause=0x5 mepc=0x80000324 mstatus=0x8000004a00006080 mtinst=0x0 mtval=0x80100000 mtval2=0x0 mtvec=0x8000012c privilegeMode=0x3 satp=0x0 scause=0x0 sepc=0x0 sstatus=0x8000000200006000 stval=0x0 stvec=0x0 virtMode=0x0 vsatp=0x0 vscause=0x0 vsepc=0x0 vsscratch=0x789b836f16320633 vsstatus=0x200000000 vstval=0x0 vstvec=0x0
+
+[uart output]
+=== issue #6126: HLV.WU must use hstatus.SPVP effective privilege for PMP check ===
+[setup] direct load at 0x80100000 = 0x5ec3e7 (expect 0x5ec3e7)
+[setup] hstatus = 0x200000000 (SPVP cleared), vsatp = 0x0, hgatp = 0x0
+[setup] pmpaddr0 = 0x200401ff, pmpaddr1 = 0x3fffffffffff, pmpcfg0 = 0x1f18
+        entry0 = 0x18 (NAPOT deny, unlocked), entry1 = 0x1f (NAPOT RWX)
+[control b: M-mode lw] val = 0x5ec3e7, trap_count = 0 -> OK (M bypass, expected)
+[test: hlv.wu SPVP=VU] val = 0x5ec3e7, trap_count = 0, mcause = 0, mtval = 0x0
+[setup] pmpcfg0 = 0x1f98 (entry0 locked deny)
+[control a: hlv.wu, entry0 locked] val = 0x2e, trap_count = 1, mcause = 5 -> OK (locked entry applies to M-mode too)
+BUG REPRODUCED: HLV.WU ignored SPVP=VU for PMP check
+

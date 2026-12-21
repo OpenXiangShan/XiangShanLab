@@ -1,0 +1,38 @@
+Issue 6683 program rebuild verification
+Command:
+  case/programs/src/build.sh <output-dir>
+  riscv64-unknown-linux-gnu-gcc -nostdlib -nostartfiles -static -fno-pic -fno-pie -no-pie \
+    -mcmodel=medany -march=rv64gcv -mabi=lp64d -Wl,--build-id=none \
+    -T link.ld uncache_pma.s -o <output-dir>/uncache_pma.elf
+  riscv64-unknown-linux-gnu-objcopy -O binary <output-dir>/uncache_pma.elf <output-dir>/uncache_pma.bin
+  riscv64-unknown-linux-gnu-objdump -d <output-dir>/uncache_pma.elf > <output-dir>/uncache_pma.disasm
+
+Toolchain:
+  riscv64-unknown-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+  GNU objcopy (GNU Binutils for Ubuntu) 2.42
+  GNU objdump (GNU Binutils for Ubuntu) 2.42
+  Compile flags: -march=rv64gcv -mabi=lp64d (same ISA/ABI flags as the issue's GCC 12.0.1 build)
+
+Source:
+  case/programs/src/uncache_pma.s sha256 f45e5d5b74ab079cff9a76fba3524f8a20898af58a6eb54c6c3e9505a5330610
+  case/programs/src/uncache_pma.S sha256 f45e5d5b74ab079cff9a76fba3524f8a20898af58a6eb54c6c3e9505a5330610
+  Issue-reported source uncache_pma.S sha256 f45e5d5b74ab079cff9a76fba3524f8a20898af58a6eb54c6c3e9505a5330610 (match)
+  case/programs/src/link.ld sha256 8755acbf6940e1f821f0ab655d0eb3c2aecca24301e953f13f0f17c192a770ef
+  case/programs/src/build.sh sha256 5824c08f98bfa43976bb889640a2347ddab785becf423e8ca599b3951aaa1c1d
+
+Original attachment:
+  source/xs-rt-020-pma.zip::xs-rt-020-pma/case.bin
+  sha256 643c4ca2146c9b04fddf7c83aff1184e9bf5330bde94eca2d0af891ec34f8129
+  case/programs/bin/uncache_pma.bin sha256 643c4ca2146c9b04fddf7c83aff1184e9bf5330bde94eca2d0af891ec34f8129
+  Comparison: cmp -s exit 0; byte-identical
+
+Local rebuild in an empty output directory:
+  uncache_pma.bin sha256 643c4ca2146c9b04fddf7c83aff1184e9bf5330bde94eca2d0af891ec34f8129
+  uncache_pma.elf sha256 6e97f9e08be6d942d77ee45c195711b9442a27409f8ea567350e559b69cf9ab6
+  uncache_pma.disasm sha256 3bdad21dcd975bbc169ebe950710dd764d1da1643dfd205391d1ca960018e7d3
+  Comparison: BIN is byte-identical to the attachment (cmp -s exit 0, equal SHA256).
+
+Retained package artifacts:
+  case/programs/elf/uncache_pma.elf sha256 6e97f9e08be6d942d77ee45c195711b9442a27409f8ea567350e559b69cf9ab6
+  case/programs/disasm/uncache_pma.disasm sha256 3bdad21dcd975bbc169ebe950710dd764d1da1643dfd205391d1ca960018e7d3
+  Comparison: The retained disasm was produced by objdump -d case/programs/elf/uncache_pma.elf from the package root with a package-relative header and matches the rebuilt instruction stream.

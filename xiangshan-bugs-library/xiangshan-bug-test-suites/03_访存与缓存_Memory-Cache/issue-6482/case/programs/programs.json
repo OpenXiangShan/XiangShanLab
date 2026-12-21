@@ -1,0 +1,50 @@
+{
+  "programs": [
+    {
+      "name": "001_unit__to__unit.elf",
+      "kind": "elf",
+      "origin": "source/reproduce_elf.zip:reproduce_elf/load/001_unit__to__unit.elf",
+      "binary": "case/programs/bin/001_unit__to__unit.bin",
+      "elf": "case/programs/elf/001_unit__to__unit.elf",
+      "disasm": "case/programs/disasm/001_unit__to__unit.disasm",
+      "source": null,
+      "assembly": "case/programs/src/001_unit__to__unit.s",
+      "note": "Prebuilt ELF from issue attachment source/reproduce_elf.zip member reproduce_elf/load/001_unit__to__unit.elf; converted to raw BIN with riscv64-unknown-elf-objcopy. No original source was attached. The lossless assembly source under case/programs/src (001_unit__to__unit.s plus link.ld and build.sh) rebuilds the raw BIN byte-for-byte; all loadable sections of the rebuilt ELF match the original, while the rebuilt ELF differs only in .riscv.attributes, symbol table and string table metadata.",
+      "binary_sha256": "aafb7ca045af01a90e895e09ad98287cf477a729eeb1a5855d62e9d06efc7d35",
+      "elf_sha256": "b1b1f952f72ebdabab80cc43a4ba5349c99e923a99d5d264cbc27aa4ce41aadb",
+      "disasm_sha256": "76eb621841d2d58524869874f47c89e509c49a36543972224870ec6ae9315895",
+      "assembly_sha256": "7d10f989ed01c0bbb396ad287ddd5c688da3c68385b85b4243bc5ab04d168ea3",
+      "rebuild": {
+        "toolchain": "xPack GNU RISC-V Embedded GCC 15.2.0 (riscv64-unknown-elf-gcc / riscv-none-elf-gcc 15.2.0-1); build.sh can use RISCV64_UNKNOWN_ELF_TOOLCHAIN or auto-detect the toolchain",
+        "march": "rv64imafdcv_zicsr_zifencei_zfh_zbb_zbc_zbkb_zbkc_zbkx_zbs_zknd_zkne_zknh",
+        "mabi": "lp64d",
+        "source": "case/programs/src/001_unit__to__unit.s",
+        "linker_script": "case/programs/src/link.ld",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh /tmp/issue-6482-build.XXXXXX",
+        "rebuilt_bin_sha256": "aafb7ca045af01a90e895e09ad98287cf477a729eeb1a5855d62e9d06efc7d35",
+        "rebuilt_elf_sha256": "74b8d284c26c6f10d3d4958d1345a4ce8ac1c8bfabd7fe042c14c8adaa9158cf",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true,
+        "elf_byte_identical": false,
+        "elf_difference_note": "BIN is byte-identical. Original ELF size 27000 bytes; rebuilt ELF size 26496 bytes. .text (7082), .data (72), .region_0 (32), .vector_init (512) and .mem_region (8192) sizes and contents match the original; the rebuilt ELF differs only in .riscv.attributes (249 vs 278 bytes), .symtab and .strtab metadata."
+      },
+      "key_addresses": {
+        "entry": "0x80000000",
+        "trap_handler_m": "0x80001000",
+        "trap_handler_s": "0x80001010",
+        "main": "0x80001020",
+        "faulting_vector_load_1": "0x80001038",
+        "faulting_vector_load_2": "0x80001040",
+        "write_tohost": "0x80001048",
+        "exit": "0x80001056"
+      }
+    }
+  ],
+  "warnings": [
+    "issue 仅提供 reproduce_elf.zip 内的预编译 ELF（reproduce_elf/load/001_unit__to__unit.elf），没有原始源码；已生成 raw BIN 与可回编译 001_unit__to__unit.s/link.ld/build.sh。重建 BIN 与原 BIN 逐字节一致（SHA256 aafb7ca045af01a90e895e09ad98287cf477a729eeb1a5855d62e9d06efc7d35）；重建 ELF 因 .riscv.attributes/符号表/字符串表元数据差异不逐字节一致（重建 ELF SHA256 74b8d284c26c6f10d3d4958d1345a4ce8ac1c8bfabd7fe042c14c8adaa9158cf）。",
+    "reproduce_elf.zip 共包含 98 个 ELF（49 个 Vector Load -> Vector Load、36 个 Vector Store -> Vector Store、7 个 Vector Load -> scalar Load、6 个 Vector Store -> scalar Store）；本次按原始失败日志对应的加载路径只保留并运行了 `reproduce_elf/load/001_unit__to__unit.elf`，未逐一运行全部 98 个程序。",
+    "description.md 明确指定 DefaultConfig；NUM_CORES 未显式给出，按 Makefile 默认 NUM_CORES=1、verified DefaultConfig/1-core EMU index 行、build.log `--num-cores 1` 和单 Core 0 运行日志采用 1 core。",
+    "metadata.json 标明 has_comments=false；未抓取或伪造 GitHub 评论。"
+  ]
+}

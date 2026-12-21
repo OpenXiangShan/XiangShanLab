@@ -1,0 +1,66 @@
+{
+  "number": 6848,
+  "title": "PTW stage1Hit reuses stale fault state and lets an out-of-range GPA read an unrelated page",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/6848",
+  "branch": "kunminghu-v2",
+  "metadata": {
+    "number": 6848,
+    "title": "PTW stage1Hit reuses stale fault state and lets an out-of-range GPA read an unrelated page",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/6848",
+    "state": "closed",
+    "labels": ["type: bug/confirmed", "module: memory", "version: kunminghu-v2"],
+    "author": "kaituo-crypto",
+    "created_at": "2026-11-03T07:43:35Z",
+    "updated_at": "2026-11-12T02:11:59Z",
+    "submitted_at": "2026-11-03",
+    "source_files": ["issue-6848/source/mm007-f1-verification.zip", "issue-6848/source/program-01.sh"],
+    "archive_files": ["issue-6848/source/mm007-f1-verification.zip"],
+    "branch": "kunminghu-v2",
+    "rtl_commit": "",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": false,
+    "commit_log_files": [],
+    "bug_categories": ["uncategorized"],
+    "bug_category_source": "unclassified"
+  },
+  "comments_note": "metadata.json 标明 has_comments=false；未抓取或伪造 GitHub 评论。",
+  "commit_candidates": [
+    {
+      "sha": "fe2288cb09361b65afa26be3f403520c4b496dbf",
+      "source": "description.md Environment; artifacts/emulator/build.log; runtime EMU marker",
+      "reason": "触发版本 RTL commit；description.md 给出 fe2288cb09361b65afa26be3f403520c4b496dbf（kunminghu-v2，DefaultConfig），包内 EMU 内嵌 marker 为 fe2288cb09, dirty: 0。"
+    },
+    {
+      "sha": "3729300ae233816d332d057f170472ebe35147b0",
+      "source": "description.md Environment",
+      "reason": "issue 给出的 DiffTest 子模块提交；不是 XiangShan RTL commit。"
+    }
+  ],
+  "configuration": {
+    "branch": "kunminghu-v2",
+    "rtl_commit": "fe2288cb09361b65afa26be3f403520c4b496dbf",
+    "rtl_commit_source": "explicit: description.md Environment; runtime EMU marker",
+    "emu_config": "DefaultConfig",
+    "emu_config_source": "explicit: description.md Environment; build log --config DefaultConfig",
+    "cores": 1,
+    "cores_source": "explicit: description.md Environment DefaultConfig/one core; build log --num-cores 1",
+    "reference_model": "nemu",
+    "reference_library": "artifacts/references/ready-nemu.so",
+    "reference_sha256": "3e9d63c31d2cd68ec68d55fa9df56ec990ce9a9fd3a8e59709ecb92f21176c40",
+    "reference_note": "description.md 指定现有 ready-to-run/riscv64-nemu-interpreter-so；未记录 NEMU 源提交。",
+    "ram_size": "8386560MB"
+  },
+  "target_pc": "0x80000548",
+  "mismatch_pc": "0x0080000548",
+  "failing_instruction": "0x80000548: ld t5,40(t6)（difftest 在 phase 6 加载结果差异处 ABORT）",
+  "expected_behavior": "在 hgatp=Bare 到 Sv39x4 的同 VMID 切换及不足的地址特定 HFENCE.GVMA 后，目标 GPA 2^41 不得获得任意第三映射；允许的可见结果仅为旧 Bare 映射（读 0）或在新 Sv39x4 下由 GPA[63:41] 非零触发 guest-page fault（cause=21, htval=0x8000000000）。",
+  "actual_behavior": "no-diff 程序 phase 6/7 对 VA 0x140000000 无 trap 返回 magic 值 0xdead000012345678；phase 4/9/11 控制均为 cause=0x15、htval=0x8000000000。diff 运行于 pc=0x0080000548 报告 a1 right=0xbad / wrong=0xdead000012345678，scause right=0x15 / wrong=0xd，htval right=0x8000000000 / wrong=0，ABORT 时 instrCnt=2056、cycleCnt=11874。",
+  "assertion_text": "a1 different at pc = 0x0080000548, right = 0x0000000000000bad, wrong = 0xdead000012345678; scause right = 0x15, wrong = 0xd; htval right = 0x8000000000, wrong = 0",
+  "reference_command": "artifacts/emulator/emu-fe2288cb09361b65afa26be3f403520c4b496dbf -i case/programs/bin/mm007f1b.bin --no-diff --ram-size=8386560MB -C 300000",
+  "difftest": {
+    "model": "nemu",
+    "reference_sha256": "3e9d63c31d2cd68ec68d55fa9df56ec990ce9a9fd3a8e59709ecb92f21176c40",
+    "expected_log_signature": "a1 different at pc = 0x0080000548; ABORT at pc = 0x80000548; instrCnt=2056 cycleCnt=11874"
+  }
+}

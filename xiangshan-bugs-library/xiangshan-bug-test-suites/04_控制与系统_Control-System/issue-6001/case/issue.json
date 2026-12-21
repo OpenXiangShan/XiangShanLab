@@ -1,0 +1,159 @@
+{
+  "number": 6001,
+  "title": "[BUG] SEI injected from M‑mode is encoded as priority 0 instead of 256",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/6001",
+  "branch": "kunminghu-v2",
+  "branch_reported": "master (kunminghu-v2)",
+  "branch_note": "description.md 在 Branch / Environment 两处写明 kunminghu-v2（并写作 master (kunminghu-v2)）；评论未提出分支异议。",
+  "metadata": {
+    "number": 6001,
+    "title": "[BUG] SEI injected from M‑mode is encoded as priority 0 instead of 256",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/6001",
+    "state": "closed",
+    "labels": [
+      "module: backend",
+      "type: bug/fixed"
+    ],
+    "author": "ruc-jty",
+    "created_at": "2026-05-21T14:55:37Z",
+    "updated_at": "2026-06-25T09:08:20Z",
+    "source_files": [
+      "issue-6001/source/aia-sei.zip",
+      "issue-6001/source/program-01.scala",
+      "issue-6001/source/program-02.txt"
+    ],
+    "archive_files": [
+      "issue-6001/source/aia-sei.zip"
+    ],
+    "has_comments": true
+  },
+  "comments": [
+    {
+      "author": "Yan-Muzi",
+      "created_at": "2026-05-23T01:55:10Z",
+      "body": "Thank you for your report. We are looking into this.",
+      "html_url": "https://github.com/OpenXiangShan/XiangShan/issues/6001#issuecomment-4523805061"
+    },
+    {
+      "author": "sinceforYy",
+      "created_at": "2026-05-25T02:53:34Z",
+      "body": "Thanks for your issue.\n\nAs you said, the judgment of this situation was missed, resulting in incorrect selection of the highest priority interrupt in S mode.\n\nI have fixed this issue in this PR. #6010 \n\n<img width=\"539\" height=\"170\" alt=\"Image\" src=\"https://github.com/user-attachments/assets/a3eb9a24-4381-4bdd-941b-7c59b9270799\" />",
+      "html_url": "https://github.com/OpenXiangShan/XiangShan/issues/6001#issuecomment-4531139456"
+    }
+  ],
+  "comments_source": "case/comments.md",
+  "comments_fetch": {
+    "direct_attempt": "failed: timed out",
+    "proxy_used": true,
+    "count": 2,
+    "files": [
+      "case/comments.json",
+      "case/comments.md"
+    ]
+  },
+  "commit_candidates": [
+    {
+      "sha": "abd0f867a86b66a92d4fc5d3c6d62944725c747f",
+      "source": "description.md; metadata.json; local kunminghu-v2 git history",
+      "reason": "推断的触发版本：issue 未给出显式 SHA，仅说明使用 master (kunminghu-v2) 最新提交复现；metadata.created_at=2026-05-21T14:55:37Z；本地 kunminghu-v2 在该时间前的最新提交为 abd0f867（2026-05-20 17:26:46 +0800）。build/emu-abd0f867... 内嵌 marker 为该提交且 dirty:0；该提交的 RTL 包含 issue 指出的 SEI 优先级缺陷代码。"
+    },
+    {
+      "sha": "4bece77adfda491d393e697ce8d5734492b0a359",
+      "source": "case/comments.md; case/comments.json; local XiangShan git history",
+      "reason": "修复提交（不是触发版本）：评论指出在 PR #6010 修复；4bece77 是 kunminghu-v2 上 PR #6010 的提交，标题 \"fix(Intr): fix priority number of SEI when SEI is injected from M-level (#6010)\"。"
+    },
+    {
+      "sha": "7dd6d6934273b889a9a477cd7b369edaad3e49eb",
+      "source": "local XiangShan git history",
+      "reason": "同一 PR #6010 在 kunminghu-v3 分支上的对应提交（标题相同）；本 issue 为 kunminghu-v2，修复对照以 4bece77 为准，此项仅记录版本对应关系。"
+    }
+  ],
+  "configuration": {
+    "branch": "kunminghu-v2",
+    "rtl_commit": "abd0f867a86b66a92d4fc5d3c6d62944725c747f",
+    "rtl_commit_status": "inferred",
+    "emu_config": "DefaultConfig",
+    "emu_build_command": "make CONFIG=DefaultConfig emu NOOP_HOME=/nfs/home/yaoliping/xs_workspace/TASK/XiangShan-bug-repro/build/worktrees/wave-w2 EMU_TRACE=1 EMU_THREADS=0 -j40",
+    "arch": "riscv64-xs",
+    "platform": "XiangShan AM (nexus-am)",
+    "compile_command": "AM_HOME=<isolated nexus-am copy> make -C case/programs/src/aia-sei ARCH=riscv64-xs",
+    "run_command": [
+      "artifacts/emulator/emu-abd0f867a86b66a92d4fc5d3c6d62944725c747f",
+      "-i",
+      "case/programs/bin/aia-sei-riscv64-xs.bin",
+      "--no-diff",
+      "-I",
+      "100000",
+      "-C",
+      "60000",
+      "--ram-size=256MB"
+    ],
+    "cores": 1,
+    "ram_size": "256MB",
+    "difftest": false
+  },
+  "reference": {
+    "classification": "selfcheck",
+    "model": "selfcheck",
+    "note": "issue 未指定 difftest/Spike/NEMU 命令；附件 aia-sei 是自检程序，在 S-mode 读取 stopi (0xdb0)，比较 iid==1 && iprio==5，并打印 === PASS === 或 === BUG CONFIRMED? ===。abd0f867 的 ready-to-run 子模块为 e79a6313ecb05b3beb85954baf555bcfe427eae9，但本审计未使用外部参考库。",
+    "expected_signature": {
+      "iid": 1,
+      "iprio": 5,
+      "stdout": "=== PASS ==="
+    },
+    "bug_signature": {
+      "iid": 9,
+      "iprio": 0,
+      "stdout": "=== BUG CONFIRMED? ==="
+    }
+  },
+  "expected_behavior": [
+    "M-mode 通过 mvip.SEIP 注入 SEI 且无外部中断控制器提供优先级时，按 AIA spec 该 SEI 的优先级应为 256，即内部三元组 (isZero=0, greaterThan255=1, prioNum=0)。",
+    "当该注入 SEI 与显式优先级为 5 的 SSI 竞争时，SSI 应胜出；S-mode 读取 stopi 应得到 IID=1（SSI）、IPRIO=5，自检程序输出 === PASS ===。"
+  ],
+  "observed_behavior": [
+    "在 abd0f867 EMU 上运行附件构建出的 aia-sei-riscv64-xs，输出 observed sip=0x202 sie=0x202 与 observed stopi=0x90000 iid=9 iprio=0。",
+    "注入 SEI（IID=9）以优先级 0 抢占 SSI（优先级 5），程序输出 === BUG CONFIRMED? ===，与 issue 描述的 bug 一致。"
+  ],
+  "assertion": "s_mode_check (0x80000180): 若 stopi 解码后 iid==1 且 iprio==5 则 poc_result=0 (=== PASS ===)，否则 poc_result=1 (=== BUG CONFIRMED? ===)",
+  "failing_pc": "0x80000180",
+  "failing_instruction": "0xdb002573: csrr a0,stopi",
+  "poc_source": {
+    "archive": "source/aia-sei.zip",
+    "archive_sha256": "fb5ebf8b2cdf25289ae1e2fe6df31b6ac622e97982d9aa9a08f986a962810611",
+    "files": [
+      {
+        "path": "aia-sei/Makefile",
+        "sha256": "eb93275aa6669869c46e75b18304fe76d3837699481d38dac486754fcc91a7b2"
+      },
+      {
+        "path": "aia-sei/src/entry.S",
+        "sha256": "24c15783018dd060b4deefe42ded517049d5836f5b05ab1c8c05ea644cdadeee"
+      },
+      {
+        "path": "aia-sei/src/main.c",
+        "sha256": "614d84eb129ebe0cef35866b5261f5762116c9481d7db0de0361e23af0eeaf5c"
+      }
+    ]
+  },
+  "rtl_evidence": [
+    {
+      "commit": "abd0f867a86b66a92d4fc5d3c6d62944725c747f",
+      "file": "src/main/scala/xiangshan/backend/fu/NewCSR/InterruptFilter.scala",
+      "lines": "97-101",
+      "note": "SEI 分支中 iprio.isZero := platformValid || flag；iprio.greaterThan255 := stopeiGreaterThan255；iprio.prioNum := stopei.IPRIO.asUInt(7, 0)。未识别 M 层注入且无 EIC 的 SEI。"
+    },
+    {
+      "commit": "abd0f867a86b66a92d4fc5d3c6d62944725c747f",
+      "file": "src/main/scala/xiangshan/backend/fu/NewCSR/InterruptFilter.scala",
+      "lines": "173-179",
+      "note": "minSelect 中当双方 !isZero && !greaterThan255 时按 prioNum 较小者胜出；prioNum=0 的注入 SEI 因而胜过 prioNum=5 的 SSI。"
+    },
+    {
+      "commit": "4bece77adfda491d393e697ce8d5734492b0a359",
+      "file": "src/main/scala/xiangshan/backend/fu/NewCSR/InterruptFilter.scala",
+      "lines": "40-44, 66, 95-98",
+      "note": "PR #6010 修复：新增 injectSEI / SEIfromEIC，并将注入且非 EIC 来源 SEI 的 greaterThan255 置 1；NewCSR.scala L409-L410 接入 mvienSEIE / mvipSEIP。"
+    }
+  ]
+}

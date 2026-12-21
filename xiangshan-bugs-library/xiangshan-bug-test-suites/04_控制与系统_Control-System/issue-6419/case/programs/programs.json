@@ -1,0 +1,70 @@
+{
+  "programs": [
+    {
+      "name": "dcsr_stopcount.bin",
+      "kind": "raw",
+      "origin": "constructed:case/programs/src/dcsr_stopcount.s",
+      "binary": "case/programs/bin/dcsr_stopcount.bin",
+      "elf": "case/programs/elf/dcsr_stopcount.elf",
+      "disasm": "case/programs/disasm/dcsr_stopcount.disasm",
+      "source": "case/programs/src/dcsr_stopcount.s",
+      "assembly": "case/programs/src/dcsr_stopcount.s",
+      "binary_sha256": "08bc234f62235d240ae6bace2015ab7506a2861a5c4c1504aa7c9a9177525e1f",
+      "elf_sha256": "5d1ed53ef05bcdf5d59c547ae677ad6fff36a963bb780e0d51ea04b1d927296b",
+      "disasm_sha256": "229bdcc500743b9f42456401bd5af5c99864f470e88de794ece1ad845f45124d",
+      "selfcheck": {
+        "mode": "uart_result_regex",
+        "expected_regex": "^RESULT: .* BUG_REPRODUCED$",
+        "expected_outcome": "bad_trap",
+        "source": "case/programs/src/dcsr_stopcount.s"
+      },
+      "note": "Constructed minimal self-check program for issue-6419 (issue input has only ChiselTest archive and source snippets; no prebuilt .bin/.elf). The program prints BOOT/READY, enters wait_done, and is driven over JTAG by case/programs/src/jtag_driver.py. In Debug Mode, debug_routine sets dcsr.stopcount=1, records mcycle/minstret/cycle/instret, executes a 128-iteration loop, records the four counters again, writes done_flag, emits marker D, and executes ebreak. After dret, the main program verifies dcsr.stopcount==1, mcycle1>mcycle0, minstret1>minstret0, cycle1==cycle0, instret1==instret0, minstret1!=instret1, and post_instret>instret0, then emits `RESULT: ... BUG_REPRODUCED` and executes AM _halt(1) at 0x80000174. Isolated rebuild with case/programs/src/build.sh reproduces BIN byte-for-byte; ELF instructions/data and disassembly instruction text match, while the ELF symbol table records the GCC temporary object name and the disassembly header records the ELF output path.",
+      "key_addresses": {
+        "wait_done": "0x80000024",
+        "print_result": "0x80000088",
+        "selfcheck_halt": "0x80000174",
+        "debug_routine": "0x80002000",
+        "set_dcsr_stopcount": "0x80002008",
+        "first_mcycle_read": "0x80002024",
+        "first_minstret_read": "0x80002028",
+        "first_cycle_read": "0x8000202c",
+        "first_instret_read": "0x80002030",
+        "second_dcsr_read": "0x80002044",
+        "debug_loop": "0x80002050",
+        "second_mcycle_read": "0x80002058",
+        "second_minstret_read": "0x8000205c",
+        "second_cycle_read": "0x80002060",
+        "second_instret_read": "0x80002064",
+        "write_done_flag": "0x80002084",
+        "debug_ebreak": "0x800020a0"
+      },
+      "rebuild": {
+        "script": "case/programs/src/build.sh",
+        "linker": "case/programs/src/link.ld",
+        "toolchain": "Simular riscv-toolchain (riscv64-unknown-elf-gcc 16.1.0; rebuild-time toolchain)",
+        "verified": true,
+        "note": "执行 `case/programs/src/build.sh <out-dir>` 可重建 dcsr_stopcount.bin/elf/disasm；BIN 与保留产物逐字节一致（SHA256 相同），ELF 指令/数据与 disasm 指令文本一致。ELF 的 symtab 含 GCC 临时对象名，disasm 首行含 ELF 输出路径，因此 ELF/disasm 文件哈希可能随临时名或输出目录变化。"
+      },
+      "jtag_driver": "case/programs/src/jtag_driver.py",
+      "assembly_sha256": "332bd67575ad4c3caef63cbaba5d71637c6820d9a9b384b5870d7d8a8ff732a0"
+    }
+  ],
+  "warnings": [
+    "issue-6419 输入只有描述、metadata、ChiselTest zip 与源码片段，没有预编译 .bin/.elf；已依据 issue 的 Debug Mode 场景与 RTL 构造纯汇编最小自检程序 dcsr_stopcount.s。",
+    "重建一致性：在隔离临时目录重新执行 build.sh，dcsr_stopcount.bin 与保留文件逐字节一致（SHA256 相同）；ELF 指令/数据与 disasm 指令文本一致，但 ELF symtab 的 GCC 临时对象名与 disasm 首行输出路径会导致文件哈希随构建变化。",
+    "该缺陷只在 Debug Mode 下触发；单跑 EMU 无法进入 Debug Mode，因此配套使用 case/programs/src/jtag_driver.py 通过 remote bitbang 驱动 JTAG，写入 PROGBUF 跳转指令并执行 debug_routine；本次使用 --no-diff 程序内自检。",
+    "metadata.json 标明 has_comments=false；issue 输入目录没有评论文件，未抓取 GitHub 评论。",
+    "独立环境复跑尚未执行；validation/reproduce.json 如实记录为 not_run。"
+  ],
+  "constructed": {
+    "sources": [
+      "case/programs/src/dcsr_stopcount.s",
+      "case/programs/src/link.ld",
+      "case/programs/src/build.sh",
+      "case/programs/src/jtag_driver.py"
+    ],
+    "warnings": [
+      "未使用参考模型 diff；自检期望来自 RISC-V Debug Specification 1.0 对 dcsr.stopcount 的定义与 issue 的 Expected behavior。"
+    ]
+  }
+}

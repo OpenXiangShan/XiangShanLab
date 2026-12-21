@@ -1,0 +1,324 @@
+{
+  "ai_triage": {
+    "alternate_explanation": "无。基线 exit 139 是静态 EMU 与动态加载 Spike 库之间的 host C++ 异常 TLS 环境冲突（GDB 回溯显示 __cxa_throw -> __cxa_get_globals -> __tls_get_addr 返回 NULL），不涉及 guest 指令语义；修复 host EH TLS 后，同一未修改 EMU、ready-spike.so 和 guest 镜像稳定产生 issue 原始 mtval mismatch。issue 报告的 Spike commit 40a76fd1 本地不可用，但本次采用的是精确 RTL commit 对应的 ready-to-run Spike 611a62b7 构建产物，且 wrong 值来自 RTL 暂存 trap 路径，与报告一致。",
+    "confidence": 0.99,
+    "evidence_lines": [
+      "L4: Core  0's Commit SHA is: b381818d92, dirty: 0",
+      "L54: [25] commit pc 0000000080001014 inst 02696bb3 wen 1 dst 23 data 0000000000000000 idx 018 <--",
+      "L55: [26] exception pc 000000008000101c inst 002026f3 cause 0000000000000002 <--",
+      "L79: mtval: 0x00000000002026f3 stval: 0x0000000000000000 mtvec: 0x0000000080001000",
+      "L90: mtval different at pc = 0x0080001014, right = 0x00000000002026f3, wrong = 0x00000000c02cf5d3",
+      "L91: Core 0: ABORT at pc = 0x8000103a",
+      "L92: Core-0 instrCnt = 33, cycleCnt = 8532, IPC = 0.003868",
+      "disasm 8000101c: 002026f3 csrrs a3, frm, zero (objdump mnemonic frrm a3)",
+      "disasm 80001024: c02cf5d3 fcvt.l.s a1, fs9, dyn (faulting PC+8)",
+      "RTL b381818d:src/main/scala/xiangshan/backend/fu/NewCSR/TrapInstMod.scala:61-94",
+      "Fix commit 48658ded025fe5fd905cbe0ab5871e115f992597: fix(TrapInst): fix temporarily stored trapInstInfo generation (#6084)"
+    ],
+    "is_rtl_bug": true,
+    "issue_expected": "在 PC=0x8000101c 执行故障指令 `csrrs a3, frm, zero`（0x002026f3）触发非法指令异常时，mtval 应为 0 或故障指令编码 0x00000000002026f3，而不是更年轻指令的编码。",
+    "model": "spike",
+    "observed": "在 RTL b381818d（DefaultConfig, 1 core）EMU 与 ready-spike.so 上运行原始镜像，日志确认 exception pc=0x8000101c inst=0x002026f3 cause=0x2；Difftest 在 pc=0x0080001014 报 `mtval different`，right=0x00000000002026f3，wrong=0x00000000c02cf5d3，随后 ABORT at pc=0x8000103a（instrCnt=33, cycleCnt=8532）。",
+    "program": "mtval_wrong_instruction_repro.elf",
+    "reason": "日志中的故障指令为 0x002026f3（csrrs a3, frm, zero），而 wrong mtval 0xc02cf5d3 正好是 PC+8（0x80001024）处更年轻指令 fcvt.l.s a1, fs9, dyn 的编码，与 issue 报告逐字一致。RTL 源码在 b381818d 的 TrapInstMod.scala:61-94 中，flush.valid && valid 分支只处理当前暂存 trap 被 flush 且同周期到达更老 CSR trap 的情况；若暂存的是更年轻 decode trap、flush 不清除它且同周期到达更老 CSR trap，则新 CSR trap 不会被保存，旧 trapInstInfo 继续驱动 mtval。维护者评论确认该 bug 并提交 PR #6084（修复提交 48658ded025fe5fd905cbe0ab5871e115f992597）增加 oldest trap 保留逻辑；RISC-V 规范要求非法指令 mtval 为 0 或故障指令编码，因此这是真实运行时 RTL bug。",
+    "run_model": "codex",
+    "status": "ok",
+    "verdict": "matches_issue"
+  },
+  "case": "case",
+  "commit": "b381818d9242cd587d9e9ebf8567ad62bfd1d15b",
+  "commit_evidence": {
+    "reason": "Issue Environment 明确给出 XiangShan commit id b381818d9242cd587d9e9ebf8567ad62bfd1d15b；本地仓库确认该提交存在且位于 origin/kunminghu-v2。EMU 索引唯一匹配项为 DefaultConfig/NUM_CORES=1 的 verified 静态构建，二进制内嵌 marker 为 b381818d92, dirty: 0，SHA256 与索引一致。",
+    "sha": "b381818d9242cd587d9e9ebf8567ad62bfd1d15b",
+    "source": "description.md"
+  },
+  "constructed": {
+    "sources": [],
+    "warnings": []
+  },
+  "deliver": true,
+  "deterministic_evidence": "diff_mismatch",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "L917: === 2026-12-18T01:32:32+08:00 start emu-b381818d9242cd587d9e9ebf8567ad62bfd1d15b on static-w10 (config=DefaultConfig threads=0 trace=1 difftest=1 chisel=1)",
+      "L974: ... b381818d9242cd587d9e9ebf8567ad62bfd1d15b DefaultConfig 0 1 1 1 1 12 -static ...",
+      "L1356: === 2026-12-18T01:33:49+08:00 make config=DefaultConfig threads=0 trace=1 difftest=1 chisel=1 jobs=12 ldflags=-static",
+      "L1360: --target-dir build/rtl --config DefaultConfig --issue E.b ...",
+      "L1361: --num-cores 1 --with-chiseldb --target systemverilog ... --enable-difftest --full-stacktrace",
+      "L15948: === 2026-12-18T08:57:13+08:00 make complete",
+      "L15949: ### 2026-12-18T08:57:15+08:00 unshare/make rc=0 timeout=False"
+    ],
+    "commit_verified": true,
+    "config": "DefaultConfig",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_note": "issue 未显式指定 CONFIG/NUM_CORES；EMU 索引中与 b381818d 精确匹配的唯一 verified 构建为 DefaultConfig/NUM_CORES=1，构建日志同时记录 --config DefaultConfig、--num-cores 1 与 rc=0。",
+    "config_verified": true,
+    "cores": "1",
+    "dirty": false,
+    "embedded_commit": "b381818d92",
+    "hash_matches_recorded": true,
+    "marker_status": "matched",
+    "observed_commit": "b381818d92",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-b381818d9242cd587d9e9ebf8567ad62bfd1d15b",
+    "required_commit": "b381818d9242cd587d9e9ebf8567ad62bfd1d15b",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "sha": "b381818d9242cd587d9e9ebf8567ad62bfd1d15b",
+    "sha256": "fd43ea69ea59746ec6466f92f089f84c7d9bfc1817565370d8be97a63e9f4cc8",
+    "status": "matched",
+    "target": "emu-b381818d9242cd587d9e9ebf8567ad62bfd1d15b"
+  },
+  "evidence": "diff_mismatch",
+  "folder": ".",
+  "host_shim": {
+    "builder": "artifacts/references/host-shim/build_host_shim.py",
+    "original_sha256": "a0a19f42e7000e42d63823b037626f771c2ee79be75869aed9bb16b011cc70e1",
+    "path": "artifacts/references/host-shim/libstdc++.so.6",
+    "purpose": "静态链接 EMU 通过 dlopen 加载含 TLS 的 Spike 共享库时，host libstdc++ 的 __cxa_get_globals 经第二个 ld-linux 的 __tls_get_addr 返回 NULL，导致首条非法指令路径 SIGSEGV；兼容层仅把 __cxa_get_globals/__cxa_get_globals_fast 改为返回静态 BSS 存储并扩大 RW LOAD 的 p_memsz，未修改 EMU、ready-spike.so 或 guest 镜像。",
+    "sha256": "de57417c8e20b73e1ae1ad25ac52ecee0f1c39ce5557f4169263a70a0c07fcc6",
+    "verification": "build_host_shim.py 重建 SHA256 与保留文件一致；未设置该兼容层时 exit 139，设置后复现 issue 原始 mtval mismatch。"
+  },
+  "is_rtl_bug": true,
+  "issue_id": 6057,
+  "program_reproduced": true,
+  "programs": [
+    {
+      "assembly": "case/programs/src/mtval_wrong_instruction_repro.s",
+      "assembly_sha256": "e5f9257bc7d4433e34dc48b4054c56ab3db01101289fd92c3ccdf9eb957cdd77",
+      "binary": "case/programs/bin/mtval_wrong_instruction_repro.bin",
+      "binary_sha256": "cf8b1735b951e08b917ca40ffd63ed5aa000f2f4704de56b42616b10caf2a8f6",
+      "disasm": "case/programs/disasm/mtval_wrong_instruction_repro.disasm",
+      "disasm_sha256": "790ae6c8f26de3eeebf93ff4fcbc25da5e9121b92967a4981a20ae72b97ffa58",
+      "elf": "case/programs/elf/mtval_wrong_instruction_repro.elf",
+      "elf_sha256": "2806491bb95ee9c2f7b2e56e5656463edd65fc64cd5df8cdcac2f896648fcad6",
+      "kind": "elf",
+      "name": "mtval_wrong_instruction_repro.elf",
+      "note": "issue 附件 mtval_wrong_instruction_repro.zip 提供预编译 ELF/IMG、原始 .S 和 link.ld；原始 .S 与 source/mtval_wrong_instruction_repro.S.txt 逐字节一致。保留的原始 .S 与可回编译 .s 相同（SHA256 e5f9257bc7d4433e34dc48b4054c56ab3db01101289fd92c3ccdf9eb957cdd77）。build.sh 使用原 link.ld 重建 ELF 和 IMG，两者均与原附件逐字节一致（cmp -s 通过）。入口 0x80000000，故障 CSR 指令位于 0x8000101c。",
+      "origin": "source/mtval_wrong_instruction_repro.zip:mtval_wrong_instruction_repro/mtval_wrong_instruction_repro.elf",
+      "source": "case/programs/src/mtval_wrong_instruction_repro.S",
+      "source_sha256": "e5f9257bc7d4433e34dc48b4054c56ab3db01101289fd92c3ccdf9eb957cdd77"
+    }
+  ],
+  "reason": "reproduced：在精确匹配的 RTL b381818d（DefaultConfig, 1 core）EMU 上，用 issue 原始镜像和精确 RTL 对应的 ready-to-run Spike 参考库复现了 mtval different at pc=0x0080001014（right=0x00000000002026f3，wrong=0x00000000c02cf5d3），随后 ABORT at pc=0x8000103a（instrCnt=33, cycleCnt=8532）。故障指令为 PC=0x8000101c 的 0x002026f3，错误值 0xc02cf5d3 是 PC+8 的年轻指令编码；RTL TrapInstMod 缺陷及 PR #6084 修复提交 48658ded02、维护者评论与 RISC-V 非法指令 mtval 规范共同确认这是运行时真实 RTL bug，满足交付条件。",
+  "reference": {
+    "commit": "",
+    "commit_source": "",
+    "commit_verified": false,
+    "model": "spike",
+    "path": "artifacts/references/ready-spike.so",
+    "provenance": "issue 报告的 Spike commit 40a76fd18e7bea5b8a29b4f12b195f14ec7c4958 在本地仓库及 ready-to-run 历史中均无对象；本次按精确 RTL commit b381818d 的 ready-to-run 子模块 ba2253e6 提取 riscv64-spike-so，与保留的 ready-spike.so 逐字节一致，其构建来源提交 4869618 明确记录 Spike commit 611a62b7cee89447ae722b1fb5e55bf9b9ff4297。未声称使用 40a76fd1。",
+    "ready_to_run_bump_commit": "4869618365b3be663a2849e808de0d5f4954a854",
+    "ready_to_run_commit": "ba2253e6f3433747d101d74669d46eda86adf836",
+    "reported_commit": "40a76fd18e7bea5b8a29b4f12b195f14ec7c4958",
+    "reported_commit_used": false,
+    "sha256": "45329fdec4c8ae8cfd3f931cdd2636745d0575c6179cc4cc0f90576c340442eb",
+    "sha256_verified": true,
+    "size_bytes": 9960808
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "在精确匹配的 RTL b381818d（DefaultConfig, 1 core）EMU 上运行 issue 原始镜像，于非法指令 PC=0x8000101c（0x002026f3，csrrs a3, frm, zero）复现 mtval 被写成更年轻指令 0xc02cf5d3（fcvt.l.s a1, fs9, dyn，PC+8）而非故障指令编码 0x002026f3；与 issue 日志完全一致。RTL TrapInstMod 在 flush 与更老 CSR trap 同时发生时未保存最老 trapInstInfo，维护者评论确认该 bug 并由 PR #6084（提交 48658ded025fe5fd905cbe0ab5871e115f992597）修复，因此属于运行时真实 RTL 缺陷。",
+  "run": "run",
+  "runs": [
+    {
+      "_run_dir": "mtval_wrong_instruction_repro-spike",
+      "assertions": [],
+      "base_outcome": "diff_mismatch",
+      "command": [
+        "artifacts/emulator/emu-b381818d9242cd587d9e9ebf8567ad62bfd1d15b",
+        "-i",
+        "case/programs/bin/mtval_wrong_instruction_repro.bin",
+        "--diff",
+        "artifacts/references/ready-spike.so",
+        "-I",
+        "100000",
+        "-C",
+        "60000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/mtval_wrong_instruction_repro-spike.vcd"
+      ],
+      "cycleCnt": 8532,
+      "diffs": [
+        {
+          "pc": "0x0080001014",
+          "register": "mtval",
+          "right": "0x00000000002026f3",
+          "wrong": "0x00000000c02cf5d3"
+        }
+      ],
+      "difftest_enabled": true,
+      "duration_seconds": 178.493,
+      "emu": {
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "embedded_commit": "b381818d92",
+        "marker_status": "matched",
+        "observed_commit": "b381818d92",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-b381818d9242cd587d9e9ebf8567ad62bfd1d15b",
+        "required_commit": "b381818d9242cd587d9e9ebf8567ad62bfd1d15b",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "b381818d9242cd587d9e9ebf8567ad62bfd1d15b",
+        "sha256": "fd43ea69ea59746ec6466f92f089f84c7d9bfc1817565370d8be97a63e9f4cc8",
+        "status": "matched",
+        "target": "emu-b381818d9242cd587d9e9ebf8567ad62bfd1d15b"
+      },
+      "env": {
+        "LD_LIBRARY_PATH": "artifacts/references/host-shim"
+      },
+      "events": [
+        {
+          "line": 5,
+          "text": "Core  0's Commit SHA is: b381818d92, dirty: 0"
+        },
+        {
+          "line": 91,
+          "text": "  mtval different at pc = 0x0080001014, right = 0x00000000002026f3, wrong = 0x00000000c02cf5d3"
+        },
+        {
+          "line": 92,
+          "text": "Core 0: ABORT at pc = 0x8000103a"
+        },
+        {
+          "line": 93,
+          "text": "Core-0 instrCnt = 33, cycleCnt = 8532, IPC = 0.003868"
+        }
+      ],
+      "exit_code": 1,
+      "instrCnt": 33,
+      "kind": "elf",
+      "log": "run/runs/mtval_wrong_instruction_repro-spike/emu.log",
+      "metrics": {
+        "cycleCnt": 8532,
+        "instrCnt": 33,
+        "pc": "0x8000103a",
+        "terminal_event": "ABORT"
+      },
+      "model": "spike",
+      "note": "有效复现：使用 issue 原始镜像与未修改的 ready-spike.so；LD_LIBRARY_PATH 仅加载 host-shim 修复静态 EMU 的 host C++ 异常 TLS 冲突。-I/-C 仅作为安全上限，-b 0 -e 0 保持 issue 命令参数。",
+      "origin": "source/mtval_wrong_instruction_repro.zip:mtval_wrong_instruction_repro/mtval_wrong_instruction_repro.elf",
+      "outcome": "diff_mismatch",
+      "program": "case/programs/bin/mtval_wrong_instruction_repro.bin",
+      "reference": {
+        "commit": "",
+        "commit_source": "",
+        "commit_verified": false,
+        "model": "spike",
+        "path": "artifacts/references/ready-spike.so",
+        "sha256": "45329fdec4c8ae8cfd3f931cdd2636745d0575c6179cc4cc0f90576c340442eb",
+        "sha256_verified": true,
+        "size_bytes": 9960808
+      },
+      "seconds": 178.493,
+      "selfcheck": null,
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 3600.0,
+      "verified_embedded_commit": "b381818d92",
+      "verified_sha256": "fd43ea69ea59746ec6466f92f089f84c7d9bfc1817565370d8be97a63e9f4cc8",
+      "wave": {
+        "full": {
+          "bytes": 1673326164,
+          "capture_command": [
+            "artifacts/emulator/emu-b381818d9242cd587d9e9ebf8567ad62bfd1d15b",
+            "-i",
+            "case/programs/bin/mtval_wrong_instruction_repro.bin",
+            "--diff",
+            "artifacts/references/ready-spike.so",
+            "-I",
+            "100000",
+            "-C",
+            "60000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/mtval_wrong_instruction_repro-spike.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/mtval_wrong_instruction_repro-spike.vcd",
+          "path": "run/wave_full/mtval_wrong_instruction_repro-spike.vcd",
+          "run_relative_path": "mtval_wrong_instruction_repro-spike.vcd",
+          "sha256": "7d6c89f98db6346a0a869f81347451583c7ba98ac040aaaa438db0713ef1288b",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-20T08:07:20+08:00",
+          "purge_reason": "wave_analysis_report_written"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-20T08:07:20+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "seconds": 178.493,
+  "short_commit": "b381818d92",
+  "verdict": "reproduced",
+  "warnings": [
+    "issue 报告的 Spike commit 40a76fd18e7bea5b8a29b4f12b195f14ec7c4958 在本地不可用；本次使用精确 RTL b381818d 的 ready-to-run 子模块 ba2253e6 的 riscv64-spike-so（由 ready-to-run@4869618 记录对应 Spike 611a62b7cee89447ae722b1fb5e55bf9b9ff4297），未声称使用报告提交。",
+    "静态链接 EMU 直接加载 ready-spike.so 时，host libstdc++ 的 C++ 异常 TLS 在 __cxa_throw -> __cxa_get_globals -> __tls_get_addr 返回 NULL，触发 SIGSEGV（exit 139）；设置 LD_LIBRARY_PATH=artifacts/references/host-shim 后使用完全相同的 EMU、ready-spike.so 与 guest 镜像复现 issue 的 mtval mismatch。host shim 仅修复 libstdc++ EH globals，不修改 EMU、Spike 或 guest 语义。",
+    "issue 未显式给出 CONFIG/NUM_CORES；使用 EMU 索引中与 b381818d 精确匹配的唯一 verified EMU（DefaultConfig, NUM_CORES=1），并核对构建日志中的 --config DefaultConfig、--num-cores 1、rc=0 与二进制内嵌 commit marker b381818d92, dirty: 0。",
+    "mtval_wrong_instruction_repro.S 与可回编译 mtval_wrong_instruction_repro.s 逐字节一致；build.sh 重建的 ELF（SHA256 2806491bb95ee9c2f7b2e56e5656463edd65fc64cd5df8cdcac2f896648fcad6）和 IMG（SHA256 cf8b1735b951e08b917ca40ffd63ed5aa000f2f4704de56b42616b10caf2a8f6）均与原附件逐字节一致。",
+    "metadata.json 的 source_files/archive_files 列出了 issue-6057/source/xiangshan_difftest_mtval_mismatch.log，但本地 issue 输入目录未包含该文件；issue 描述与 source/program-01..09.txt 保留了关键日志片段，本次运行生成完整 run/runs/mtval_wrong_instruction_repro-spike/emu.log，复现结论不依赖缺失文件。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 1673326164,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "fd43ea69ea59746ec6466f92f089f84c7d9bfc1817565370d8be97a63e9f4cc8",
+        "format": "vcd",
+        "path": "run/wave_full/mtval_wrong_instruction_repro-spike.vcd",
+        "program": "mtval_wrong_instruction_repro.bin",
+        "purged": true,
+        "run": "mtval_wrong_instruction_repro-spike",
+        "sha256": "7d6c89f98db6346a0a869f81347451583c7ba98ac040aaaa438db0713ef1288b",
+        "source_run": "run/runs/mtval_wrong_instruction_repro-spike/emu.log",
+        "purged_at": "2026-12-20T08:07:20+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "purge_reason": "wave_analysis_report_written",
+    "purged": true,
+    "purged_at": "2026-12-20T08:03:11+08:00",
+    "purged_full_waveforms": [
+      "run/wave_full/mtval_wrong_instruction_repro-spike.vcd"
+    ],
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/mtval_wrong_instruction_repro-spike_window.vcd",
+    "window_waveforms": [
+      "run/wave/mtval_wrong_instruction_repro-spike_window.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1
+}

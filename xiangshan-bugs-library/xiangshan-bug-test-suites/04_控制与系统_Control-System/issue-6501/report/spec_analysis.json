@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "issue_id": 6501,
+  "manual": {
+    "title": "RISC-V Instruction Set Manual, Volume II: Privileged Architecture",
+    "edition": "v20260120 Official Release",
+    "volume": "privileged",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf"
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "privileged",
+      "section": "3.1.10",
+      "title": "Hardware Performance Monitor",
+      "printed_page": 46,
+      "pdf_page": 53,
+      "requirement": "When software explicitly writes minstret, the write takes effect after the writing instruction has otherwise completed; the writing instruction's own retirement increment must not be added on top of the newly written value before the next instruction observes it.",
+      "quote": "The counter registers have an arbitrary value after the hart is reset, and can be written with a given value. Any CSR write takes effect after the writing instruction has otherwise completed.",
+      "expected": "After `csrw minstret, 0x1000` at PC 0x80000008, the immediately following `csrr t1, minstret` at PC 0x8000000c must observe exactly 0x1000; the self-check program should take the OK branch and print `RESULT: OK minstret=X`.",
+      "observed": "On RTL commit 2acbf327cf7fb514593acc00d4c41117ec499e08, the waveform shows the explicit write landing at cycle 8324 with minstret.reg_ALL=0x1000, then the same csrw instruction's retirement arrives at cycle 8327 (robCommit.instNum_bits=1) and increments minstret to 0x1001 at cycle 8328. The csrr at PC 0x8000000c observes minstret.rdata=0x1001 at cycle 8330; the program prints `RESULT: BUG minstret=X+1` and takes its intentional bad-trap path.",
+      "verdict": "violation",
+      "reasoning": "The normative sentence in §3.1.10 requires any CSR write to take effect only after the writing instruction has otherwise completed. The next instruction therefore must observe the written value X, not X+1. The RTL applies the write in the CSR execution cycle and later adds the writing instruction's own retirement count through the independent robCommit.instNum path, directly violating this rule. Upstream fix commit b2a4d86d0661460275b2ec41592c03b493361426 adds a written state to suppress the first nonzero retirement increment after an explicit minstret write and is titled `fix(csr): prevent minstret from counting its own writing instruction (#6501)`, corroborating the specification violation.",
+      "evidence_refs": [
+        "case/original_logs/minstret-write_emu_nodiff_trimmed.log",
+        "run/runs/minstret_write_minimal.bin-selfcheck/emu.log:5,8",
+        "case/programs/disasm/minstret_write_minimal.disasm:7-8",
+        "report/wave_analysis.json:W5,C6",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/MachineLevel.scala:353-361 @ 2acbf327cf7fb514593acc00d4c41117ec499e08",
+        "src/main/scala/xiangshan/backend/rob/Rob.scala:1248-1254 @ 2acbf327cf7fb514593acc00d4c41117ec499e08",
+        "src/main/scala/xiangshan/backend/CtrlBlock.scala:768 @ 2acbf327cf7fb514593acc00d4c41117ec499e08",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala:613 @ 2acbf327cf7fb514593acc00d4c41117ec499e08"
+      ]
+    }
+  ],
+  "not_verified": [
+    "未在本次运行中单独执行 Spike 参考模型；规范判定依据 v20260120 手册 §3.1.10 原文，issue 同时报告 Spike 对同一序列读取 X 而 XiangShan/NEMU 读取 X+1。",
+    "未运行完整 RISC-V 指令集合规套件；本次只核对与 #6501 直接相关的显式写 minstret 后立即读取序列。",
+    "未测试 issue 附带说明中的 mcycle 和 mhpmcounter3-31 同类路径，也未复现额外描述的 read-side retirement lag。"
+  ],
+  "references": [
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=53",
+    "https://github.com/OpenXiangShan/XiangShan/issues/6501",
+    "XiangShan 2acbf327cf7fb514593acc00d4c41117ec499e08: src/main/scala/xiangshan/backend/fu/NewCSR/MachineLevel.scala, Rob.scala, CtrlBlock.scala, NewCSR.scala",
+    "Upstream fix commit: b2a4d86d0661460275b2ec41592c03b493361426 (fix(csr): prevent minstret from counting its own writing instruction (#6501))"
+  ]
+}

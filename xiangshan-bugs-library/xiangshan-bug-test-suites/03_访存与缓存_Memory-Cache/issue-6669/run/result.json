@@ -1,0 +1,402 @@
+{
+  "ai_triage": {
+    "alternate_explanation": "已排除程序与配置问题：程序来自 issue 原始附件，ELF/BIN 与本地可回编译源重建结果逐字节一致；EMU commit/config/cores 精确匹配且内嵌 marker 一致；NEMU 参考显示完整 53 位 PPN 0x40000080006 并因 PMP 检查失败触发 load access fault。捆绑 NEMU 的源码 commit 无法仅由 .so 独立验证，但其观测行为与 RISC-V 规范及 issue 描述一致，因此该限制不改变复现结论。",
+    "confidence": 0.95,
+    "evidence_lines": [
+      "run/runs/xs_ppn_high_seq_g-nemu/emu.log:5: Core  0's Commit SHA is: 09453ff8f4, dirty: 0",
+      "run/runs/xs_ppn_high_seq_g-nemu/emu.log:10: Warning: l1tlb resp test of core 0 failed! vpn = 0x40007",
+      "run/runs/xs_ppn_high_seq_g-nemu/emu.log:20: Mismatch: REF ppn 0x40000080006 != DUT ppn 0x80006 (diff = 0x40000000000)",
+      "run/runs/xs_ppn_high_seq_g-nemu/emu.log:632: [30] commit pc 000000008000213a inst 00073e83 wen 1 dst 29 data 1122334455667788 idx 079 (0a)",
+      "run/runs/xs_ppn_high_seq_g-nemu/emu.log:636: [src/memory/paddr.c:283,check_paddr] isa pmp check failed, vaddr=0x0000000040007000, paddr=0x0040000080006000, len=0x8, type=0x1, mode=0x1",
+      "run/runs/xs_ppn_high_seq_g-nemu/emu.log:660: mcause: 0x0000000000000005      mepc: 0x000000008000213a     mtval: 0x0000000040007000",
+      "run/runs/xs_ppn_high_seq_g-nemu/emu.log:762-764: mepc right 0x8000213a wrong 0x800020ec; mtval right 0x40007000 wrong 0; mcause right 5 wrong 0",
+      "case/programs/disasm/xs_ppn_high_seq_g.disasm:141: 8000213a: 00073e83 ld t4,0(a4) # 40007000",
+      "RTL 09453ff8f44e: src/main/scala/xiangshan/cache/mmu/MMUConst.scala:144-172; MMUBundle.scala:851-852,1020-1044,1066-1092; PageTableCache.scala:769-843,989-1009; L2TLB.scala:916-983"
+    ],
+    "issue_expected": "Sv39 下叶 PTE 的 PPN 高于物理地址宽度（PTE bit 52 / PPN bit 42）时，无论此前是否访问同 8-PTE 块中的其他 PTE，访问 0x40007000 都必须触发 load access fault（mcause=5、mepc=0x8000213a、mtval=0x40007000）。Spike 与 NEMU 均应在目标指令处 fault。",
+    "issue_validity": "valid",
+    "model": "nemu",
+    "observed": "在精确匹配 09453ff8f44e + DefaultConfig 1-core EMU 上以 bundled ready-to-run NEMU 为参考运行 xs_ppn_high_seq_g.bin：L1 TLB 检查报告 DUT ppn=0x80006 而 REF ppn=0x40000080006；目标 0x8000213a 的 ld 提交 t4=0x1122334455667788；NEMU 状态为 mcause=5、mepc=0x8000213a、mtval=0x40007000，RTL 状态为 mcause=0、mepc=0x800020ec、mtval=0，difftest 以 instrCnt=127、cycleCnt=9616 报 diff_mismatch。",
+    "program": "xs_ppn_high_seq_g.bin",
+    "reason": "程序先通过 l0[0..6] 对同一对齐的 8-PTE 块执行 load+store，使 L0 page-table cache 缓存整块 8 个 PTE；随后 l0[7] 的高 PPN 叶 PTE 命中该 L0 page cache。RTL PtwEntries 以 gvpnLen(38 bit) 保存 PPN 且不保存 ppn_af 状态（MMUBundle.scala:1031-1044,1066-1092），L0 命中路径返回截断后的 ppn=0x80006 且 af=false（PageTableCache.scala:769-809），导致访问在截断地址 0x80006000 上成功而非触发 access fault；REF/NEMU 保留完整 PPN 0x40000080006 并由 PMP 检查触发 mcause=5。首次遍历的 L2TLB 路径（L2TLB.scala:916-952）保留高位 PPN 并计算 isAf，进一步支持缺陷位于 L0 页表缓存表示/命中路径。",
+    "run_model": "codex",
+    "status": "ok",
+    "verdict": "matches_issue"
+  },
+  "case": "case",
+  "commit": "09453ff8f44e9d2b526e6149c60e1dc3f08c7192",
+  "commit_evidence": {
+    "reason": "issue Environment 明确给出 XiangShan commit 09453ff8f44e9d2b526e6149c60e1dc3f08c7192，构建命令 CONFIG=DefaultConfig，运行命令带 --diff ready-to-run/riscv64-nemu-interpreter-so；本地 build.log 与 EMU 内嵌 marker 均一致。",
+    "sha": "09453ff8f44e9d2b526e6149c60e1dc3f08c7192",
+    "source": "description.md (Environment); EMU runtime marker; artifacts/emulator/build.log"
+  },
+  "constructed": {
+    "sources": [
+      "case/programs/src/startup.s",
+      "case/programs/src/xs_ppn_high_seq_g.s",
+      "case/programs/src/link.ld",
+      "case/programs/src/build.sh"
+    ],
+    "used": false,
+    "warnings": [
+      "未构造新程序；程序来自 issue 原始附件 xs_ppn_high_seq_g.elf.zip 的原始 ELF，并由重建源验证 ELF/BIN 逐字节一致。"
+    ]
+  },
+  "deliver": true,
+  "deterministic_evidence": "difftest 在 instrCnt=127 处给出确定性差异：REF/NEMU 期望在 0x8000213a 触发 load access fault（mcause=5、mepc=0x8000213a、mtval=0x40007000），RTL 实际未触发异常（mcause=0、mepc=0x800020ec、mtval=0），且 L1 TLB 检查显示 DUT 将 PPN 0x40000080006 截断为 0x80006。同一日志中目标 ld 提交 t4=0x1122334455667788。",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "L15397: === 2026-12-18T17:26:14+08:00 start emu-09453ff8f44e9d2b526e6149c60e1dc3f08c7192 on wavefix-open15-w0 (config=DefaultConfig threads=16 trace=1 difftest=1 chisel=1)",
+      "L15454: invocation args 09453ff8f44e9d2b526e6149c60e1dc3f08c7192 DefaultConfig 16 1 1 1 1 16 -static",
+      "L20437: === 2026-12-18T18:08:25+08:00 make complete",
+      "L20438: ### 2026-12-18T18:08:27+08:00 unshare/make rc=0 timeout=False",
+      "Core  0's Commit SHA is: 09453ff8f4, dirty: 0"
+    ],
+    "build_status": "done",
+    "chiseldb": "1",
+    "commit_verified": true,
+    "config": "DefaultConfig",
+    "config_evidence_file": "artifacts/emulator/local_index.json",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_verified": true,
+    "cores": "1",
+    "difftest": "1",
+    "dirty": false,
+    "embedded_commit": "09453ff8f4",
+    "log_config": "DefaultConfig",
+    "log_cores": "1",
+    "log_has_rc0": true,
+    "log_path": "artifacts/emulator/build.log",
+    "marker_expected": true,
+    "marker_status": "matched",
+    "note": "Final build log section records start on wavefix-open15-w0 with config=DefaultConfig threads=16 trace=1 difftest=1 chisel=1, --config DefaultConfig, --num-cores 1, make complete, and unshare/make rc=0 at L20437-L20438. Binary embedded marker is Core  0's Commit SHA is: 09453ff8f4, dirty: 0; SHA256 verified.",
+    "observed_commit": "09453ff8f4",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-09453ff8f44e9d2b526e6149c60e1dc3f08c7192-DefaultConfig",
+    "required_commit": "09453ff8f44e9d2b526e6149c60e1dc3f08c7192",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "sha": "09453ff8f44e9d2b526e6149c60e1dc3f08c7192",
+    "sha256": "4b35e80c5c31b6be86dc2133a30cf8b7bd1e4c67ed9c9bed0a42a25ab0fb09d0",
+    "size_bytes": 356425136,
+    "source": "build log/status verification of completed static build",
+    "status": "matched",
+    "target": "emu-09453ff8f44e9d2b526e6149c60e1dc3f08c7192-DefaultConfig",
+    "threads": "16",
+    "trace": "vcd"
+  },
+  "evidence": "diff_mismatch",
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 6669,
+  "program_reproduced": true,
+  "programs": [
+    {
+      "assembly": "case/programs/src/xs_ppn_high_seq_g.s",
+      "assembly_sha256": "aff8d9075a39ed66f3dace95d57bb5548f05d404a99986011c06d1d9c0b7ea88",
+      "binary": "case/programs/bin/xs_ppn_high_seq_g.bin",
+      "binary_sha256": "55aa0c8c6a3c59d30aa0de8cb183ec4ec8ed8fa9647a923f97051310a601cd65",
+      "disasm": "case/programs/disasm/xs_ppn_high_seq_g.disasm",
+      "disasm_sha256": "e5c56c4666d9581b5c24f6913c0764ca0f7170f2995f40bec8be9e62f9d302fe",
+      "elf": "case/programs/elf/xs_ppn_high_seq_g.elf",
+      "elf_sha256": "bd89e0927bcd85f6a6cdc1cdc1b558c7193e13bc43e7110408be4497055e34d3",
+      "kind": "raw",
+      "name": "xs_ppn_high_seq_g.bin",
+      "note": "原始附件为 ELF；BIN 由同源 ELF 经 objcopy 生成。程序建立 Sv39 映射，对 l0[0..6] 对应的 8 PTE 块执行 load+store，随后通过 l0[7] 的高 PPN 叶 PTE 访问 0x40007000，期望在 0x8000213a 触发 load access fault。可回编译源 startup.s/xs_ppn_high_seq_g.s/link.ld 重建出的 ELF 与原 ELF 逐字节一致，BIN 也与 objcopy 结果逐字节一致。",
+      "origin": "case/attachments/xs_ppn_high_seq_g.elf.zip:xs_ppn_high_seq_g.elf (objcopy -O binary)",
+      "source": "case/attachments/program-01.S"
+    }
+  ],
+  "reason": "在精确匹配 commit 09453ff8f44e9d2b526e6149c60e1dc3f08c7192、DefaultConfig 1-core 的 trace-enabled EMU 上运行原始附件程序 xs_ppn_high_seq_g.bin，difftest 稳定复现 issue #6669：L1 TLB 检查报告 DUT PPN 被截断为 0x80006（REF 为 0x40000080006），目标 PC 0x8000213a 未触发期望的 load access fault（mcause=5、mepc=0x8000213a、mtval=0x40007000），而是提交 t4=0x1122334455667788 并产生满足 difftest 的 mcause=0/mepc=0x800020ec/mtval=0 状态。RTL 源码中 L0 page-table cache 以 gvpnLen 宽度保存 PPN 且未保存 ppn_af 状态，L0 命中返回截断 PPN 且 af=false，与观察到的截断/漏 fault 行为一致。因此 verdict=reproduced、is_rtl_bug=true、deliver=true。",
+  "reference": {
+    "commit": "",
+    "commit_source": "",
+    "commit_verified": false,
+    "expected_signature": "L1 TLB REF/DUT PPN mismatch (REF 0x40000080006 vs DUT 0x80006) and mcause/mepc/mtval load-access-fault mismatch at 0x8000213a",
+    "model": "nemu",
+    "note": "issue 使用 bundled ready-to-run NEMU interpreter（4cf9983）作为 difftest 参考；NEMU 将 PTE PPN 保留为 0x40000080006，在访问 0x40007000 时因 PMP 检查失败产生 load access fault（mcause=5）。已校验包内 .so 的 SHA256；其源码 commit 无法仅由二进制独立证明，故 commit_verified=false。",
+    "path": "artifacts/references/ready-nemu-4cf9983.so",
+    "sha256": "9188e7dda30709962f0bfbc1dd87cea73d88a18c92c30892f93ed529c22def43",
+    "sha256_verified": false,
+    "size_bytes": 1497032
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "在精确匹配 RTL commit 09453ff8f44e9d2b526e6149c60e1dc3f08c7192 和 DefaultConfig（1 core）的 trace-enabled EMU 上运行附件程序 xs_ppn_high_seq_g.bin，difftest 报告 DUT 将叶 PTE 的完整 PPN 0x40000080006 截断为 0x80006，并跳过期望的 load access fault：REF/NEMU 在 0x8000213a 给出 mcause=5、mepc=0x8000213a、mtval=0x40007000，而 RTL 让该 ld 提交 t4=0x1122334455667788，最终 mcause=0、mepc=0x800020ec、mtval=0。结合 RTL 源码，最可能的根因是 L0 page-table cache 的 PtwEntries 仅以 gvpnLen(38 bit) 保存 PPN（MMUBundle.scala:1031-1044）且不保存 PPN 高位的 ppn_af 状态（MMUBundle.scala:1066-1075,1086-1092），L0 命中路径返回截断 PPN 且 af=false（PageTableCache.scala:769-809）；当同 8-PTE 块已被 l0[0..6] 的访问填充缓存后，l0[7] 命中该缓存从而在截断地址上错误成功，而不是在首次遍历路径上由 isAf()/L2TLB（MMUBundle.scala:851-852, L2TLB.scala:916-952）触发 access fault。",
+  "run": "run",
+  "runs": [
+    {
+      "_run_dir": "xs_ppn_high_seq_g-nemu",
+      "assertions": [],
+      "base_outcome": "diff_mismatch",
+      "command": [
+        "artifacts/emulator/emu-09453ff8f44e9d2b526e6149c60e1dc3f08c7192-DefaultConfig",
+        "-i",
+        "case/programs/bin/xs_ppn_high_seq_g.bin",
+        "--diff",
+        "artifacts/references/ready-nemu-4cf9983.so",
+        "--ram-size=256MB",
+        "-I",
+        "1000",
+        "-C",
+        "200000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/xs_ppn_high_seq_g-nemu.vcd"
+      ],
+      "cycleCnt": 9616,
+      "diffs": [
+        {
+          "pc": "0xfffe57f31103bb63",
+          "register": "t0",
+          "right": "0x0000000000000005",
+          "wrong": "0x00000000800020ec"
+        },
+        {
+          "pc": "0xfffe57f31103bb63",
+          "register": "s2",
+          "right": "0x0000000000000001",
+          "wrong": "0x0000000000000000"
+        },
+        {
+          "pc": "0xfffe57f31103bb63",
+          "register": "mode",
+          "right": "0x0000000000000003",
+          "wrong": "0x0000000000000001"
+        },
+        {
+          "pc": "0xfffe57f31103bb63",
+          "register": "mstatus",
+          "right": "0x0000040a00000800",
+          "wrong": "0x0000000a00000080"
+        },
+        {
+          "pc": "0xfffe57f31103bb63",
+          "register": "mepc",
+          "right": "0x000000008000213a",
+          "wrong": "0x00000000800020ec"
+        },
+        {
+          "pc": "0xfffe57f31103bb63",
+          "register": "mtval",
+          "right": "0x0000000040007000",
+          "wrong": "0x0000000000000000"
+        },
+        {
+          "pc": "0xfffe57f31103bb63",
+          "register": "mcause",
+          "right": "0x0000000000000005",
+          "wrong": "0x0000000000000000"
+        }
+      ],
+      "difftest_enabled": true,
+      "duration_seconds": 33.73,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "09453ff8f4",
+        "log_config": "DefaultConfig",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Final build log section records start on wavefix-open15-w0 with config=DefaultConfig threads=16 trace=1 difftest=1 chisel=1, --config DefaultConfig, --num-cores 1, make complete, and unshare/make rc=0 at L20437-L20438. Binary embedded marker is Core  0's Commit SHA is: 09453ff8f4, dirty: 0; SHA256 verified.",
+        "observed_commit": "09453ff8f4",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-09453ff8f44e9d2b526e6149c60e1dc3f08c7192-DefaultConfig",
+        "required_commit": "09453ff8f44e9d2b526e6149c60e1dc3f08c7192",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "09453ff8f44e9d2b526e6149c60e1dc3f08c7192",
+        "sha256": "4b35e80c5c31b6be86dc2133a30cf8b7bd1e4c67ed9c9bed0a42a25ab0fb09d0",
+        "size_bytes": 356425136,
+        "source": "build log/status verification of completed static build",
+        "status": "matched",
+        "target": "emu-09453ff8f44e9d2b526e6149c60e1dc3f08c7192-DefaultConfig",
+        "threads": "16",
+        "trace": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 5,
+          "text": "Core  0's Commit SHA is: 09453ff8f4, dirty: 0"
+        },
+        {
+          "line": 758,
+          "text": "     t0 different at pc = 0xfffe57f31103bb63, right = 0x0000000000000005, wrong = 0x00000000800020ec"
+        },
+        {
+          "line": 759,
+          "text": "     s2 different at pc = 0xfffe57f31103bb63, right = 0x0000000000000001, wrong = 0x0000000000000000"
+        },
+        {
+          "line": 760,
+          "text": "   mode different at pc = 0xfffe57f31103bb63, right = 0x0000000000000003, wrong = 0x0000000000000001"
+        },
+        {
+          "line": 761,
+          "text": "mstatus different at pc = 0xfffe57f31103bb63, right = 0x0000040a00000800, wrong = 0x0000000a00000080"
+        },
+        {
+          "line": 762,
+          "text": "   mepc different at pc = 0xfffe57f31103bb63, right = 0x000000008000213a, wrong = 0x00000000800020ec"
+        },
+        {
+          "line": 763,
+          "text": "  mtval different at pc = 0xfffe57f31103bb63, right = 0x0000000040007000, wrong = 0x0000000000000000"
+        },
+        {
+          "line": 764,
+          "text": " mcause different at pc = 0xfffe57f31103bb63, right = 0x0000000000000005, wrong = 0x0000000000000000"
+        },
+        {
+          "line": 765,
+          "text": "Core 0: ABORT at pc = 0xfffe57f31103bb63"
+        },
+        {
+          "line": 766,
+          "text": "Core-0 instrCnt = 127, cycleCnt = 9,616, IPC = 0.013207"
+        }
+      ],
+      "exit_code": 1,
+      "instrCnt": 127,
+      "ipc": 0.013207,
+      "kind": "raw",
+      "log": "run/runs/xs_ppn_high_seq_g-nemu/emu.log",
+      "metrics": {
+        "cycleCnt": 9616,
+        "instrCnt": 127,
+        "pc": "0xfffe57f31103bb63",
+        "terminal_event": "ABORT"
+      },
+      "model": "nemu",
+      "origin": "case/attachments/xs_ppn_high_seq_g.elf.zip:xs_ppn_high_seq_g.elf (objcopy -O binary)",
+      "outcome": "diff_mismatch",
+      "program": "case/programs/bin/xs_ppn_high_seq_g.bin",
+      "reference": {
+        "commit": "",
+        "commit_source": "",
+        "commit_verified": false,
+        "model": "nemu",
+        "path": "artifacts/references/ready-nemu-4cf9983.so",
+        "sha256": "9188e7dda30709962f0bfbc1dd87cea73d88a18c92c30892f93ed529c22def43",
+        "sha256_verified": false,
+        "size_bytes": 1497032
+      },
+      "seconds": 33.73,
+      "selfcheck": null,
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 12000.0,
+      "verified_embedded_commit": "09453ff8f4",
+      "verified_sha256": "4b35e80c5c31b6be86dc2133a30cf8b7bd1e4c67ed9c9bed0a42a25ab0fb09d0",
+      "wave": {
+        "full": {
+          "bytes": 1462770495,
+          "capture_command": [
+            "artifacts/emulator/emu-09453ff8f44e9d2b526e6149c60e1dc3f08c7192-DefaultConfig",
+            "-i",
+            "case/programs/bin/xs_ppn_high_seq_g.bin",
+            "--diff",
+            "artifacts/references/ready-nemu-4cf9983.so",
+            "--ram-size=256MB",
+            "-I",
+            "1000",
+            "-C",
+            "200000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/xs_ppn_high_seq_g-nemu.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/xs_ppn_high_seq_g-nemu.vcd",
+          "path": "run/wave_full/xs_ppn_high_seq_g-nemu.vcd",
+          "run_relative_path": "xs_ppn_high_seq_g-nemu.vcd",
+          "sha256": "9bc10ae4844f6288792a4e942e0a00d525c73afc1ab17dd0c076b5957e062be9",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-20T16:44:38+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-20T16:44:38+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "seconds": 33.73,
+  "short_commit": "09453ff8f4",
+  "verdict": "reproduced",
+  "warnings": [
+    "issue 分支文本写 kunminghu-v2，但 Environment 明确给出的精确 commit 09453ff8f44e9d2b526e6149c60e1dc3f08c7192 实际包含于 origin/kunminghu-v3 等分支；Environment 括号中的 kunminghu-v2 commit e7bab53e66dfb3c4a1d11cf9519b0396f8576cae 仅作分支参考记录，未用于运行。",
+    "issue 描述中的伪代码在 0x8000213a 写作 `ld t3,0(a4)`，但实际附件 ELF/BIN、反汇编与运行日志均为 `ld t4,0(a4)`（目标寄存器 t4/dst 29）；不影响复现结论。",
+    "issue 使用 bundled ready-to-run NEMU interpreter（4cf9983）作为 difftest 参考；包内 .so 的 SHA256 已核对，但无法仅由二进制独立证明其源码 commit，故 record commit_verified=false、commit_source=user_supplied_unverified。",
+    "issue metadata has_comments=false 且输入目录无 comments 文件，未执行 GitHub 评论抓取。",
+    "波形分析 C5（trap mepc 对应目标 PC）与 C7（UART RESULT 行）为 unknown：本案例的正确 RTL 行为本应触发 access fault，而缺陷 RTL 未进入 trap 且程序无自检 RESULT 行；波形已核对目标 PC 与 RTL 实际提交的 mcause=0/mepc=0x800020ec/mtval=0（C6 pass）。",
+    "完整波形 run/wave_full/ 仅保留在 workplace；deliver 仅包含派生关键窗口 run/wave/ 与分析报告。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 1462770495,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "4b35e80c5c31b6be86dc2133a30cf8b7bd1e4c67ed9c9bed0a42a25ab0fb09d0",
+        "format": "vcd",
+        "path": "run/wave_full/xs_ppn_high_seq_g-nemu.vcd",
+        "program": "xs_ppn_high_seq_g.bin",
+        "purged": true,
+        "run": "xs_ppn_high_seq_g-nemu",
+        "sha256": "9bc10ae4844f6288792a4e942e0a00d525c73afc1ab17dd0c076b5957e062be9",
+        "source_run": "run/runs/xs_ppn_high_seq_g-nemu/emu.log",
+        "purged_at": "2026-12-20T16:44:38+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/xs_ppn_high_seq_g-nemu_window.vcd",
+    "window_waveforms": [
+      "run/wave/xs_ppn_high_seq_g-nemu_window.vcd"
+    ],
+    "purged": true,
+    "purged_at": "2026-12-20T16:44:38+08:00",
+    "purge_reason": "analysis_and_report_complete",
+    "purged_full_waveforms": [
+      "run/wave_full/xs_ppn_high_seq_g-nemu.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1
+}

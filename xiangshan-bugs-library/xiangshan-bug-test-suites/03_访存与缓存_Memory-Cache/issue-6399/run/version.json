@@ -1,0 +1,119 @@
+{
+  "issue_id": 6399,
+  "status": "ok",
+  "commit": "e12436c7cba86b195deec24981976d78bc263661",
+  "short_commit": "e12436c7c",
+  "source": {
+    "repository": "/nfs/home/yaoliping/xs-env/XiangShan",
+    "available": true,
+    "commit_verified": true,
+    "commit_info": "2026-08-14 09:36:34 +0800 fix(Store): prevent rdataptr from advancing out of order (#6353)",
+    "branch": "origin/kunminghu-v2",
+    "submodules": {
+      "ChiselAIA": "c8be865e4fa60d40831ff29e0a30d4269f5ff5b9",
+      "ChiselIOPMP": "09def1a7efa4707a74b7f31fe0a1c254b0940b78",
+      "coupledL2": "fb5469838c8902b6cb33992c0a30ee3d446e4453",
+      "difftest": "5d7d90bd6dcd7fede90183fc070f5e35897c6081",
+      "fudian": "e1bd4695ca7beb36a5ce7357e9527ad9e95b9ec1",
+      "huancun": "65ef077373ecf398b4cecdea06b65ef9b8d79044",
+      "openLLC": "9e6f78209b2f215fb9f6a8f0de250995ff3ab63d",
+      "ready-to-run": "99e62ba9611235caa1faa56e7ad61cbdf21f56a2",
+      "rocket-chip": "46f1efefa1ff431bffe3262e4830bc50316842f4",
+      "utility": "2f0743f1f3ee1889049841926fa382cd0b32d8e2",
+      "yunsuan": "955921186e34bb8915806582a238181a6dc3435c"
+    },
+    "branch_contains": "origin/kunminghu-v2"
+  },
+  "emulator": {
+    "available": true,
+    "path": "artifacts/emulator/emu-e12436c7cba86b195deec24981976d78bc263661",
+    "sha256": "94bbacdba9cd5d11b3eae3570a4d10a5a6e9845ed587757946a8d1991546da65",
+    "size_bytes": 284582792,
+    "commit_verified": true,
+    "embedded_commit": "e12436c7cb",
+    "embedded_commit_marker": "Core  0's Commit SHA is: e12436c7cb, dirty: 0",
+    "dirty": false,
+    "required_commit": "e12436c7cba86b195deec24981976d78bc263661",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "config": "DefaultConfig",
+    "config_verified": true,
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_note": "description.md Environment 明确给出 Config: DefaultConfig；NUM_CORES 未显式给出，按 Makefile 默认 NUM_CORES=1、verified DefaultConfig/1-core EMU 索引行、构建日志与单 Core 0 运行日志采用 1 core。",
+    "config_source": "explicit: description.md Environment `Config: DefaultConfig`; cores inferred from Makefile default NUM_CORES=1, verified EMU index, build log and single-Core-0 runtime log",
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "L9942: === 2026-12-18T08:36:29+08:00 make config=DefaultConfig threads=0 trace=1 difftest=1 chisel=1 jobs=10 ldflags=-static",
+      "L9946: --target-dir build/rtl --config DefaultConfig --issue E.b --firtool-opt \"--repl-seq-mem --repl-seq-mem-file=SimTop.sv.conf\"",
+      "L9947: --num-cores 1 --with-chiseldb --target systemverilog ... --enable-difftest --full-stacktrace",
+      "L12462: === 2026-12-18T09:20:20+08:00 make complete",
+      "L12463: ### 2026-12-18T09:20:21+08:00 unshare/make rc=0 timeout=False",
+      "emu binary embedded marker: Core  0's Commit SHA is: e12436c7cb, dirty: 0"
+    ],
+    "marker_status": "matched",
+    "status": "matched",
+    "hash_matches_recorded": true,
+    "target": "emu-e12436c7cba86b195deec24981976d78bc263661",
+    "sha": "e12436c7cba86b195deec24981976d78bc263661",
+    "cores": "1",
+    "observed_commit": "e12436c7cb"
+  },
+  "evidence": {
+    "sha": "e12436c7cba86b195deec24981976d78bc263661",
+    "source": "metadata.json:rtl_commit; description.md Environment; case/original_logs/t_min.log:4; runtime EMU marker",
+    "reason": "metadata.json 明确 rtl_commit=e12436c7cb，description.md Environment 给出 XiangShan commit id: e12436c7cb，原始 t_min.log 第 4 行与本次运行日志第 5 行均为 `Core  0's Commit SHA is: e12436c7cb, dirty: 0`；本地 XiangShan 仓库解析为完整提交 e12436c7cba86b195deec24981976d78bc263661。"
+  },
+  "reference": {
+    "model": "nemu",
+    "nemu": {
+      "model": "nemu",
+      "path": "artifacts/references/ready-nemu.so",
+      "sha256": "8bcd3ebd3d21bb26f386b4734ff0be28898873f2b35d901c9c6f4718279f46cb",
+      "sha256_verified": true,
+      "commit": "79b303160c8b64f940ce8a709edc1f456d713f2e",
+      "commit_verified": false,
+      "commit_source": "XiangShan e12436c7c 的 ready-to-run 子模块 99e62ba96112 提交信息记录 NEMU commit 79b303160c8b64f940ce8a709edc1f456d713f2e；ready-to-run git object 已核对，但 NEMU 二进制内嵌 commit 无法从独立 NEMU 仓库对象验证",
+      "size_bytes": 567480
+    }
+  },
+  "programs": [
+    {
+      "name": "t_min.elf",
+      "kind": "elf",
+      "origin": "source/t_min.zip:t_min.elf",
+      "binary": "case/programs/bin/t_min.bin",
+      "elf": "case/programs/elf/t_min.elf",
+      "disasm": "case/programs/disasm/t_min.disasm",
+      "source": null,
+      "assembly": "case/programs/src/t_min.s",
+      "note": "Prebuilt ELF from issue attachment source/t_min.zip; converted to raw BIN with riscv64-unknown-elf-objcopy. No original source was attached. The lossless disassembly t_min.s emits every original .text/.data/.mem_region byte (including trailing .text padding) plus link.ld and build.sh rebuild the BIN byte-for-byte; the rebuilt ELF differs only in symbol and .riscv.attributes metadata.",
+      "binary_sha256": "dabcb16f6d6de14ab01ea158237059d46b1814b5341b1bc9b37d8d60a0e4607e",
+      "elf_sha256": "301cb0f6b735c535965c662a6574376aa37524f3d34a81eb5d9fa76a57c0446b",
+      "disasm_sha256": "92d33245a8bef432b7d57ebaa78517ea541058d20dc0d06deba15d96c56268da",
+      "assembly_sha256": "f2667bd61244c9a6df6d30fe42cb1258d6b9caed310e276302ea50ed0c94c718"
+    }
+  ],
+  "attempts": [
+    {
+      "sha": "e12436c7cba86b195deec24981976d78bc263661",
+      "source": "metadata.json:rtl_commit; description.md Environment; case/original_logs/t_min.log:4",
+      "resolved": "e12436c7cba86b195deec24981976d78bc263661",
+      "emulator_status": "matched",
+      "config": "DefaultConfig",
+      "config_match": true,
+      "usable_for_difftest": true,
+      "reason": "精确 commit + DefaultConfig + 1 core 的 verified EMU，内嵌 marker e12436c7cb, dirty: 0，构建日志记录 --config DefaultConfig、--num-cores 1、rc=0；实际运行复现原始 diff_mismatch。"
+    }
+  ],
+  "warnings": [
+    "issue 仅提供 t_min.zip 内的预编译 t_min.elf，无原始源码；已生成 raw BIN 与无损可回编译 t_min.s/link.ld/build.sh。重建 BIN 与原 BIN 逐字节一致（SHA256 dabcb16f6d6de14ab01ea158237059d46b1814b5341b1bc9b37d8d60a0e4607e）；重建 ELF 因符号表/属性元数据差异不逐字节一致。",
+    "NUM_CORES 未在 issue 中显式给出；按 Makefile 默认 NUM_CORES=1、verified DefaultConfig/1-core EMU 索引行、构建日志与单 Core 0 运行日志采用 1 core。",
+    "NEMU 参考库 commit 79b303160c8b64f940ce8a709edc1f456d713f2e 来自 RTL e12436c7c 的 ready-to-run 子模块 99e62ba96112 提交说明；无法从独立 NEMU 仓库对象验证二进制内嵌 commit。",
+    "metadata.json 标明 has_comments=false；未抓取或伪造 GitHub 评论。",
+    "独立环境复验 validation/reproduce.json 初始状态为 not_run，尚未执行脱离原仓库的独立验收。",
+    "完整波形 run/wave_full/ 仅保留在 workplace；deliver 只包含派生关键窗口 run/wave/ 与报告。"
+  ]
+}

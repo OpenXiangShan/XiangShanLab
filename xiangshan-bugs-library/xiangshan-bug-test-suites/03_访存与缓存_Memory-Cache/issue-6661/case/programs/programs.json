@@ -1,0 +1,39 @@
+{
+  "programs": [
+    {
+      "name": "t47_pte_g_stale_fault.bin",
+      "kind": "raw",
+      "origin": "source/xs_invalide_g_pte.zip:workload/t47_pte_g_stale_fault.bin",
+      "binary": "case/programs/bin/t47_pte_g_stale_fault.bin",
+      "elf": "case/programs/elf/t47_pte_g_stale_fault.elf",
+      "disasm": "case/programs/disasm/t47_pte_g_stale_fault.disasm",
+      "source": "case/programs/src/t47_pte_g_stale_fault.S",
+      "assembly": "case/programs/src/t47_pte_g_stale_fault.s",
+      "note": "原始附件 workload/ 中的预编译 BIN，同时保留同源 ELF。V=0,G=1 触发 page fault 后在 M-mode 修复 PTE 并执行 `sfence.vma x0, asid1`，期望重试成功（RESULT: 01 5a），RTL 观察为重试仍 fault（RESULT: 02 00）。rebuild.sh 重新编译后 BIN/ELF 与原附件逐字节一致。",
+      "binary_sha256": "e9f9b7db8bc7412519c00baf2bd18e9081efc67755a5c167bc842e4c13804438",
+      "elf_sha256": "9852843eedb5cfbf6be6e9539c87b1d8ce847897e0aa6aa1901c1f38309c6035",
+      "disasm_sha256": "0464110635f6f31342ae9eead0322d672d0180fceb7ceb900ebdbd8cbd9b12d9",
+      "assembly_sha256": "69d12e93893135bc943cb4ad958d956cbb37c561542730db09b0c369adf466ef"
+    },
+    {
+      "name": "t49_pte_g_cross_asid.bin",
+      "kind": "raw",
+      "origin": "source/xs_invalide_g_pte.zip:workload/t49_pte_g_cross_asid.bin",
+      "binary": "case/programs/bin/t49_pte_g_cross_asid.bin",
+      "elf": "case/programs/elf/t49_pte_g_cross_asid.elf",
+      "disasm": "case/programs/disasm/t49_pte_g_cross_asid.disasm",
+      "source": "case/programs/src/t49_pte_g_cross_asid.S",
+      "assembly": "case/programs/src/t49_pte_g_cross_asid.s",
+      "note": "原始附件 workload/ 中的预编译 BIN，同时保留同源 ELF。V=0,G=1 触发 page fault 后修复 PTE 并切换到 ASID 2（同根页表，无 sfence），期望重新遍历并成功（RESULT: 01 5a），RTL 观察为仍命中旧 fault（RESULT: 02 00）。rebuild.sh 重新编译后 BIN/ELF 与原附件逐字节一致。",
+      "binary_sha256": "9e7eba6b4250bf1e1083367db7da82ae0e6455244f5237569dfe238de479254c",
+      "elf_sha256": "7f70f221f49a13e24eb212e18d01f3efaee4a257b1c3cd84e52f79b5ba709c91",
+      "disasm_sha256": "51026bd6a276632b3ed6177c19759c8c821b34e5470375d8ff2e24a7e52d899d",
+      "assembly_sha256": "fb88a9f3c99730952f547e75f6aedb487742eb5777e21c087e8b36937ea26bbc"
+    }
+  ],
+  "warnings": [
+    "issue branch 文本写 kunminghu-v2，但 issue Environment 给出的精确 commit 09453ff8f44e9d2b526e6149c60e1dc3f08c7192 实际仅包含于 origin/kunminghu-v3 等分支；Environment 括号给出的 kunminghu-v2 commit e7bab53e66dfb3c4a1d11cf9519b0396f8576cae 未用于运行。",
+    "issue 明确 bundled NEMU 与 RTL 行为一致（两次 page fault），difftest 会报 HIT GOOD TRAP；因此本次运行采用 --no-diff 自检并由 UART RESULT 行与离线 Spike 日志判定。",
+    "可回编译源为 case/programs/src/*.s（与附件 .S 逐字节相同），并保留原始 .S、link.ld、common_xs.S、paging.S 及附件 build.sh；case/programs/rebuild.log 记录了重建 BIN/ELF 与原附件 SHA256 一致。"
+  ]
+}

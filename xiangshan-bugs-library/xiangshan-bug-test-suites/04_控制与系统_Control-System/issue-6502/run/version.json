@@ -1,0 +1,114 @@
+{
+  "issue_id": 6502,
+  "status": "ok",
+  "commit": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+  "short_commit": "2acbf327cf",
+  "source": {
+    "repository": "/nfs/home/yaoliping/xs-env/XiangShan",
+    "available": true,
+    "commit_verified": true,
+    "commit_info": "2026-06-24 14:24:27 +0800 fix(MemBlock): `vSegmentUnit` needs to connect `ready` to `IQ` (#6123)",
+    "branch": "origin/kunminghu-v2",
+    "submodules": {
+      "ChiselAIA": "e73ecdff84310cbb935f7b3737dde4456fcda3ff",
+      "ChiselIOPMP": "09def1a7efa4707a74b7f31fe0a1c254b0940b78",
+      "coupledL2": "b2b1701aa83959d94043e2d05a5fae512e388f5a",
+      "difftest": "b3d40d3264caa6c6b10cf083fad5893a8a5fc994",
+      "fudian": "e1bd4695ca7beb36a5ce7357e9527ad9e95b9ec1",
+      "huancun": "65ef077373ecf398b4cecdea06b65ef9b8d79044",
+      "openLLC": "9e6f78209b2f215fb9f6a8f0de250995ff3ab63d",
+      "ready-to-run": "e79a6313ecb05b3beb85954baf555bcfe427eae9",
+      "rocket-chip": "46f1efefa1ff431bffe3262e4830bc50316842f4",
+      "utility": "fcb82239ad34510a22de26452a872ad7779fdcb4",
+      "yunsuan": "955921186e34bb8915806582a238181a6dc3435c"
+    },
+    "branch_contains": "origin/kunminghu-v2"
+  },
+  "emulator": {
+    "available": true,
+    "path": "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08",
+    "sha256": "646257d6364c4ea9ddc7386f4a2e69bb7087eb3d6af1d0df62bc78f47c5ba6fb",
+    "size_bytes": 284704056,
+    "commit_verified": true,
+    "embedded_commit": "2acbf327cf",
+    "embedded_commit_marker": "Core  0's Commit SHA is: 2acbf327cf, dirty: 0",
+    "dirty": false,
+    "required_commit": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "config": "DefaultConfig",
+    "config_verified": true,
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_note": "description.md Environment 明确给出 DefaultConfig (`--issue E.b`)；NUM_CORES 未显式给出，按 verified DefaultConfig/1-core EMU 索引行、build.log `--num-cores 1` 与单 Core 0 运行日志采用 1 core。",
+    "config_source": "explicit: description.md Environment `DefaultConfig`; cores inferred from verified EMU index, build log and single-Core-0 runtime log",
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "L9929: === 2026-12-18T08:36:52+08:00 make config=DefaultConfig threads=0 trace=1 difftest=1 chisel=1 jobs=12 ldflags=-static",
+      "L9933: --target-dir build/rtl --config DefaultConfig --issue E.b --firtool-opt \"--repl-seq-mem --repl-seq-mem-file=SimTop.sv.conf\"",
+      "L9934: --num-cores 1 --with-chiseldb --target systemverilog ... --enable-difftest --full-stacktrace",
+      "L11503: [860] [CommitIDModule] SHA=2acbf327cf",
+      "L11504: [860] [CommitIDModule] dirty=0",
+      "L12416: === 2026-12-18T09:11:54+08:00 make complete",
+      "L12417: ### 2026-12-18T09:11:56+08:00 unshare/make rc=0 timeout=False",
+      "emu binary embedded marker: Core  0's Commit SHA is: 2acbf327cf, dirty: 0"
+    ],
+    "marker_status": "matched",
+    "status": "matched",
+    "hash_matches_recorded": true,
+    "target": "emu-2acbf327cf7fb514593acc00d4c41117ec499e08",
+    "sha": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+    "cores": "1",
+    "observed_commit": "2acbf327cf"
+  },
+  "evidence": {
+    "sha": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+    "source": "description.md Environment; case/original_logs/nmie0-deleg-poc_nodiff.log:5; runtime EMU marker",
+    "reason": "description.md Environment 给出 commit 2acbf327c，原始日志第 5 行与本次运行日志第 5 行均为 `Core  0's Commit SHA is: 2acbf327cf, dirty: 0`；本地 XiangShan 仓库解析为完整提交 2acbf327cf7fb514593acc00d4c41117ec499e08。"
+  },
+  "reference": {
+    "model": "selfcheck",
+    "path": null,
+    "note": "issue 明确说明 NEMU 对 `!nmie && trap` 具有与 XiangShan 相同的偏差（`intr.c:114`），difftest 无法可靠捕获；因此采用带明确阶段签名和 limit outcome 的 --no-diff selfcheck。规范参考为 RISC-V Privileged v20260120 §3.1.6.2、§8.3、§8.5 与 §3.1.8，issue 同时报告 Spike 按规范把 delegated trap 交给 stvec。"
+  },
+  "programs": [
+    {
+      "name": "nmie0_deleg_minimal.bin",
+      "kind": "built",
+      "origin": "constructed/issue-6502: minimal M/S-mode self-checking program using the attached nmie0-deleg-poc sequence",
+      "binary": "case/programs/bin/nmie0_deleg_minimal.bin",
+      "elf": "case/programs/elf/nmie0_deleg_minimal.elf",
+      "disasm": "case/programs/disasm/nmie0_deleg_minimal.disasm",
+      "source": "case/programs/src/nmie0_deleg_minimal.s",
+      "assembly": "case/programs/src/nmie0_deleg_minimal.s",
+      "note": "Self-contained bare-metal reproducer; BIN and ELF rebuild byte-identically from case/programs/src/nmie0_deleg_minimal.s. Original attachment binary/source/log remain under case/attachments/issue-6502/source/.",
+      "binary_sha256": "fe37585ee5dc3f382e4faa1cad9aa3df18bc2b4316262b9b92c2e4974eb03f30",
+      "elf_sha256": "35ff892e0a718d0c9d8bfb74252681d46213eecdc5b73fb565d577eabb510e91",
+      "disasm_sha256": "85c7c123c8475b9260c2e1659cf31fd4a4882e5c047c5b1c5d4f8114fcd7c09b",
+      "assembly_sha256": "4531612c9c94840d90ba767ee0b736225563078bab83810b13c9afa405306a1c"
+    }
+  ],
+  "attempts": [
+    {
+      "sha": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+      "source": "description.md Environment; case/original_logs/nmie0-deleg-poc_nodiff.log:5",
+      "resolved": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+      "emulator_status": "matched",
+      "config": "DefaultConfig",
+      "config_match": true,
+      "usable_for_selfcheck": true,
+      "reason": "精确 commit + DefaultConfig + 1 core 的 verified trace-enabled EMU，内嵌 marker 2acbf327cf, dirty: 0，构建日志记录 --config DefaultConfig、--num-cores 1、rc=0；实际运行在 NMIE=0 的 delegated S-mode ecall 上复现 criticalErrorState 锁存和 ROB 提交冻结。"
+    }
+  ],
+  "warnings": [
+    "issue 原始附件 nmie0-deleg-poc-results.zip 提供的是 nexus-am 编译的 nmie0-deleg-poc-riscv64-xs.bin，原始日志记录 300,000 周期上限；直接抓取该长度完整波形会超出本地磁盘容量。本次构造等效的最小程序 nmie0_deleg_minimal，在 12,000 周期上限内完成 NMIE=1 控制通过、清 NMIE、进入 S-mode 执行 delegated ecall 并复现 core 冻结；原始附件完整保留在 case/attachments/issue-6502/source/。",
+    "NUM_CORES 未在 issue 中显式给出；按 verified DefaultConfig/1-core EMU 索引行、build.log `--num-cores 1` 与单 Core 0 运行日志采用 1 core。",
+    "description.md 说明 NEMU 对该 NMIE 门控存在相同偏差，difftest 无法可靠区分；因此采用 --no-diff selfcheck。",
+    "运行日志的 terminal PC 0x800001d4 是 ROB 被 criticalErrorState 阻塞后前端在 UART 轮询循环中的推测 PC；ROB 队头与冻结指令是 PC 0x800000e4 的 ecall。",
+    "metadata.json 标明 has_comments=false；未抓取或伪造 GitHub 评论。",
+    "独立环境复验 validation/reproduce.json 初始状态为 not_run，尚未执行脱离原仓库的独立验收。",
+    "完整波形 run/wave_full/ 仅保留在 workplace；deliver 只包含派生关键窗口 run/wave/ 与报告。"
+  ]
+}

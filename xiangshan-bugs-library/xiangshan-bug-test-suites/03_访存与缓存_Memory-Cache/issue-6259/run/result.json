@@ -1,0 +1,385 @@
+{
+  "ai_triage": {
+    "alternate_explanation": "The difftest reference NEMU shares the same final PMP SPVP bug per the issue, so the absence of a difftest mismatch is expected and does not indicate correct RTL behavior. The PoC's own architectural self-check (trap_count/mcause/mtval) and the locked-entry control independently establish the violation; the matching EMU commit and DefaultConfig/1-core configuration exclude build-version mismatch.",
+    "confidence": 0.99,
+    "evidence_lines": [
+      "L4: Core  0's Commit SHA is: 7be121c71f, dirty: 0",
+      "L14: [control b: M-mode lw] val = 0x5ec3e7, trap_count = 0 -> OK (M bypass, expected)",
+      "L15: [test: hlv.wu SPVP=VU] val = 0x5ec3e7, trap_count = 0, mcause = 0, mtval = 0x0",
+      "L17: [control a: hlv.wu, entry0 locked] val = 0x2e, trap_count = 1, mcause = 5 -> OK (locked entry applies to M-mode too)",
+      "L18: BUG REPRODUCED: HLV.WU ignored SPVP=VU for PMP check",
+      "L29840: Core 0: HIT BAD TRAP at pc = 0x800003c2",
+      "L29841: Core-0 instrCnt = 22664, cycleCnt = 82384, IPC = 0.275102",
+      "8000029a: 6815c573 .insn 4, 0x6815c573 (HLV.WU a0, (a1); encoding 011010000001?????100?????1110011)",
+      "800003c2: 0005006b .insn 4, 0x0005006b (AM _halt(1) bad-trap exit)",
+      "TLB.scala@7be121c71f L84-L90: isHyperInst selects mode(i) = csr.priv.spvp",
+      "TLB.scala@7be121c71f L261, L394-L399: pmp_check sends only addr/size/cmd to MemBlock, not effective mode",
+      "MemBlock.scala@7be121c71f L790-L800: PMPChecker.apply receives tlbcsr.priv.dmode for all DTLB requests",
+      "PMP.scala@7be121c71f L425-L442: passThrough = (mode > 1.U) and ignore = passThrough && !pmp.cfg.l",
+      "04c0d157ef640ae8a1dad564953c846d7551e7d5: fix(MMU): use SPVP mode for HLV, HLVX, and HSV PMP checks (#6250)"
+    ],
+    "issue_expected": "M-mode 下 hstatus.SPVP=0（VU 有效权限）、vsatp=0、hgatp=0，PMP entry0 为未锁定 NAPOT deny（覆盖 0x80100000 的 4 KiB 页）且 entry1 为 allow-all 时，HLV.WU 应触发 load access fault（mcause=5、mtval=0x80100000）且不返回受保护数据。",
+    "model": "nemu",
+    "observed": "匹配 commit 7be121c71f、DefaultConfig/1-core EMU 运行原始 PoC：直接 load 得到 0x5ec3e7，M-mode lw 返回 0x5ec3e7 且 trap_count=0（符合 M bypass 预期）；HLV.WU SPVP=VU 错误返回 val=0x5ec3e7、trap_count=0、mcause=0、mtval=0x0；将 entry0 锁定后控制 HLV.WU 才 mcause=5（trap_count=1）。程序随后打印 BUG REPRODUCED 并在 pc=0x800003c2 的 AM _halt(1) 处 HIT BAD TRAP（exit code 1）；difftest 已启用但无 mismatch。",
+    "program": "bug-6126-hlv-spvp-pmp-riscv64-xs.bin",
+    "reason": "Observed failure signature matches the issue exactly: HLV.WU with SPVP=VU in M-mode bypasses the unlocked deny PMP entry and returns the protected word 0x5ec3e7 with no trap; locking entry0 forces mcause=5, proving the lock/M-mode bypass interaction. RTL source confirms the chain: LoadUnit sets TLB hyperinst (LoadUnit.scala L392, L748-760); TLB computes mode(i) from csr.priv.spvp for hypervisor loads (TLB.scala L84-90) and uses it for some checks, but its pmp_check output carries only addr/size/cmd (TLB.scala L394-399); MemBlock always passes tlbcsr.priv.dmode to every DTC PMPChecker (MemBlock.scala L790-800); PMP.scala L425-442 treats mode>1 (M-mode=3) as passThrough and ignores unlocked entries. The RTL fix 04c0d157ef (#6250) adds pmpMode from TLB and uses it in MemBlock PMP checkers, confirming this is the root cause.",
+    "run_model": "codex",
+    "status": "ok",
+    "verdict": "matches_issue"
+  },
+  "case": "case",
+  "commit": "7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+  "commit_evidence": {
+    "full_sha": "7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+    "reason": "description.md Environment 指定 XiangShan commit id 7be121c71f，原始 difftest.log 第 4 行与运行时 EMU 均打印 `Core  0's Commit SHA is: 7be121c71f, dirty: 0`。",
+    "sha": "7be121c71f",
+    "source": "metadata.json; description.md Environment; case/original_logs/difftest.log line 4; runtime EMU marker"
+  },
+  "constructed": {
+    "sources": [],
+    "warnings": [
+      "未构造新的最小复现；直接运行 issue 附件原始 raw BIN，并补全可回编译 .s 与构建脚本。"
+    ]
+  },
+  "deliver": true,
+  "deterministic_evidence": "selfcheck_bad_trap",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "line 7058: make config=DefaultConfig threads=0 trace=1 difftest=1 chisel=1 jobs=12 ldflags=-static",
+      "line 7062: --target-dir build/rtl --config DefaultConfig --issue E.b ...",
+      "line 7063: --num-cores 1 --with-chiseldb ... --enable-difftest --full-stacktrace",
+      "line 9529: make -C ./difftest emu NUM_CORES=1 RTL_SUFFIX=sv",
+      "line 9545: unshare/make rc=0 timeout=False"
+    ],
+    "commit_verified": true,
+    "config": "DefaultConfig",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_source": "inferred from Makefile defaults at 7be121c71f (CONFIG ?= DefaultConfig, NUM_CORES ?= 1), corroborated by verified EMU index and build log",
+    "config_verified": true,
+    "cores": "1",
+    "dirty": false,
+    "embedded_commit": "7be121c71f",
+    "embedded_commit_marker": "Core  0's Commit SHA is: 7be121c71f, dirty: 0",
+    "hash_matches_recorded": true,
+    "marker_status": "matched",
+    "observed_commit": "7be121c71f",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+    "required_commit": "7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "sha": "7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+    "sha256": "440c23b59a7057a29f1bb98c98ce29f29d73aabbaa4c267e8d0d88011e4d1b18",
+    "size_bytes": 284821400,
+    "status": "matched",
+    "target": "emu-7be121c71ff0534982ee0521e0b7fe8f2605a67c"
+  },
+  "evidence": "selfcheck_bad_trap",
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 6259,
+  "program_reproduced": true,
+  "programs": [
+    {
+      "assembly": "case/programs/src/bug-6126-hlv-spvp-pmp-riscv64-xs.s",
+      "assembly_sha256": "f1fda63d9fde8ef123427f1ab83065a81b3a105525e35b754417fbd22b577b6e",
+      "binary": "case/programs/bin/bug-6126-hlv-spvp-pmp-riscv64-xs.bin",
+      "binary_sha256": "431a91bdfe724cfb5ed3b8f5638cab056d970f8afb1a47e3c7cd8c729cdb8f9d",
+      "disasm": "case/programs/disasm/bug-6126-hlv-spvp-pmp-riscv64-xs.disasm",
+      "disasm_sha256": "c99333d6c582189fefda80b5061486ec99e58a0d3c0791f90b331f290a47b20f",
+      "elf": "case/programs/elf/bug-6126-hlv-spvp-pmp-riscv64-xs.elf",
+      "elf_sha256": "7f25c21121bafc75294dcc010bf096445e44bec38cb2da02a605dbba63b0446d",
+      "key_addresses": {
+        "bug_reproduced_halt": "0x800003c2",
+        "clear_spvp": "0x800001d2",
+        "hlvwu_locked_pmp_control": "0x80000320",
+        "hlvwu_spvp_vu_test": "0x8000029a",
+        "m_mode_lw_control": "0x80000244-0x8000026a",
+        "pmp_lock_control_setup": "0x800002e4-0x800002f0",
+        "pmp_setup_unlocked": "0x800001f2-0x8000020a",
+        "trap_handler": "0x8000012c"
+      },
+      "kind": "raw",
+      "name": "bug-6126-hlv-spvp-pmp-riscv64-xs.bin",
+      "note": "Prebuilt raw 7116-byte AM program from issue attachment hlv-spvp-variant.zip; loaded at 0x80000000. No ELF or original source was attached. Rebuildable assembly uses per-instruction .half/.word directives with objdump comments for 0x80000000..0x8000157c, 16-byte .byte rows for .rodata at 0x80001580..0x80001baf, and 28-byte zero .bss at 0x80001bb0..0x80001bcc. Isolated rebuild with case/programs/src/build.sh reproduces the retained BIN byte-for-byte: cmp -s passed and both SHA256 are 431a91bdfe724cfb5ed3b8f5638cab056d970f8afb1a47e3c7cd8c729cdb8f9d.",
+      "origin": "source/hlv-spvp-variant.zip:bug-6126-hlv-spvp-pmp-riscv64-xs.bin",
+      "rebuild": {
+        "build_script": "case/programs/src/build.sh",
+        "byte_identical": true,
+        "cmp_s": true,
+        "command": "case/programs/src/build.sh /tmp/issue-6259-build.XXXXXX",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64d",
+        "march": "rv64imafdc_zicsr_zifencei",
+        "rebuilt_bin_sha256": "431a91bdfe724cfb5ed3b8f5638cab056d970f8afb1a47e3c7cd8c729cdb8f9d",
+        "source": "case/programs/src/bug-6126-hlv-spvp-pmp-riscv64-xs.s",
+        "toolchain": "/nfs/home/yaoliping/.local/xPacks/riscv-none-elf-gcc/xpack-riscv-none-elf-gcc-15.2.0-1/bin"
+      }
+    }
+  ],
+  "reason": "在匹配 RTL commit 7be121c71f（DefaultConfig、1 core、EMU 内嵌 marker 与 build log 均验证一致）上运行原始自检 PoC，复现了 issue 描述的全部 pre-fix 失败签名：HLV.WU 在 M-mode/hstatus.SPVP=VU 下对未锁定 deny PMP 页仍返回 0x5ec3e7 且 trap_count=0/mcause=0/mtval=0，随后打印 BUG REPRODUCED 并在 0x800003c2 以 HIT BAD TRAP 结束；锁定 PMP entry0 后控制 HLV.WU 才触发 mcause=5。NEMU reference 因同样忽略 SPVP 而保持 difftest 静默，符合 issue 说明。RTL 源码链路与后续修复提交 04c0d157ef (#6250) 证实这是真实运行时 RTL 缺陷。",
+  "reference": {
+    "classification": "nemu",
+    "commit": "67da68a2590e3402d81729c7f9103fb1041fff80",
+    "commit_source": "user_supplied_unverified",
+    "commit_verified": false,
+    "model": "nemu",
+    "nemu": {
+      "commit": "67da68a2590e3402d81729c7f9103fb1041fff80",
+      "commit_source": "ready-to-run@e79a6313ecb05b3beb85954baf555bcfe427eae9 commit message records NEMU commit 67da68a2590e3402d81729c7f9103fb1041fff80; the shared object has no embedded NEMU commit marker",
+      "commit_verified": false,
+      "model": "nemu",
+      "origin": "XiangShan 7be121c71f ready-to-run submodule @ e79a6313ecb05b3beb85954baf555bcfe427eae9:riscv64-nemu-interpreter-so",
+      "path": "artifacts/references/ready-nemu.so",
+      "sha256": "4cf138520da175976d603b2b619dd216813fe2ac2b9a7dc73ddca11dbe090657",
+      "sha256_verified": true,
+      "size_bytes": 563312
+    },
+    "note": "issue 的 difftest reference 为 ready-to-run NEMU；PoC 自身带自检判据。issue 明确说明该 NEMU 也共享最终 PMP 检查忽略 hstatus.SPVP 的缺陷，因此 difftest 静默是预期，实际失败由程序自检输出和随后的 bad trap 暴露。",
+    "path": "artifacts/references/ready-nemu.so",
+    "selfcheck": true,
+    "sha256": "4cf138520da175976d603b2b619dd216813fe2ac2b9a7dc73ddca11dbe090657",
+    "sha256_verified": true,
+    "size_bytes": 563312
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "run": "run",
+  "runs": [
+    {
+      "_run_dir": "bug-6126-hlv-spvp-pmp-riscv64-xs-nemu",
+      "assertions": [],
+      "base_outcome": "bad_trap",
+      "command": [
+        "artifacts/emulator/emu-7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+        "-i",
+        "case/programs/bin/bug-6126-hlv-spvp-pmp-riscv64-xs.bin",
+        "--diff",
+        "artifacts/references/ready-nemu.so",
+        "-C",
+        "200000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/bug-6126-hlv-spvp-pmp-riscv64-xs-nemu.vcd"
+      ],
+      "cycleCnt": 82384,
+      "diffs": [],
+      "difftest_enabled": true,
+      "difftest_mismatch": false,
+      "duration_seconds": 1039.394,
+      "emu": {
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "embedded_commit": "7be121c71f",
+        "marker_status": "matched",
+        "observed_commit": "7be121c71f",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+        "required_commit": "7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+        "sha256": "440c23b59a7057a29f1bb98c98ce29f29d73aabbaa4c267e8d0d88011e4d1b18",
+        "status": "matched",
+        "target": "emu-7be121c71ff0534982ee0521e0b7fe8f2605a67c"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 5,
+          "text": "Core  0's Commit SHA is: 7be121c71f, dirty: 0"
+        },
+        {
+          "line": 1625,
+          "text": "[PERF ][time=               82389] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                   14"
+        },
+        {
+          "line": 6176,
+          "text": "[PERF ][time=               82389] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 29841,
+          "text": "[PERF ][time=               82389] SimTop.cpu.l_soc.core_with_l2.l2top.inner.Core 0: HIT BAD TRAP at pc = 0x800003c2"
+        },
+        {
+          "line": 29842,
+          "text": "Core-0 instrCnt = 22664, cycleCnt = 82384, IPC = 0.275102"
+        }
+      ],
+      "exit_code": 1,
+      "expected": {
+        "bug_signature": "BUG REPRODUCED: HLV.WU ignored SPVP=VU for PMP check",
+        "fixed_signature": "NO BUG: load access fault taken (mcause=5)",
+        "hlvwu_spvp_vu": "load access fault with mcause=5 and mtval=0x80100000; protected word must not be returned",
+        "trap_type": "HIT BAD TRAP when bug is reported via AM _halt(1)"
+      },
+      "instrCnt": 22664,
+      "ipc": 0.275102,
+      "kind": "raw",
+      "log": "run/runs/bug-6126-hlv-spvp-pmp-riscv64-xs-nemu/emu.log",
+      "metrics": {
+        "cycleCnt": 82384,
+        "instrCnt": 22664,
+        "pc": "0x800003c2",
+        "terminal_event": "HIT BAD TRAP"
+      },
+      "model": "nemu",
+      "observed": {
+        "direct_load": "val=0x5ec3e7, expect=0x5ec3e7",
+        "hlvwu_spvp_vu": "val=0x5ec3e7, trap_count=0, mcause=0, mtval=0x0",
+        "locked_pmp_control": "val=0x2e, trap_count=1, mcause=5 -> OK (locked entry applies to M-mode too)",
+        "m_mode_lw": "val=0x5ec3e7, trap_count=0 -> OK (M bypass, expected)",
+        "signature": "BUG REPRODUCED: HLV.WU ignored SPVP=VU for PMP check",
+        "trap_outcome": "HIT BAD TRAP",
+        "trap_pc": "0x800003c2"
+      },
+      "origin": "source/hlv-spvp-variant.zip:bug-6126-hlv-spvp-pmp-riscv64-xs.bin",
+      "outcome": "bad_trap",
+      "program": "case/programs/bin/bug-6126-hlv-spvp-pmp-riscv64-xs.bin",
+      "reference": {
+        "commit": "67da68a2590e3402d81729c7f9103fb1041fff80",
+        "commit_source": "user_supplied_unverified",
+        "commit_verified": false,
+        "model": "nemu",
+        "path": "artifacts/references/ready-nemu.so",
+        "sha256": "4cf138520da175976d603b2b619dd216813fe2ac2b9a7dc73ddca11dbe090657",
+        "sha256_verified": true,
+        "size_bytes": 563312
+      },
+      "seconds": 1039.394,
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [
+            "^NO BUG:"
+          ],
+          "outcomes": [
+            "bad_trap"
+          ],
+          "regexes": [
+            "BUG REPRODUCED: HLV\\.WU ignored SPVP=VU for PMP check"
+          ],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "expected_marker": "BUG REPRODUCED: HLV.WU ignored SPVP=VU for PMP check",
+        "failure_signature": "BUG REPRODUCED: HLV.WU ignored SPVP=VU for PMP check",
+        "program_selfcheck_failed": true,
+        "reproduction_expectation_matched": true,
+        "result_line": "BUG REPRODUCED: HLV.WU ignored SPVP=VU for PMP check",
+        "trap_outcome": "bad_trap",
+        "trap_pc": "0x800003c2",
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [
+            "BUG REPRODUCED: HLV\\.WU ignored SPVP=VU for PMP check"
+          ],
+          "missing_regexes": [],
+          "outcome": "bad_trap"
+        }
+      },
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 3600.0,
+      "verified_embedded_commit": "7be121c71f",
+      "verified_sha256": "440c23b59a7057a29f1bb98c98ce29f29d73aabbaa4c267e8d0d88011e4d1b18",
+      "wave": {
+        "full": {
+          "bytes": 16956178111,
+          "capture_command": [
+            "artifacts/emulator/emu-7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+            "-i",
+            "case/programs/bin/bug-6126-hlv-spvp-pmp-riscv64-xs.bin",
+            "--diff",
+            "artifacts/references/ready-nemu.so",
+            "-C",
+            "200000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/bug-6126-hlv-spvp-pmp-riscv64-xs-nemu.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/bug-6126-hlv-spvp-pmp-riscv64-xs-nemu.vcd",
+          "path": "run/wave_full/bug-6126-hlv-spvp-pmp-riscv64-xs-nemu.vcd",
+          "run_relative_path": "bug-6126-hlv-spvp-pmp-riscv64-xs-nemu.vcd",
+          "sha256": "5d8389a0f67af0deee188c346ca1ca6b6ebb3b711dd2966792bf34317689952f",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-20T12:31:52+08:00",
+          "purge_reason": "wave_analysis_report_written"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-20T12:31:52+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "seconds": 1039.394,
+  "short_commit": "7be121c71f",
+  "verdict": "reproduced",
+  "warnings": [
+    "issue 正文未显式给出 CONFIG/NUM_CORES；采用 7be121c71f Makefile 默认值 DefaultConfig/NUM_CORES=1，并由 verified EMU index 与成功 build log 交叉验证。索引另有 MinimalConfig/1-core 候选但未使用。",
+    "hlv-spvp-variant.zip 仅含 raw BIN 与 difftest.log，没有 ELF 或原始源码；已从实际二进制与反汇编重建可回编译 .s，隔离重建 BIN 与原 BIN 逐字节一致。",
+    "NEMU reference 与 DUT 共享同一 SPVP 最终 PMP 检查缺陷，本次 difftest 未报 mismatch 符合 issue 说明；复现依据为程序自检输出 BUG REPRODUCED 与随后主动触发的 HIT BAD TRAP。",
+    "metadata.json 标明 has_comments=false；issue 无评论文件，未抓取评论。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 16956178111,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "440c23b59a7057a29f1bb98c98ce29f29d73aabbaa4c267e8d0d88011e4d1b18",
+        "format": "vcd",
+        "path": "run/wave_full/bug-6126-hlv-spvp-pmp-riscv64-xs-nemu.vcd",
+        "program": "bug-6126-hlv-spvp-pmp-riscv64-xs.bin",
+        "purged": true,
+        "run": "bug-6126-hlv-spvp-pmp-riscv64-xs-nemu",
+        "sha256": "5d8389a0f67af0deee188c346ca1ca6b6ebb3b711dd2966792bf34317689952f",
+        "source_run": "run/runs/bug-6126-hlv-spvp-pmp-riscv64-xs-nemu/emu.log",
+        "purged_at": "2026-12-20T12:31:52+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "purged": true,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/bug-6126-hlv-spvp-pmp-riscv64-xs-nemu_window.vcd",
+    "window_waveforms": [
+      "run/wave/bug-6126-hlv-spvp-pmp-riscv64-xs-nemu_window.vcd"
+    ],
+    "purged_at": "2026-12-20T12:31:52+08:00",
+    "purge_reason": "wave_analysis_report_written",
+    "purged_full_waveforms": [
+      "run/wave_full/bug-6126-hlv-spvp-pmp-riscv64-xs-nemu.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1
+}

@@ -1,0 +1,27 @@
+Running in mode=sim
+fuzzer compiled at Jul  3 2026, 07:19:55
+[INFO] init for constantin: loaded from init.
+Using simulated 32768B flash
+Core  0's Commit SHA is: 7be121c71f, dirty: 0
+Using simulated 8386560MB RAM
+The image is /media/bugcandidates/xs-6126-v2/bug-6126-hlv-spvp-pmp-riscv64-xs.bin
+The reference model is ready-to-run/riscv64-nemu-interpreter-so
+The first instruction of core 0 has commited. Difftest enabled. 
+=== issue #6126: HLV.WU must use hstatus.SPVP effective privilege for PMP check ===
+[setup] direct load at 0x80100000 = 0x5ec3e7 (expect 0x5ec3e7)
+[setup] hstatus = 0x200000000 (SPVP cleared), vsatp = 0x0, hgatp = 0x0
+[setup] pmpaddr0 = 0x200401ff, pmpaddr1 = 0x3fffffffffff, pmpcfg0 = 0x1f18
+        entry0 = 0x18 (NAPOT deny, unlocked), entry1 = 0x1f (NAPOT RWX)
+[control b: M-mode lw] val = 0x5ec3e7, trap_count = 0 -> OK (M bypass, expected)
+[test: hlv.wu SPVP=VU] val = 0x5ec3e7, trap_count = 0, mcause = 0, mtval = 0x0
+[setup] pmpcfg0 = 0x1f98 (entry0 locked deny)
+[1;34m[src/memory/paddr.c:240,check_paddr] isa pmp check failed, vaddr=0x0000000080100000, paddr=0x0000000080100000, len=0x4, type=0x1, mode=0x3[0m
+[control a: hlv.wu, entry0 locked] val = 0x2e, trap_count = 1, mcause = 5 -> OK (locked entry applies to M-mode too)
+BUG REPRODUCED: HLV.WU ignored SPVP=VU for PMP check
+Core 0: [31mHIT BAD TRAP at pc = 0x800003c2
+[0m[35mCore-0 instrCnt = 22664, cycleCnt = 80643, IPC = 0.281041
+[0mSimMemory: img_size 889, req_all 712, req_in_range 633
+[34mSeed=0 Guest cycle spent: 80648 (this will be different from cycleCnt if emu loads a snapshot)
+[0m[34mHost time spent: 56407ms
+[0m[32mCOVERAGE: branch, 258398, 68139, 68139
+[0m

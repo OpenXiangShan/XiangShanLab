@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "issue_id": 6669,
+  "manual": {
+    "title": "RISC-V Instruction Set Manual, Volume II: Privileged Architecture",
+    "edition": "v20260120 Official Release",
+    "volume": "privileged",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf"
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "privileged",
+      "section": "12.4.1 (Sv39 Addressing and Memory Protection); 12.4 (Sv39)",
+      "title": "Sv39: Page-Based 39-bit Virtual-Memory System — Addressing and Memory Protection",
+      "printed_page": 136,
+      "pdf_page": 143,
+      "requirement": "An implementation with a physical address narrower than the Sv39 PPN field is not permitted to ignore the high-order PPN bits. The Sv39 translation algorithm must use the PTE PPN bits as encoded rather than silently dropping the upper PPN bits.",
+      "quote": "The algorithm does not admit the possibility of ignoring high-order PPN bits for implementations with narrower physical addresses.",
+      "expected": "For a leaf PTE whose PPN has bit 42 set (PTE bit 52, i.e. 0x40000000000 above the implemented 53-bit physical address space), the implementation must not discard the high PPN bits and translate to the truncated physical page. The access must fault rather than succeed at an alias address.",
+      "observed": "In RTL 09453ff8f44e (DefaultConfig, 1 core), after accesses through l0[0..6] populate the same 8-PTE L0 block, the access through l0[7] observes DUT ppn = 0x80006 instead of the full REF ppn = 0x40000080006 and succeeds at the truncated address, committing t4 = 0x1122334455667788 instead of faulting.",
+      "verdict": "violation",
+      "reasoning": "The manual explicitly prohibits ignoring high-order PPN bits for implementations with narrower physical addresses. The DUT difftest trace shows the high PPN bit 42 (0x40000000000) being dropped in the L0 page-table cache path, which is exactly the prohibited behavior. This finding is independent of the precise exception code.",
+      "evidence_refs": [
+        "run/runs/xs_ppn_high_seq_g-nemu/emu.log:10-20",
+        "run/runs/xs_ppn_high_seq_g-nemu/emu.log:632",
+        "run/runs/xs_ppn_high_seq_g-nemu/emu.log:758-764",
+        "case/programs/disasm/xs_ppn_high_seq_g.disasm:141",
+        "src/main/scala/xiangshan/cache/mmu/MMUBundle.scala:1031-1044,1066-1092 @ 09453ff8f44e",
+        "src/main/scala/xiangshan/cache/mmu/PageTableCache.scala:769-809,989-1009 @ 09453ff8f44e"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "privileged",
+      "section": "12.3.2 (Virtual Address Translation Process); 12.4 (Sv39 algorithm applies 12.3.2 with LEVELS=3, PTESIZE=8)",
+      "title": "Virtual Address Translation Process — translated physical address",
+      "printed_page": 134,
+      "pdf_page": 141,
+      "requirement": "On successful translation, the physical page number is formed from the PTE PPN field: pa.ppn[LEVELS-1:i] = pte.ppn[LEVELS-1:i]. For Sv39, §12.4 states the translation algorithm is the same as §12.3.2 except LEVELS=3 and PTESIZE=8.",
+      "quote": "10. The translation is successful. The translated physical address is given as follows: ... pa.ppn[LEVELS-1:i] = pte.ppn[LEVELS-1:i]. / The algorithm for virtual-to-physical address translation is the same as in Section 12.3.2, except LEVELS equals 3 and PTESIZE equals 8.",
+      "expected": "For the target leaf PTE pte.val = 0x00100000200018cf (ppn = 0x40000080006), the translated physical page number must preserve pte.ppn[2:0], yielding physical address 0x0040000080006000 (or a fault because that physical address is not backed/PMA-checked). It must not yield the truncated 0x80006000.",
+      "observed": "RTL returns ppn = 0x80006 for vpn = 0x40007, whereas NEMU walks the same PTE to ppn = 0x40000080006 and physical address 0x0040000080006000. The L0 page-table cache entry type PtwEntries stores PPN in gvpnLen (38) bits and lacks the high-PPN/ppn_af state; the L0 hit path returns the truncated PPN with af=false.",
+      "verdict": "violation",
+      "reasoning": "The translation algorithm forms the physical address directly from the PTE PPN bits. The DUT's truncated PPN is not the pa.ppn defined by step 10 and differs from the NEMU reference walk by exactly the high bit 0x40000000000. The defect is visible in the L0 page-table cache width and hit path; the first-walk L2TLB path preserves the high PPN and isAf indication, corroborating the L0 cache as the divergent path.",
+      "evidence_refs": [
+        "run/runs/xs_ppn_high_seq_g-nemu/emu.log:14-20",
+        "run/runs/xs_ppn_high_seq_g-nemu/emu.log:636",
+        "src/main/scala/xiangshan/cache/mmu/MMUConst.scala:144-172 @ 09453ff8f44e",
+        "src/main/scala/xiangshan/cache/mmu/MMUBundle.scala:851-852,1031-1044,1066-1092 @ 09453ff8f44e",
+        "src/main/scala/xiangshan/cache/mmu/PageTableCache.scala:769-809,837-843,989-1009 @ 09453ff8f44e",
+        "src/main/scala/xiangshan/cache/mmu/L2TLB.scala:916-983 @ 09453ff8f44e"
+      ]
+    },
+    {
+      "id": "F3",
+      "volume": "privileged",
+      "section": "3.6 (Physical Memory Attributes); 3.1 Table 16 (mcause) and Table 17 (synchronous exception priority)",
+      "title": "Physical Memory Attributes and exception causes",
+      "printed_page": 64,
+      "pdf_page": 71,
+      "requirement": "Precisely trapped PMA violations manifest as instruction, load, or store access-fault exceptions, distinct from virtual-memory page-fault exceptions. Table 16 assigns mcause=5 to Load access fault, and Table 17 states that during address translation for an explicit memory access the first encountered page fault or access fault has priority; the address translation algorithm determines the specific exception.",
+      "quote": "Precisely trapped PMA violations manifest as instruction, load, or store access-fault exceptions, distinct from virtual-memory page-fault exceptions. ... When a virtual address is translated into a physical address, the address translation algorithm determines what specific exception may be raised.",
+      "expected": "The load at 0x8000213a through the high-PPN leaf PTE must raise mcause=5 (Load access fault) with mepc=0x8000213a and mtval=0x40007000, matching NEMU and Spike. The load must not commit data and no invalid alias access may occur.",
+      "observed": "RTL commits the load t4 = 0x1122334455667788 and reports mcause=0, mepc=0x800020ec, mtval=0 at difftest abort; REF/NEMU reports pmp check failed for vaddr=0x40007000, paddr=0x0040000080006000, type=0x1 (load) and presents mcause=5, mepc=0x8000213a, mtval=0x40007000. The wrong RTL state differs at mcause (5 vs 0), mepc (0x8000213a vs 0x800020ec) and mtval (0x40007000 vs 0).",
+      "verdict": "violation",
+      "reasoning": "Because the physical address derived from the full PPN is outside the implemented/backed physical memory and fails PMA/PMP checks, the access is a physical-memory access violation that the manual distinguishes from page faults and maps to an access-fault exception (mcause=5 for a load). The DUT's failure to raise any fault and its successful use of the truncated alias is therefore non-compliant. The manual does not separately spell out the exception code for the case where high PPN bits exceed an implementation's physical address width; the conclusion uses §12.4.1 (no ignoring high PPN bits), §3.6 (PMA violations are access faults), and the NEMU/Spike reference behavior.",
+      "evidence_refs": [
+        "run/runs/xs_ppn_high_seq_g-nemu/emu.log:632",
+        "run/runs/xs_ppn_high_seq_g-nemu/emu.log:636",
+        "run/runs/xs_ppn_high_seq_g-nemu/emu.log:660",
+        "run/runs/xs_ppn_high_seq_g-nemu/emu.log:758-764",
+        "report/wave_analysis.json"
+      ]
+    }
+  ],
+  "not_verified": [
+    "手册 §12.4.1 明确禁止忽略高位 PPN，§3.6 将精确捕获的 PMA 违规定义为 access fault；但手册未逐字给出“PTE PPN 超出实现物理地址宽度时应报 access fault 还是 page fault”的单独条款。本报告依据 §12.4.1、§3.6、§3.1 表 16/17 与 NEMU/Spike 参考行为判定为 load access fault（mcause=5）。",
+    "未在本 issue 中单独运行 Spike；参考行为由 bundled NEMU difftest、issue 描述与规范文本共同支持。",
+    "本次仅覆盖 Sv39 路径与 load 访问；store/instruction 及 VS-mode G-stage 变体属于 issue-6670 的独立范围，未在此验证。",
+    "未验证其他缓存层级是否也存在高位 PPN 丢失；L0 页表缓存是源码与运行证据支持的最可能路径，但波形分析未直接读取内部 cache 信号。"
+  ],
+  "references": [
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=141",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=143",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=144",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=71",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=57",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=58",
+    "https://github.com/OpenXiangShan/XiangShan/issues/6669",
+    "XiangShan 09453ff8f44e9d2b526e6149c60e1dc3f08c7192: src/main/scala/xiangshan/cache/mmu/MMUConst.scala, MMUBundle.scala, PageTableCache.scala, L2TLB.scala"
+  ]
+}

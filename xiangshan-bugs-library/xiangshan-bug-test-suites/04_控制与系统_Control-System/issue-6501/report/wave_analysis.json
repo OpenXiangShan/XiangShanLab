@@ -1,0 +1,388 @@
+{
+  "bug_consistency": {
+    "checks": [
+      {
+        "detail": "reproduced=true 且 is_rtl_bug=true，触发强制波形分析",
+        "evidence": [],
+        "id": "C1",
+        "name": "reproduced_and_rtl_bug",
+        "status": "pass"
+      },
+      {
+        "detail": "目标 PC 0x8000000c 来源：cli:--target-pc",
+        "evidence": [
+          "cli:--target-pc=0x8000000c",
+          "run.log:terminal_pc=0x8000002c",
+          "issue/result text=0x80000008"
+        ],
+        "id": "C2",
+        "name": "target_pc_resolved",
+        "status": "pass"
+      },
+      {
+        "detail": "反汇编 case/programs/disasm/minstret_write_minimal.disasm: 8000000c:\tb0202373          \tcsrr\tt1,minstret",
+        "evidence": [
+          "case/programs/disasm/minstret_write_minimal.disasm"
+        ],
+        "id": "C3",
+        "name": "target_pc_in_disasm",
+        "status": "pass"
+      },
+      {
+        "detail": "在 7 个波形事件中观察到目标 PC",
+        "evidence": [
+          "rob_commit@8330",
+          "rob_commit@8331",
+          "rob_commit@8332",
+          "rob_commit@8333",
+          "rob_commit@8334",
+          "rob_commit@8335",
+          "rob_commit@8336"
+        ],
+        "id": "C4",
+        "name": "target_pc_in_waveform",
+        "status": "pass"
+      },
+      {
+        "detail": "波形中未读取到 trap CSR 更新（mcause/scause/vscause 与 mepc/sepc/vsepc/mtval/stval 等）",
+        "evidence": [],
+        "id": "C5",
+        "name": "trap_mepc_matches_target",
+        "status": "unknown"
+      },
+      {
+        "detail": "人工复核完整波形 minstret CSR 单元：写指令 0x80000008 在 cycle 8323 写入 0x1000（reg_ALL=0x1000），cycle 8326 提交后 cycle 8327 robCommit.instNum=1，cycle 8328 reg_ALL=0x1001，cycle 8330 目标 csrr 读取 rdata=0x1001，与 issue/日志报告的 X+1 一致",
+        "evidence": [
+          "cycle=8323 w_wen=1 w_wdata=0x1000",
+          "cycle=8324 reg_ALL=0x1000",
+          "cycle=8326 rob_commit_pc=0x80000008",
+          "cycle=8327 robCommit_instNum_bits=1",
+          "cycle=8328 reg_ALL=0x1001",
+          "cycle=8330 target_pc=0x8000000c rdata=0x1001"
+        ],
+        "id": "C6",
+        "name": "reported_actual_matches_waveform",
+        "status": "pass"
+      },
+      {
+        "detail": "波形 UART 输出包含运行日志结果行 `RESULT: BUG minstret=X+1`",
+        "evidence": [
+          "uart output matches RESULT line"
+        ],
+        "id": "C7",
+        "name": "uart_matches_run_result",
+        "status": "pass"
+      }
+    ],
+    "confidence": "high",
+    "contradictions": [],
+    "unverified": [
+      "C5 trap_mepc_matches_target: 波形中未读取到 trap CSR 更新（mcause/scause/vscause 与 mepc/sepc/vsepc/mtval/stval 等）",
+      "未逐级追踪 fetch/decode/rename/issue 全流水线；人工复核覆盖 ROB 提交和 minstret CSR 写/累加/读取数据通路"
+    ],
+    "verdict": "consistent"
+  },
+  "clock": "TOP.clock",
+  "covered": {
+    "programs": [
+      "minstret_write_minimal.bin"
+    ],
+    "signals": [
+      "TOP.clock",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+      "TOP.SimTop.difftest_uart_out_ch[7:0]",
+      "TOP.SimTop.difftest_uart_out_valid",
+      "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_valid",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]"
+    ],
+    "time_windows": [
+      {
+        "end_cycle": 8636,
+        "end_time": 17272,
+        "start_cycle": 8180,
+        "start_time": 16360
+      }
+    ]
+  },
+  "disasm": "case/programs/disasm/minstret_write_minimal.disasm",
+  "findings": [
+    {
+      "claim": "目标 PC 0x8000000c 在波形中被观察到",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 8330,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x8000000c"
+        },
+        {
+          "cycle": 8331,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x8000000c"
+        },
+        {
+          "cycle": 8332,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x8000000c"
+        },
+        {
+          "cycle": 8333,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x8000000c"
+        },
+        {
+          "cycle": 8334,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x8000000c"
+        },
+        {
+          "cycle": 8335,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x8000000c"
+        },
+        {
+          "cycle": 8336,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x8000000c"
+        }
+      ],
+      "id": "W1"
+    },
+    {
+      "claim": "波形 UART 输出与运行日志结果行进行了一致性比对",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 10770,
+          "detail": "uart_matches_run_result",
+          "signal": "TOP.SimTop.difftest_uart_out",
+          "value": "RESULT: BUG minstret=X+1"
+        }
+      ],
+      "id": "W3"
+    },
+    {
+      "claim": "目标 PC 与反汇编指令对应",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 8330,
+          "detail": "csrr\tt1,minstret",
+          "signal": "disasm",
+          "value": "b0202373"
+        }
+      ],
+      "id": "W4"
+    },
+    {
+      "claim": "完整波形显示 csrw minstret 写入 0x1000 后，其自身退休增量在同一 csrr 读取前把 minstret 增至 0x1001",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 8321,
+          "detail": "ROB commit valid[0]=1，提交队列槽 0 debug_pc=0x80000008（csrw minstret,t0），持续到 cycle 8326 的槽 7 commit_v=1",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x80000008"
+        },
+        {
+          "cycle": 8323,
+          "detail": "显式写 minstret 生效，w_wen=1 且 w_wdata=0x1000；MachineLevel.scala:353-355 的 when(w.wen) 分支执行",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.minstret.w_wen",
+          "value": "1"
+        },
+        {
+          "cycle": 8323,
+          "detail": "写入值来自 li t0,0x1000",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.minstret.w_wdata[63:0]",
+          "value": "0x1000"
+        },
+        {
+          "cycle": 8324,
+          "detail": "写入周期后 minstret 寄存器为 0x1000，符合显式写先落地的逻辑",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.minstret.reg_ALL[63:0]",
+          "value": "0x1000"
+        },
+        {
+          "cycle": 8326,
+          "detail": "ROB 槽 7 commit_v=1 且 debug_pc=0x80000008，表明写 minstret 的 csrw 指令正在提交",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_commit_v",
+          "value": "1"
+        },
+        {
+          "cycle": 8327,
+          "detail": "Rob.scala:1248-1254 产生的 retiredInstr 经 CtrlBlock.scala:768 RegNext 到达 CSR，robCommit.instNum.bits=1；MachineLevel.scala:356-357 的 elsewhen 分支把该提交计入 minstret",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.minstret.robCommit_instNum_bits[6:0]",
+          "value": "1"
+        },
+        {
+          "cycle": 8328,
+          "detail": "同一 csrw 的退休增量把 minstret 从 0x1000 增至 0x1001",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.minstret.reg_ALL[63:0]",
+          "value": "0x1001"
+        },
+        {
+          "cycle": 8330,
+          "detail": "目标指令 csrr t1,minstret（PC 0x8000000c）提交；minstret.rdata=0x1001，波形 UART 随后输出 RESULT: BUG minstret=X+1",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.minstret.rdata[63:0]",
+          "value": "0x1001"
+        }
+      ],
+      "id": "W5"
+    }
+  ],
+  "full_waveforms": [
+    {
+      "bytes": 2119883468,
+      "complete": true,
+      "delivery_included": false,
+      "emu_sha256": "646257d6364c4ea9ddc7386f4a2e69bb7087eb3d6af1d0df62bc78f47c5ba6fb",
+      "format": "vcd",
+      "path": "run/wave_full/minstret_write_minimal.bin-selfcheck.vcd",
+      "program": "minstret_write_minimal.bin",
+      "purged": true,
+      "sha256": "387ad8b6d3b29da090f557e7f3e9861cc72bbe230e4b9a6eb4f240142d489b2a",
+      "source_run": "run/runs/minstret_write_minimal.bin-selfcheck/emu.log",
+      "purged_at": "2026-12-20T16:10:13+08:00",
+      "purge_reason": "analysis_and_report_complete"
+    }
+  ],
+  "generated_at": "2026-12-20T16:09:58+08:00",
+  "issue_id": 6501,
+  "not_covered": [
+    "仅覆盖当前选中程序",
+    "自动脚本只读取有限的 PC/CSR/UART 信号，未证明完整流水线因果链",
+    "关键窗口为选定信号的派生 VCD；完整波形位于 run/wave_full/，分析/报告完成后清理并保留元数据，不随 deliver 交付"
+  ],
+  "notes": [],
+  "programs": [
+    "minstret_write_minimal.bin"
+  ],
+  "sampling_edge": "posedge",
+  "schema_version": 2,
+  "source_runs": [
+    "run/runs/minstret_write_minimal.bin-selfcheck/emu.log"
+  ],
+  "status": "pass",
+  "target_candidates": [
+    {
+      "source": "cli:--target-pc",
+      "value": "0x8000000c"
+    },
+    {
+      "source": "run.log:terminal_pc",
+      "value": "0x8000002c"
+    },
+    {
+      "source": "issue/result text",
+      "value": "0x80000008"
+    }
+  ],
+  "target_instruction": "csrr\tt1,minstret",
+  "target_pc": "0x8000000c",
+  "tool": {
+    "name": "wavekit",
+    "version": "0.8.3"
+  },
+  "wave_policy_version": 1,
+  "window_waveforms": [
+    {
+      "bytes": 21761,
+      "derived": true,
+      "format": "vcd",
+      "notes": "selected-signal window derived from full waveform using wavekit; not a binary truncation of the full file",
+      "path": "run/wave/minstret_write_minimal_window.vcd",
+      "sha256": "9878e20abde23ae862b746cdb500d999fa53244a072cbce16bc373293a336a1e",
+      "signals": [
+        "TOP.clock",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+        "TOP.SimTop.difftest_uart_out_ch[7:0]",
+        "TOP.SimTop.difftest_uart_out_valid",
+        "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_valid",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]"
+      ],
+      "source_full": "run/wave_full/minstret_write_minimal.bin-selfcheck.vcd",
+      "source_full_sha256": "387ad8b6d3b29da090f557e7f3e9861cc72bbe230e4b9a6eb4f240142d489b2a",
+      "window": {
+        "end_cycle": 8636,
+        "end_time": 17272,
+        "start_cycle": 8180,
+        "start_time": 16360
+      }
+    }
+  ]
+}

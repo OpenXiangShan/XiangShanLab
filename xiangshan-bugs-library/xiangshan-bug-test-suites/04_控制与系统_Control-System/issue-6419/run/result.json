@@ -1,0 +1,397 @@
+{
+  "ai_triage": {
+    "alternate_explanation": "程序内同时读取 mcycle/minstret/cycle/instret，并在 Debug Mode 下设置 dcsr.stopcount=1 后运行 128 次循环；观察到 mcycle/minstret 增长、cycle/instret 冻结、dret 后 post_instret 追上已推进的 minstret，直接排除了仅由单次 CSR 读值或外部时间源造成的假象。",
+    "confidence": 0.99,
+    "evidence_lines": [
+      "L6: RESULT: dcsr=00000000400004C3 mcycle=0000000000005E4F-0000000000005F26 minstret=00000000000059D1-0000000000005AE2 cycle=0000000000005E46-0000000000005E46 instret=00000000000059D0-00000000000059D0 post_instret=0000000000005B34 BUG_REPRODUCED",
+      "L29897: Core  0's Commit SHA is: e12436c7cb, dirty: 0",
+      "L29900: Core 0: HIT BAD TRAP at pc = 0x80000174",
+      "L29901: Core-0 instrCnt = 26,162, cycleCnt = 38,077, IPC = 0.687081",
+      "RTL src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala:291-294, Unprivileged.scala:132-180, MachineLevel.scala:342-361 @ e12436c7c"
+    ],
+    "issue_expected": "dcsr.stopcount=1 时 Debug Mode 下 mcycle/minstret 及 cycle/instret 都不应递增；mcycle/minstret 应保持冻结，cycle/instret 影子与计数器一致，dret 后不应发生追赶跳变。",
+    "model": "selfcheck",
+    "observed": "JTAG 进入 Debug Mode 并设置 dcsr.stopcount=1 后，RESULT 显示 dcsr=0x400004C3（STOPCOUNT=1）、mcycle 0x5E4F→0x5F26、minstret 0x59D1→0x5AE2、cycle 0x5E46 不变、instret 0x59D0 不变；dret 后 post_instret=0x5B34，跳到 Debug Mode 期间已推进的 minstret 附近。自检按 bug 运行预期触发 HIT BAD TRAP at pc=0x80000174。",
+    "program": "dcsr_stopcount.bin",
+    "reason": "实际 RESULT 与 issue 描述逐项一致：dcsr.stopcount 回读为 1，mcycle/minstret 在 Debug Mode 下继续增长，而 cycle/instret 读值被冻结并在 dret 后跳变。RTL 中 debugModeStopCount 只送到 Unprivileged 的影子读 mux，mcycle/minstret 更新逻辑没有该冻结项，形成直接因果对应。",
+    "run_model": "codex",
+    "status": "ok",
+    "verdict": "matches_issue"
+  },
+  "attempts": [
+    {
+      "emulator": {
+        "available": true,
+        "commit_verified": true,
+        "config_match": true,
+        "config_verified": true,
+        "dirty": false,
+        "embedded_commit": "e12436c7cb",
+        "hash_matches_recorded": true,
+        "observed_config": "DefaultConfig",
+        "observed_cores": 1,
+        "path": "artifacts/emulator/emu-e12436c7cba86b195deec24981976d78bc263661",
+        "required_config": "DefaultConfig",
+        "required_cores": 1,
+        "sha256": "94bbacdba9cd5d11b3eae3570a4d10a5a6e9845ed587757946a8d1991546da65",
+        "status": "matched"
+      },
+      "reason": "Issue-specified RTL commit with exact DefaultConfig/1-core verified trace-enabled EMU.",
+      "resolved": "e12436c7cba86b195deec24981976d78bc263661",
+      "sha": "e12436c7cba86b195deec24981976d78bc263661",
+      "source": {
+        "available": true,
+        "commit_info": "2026-08-14 09:36:34 +0800 fix(Store): prevent rdataptr from advancing out of order (#6353)",
+        "commit_verified": true,
+        "repository": "/nfs/home/yaoliping/xs-env/XiangShan"
+      },
+      "usable": true
+    }
+  ],
+  "case": "case",
+  "commit": "e12436c7cba86b195deec24981976d78bc263661",
+  "commit_evidence": {
+    "full_sha": "e12436c7cba86b195deec24981976d78bc263661",
+    "reason": "metadata.json 明确给出 rtl_commit=e12436c7cba86b195deec24981976d78bc263661；运行时 EMU 日志打印 `Core  0's Commit SHA is: e12436c7cb, dirty: 0`。",
+    "sha": "e12436c7cba86b195deec24981976d78bc263661",
+    "source": "metadata.json:rtl_commit; runtime EMU marker"
+  },
+  "constructed": {
+    "sources": [
+      "case/programs/src/dcsr_stopcount.s",
+      "case/programs/src/link.ld",
+      "case/programs/src/build.sh",
+      "case/programs/src/jtag_driver.py"
+    ],
+    "warnings": [
+      "未使用参考模型 diff；自检期望来自 RISC-V Debug Specification 1.0 对 dcsr.stopcount 的定义与 issue 的 Expected behavior。"
+    ]
+  },
+  "deliver": true,
+  "deterministic_evidence": "selfcheck_bad_trap",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "L415: make config=DefaultConfig threads=0 trace=1 difftest=1 chisel=1 jobs=12 ldflags=-static",
+      "L419: --target-dir build/rtl --config DefaultConfig --issue E.b ...",
+      "L420: --num-cores 1 --with-chiseldb ... --enable-difftest --full-stacktrace",
+      "L816: make config=DefaultConfig threads=0 trace=1 difftest=1 chisel=1 jobs=10 ldflags=-static",
+      "L820: --target-dir build/rtl --config DefaultConfig --issue E.b ...",
+      "L821: --num-cores 1 --with-chiseldb ... --enable-difftest --full-stacktrace",
+      "L12462: make complete",
+      "L12463: unshare/make rc=0 timeout=False"
+    ],
+    "commit_verified": true,
+    "config": "DefaultConfig",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_source": "inferred from Makefile defaults at e12436c7c (CONFIG ?= DefaultConfig, NUM_CORES ?= 1), corroborated by verified EMU index and build log",
+    "config_verified": true,
+    "cores": "1",
+    "dirty": false,
+    "embedded_commit": "e12436c7cb",
+    "embedded_commit_marker": "Core  0's Commit SHA is: e12436c7cb, dirty: 0",
+    "hash_matches_recorded": true,
+    "marker_status": "matched",
+    "observed_commit": "e12436c7cb",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-e12436c7cba86b195deec24981976d78bc263661",
+    "required_commit": "e12436c7cba86b195deec24981976d78bc263661",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "sha": "e12436c7cba86b195deec24981976d78bc263661",
+    "sha256": "94bbacdba9cd5d11b3eae3570a4d10a5a6e9845ed587757946a8d1991546da65",
+    "size_bytes": 284582792,
+    "status": "matched",
+    "target": "emu-e12436c7cba86b195deec24981976d78bc263661"
+  },
+  "evidence": "selfcheck_bad_trap",
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 6419,
+  "issue_validity": "valid",
+  "program_reproduced": true,
+  "programs": [
+    {
+      "assembly": "case/programs/src/dcsr_stopcount.s",
+      "assembly_sha256": "332bd67575ad4c3caef63cbaba5d71637c6820d9a9b384b5870d7d8a8ff732a0",
+      "binary": "case/programs/bin/dcsr_stopcount.bin",
+      "binary_sha256": "08bc234f62235d240ae6bace2015ab7506a2861a5c4c1504aa7c9a9177525e1f",
+      "disasm": "case/programs/disasm/dcsr_stopcount.disasm",
+      "disasm_sha256": "229bdcc500743b9f42456401bd5af5c99864f470e88de794ece1ad845f45124d",
+      "elf": "case/programs/elf/dcsr_stopcount.elf",
+      "elf_sha256": "5d1ed53ef05bcdf5d59c547ae677ad6fff36a963bb780e0d51ea04b1d927296b",
+      "key_addresses": {
+        "debug_ebreak": "0x800020a0",
+        "debug_loop": "0x80002050",
+        "debug_routine": "0x80002000",
+        "first_cycle_read": "0x8000202c",
+        "first_instret_read": "0x80002030",
+        "first_mcycle_read": "0x80002024",
+        "first_minstret_read": "0x80002028",
+        "print_result": "0x80000088",
+        "second_cycle_read": "0x80002060",
+        "second_dcsr_read": "0x80002044",
+        "second_instret_read": "0x80002064",
+        "second_mcycle_read": "0x80002058",
+        "second_minstret_read": "0x8000205c",
+        "selfcheck_halt": "0x80000174",
+        "set_dcsr_stopcount": "0x80002008",
+        "wait_done": "0x80000024",
+        "write_done_flag": "0x80002084"
+      },
+      "kind": "raw",
+      "name": "dcsr_stopcount.bin",
+      "note": "Constructed minimal self-check program for issue-6419 (issue input has only ChiselTest archive and source snippets; no prebuilt .bin/.elf). Driven over JTAG in Debug Mode to set dcsr.stopcount=1, compare mcycle/minstret/cycle/instret before and after a 128-iteration loop, then resume with dret and emit RESULT/BUG_REPRODUCED. Isolated rebuild with case/programs/src/build.sh reproduces BIN byte-for-byte; ELF instructions/data and disassembly instruction text match, while ELF symbol-table temp object name and disasm header path may vary by build.",
+      "origin": "constructed:case/programs/src/dcsr_stopcount.s",
+      "rebuild": {
+        "linker": "case/programs/src/link.ld",
+        "note": "隔离执行 case/programs/src/build.sh 可重建相同 BIN；ELF 指令/数据与 disasm 指令文本一致，但 ELF symtab 的 GCC 临时对象名和 disasm 首行输出路径会随构建变化。",
+        "script": "case/programs/src/build.sh",
+        "toolchain": "Simular riscv-toolchain (rebuild-time toolchain)",
+        "verified": true
+      },
+      "selfcheck": {
+        "expected_outcome": "bad_trap",
+        "expected_regex": "^RESULT: .* BUG_REPRODUCED$",
+        "mode": "uart_result_regex",
+        "source": "case/programs/src/dcsr_stopcount.s"
+      },
+      "source": "case/programs/src/dcsr_stopcount.s"
+    }
+  ],
+  "reason": null,
+  "reference": {
+    "classification": "selfcheck",
+    "model": "unknown",
+    "note": "issue 由代码审计与 ChiselTest 发现；本次在匹配 RTL 提交的 EMU 上通过 JTAG 进入 Debug Mode 并运行纯汇编自检程序，以 RESULT 行与随后的 HIT BAD TRAP 判定，未使用 difftest reference。",
+    "selfcheck": true
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "在匹配 RTL 提交 e12436c7c 的 EMU 上，通过 JTAG 进入 Debug Mode 并设置 dcsr.stopcount=1 后，mcycle 从 0x5E4F 增至 0x5F26，minstret 从 0x59D1 增至 0x5AE2；同一窗口内 cycle 读值保持 0x5E46、instret 读值保持 0x59D0，dret 后 post_instret=0x5B34 追上了 Debug Mode 期间已推进的 minstret。RTL 中 debugModeStopCount 只控制 cycle/instret 的读值 mux（NewCSR.scala:291-294 与 Unprivileged.scala:132-180），mcycle/minstret 的寄存器更新（MachineLevel.scala:342-361）没有该冻结项，属于真实运行时 RTL 缺陷。",
+  "run": "run",
+  "runs": [
+    {
+      "_run_dir": "dcsr_stopcount.bin-selfcheck",
+      "assertions": [],
+      "base_outcome": "bad_trap",
+      "command": [
+        "artifacts/emulator/emu-e12436c7cba86b195deec24981976d78bc263661",
+        "-i",
+        "case/programs/bin/dcsr_stopcount.bin",
+        "--no-diff",
+        "--ram-size=256MB",
+        "-C",
+        "200000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/dcsr_stopcount.bin-selfcheck.vcd",
+        "--enable-jtag",
+        "--remote-jtag-port",
+        "23334"
+      ],
+      "cycleCnt": 38077,
+      "diffs": [],
+      "difftest_enabled": false,
+      "duration_seconds": 485.853,
+      "emu": {
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "embedded_commit": "e12436c7cb",
+        "marker_status": "matched",
+        "observed_commit": "e12436c7cb",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-e12436c7cba86b195deec24981976d78bc263661",
+        "required_commit": "e12436c7cba86b195deec24981976d78bc263661",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "e12436c7cba86b195deec24981976d78bc263661",
+        "sha256": "94bbacdba9cd5d11b3eae3570a4d10a5a6e9845ed587757946a8d1991546da65",
+        "status": "matched",
+        "target": "emu-e12436c7cba86b195deec24981976d78bc263661"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 6,
+          "text": "RESULT: dcsr=00000000400004C3 mcycle=0000000000005E4F-0000000000005F26 minstret=00000000000059D1-0000000000005AE2 cycle=0000000000005E46-0000000000005E46 instret=00000000000059D0-00000000000059D0 post_instret=0000000000005B34 BUG_REPRODUCED"
+        },
+        {
+          "line": 1619,
+          "text": "[PERF ][time=               38082] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    8"
+        },
+        {
+          "line": 6173,
+          "text": "[PERF ][time=               38082] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 29897,
+          "text": "Core  0's Commit SHA is: e12436c7cb, dirty: 0"
+        },
+        {
+          "line": 29900,
+          "text": "Core 0: HIT BAD TRAP at pc = 0x80000174"
+        },
+        {
+          "line": 29901,
+          "text": "Core-0 instrCnt = 26,162, cycleCnt = 38,077, IPC = 0.687081"
+        }
+      ],
+      "exit_code": 1,
+      "instrCnt": 26162,
+      "jtag_driver": {
+        "command": [
+          "python3",
+          "case/programs/src/jtag_driver.py",
+          "--port",
+          "23334",
+          "--emu-log",
+          "run/runs/dcsr_stopcount.bin-selfcheck/emu.log"
+        ],
+        "note": "JTAG remote bitbang driver enters Debug Mode, writes PROGBUF trampoline, and resumes execution after debug_routine writes D."
+      },
+      "kind": "raw",
+      "log": "run/runs/dcsr_stopcount.bin-selfcheck/emu.log",
+      "metrics": {
+        "cycleCnt": 38077,
+        "instrCnt": 26162,
+        "pc": "0x80000174",
+        "terminal_event": "HIT BAD TRAP"
+      },
+      "model": "selfcheck",
+      "origin": "constructed:case/programs/src/dcsr_stopcount.s",
+      "outcome": "bad_trap",
+      "program": "case/programs/bin/dcsr_stopcount.bin",
+      "reference": null,
+      "seconds": 485.853,
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [],
+          "outcomes": [
+            "bad_trap"
+          ],
+          "regexes": [
+            "^RESULT: .* BUG_REPRODUCED$"
+          ],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [
+            "^RESULT: .* BUG_REPRODUCED$"
+          ],
+          "missing_regexes": [],
+          "outcome": "bad_trap"
+        }
+      },
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 12000.0,
+      "verified_embedded_commit": "e12436c7cb",
+      "verified_sha256": "94bbacdba9cd5d11b3eae3570a4d10a5a6e9845ed587757946a8d1991546da65",
+      "wave": {
+        "full": {
+          "bytes": 8411685551,
+          "capture_command": [
+            "artifacts/emulator/emu-e12436c7cba86b195deec24981976d78bc263661",
+            "-i",
+            "case/programs/bin/dcsr_stopcount.bin",
+            "--no-diff",
+            "--ram-size=256MB",
+            "-C",
+            "200000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/dcsr_stopcount.bin-selfcheck.vcd",
+            "--enable-jtag",
+            "--remote-jtag-port",
+            "23334"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/dcsr_stopcount.bin-selfcheck.vcd",
+          "path": "run/wave_full/dcsr_stopcount.bin-selfcheck.vcd",
+          "run_relative_path": "dcsr_stopcount.bin-selfcheck.vcd",
+          "sha256": "0b6713df9f41819ca759855c24436f569f961392f74417868178e999a5ad741f",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-20T14:56:20+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-20T14:56:20+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "seconds": 485.853,
+  "semantic_verdict": "matches_issue",
+  "short_commit": "e12436c7c",
+  "verdict": "reproduced",
+  "warnings": [
+    "issue-6419 输入只有描述、metadata、ChiselTest zip 与源码片段，没有预编译 .bin/.elf；已依据 issue 的 Debug Mode 场景与 RTL 构造纯汇编最小自检程序 dcsr_stopcount.s。",
+    "重建一致性：在临时目录隔离执行 case/programs/src/build.sh，dcsr_stopcount.bin 与保留文件逐字节一致（SHA256 相同）；ELF 指令/数据与 disasm 指令文本一致，但 ELF symtab 的 GCC 临时对象名与 disasm 首行输出路径会导致文件哈希随构建变化。",
+    "该缺陷只在 Debug Mode 下触发；使用 case/programs/src/jtag_driver.py 通过 remote bitbang 驱动 JTAG，写入 PROGBUF 跳转指令并执行 debug_routine；本次使用 --no-diff 程序内自检。",
+    "metadata.json 标明 has_comments=false；issue 输入目录没有评论文件，未抓取 GitHub 评论。",
+    "完整波形 8,411,685,551 bytes 保留在 workplace 的 run/wave_full，不随 deliver 交付。",
+    "独立环境复跑尚未执行；validation/reproduce.json 如实记录为 not_run。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 8411685551,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "94bbacdba9cd5d11b3eae3570a4d10a5a6e9845ed587757946a8d1991546da65",
+        "format": "vcd",
+        "path": "run/wave_full/dcsr_stopcount.bin-selfcheck.vcd",
+        "program": "dcsr_stopcount.bin",
+        "purged": true,
+        "sha256": "0b6713df9f41819ca759855c24436f569f961392f74417868178e999a5ad741f",
+        "source_run": "run/runs/dcsr_stopcount.bin-selfcheck/emu.log",
+        "purged_at": "2026-12-20T14:56:20+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/dcsr_stopcount_window.vcd",
+    "window_waveforms": [
+      "run/wave/dcsr_stopcount_window.vcd"
+    ],
+    "purged": true,
+    "purged_at": "2026-12-20T14:56:20+08:00",
+    "purge_reason": "analysis_and_report_complete",
+    "purged_full_waveforms": [
+      "run/wave_full/dcsr_stopcount.bin-selfcheck.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1
+}

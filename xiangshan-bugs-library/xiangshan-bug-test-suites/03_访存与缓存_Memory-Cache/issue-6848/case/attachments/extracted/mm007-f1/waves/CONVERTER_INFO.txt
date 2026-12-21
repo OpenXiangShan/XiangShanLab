@@ -1,0 +1,23 @@
+GTKWave conversion provenance
+Version: 3.3.129 (gtkwave3/configure.ac)
+Official repository: https://github.com/gtkwave/gtkwave
+Branch snapshot: lts
+Commit: 73c1d6b8b204e40e06a9403a3fc74a1244c048a4
+Source archive: https://codeload.github.com/gtkwave/gtkwave/tar.gz/73c1d6b8b204e40e06a9403a3fc74a1244c048a4
+Built only the official vcd2fst/fst2vcd helpers, without a system install.
+Host compiler: gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+Helper dependencies: bundled fstapi/lz4/fastlz, bundled jrb for vcd2fst, system zlib/libm.
+Build command and minimal generated configuration are recorded in the task directory.
+Local tool location: wave_work/converter_bin/{vcd2fst,fst2vcd}
+
+Commands:
+  vcd2fst w4_alias_ptw.vcd w4_alias_ptw.fst -c
+  fst2vcd w4_alias_ptw.fst -o focused_roundtrip.vcd
+  vcd2fst w4_alias.vcd w4_alias_full.fst -c
+  fst2vcd w4_alias_full.fst -o full_roundtrip.vcd
+  python3 verify_fst_roundtrip.py w4_alias_ptw.vcd focused_roundtrip.vcd w4_alias_ptw.fst
+  python3 verify_fst_roundtrip.py w4_alias.vcd full_roundtrip.vcd w4_alias_full.fst --output fst_full_roundtrip_validation.json
+
+3b694f6cd2eb668465e8439dc095917fce7ae3970d0948f06e67e8fcc0c080e7  converter_src/gtkwave-73c1d6b8b204e40e06a9403a3fc74a1244c048a4.tar.gz
+0713d78926ba98fc741e534ac55f0b7898b59c9bd58ecee9d9b1312be2bf9b03  converter_bin/vcd2fst
+d885889fac0b3f6a4bb1e7294e5f5b00c9c844c09fa0019a9f3a2469287fb830  converter_bin/fst2vcd

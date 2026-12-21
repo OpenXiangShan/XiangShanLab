@@ -1,0 +1,24 @@
+{
+  "programs": [
+    {
+      "name": "xs_ppn_high_seq_g.bin",
+      "kind": "raw",
+      "origin": "case/attachments/xs_ppn_high_seq_g.elf.zip:xs_ppn_high_seq_g.elf (objcopy -O binary)",
+      "binary": "case/programs/bin/xs_ppn_high_seq_g.bin",
+      "elf": "case/programs/elf/xs_ppn_high_seq_g.elf",
+      "disasm": "case/programs/disasm/xs_ppn_high_seq_g.disasm",
+      "source": "case/attachments/program-01.S",
+      "assembly": "case/programs/src/xs_ppn_high_seq_g.s",
+      "note": "原始附件为 ELF；BIN 由同源 ELF 经 objcopy 生成。程序建立 Sv39 映射，对 l0[0..6] 对应的 8 PTE 块执行 load+store，随后通过 l0[7] 的高 PPN 叶 PTE 访问 0x40007000，期望在 0x8000213a 触发 load access fault。可回编译源 startup.s/xs_ppn_high_seq_g.s/link.ld 重建出的 ELF 与原 ELF 逐字节一致，BIN 也与 objcopy 结果逐字节一致。",
+      "binary_sha256": "55aa0c8c6a3c59d30aa0de8cb183ec4ec8ed8fa9647a923f97051310a601cd65",
+      "elf_sha256": "bd89e0927bcd85f6a6cdc1cdc1b558c7193e13bc43e7110408be4497055e34d3",
+      "disasm_sha256": "e5c56c4666d9581b5c24f6913c0764ca0f7170f2995f40bec8be9e62f9d302fe",
+      "assembly_sha256": "aff8d9075a39ed66f3dace95d57bb5548f05d404a99986011c06d1d9c0b7ea88"
+    }
+  ],
+  "warnings": [
+    "issue 分支文本写 kunminghu-v2，但 Environment 明确给出的精确 commit 09453ff8f44e9d2b526e6149c60e1dc3f08c7192 实际位于 origin/kunminghu-v3；本次运行使用 Environment 的精确 commit，并仅把 kunminghu-v2 (e7bab53e66) 作为分支参考记录。",
+    "附件仅提供 ELF；BIN 由原 ELF 经 riscv64-linux-gnu-objcopy -O binary 生成，且可回编译源重建 ELF 与原 ELF 逐字节一致。",
+    "重建源使用固定机器码的 .insn 指令与 .option norelax，以避免 GNU as 在 .balign 处生成额外 R_RISCV_ALIGN 填充，从而复现原 ELF 的 section 布局与字节。"
+  ]
+}

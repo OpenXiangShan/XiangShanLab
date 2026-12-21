@@ -1,0 +1,394 @@
+{
+  "ai_triage": {
+    "alternate_explanation": "issue 明确说明 NEMU/Spike 也可能有同类缺陷，因此未使用 difftest；程序内同时检查 menvcfg.DTE、mstatus.SDT、sstatus.SDT 和清 SDT 的对照组，排除了普通 CSR 写入失败或程序自身逻辑错误。",
+    "confidence": 0.99,
+    "evidence_lines": [
+      "L3: RESULT: 00 00 00 01 00 01 01 00 00 00 00 00 00 00 00 00",
+      "L29893: Core  0's Commit SHA is: e12436c7cb, dirty: 0",
+      "L29896: Core 0: HIT BAD TRAP at pc = 0x80000122",
+      "L29897: Core-0 instrCnt = 781, cycleCnt = 10,939, IPC = 0.071396",
+      "RTL src/main/scala/xiangshan/backend/fu/NewCSR/MachineLevel.scala:576-596 @ e12436c7c"
+    ],
+    "issue_expected": "menvcfg.DTE=0 时 sstatus.SDT 为只读 0；在 mstatus.SDT=1 时显式写 sstatus.SIE=1 不应触发 SDT=1 的 SIE 清零副作用，sstatus.SIE 与 mstatus.SIE 均应为 1，mstatus.SDT 保持 1，sstatus.SDT 读为 0。",
+    "model": "selfcheck",
+    "observed": "RTL EMU 输出 RESULT: 00 00 00 01 00 01 01 ...：menvcfg.DTE=0，case 1 在 mstatus.SDT=1 时写 sstatus.SIE=1 后 sstatus.SIE=0、mstatus.SIE=0、mstatus.SDT=1、sstatus.SDT=0；case 2 清 mstatus.SDT 后写 sstatus.SIE=1 则 sstatus.SIE=1、mstatus.SIE=1。自检按 bug 运行期望触发 HIT BAD TRAP at pc=0x80000122。",
+    "program": "sstatus_dte0_sdt1.bin",
+    "reason": "实际 RESULT 字节 00 00 00 01 00 01 01 与 issue 描述的 buggy 行为逐项一致，且对照 case 2 正常；RTL MachineLevel.scala 中 menvcfg.DTE=0 时 writeSstatusSDT 使用 reg.SDT，使 writeSDT 为真并清除 reg.SIE，与观察结果形成直接因果对应。",
+    "run_model": "codex",
+    "status": "ok",
+    "verdict": "matches_issue"
+  },
+  "attempts": [
+    {
+      "emulator": {
+        "available": true,
+        "commit_verified": true,
+        "config_match": true,
+        "config_verified": true,
+        "dirty": false,
+        "embedded_commit": "e12436c7cb",
+        "hash_matches_recorded": true,
+        "observed_config": "DefaultConfig",
+        "observed_cores": 1,
+        "path": "artifacts/emulator/emu-e12436c7cba86b195deec24981976d78bc263661",
+        "required_config": "DefaultConfig",
+        "required_cores": 1,
+        "sha256": "94bbacdba9cd5d11b3eae3570a4d10a5a6e9845ed587757946a8d1991546da65",
+        "status": "matched"
+      },
+      "reason": "Issue-specified RTL commit with exact DefaultConfig/1-core verified trace-enabled EMU.",
+      "resolved": "e12436c7cba86b195deec24981976d78bc263661",
+      "sha": "e12436c7cba86b195deec24981976d78bc263661",
+      "source": {
+        "available": true,
+        "commit_info": "2026-08-14 09:36:34 +0800 fix(Store): prevent rdataptr from advancing out of order (#6353)",
+        "commit_verified": true,
+        "repository": "/nfs/home/yaoliping/xs-env/XiangShan"
+      },
+      "usable": true
+    }
+  ],
+  "case": "case",
+  "commit": "e12436c7cba86b195deec24981976d78bc263661",
+  "commit_evidence": {
+    "full_sha": "e12436c7cba86b195deec24981976d78bc263661",
+    "reason": "metadata.json 明确给出 rtl_commit=e12436c7c，本地 XiangShan 仓库解析为完整提交 e12436c7cba86b195deec24981976d78bc263661；运行时 EMU 日志也打印 `Core  0's Commit SHA is: e12436c7cb, dirty: 0`。",
+    "sha": "e12436c7c",
+    "source": "metadata.json:rtl_commit; runtime EMU marker"
+  },
+  "constructed": {
+    "sources": [
+      "case/programs/src/sstatus_dte0_sdt1.s",
+      "case/programs/src/link.ld",
+      "case/programs/src/build.sh"
+    ],
+    "warnings": [
+      "未使用参考模型 diff；自检期望值来自 RISC-V Ssdbltrp 规范与 issue 的 Expected behavior。"
+    ]
+  },
+  "deliver": true,
+  "deterministic_evidence": "selfcheck_bad_trap",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "L415: make config=DefaultConfig threads=0 trace=1 difftest=1 chisel=1 jobs=12 ldflags=-static",
+      "L419: --target-dir build/rtl --config DefaultConfig --issue E.b ...",
+      "L420: --num-cores 1 --with-chiseldb ... --enable-difftest --full-stacktrace",
+      "L816: make config=DefaultConfig threads=0 trace=1 difftest=1 chisel=1 jobs=10 ldflags=-static",
+      "L820: --target-dir build/rtl --config DefaultConfig --issue E.b ...",
+      "L821: --num-cores 1 --with-chiseldb ... --enable-difftest --full-stacktrace",
+      "L12462: make complete",
+      "L12463: unshare/make rc=0 timeout=False"
+    ],
+    "commit_verified": true,
+    "config": "DefaultConfig",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_source": "inferred from Makefile defaults at e12436c7c (CONFIG ?= DefaultConfig, NUM_CORES ?= 1), corroborated by verified EMU index and build log",
+    "config_verified": true,
+    "cores": "1",
+    "dirty": false,
+    "embedded_commit": "e12436c7cb",
+    "embedded_commit_marker": "Core  0's Commit SHA is: e12436c7cb, dirty: 0",
+    "hash_matches_recorded": true,
+    "marker_status": "matched",
+    "observed_commit": "e12436c7cb",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-e12436c7cba86b195deec24981976d78bc263661",
+    "required_commit": "e12436c7cba86b195deec24981976d78bc263661",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "sha": "e12436c7cba86b195deec24981976d78bc263661",
+    "sha256": "94bbacdba9cd5d11b3eae3570a4d10a5a6e9845ed587757946a8d1991546da65",
+    "size_bytes": 284582792,
+    "status": "matched",
+    "target": "emu-e12436c7cba86b195deec24981976d78bc263661"
+  },
+  "evidence": "selfcheck_bad_trap",
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 6381,
+  "issue_validity": "valid",
+  "program_reproduced": true,
+  "programs": [
+    {
+      "assembly": "case/programs/src/sstatus_dte0_sdt1.s",
+      "binary": "case/programs/bin/sstatus_dte0_sdt1.bin",
+      "binary_sha256": "150d92df1b218394e5e10ceff3efeaa63fa25fa7dc2f3bbdc91d283f70562a3d",
+      "disasm": "case/programs/disasm/sstatus_dte0_sdt1.disasm",
+      "disasm_sha256": "ecd1d1134441c40713e0373abe16d425be42725f7658199e444b331b8353fd54",
+      "elf": "case/programs/elf/sstatus_dte0_sdt1.elf",
+      "elf_sha256": "24603236eab3e7b7272a4fce212c876733d47398f9d88d5f3bdd80d8c3a470b5",
+      "key_addresses": {
+        "control_clear_mstatus_sdt_sie": "0x80000054",
+        "control_sstatus_sie_write": "0x8000005a",
+        "read_mstatus_after_trigger": "0x8000002a",
+        "read_sstatus_after_trigger": "0x80000026",
+        "selfcheck_halt": "0x80000122",
+        "set_mstatus_sdt": "0x8000001c",
+        "trigger_sstatus_sie_write": "0x80000022"
+      },
+      "kind": "raw",
+      "name": "sstatus_dte0_sdt1.bin",
+      "note": "Constructed minimal self-check program for issue-6381 (issue input has only source snippets and no prebuilt .bin/.elf). Run in M-mode with menvcfg.DTE=0: case 1 sets mstatus.SDT=1 then writes sstatus.SIE=1 and records sstatus.SIE/mstatus.SIE/mstatus.SDT/sstatus.SDT; case 2 clears mstatus.SDT and SIE then repeats the sstatus.SIE=1 write as a control. RESULT bytes[0..6] expected 00 01 01 01 00 01 01; buggy RTL yields 00 00 00 01 00 01 01 (case 1 SIE cleared, control still works). Isolated rebuild with case/programs/src/build.sh reproduces BIN, ELF, and disasm byte-for-byte (cmp -s passed).",
+      "origin": "constructed:case/programs/src/sstatus_dte0_sdt1.s",
+      "rebuild": {
+        "build_script": "case/programs/src/build.sh",
+        "byte_identical": true,
+        "cmp_s": true,
+        "command": "case/programs/src/build.sh /tmp/issue6381-build",
+        "gcc_version": "16.1.0",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64d",
+        "march": "rv64imafdc_zicsr_zifencei",
+        "rebuilt_bin_sha256": "150d92df1b218394e5e10ceff3efeaa63fa25fa7dc2f3bbdc91d283f70562a3d",
+        "rebuilt_disasm_sha256": "ecd1d1134441c40713e0373abe16d425be42725f7658199e444b331b8353fd54",
+        "rebuilt_elf_sha256": "24603236eab3e7b7272a4fce212c876733d47398f9d88d5f3bdd80d8c3a470b5",
+        "source": "case/programs/src/sstatus_dte0_sdt1.s",
+        "toolchain": "/nfs/home/yaoliping/xs_workspace/TASK/Simular/riscv-toolchain/bin"
+      },
+      "selfcheck": {
+        "expected": [
+          0,
+          1,
+          1,
+          1,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "mode": "uart_result_bytes",
+        "ncheck": 7,
+        "source": "case/programs/src/sstatus_dte0_sdt1.s"
+      },
+      "source": "case/programs/src/sstatus_dte0_sdt1.s",
+      "assembly_sha256": "c357b9afdf3e710212f875e28bd175ffa5155f22e753cb1e584b894140567e3c"
+    }
+  ],
+  "reason": null,
+  "reference": {
+    "classification": "selfcheck",
+    "model": "unknown",
+    "note": "issue 明确说明 NEMU/Spike 参考模型也可能存在同类 SDT/SIE 问题；本次以 --no-diff 运行构造的自检程序，由 RESULT 字节与随后的 HIT BAD TRAP 判定，未使用 difftest reference。",
+    "selfcheck": true
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "在匹配 RTL 提交 e12436c7c 的 EMU 上，menvcfg.DTE=0 且 mstatus.SDT=1 时显式写 sstatus.SIE=1，随后观察到 sstatus.SIE=0、mstatus.SIE=0、mstatus.SDT=1、sstatus.SDT=0；而清 mstatus.SDT 后的对照写入正常得到 sstatus.SIE=1。该行为与 issue 描述一致：MachineLevel.scala 中 writeSstatusSDT 在 menvcfg.DTE=0 时误用 reg.SDT，导致 writeSDT 触发 reg.SIE := false.B，属于真实运行时 RTL 缺陷。",
+  "run": "run",
+  "runs": [
+    {
+      "_run_dir": "sstatus_dte0_sdt1.bin-selfcheck",
+      "assertions": [],
+      "base_outcome": "bad_trap",
+      "command": [
+        "artifacts/emulator/emu-e12436c7cba86b195deec24981976d78bc263661",
+        "-i",
+        "case/programs/bin/sstatus_dte0_sdt1.bin",
+        "--no-diff",
+        "--ram-size=256MB",
+        "-C",
+        "200000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/sstatus_dte0_sdt1.bin-selfcheck.vcd"
+      ],
+      "cycleCnt": 10939,
+      "diffs": [],
+      "difftest_enabled": false,
+      "duration_seconds": 142.526,
+      "emu": {
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "embedded_commit": "e12436c7cb",
+        "marker_status": "matched",
+        "observed_commit": "e12436c7cb",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-e12436c7cba86b195deec24981976d78bc263661",
+        "required_commit": "e12436c7cba86b195deec24981976d78bc263661",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "e12436c7cba86b195deec24981976d78bc263661",
+        "sha256": "94bbacdba9cd5d11b3eae3570a4d10a5a6e9845ed587757946a8d1991546da65",
+        "status": "matched",
+        "target": "emu-e12436c7cba86b195deec24981976d78bc263661"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 3,
+          "text": "RESULT: 00 00 00 01 00 01 01 00 00 00 00 00 00 00 00 00"
+        },
+        {
+          "line": 1613,
+          "text": "[PERF ][time=               10944] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    5"
+        },
+        {
+          "line": 6167,
+          "text": "[PERF ][time=               10944] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 29893,
+          "text": "Core  0's Commit SHA is: e12436c7cb, dirty: 0"
+        },
+        {
+          "line": 29896,
+          "text": "Core 0: HIT BAD TRAP at pc = 0x80000122"
+        },
+        {
+          "line": 29897,
+          "text": "Core-0 instrCnt = 781, cycleCnt = 10,939, IPC = 0.071396"
+        }
+      ],
+      "exit_code": 1,
+      "instrCnt": 781,
+      "kind": "raw",
+      "log": "run/runs/sstatus_dte0_sdt1.bin-selfcheck/emu.log",
+      "metrics": {
+        "cycleCnt": 10939,
+        "instrCnt": 781,
+        "pc": "0x80000122",
+        "terminal_event": "HIT BAD TRAP"
+      },
+      "model": "selfcheck",
+      "origin": "constructed:case/programs/src/sstatus_dte0_sdt1.s",
+      "outcome": "bad_trap",
+      "program": "case/programs/bin/sstatus_dte0_sdt1.bin",
+      "reference": null,
+      "seconds": 142.526,
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [],
+          "outcomes": [
+            "bad_trap"
+          ],
+          "regexes": [
+            "^RESULT: 00 00 00 01 00 01 01"
+          ],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [
+            "^RESULT: 00 00 00 01 00 01 01"
+          ],
+          "missing_regexes": [],
+          "outcome": "bad_trap"
+        }
+      },
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 12000.0,
+      "verified_embedded_commit": "e12436c7cb",
+      "verified_sha256": "94bbacdba9cd5d11b3eae3570a4d10a5a6e9845ed587757946a8d1991546da65",
+      "wave": {
+        "full": {
+          "bytes": 2176926554,
+          "capture_command": [
+            "artifacts/emulator/emu-e12436c7cba86b195deec24981976d78bc263661",
+            "-i",
+            "case/programs/bin/sstatus_dte0_sdt1.bin",
+            "--no-diff",
+            "--ram-size=256MB",
+            "-C",
+            "200000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/sstatus_dte0_sdt1.bin-selfcheck.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/sstatus_dte0_sdt1.bin-selfcheck.vcd",
+          "path": "run/wave_full/sstatus_dte0_sdt1.bin-selfcheck.vcd",
+          "run_relative_path": "sstatus_dte0_sdt1.bin-selfcheck.vcd",
+          "sha256": "39c033220e462dc672cad68ab6ebac7c462d6292805fddab29e8f8f21b04a319",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-20T14:29:42+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-20T14:29:42+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "seconds": 142.526,
+  "semantic_verdict": "matches_issue",
+  "short_commit": "e12436c7c",
+  "verdict": "reproduced",
+  "warnings": [
+    "issue-6381 输入目录只有 description.md、metadata.json 与源码片段 program-01..06，没有预编译 .bin/.elf；已依据 issue 触发条件与 RTL 构造纯汇编最小自检程序 case/programs/src/sstatus_dte0_sdt1.s。",
+    "重建一致性：在临时目录隔离执行 case/programs/src/build.sh，sstatus_dte0_sdt1.bin、sstatus_dte0_sdt1.elf 与 sstatus_dte0_sdt1.disasm 均与保留文件逐字节一致（cmp -s 通过，SHA256 相同）。",
+    "issue 说明 NEMU 与 Spike 参考模型也可能存在同类 SDT/SIE 缺陷；本次采用 --no-diff 程序内自检（RESULT 字节 + bad_trap）判定，不以 difftest mismatch 作为复现依据。",
+    "metadata.json 标明 has_comments=false；issue 输入目录没有评论文件，未抓取 GitHub 评论。",
+    "独立环境复跑尚未执行；validation/reproduce.json 如实记录为 not_run。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 2176926554,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "94bbacdba9cd5d11b3eae3570a4d10a5a6e9845ed587757946a8d1991546da65",
+        "format": "vcd",
+        "path": "run/wave_full/sstatus_dte0_sdt1.bin-selfcheck.vcd",
+        "program": "sstatus_dte0_sdt1.bin",
+        "purged": true,
+        "run": "sstatus_dte0_sdt1.bin-selfcheck",
+        "sha256": "39c033220e462dc672cad68ab6ebac7c462d6292805fddab29e8f8f21b04a319",
+        "source_run": "run/runs/sstatus_dte0_sdt1.bin-selfcheck/emu.log",
+        "purged_at": "2026-12-20T14:29:42+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "purged": true,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/sstatus_dte0_sdt1.bin-selfcheck_window.vcd",
+    "window_waveforms": [
+      "run/wave/sstatus_dte0_sdt1.bin-selfcheck_window.vcd"
+    ],
+    "purged_at": "2026-12-20T14:29:42+08:00",
+    "purge_reason": "analysis_and_report_complete",
+    "purged_full_waveforms": [
+      "run/wave_full/sstatus_dte0_sdt1.bin-selfcheck.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1
+}

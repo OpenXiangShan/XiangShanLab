@@ -1,0 +1,550 @@
+{
+  "ai_triage": {
+    "alternate_explanation": "已排除程序错误或运行配置不一致：程序来自 issue 原始附件，BIN/ELF 在本地重建逐字节一致；EMU commit/config/cores 精确匹配且内嵌 marker 一致。difftest 因 bundled NEMU 与 RTL 同为两次 fault 而报 HIT GOOD TRAP，故不能用 difftest 结果判定复现，需以 UART RESULT 与 Spike/规范期望比对。关于规范，手册允许缓存 V=0 PTE 且未逐字规定实现如何标记缓存 fault；本质缺陷是 V=0 时其余位为 don't-care，RTL 不应以软件可自由使用的 G 位赋予其 global 语义并绕过 ASID 失效/匹配。",
+    "confidence": 0.97,
+    "evidence_lines": [
+      "run/runs/t47-selfcheck/emu.log L3: RESULT: 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "run/runs/t47-selfcheck/emu.log L22371: Core  0's Commit SHA is: 09453ff8f4, dirty: 0",
+      "run/runs/t47-selfcheck/emu.log L22375: Core-0 instrCnt = 943, cycleCnt = 7,615, IPC = 0.123835",
+      "run/runs/t49-selfcheck/emu.log L3: RESULT: 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "run/runs/t49-selfcheck/emu.log L22375: Core-0 instrCnt = 951, cycleCnt = 7,635, IPC = 0.124558",
+      "run/t47_pte_g_stale_fault.spike.log L179: exception trap_load_page_fault, epc 0x0000000080000248",
+      "run/t49_pte_g_cross_asid.spike.log L179: exception trap_load_page_fault, epc 0x0000000080000248",
+      "case/programs/disasm/t47_pte_g_stale_fault.disasm L194: 80000248: lbu s6,0(s7)",
+      "case/programs/disasm/t47_pte_g_stale_fault.disasm L205-209: handler 修复 PTE 后执行 sfence.vma zero,t0 (t0=1) 并 mret",
+      "RTL 09453ff8f44e: src/main/scala/xiangshan/cache/mmu/PageTableCache.scala:1009,1118,1130; src/main/scala/xiangshan/cache/mmu/MMUBundle.scala:950-954"
+    ],
+    "issue_expected": "Sv39 下叶 PTE 为 V=0,G=1 时首次访问应触发 page fault；软件修复 PTE 后，t47 执行 ASID 限定 sfence.vma 应使缓存项失效并重试成功；t49 切换 ASID 2 应重新遍历并成功。Spike 对两个程序均只发生 1 次 page fault 并读到 0x5a，输出 RESULT: 01 5a。",
+    "issue_validity": "valid",
+    "model": "selfcheck+spike",
+    "observed": "在精确匹配 09453ff8f44e + MinimalConfig 1-core EMU 上以 --no-diff -C 200000 运行：t47（instrCnt=943, cycleCnt=7615）与 t49（instrCnt=951, cycleCnt=7635）均打印 RESULT: 02 00；离线 Spike 日志显示两个程序均只发生一次 trap_load_page_fault 后读出 x22=0x5a。",
+    "program": "t47_pte_g_stale_fault.bin / t49_pte_g_cross_asid.bin",
+    "reason": "RTL 在 l0 refill 时把 V=0 但 G=1 的失效 PTE 原始 G 位当作 global 标记（PageTableCache.scala:1009），且 ASID 限定 sfence 跳过 global 条目（PageTableCache.scala:1118,1130），命中比较也以 raw perm.g 作为 is_global 忽略 ASID（MMUBundle.scala:950-954）。这解释了 t47 的 ASID-qualified sfence 未失效以及 t49 跨 ASID 命中旧 fault；Spike 作为架构参考给出 RESULT: 01 5a，与 issue 表格完全一致。",
+    "run_model": "codex",
+    "status": "ok",
+    "verdict": "matches_issue"
+  },
+  "case": "case",
+  "commit": "09453ff8f44e9d2b526e6149c60e1dc3f08c7192",
+  "commit_evidence": {
+    "reason": "issue Environment 明确给出 XiangShan commit 09453ff8f44e9d2b526e6149c60e1dc3f08c7192，构建命令 CONFIG=MinimalConfig（亦提 DefaultConfig），运行命令 --no-diff -C 200000；本地 build.log 与 EMU 内嵌 marker 均一致。",
+    "sha": "09453ff8f44e9d2b526e6149c60e1dc3f08c7192",
+    "source": "description.md (Environment); EMU runtime marker; artifacts/emulator/build.log"
+  },
+  "constructed": {
+    "sources": [
+      "case/programs/src/common_xs.S",
+      "case/programs/src/paging.S",
+      "case/programs/src/link.ld",
+      "case/programs/src/t47_pte_g_stale_fault.S",
+      "case/programs/src/t49_pte_g_cross_asid.S",
+      "case/programs/src/t47_pte_g_stale_fault.s",
+      "case/programs/src/t49_pte_g_cross_asid.s",
+      "case/programs/src/rebuild.sh"
+    ],
+    "used": false,
+    "warnings": [
+      "未构造新程序；两个程序均来自 issue 附件 xs_invalide_g_pte.zip 的 workload/ 预编译 BIN/ELF，并由附件源码重建验证逐字节一致。"
+    ]
+  },
+  "deliver": true,
+  "deterministic_evidence": "Spike 日志对 t47/t49 均期望 `RESULT: 01 5a`（1 次 page fault 且读到 0x5a）；RTL 09453ff8f44e MinimalConfig 1-core 对两个程序均实际输出 `RESULT: 02 00`（2 次 page fault 且未读到测试页数据）。selfcheck run 的 UART 结果行与 issue 表格报告的 RTL 行为一致。",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "make config=MinimalConfig threads=16 trace=1 difftest=1 chisel=1 jobs=8 ldflags=-static",
+      "L363: --target-dir build/rtl --config MinimalConfig --issue E.b",
+      "L364: --num-cores 1 --with-chiseldb --target systemverilog ... --enable-difftest --full-stacktrace",
+      "L4816: unshare/make rc=0 timeout=False",
+      "Core  0's Commit SHA is: 09453ff8f4, dirty: 0"
+    ],
+    "build_status": "done",
+    "chiseldb": "1",
+    "commit_verified": true,
+    "config": "MinimalConfig",
+    "config_evidence_file": "artifacts/emulator/local_index.json",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_verified": true,
+    "cores": "1",
+    "difftest": "1",
+    "dirty": false,
+    "embedded_commit": "09453ff8f4",
+    "log_config": "MinimalConfig",
+    "log_cores": "1",
+    "log_has_rc0": true,
+    "log_path": "artifacts/emulator/build.log",
+    "marker_expected": true,
+    "marker_status": "matched",
+    "note": "Build log records checkout 09453ff8f44e, --config MinimalConfig, --num-cores 1, make complete and rc=0; binary embedded marker is Core  0's Commit SHA is: 09453ff8f4, dirty: 0; SHA256 verified.",
+    "observed_commit": "09453ff8f4",
+    "observed_config": "MinimalConfig",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-09453ff8f44e9d2b526e6149c60e1dc3f08c7192-MinimalConfig",
+    "required_commit": "09453ff8f44e9d2b526e6149c60e1dc3f08c7192",
+    "required_config": "MinimalConfig",
+    "required_cores": "1",
+    "sha": "09453ff8f44e9d2b526e6149c60e1dc3f08c7192",
+    "sha256": "27e028b0f6fb70a872510afcdbaa2ac28989975075f7446a4f909aab5972e7a3",
+    "size_bytes": 223685376,
+    "source": "build log/status verification of completed static build",
+    "status": "matched",
+    "target": "emu-09453ff8f44e9d2b526e6149c60e1dc3f08c7192-MinimalConfig",
+    "threads": "16",
+    "trace": "vcd"
+  },
+  "evidence": "selfcheck_signature_mismatch",
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 6661,
+  "program_reproduced": true,
+  "programs": [
+    {
+      "assembly": "case/programs/src/t47_pte_g_stale_fault.s",
+      "assembly_sha256": "69d12e93893135bc943cb4ad958d956cbb37c561542730db09b0c369adf466ef",
+      "binary": "case/programs/bin/t47_pte_g_stale_fault.bin",
+      "binary_sha256": "e9f9b7db8bc7412519c00baf2bd18e9081efc67755a5c167bc842e4c13804438",
+      "disasm": "case/programs/disasm/t47_pte_g_stale_fault.disasm",
+      "disasm_sha256": "0464110635f6f31342ae9eead0322d672d0180fceb7ceb900ebdbd8cbd9b12d9",
+      "elf": "case/programs/elf/t47_pte_g_stale_fault.elf",
+      "elf_sha256": "9852843eedb5cfbf6be6e9539c87b1d8ce847897e0aa6aa1901c1f38309c6035",
+      "kind": "raw",
+      "name": "t47_pte_g_stale_fault.bin",
+      "note": "原始附件 workload/ 中的预编译 BIN，同时保留同源 ELF。V=0,G=1 触发 page fault 后在 M-mode 修复 PTE 并执行 `sfence.vma x0, asid1`，期望重试成功（RESULT: 01 5a），RTL 观察为重试仍 fault（RESULT: 02 00）。rebuild.sh 重新编译后 BIN/ELF 与原附件逐字节一致。",
+      "origin": "source/xs_invalide_g_pte.zip:workload/t47_pte_g_stale_fault.bin",
+      "source": "case/programs/src/t47_pte_g_stale_fault.S"
+    },
+    {
+      "assembly": "case/programs/src/t49_pte_g_cross_asid.s",
+      "assembly_sha256": "fb88a9f3c99730952f547e75f6aedb487742eb5777e21c087e8b36937ea26bbc",
+      "binary": "case/programs/bin/t49_pte_g_cross_asid.bin",
+      "binary_sha256": "9e7eba6b4250bf1e1083367db7da82ae0e6455244f5237569dfe238de479254c",
+      "disasm": "case/programs/disasm/t49_pte_g_cross_asid.disasm",
+      "disasm_sha256": "51026bd6a276632b3ed6177c19759c8c821b34e5470375d8ff2e24a7e52d899d",
+      "elf": "case/programs/elf/t49_pte_g_cross_asid.elf",
+      "elf_sha256": "7f70f221f49a13e24eb212e18d01f3efaee4a257b1c3cd84e52f79b5ba709c91",
+      "kind": "raw",
+      "name": "t49_pte_g_cross_asid.bin",
+      "note": "原始附件 workload/ 中的预编译 BIN，同时保留同源 ELF。V=0,G=1 触发 page fault 后修复 PTE 并切换到 ASID 2（同根页表，无 sfence），期望重新遍历并成功（RESULT: 01 5a），RTL 观察为仍命中旧 fault（RESULT: 02 00）。rebuild.sh 重新编译后 BIN/ELF 与原附件逐字节一致。",
+      "origin": "source/xs_invalide_g_pte.zip:workload/t49_pte_g_cross_asid.bin",
+      "source": "case/programs/src/t49_pte_g_cross_asid.S"
+    }
+  ],
+  "reason": "在两个原始附件程序上精确复现 issue #6661 的 RTL 行为：t47 与 t49 均输出 RESULT: 02 00，证实 V=0,G=1 的失效 PTE 被 PageTableCache 当作 global 条目缓存，既不被 ASID 限定 sfence 失效，也在跨 ASID 时继续命中；Spike 与规范期望为 RESULT: 01 5a。EMU commit/config/cores 与 issue 完全匹配，程序真实执行并产生完整波形，因此 verdict=reproduced、is_rtl_bug=true、deliver=true。",
+  "reference": {
+    "model": "selfcheck",
+    "note": "issue 明确 bundled NEMU 与 RTL 一致（两次 page fault），difftest 会 HIT GOOD TRAP，因此主运行使用 --no-diff selfcheck 并解析 UART RESULT 行；同时用离线 Spike 日志核对架构期望 RESULT: 01 5a。",
+    "spike": {
+      "expected_uart": "RESULT: 01 5a",
+      "logs": [
+        "run/t47_pte_g_stale_fault.spike.log",
+        "run/t49_pte_g_cross_asid.spike.log"
+      ],
+      "model": "spike",
+      "note": "Spike 在 0x80000248 (lbu s6,0(s7)) 首次触发 trap_load_page_fault；修复 PTE 后重试成功，x22=0x5a，result[0]=0x01、result[1]=0x5a。"
+    }
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "在精确匹配 RTL commit 09453ff8f44e9d2b526e6149c60e1dc3f08c7192 和 MinimalConfig（1 core）的 trace-enabled EMU 上实际运行附件中的 t47_pte_g_stale_fault.bin 与 t49_pte_g_cross_asid.bin，两者 UART 均输出 `RESULT: 02 00`：V=0,G=1 的叶 PTE 首次访问触发 page fault 后，PageTableCache 把该缓存项标记为 global；t47 在 M-mode 修复 PTE 并执行 `sfence.vma x0, asid1` 后缓存项未失效，重试再次 fault；t49 修复 PTE 并切换 satp 到 ASID 2（无 sfence）后仍命中旧 global 缓存项而再次 fault。RTL 根因位于 `src/main/scala/xiangshan/cache/mmu/PageTableCache.scala:1009`（l0g refill 直接以 `memPtes.map(_.perm.g).andR` 判定 global，未按 V 位筛选）、`PageTableCache.scala:1118,1130`（ASID/address+ASID sfence 跳过 global 条目）以及 `MMUBundle.scala:950-954`（hit 时使用 `perm.g` 作为 is_global 并跳过 ASID 比较）。Spike 对照仅发生 1 次 page fault 并成功读到 0x5a，输出 `RESULT: 01 5a`；NEMU 与 RTL 相同故 difftest 报 HIT GOOD TRAP，而 harness 自检与规范期望不匹配。",
+  "run": "run",
+  "runs": [
+    {
+      "_run_dir": "t47-selfcheck",
+      "assertions": [],
+      "base_outcome": "good_trap",
+      "command": [
+        "artifacts/emulator/emu-09453ff8f44e9d2b526e6149c60e1dc3f08c7192-MinimalConfig",
+        "-i",
+        "case/programs/bin/t47_pte_g_stale_fault.bin",
+        "--no-diff",
+        "--ram-size=256MB",
+        "-C",
+        "200000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/t47-selfcheck.vcd"
+      ],
+      "cycleCnt": 7615,
+      "diffs": [],
+      "difftest_enabled": false,
+      "duration_seconds": 16.103,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "MinimalConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "09453ff8f4",
+        "log_config": "MinimalConfig",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Build log records checkout 09453ff8f44e, --config MinimalConfig, --num-cores 1, make complete and rc=0; binary embedded marker is Core  0's Commit SHA is: 09453ff8f4, dirty: 0; SHA256 verified.",
+        "observed_commit": "09453ff8f4",
+        "observed_config": "MinimalConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-09453ff8f44e9d2b526e6149c60e1dc3f08c7192-MinimalConfig",
+        "required_commit": "09453ff8f44e9d2b526e6149c60e1dc3f08c7192",
+        "required_config": "MinimalConfig",
+        "required_cores": "1",
+        "sha": "09453ff8f44e9d2b526e6149c60e1dc3f08c7192",
+        "sha256": "27e028b0f6fb70a872510afcdbaa2ac28989975075f7446a4f909aab5972e7a3",
+        "size_bytes": 223685376,
+        "source": "build log/status verification of completed static build",
+        "status": "matched",
+        "target": "emu-09453ff8f44e9d2b526e6149c60e1dc3f08c7192-MinimalConfig",
+        "threads": "16",
+        "trace": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 3,
+          "text": "RESULT: 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00"
+        },
+        {
+          "line": 1594,
+          "text": "[PERF ][time=                7620] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    4"
+        },
+        {
+          "line": 5336,
+          "text": "[PERF ][time=                7620] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 22371,
+          "text": "Core  0's Commit SHA is: 09453ff8f4, dirty: 0"
+        },
+        {
+          "line": 22374,
+          "text": "Core 0: HIT GOOD TRAP at pc = 0x800000be"
+        },
+        {
+          "line": 22375,
+          "text": "Core-0 instrCnt = 943, cycleCnt = 7,615, IPC = 0.123835"
+        }
+      ],
+      "exit_code": 0,
+      "instrCnt": 943,
+      "ipc": 0.123835,
+      "kind": "raw",
+      "log": "run/runs/t47-selfcheck/emu.log",
+      "metrics": {
+        "cycleCnt": 7615,
+        "instrCnt": 943,
+        "pc": "0x800000be",
+        "terminal_event": "HIT GOOD TRAP"
+      },
+      "model": "selfcheck",
+      "origin": "source/xs_invalide_g_pte.zip:workload/t47_pte_g_stale_fault.bin",
+      "outcome": "good_trap",
+      "program": "case/programs/bin/t47_pte_g_stale_fault.bin",
+      "reference": null,
+      "seconds": 16.103,
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [],
+          "outcomes": [
+            "good_trap"
+          ],
+          "regexes": [
+            "RESULT: 02 00"
+          ],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [
+            "RESULT: 02 00"
+          ],
+          "missing_regexes": [],
+          "outcome": "good_trap"
+        }
+      },
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 12000.0,
+      "verified_embedded_commit": "09453ff8f4",
+      "verified_sha256": "27e028b0f6fb70a872510afcdbaa2ac28989975075f7446a4f909aab5972e7a3",
+      "wave": {
+        "full": {
+          "bytes": 1044425427,
+          "capture_command": [
+            "artifacts/emulator/emu-09453ff8f44e9d2b526e6149c60e1dc3f08c7192-MinimalConfig",
+            "-i",
+            "case/programs/bin/t47_pte_g_stale_fault.bin",
+            "--no-diff",
+            "--ram-size=256MB",
+            "-C",
+            "200000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/t47-selfcheck.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/t47-selfcheck.vcd",
+          "path": "run/wave_full/t47-selfcheck.vcd",
+          "run_relative_path": "t47-selfcheck.vcd",
+          "sha256": "61da378ae05623d3ecefe4d2a9b901e6c14b889b98ec6230ca234f81e0549b40",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-20T16:41:17+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-20T16:41:17+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    },
+    {
+      "_run_dir": "t49-selfcheck",
+      "assertions": [],
+      "base_outcome": "good_trap",
+      "command": [
+        "artifacts/emulator/emu-09453ff8f44e9d2b526e6149c60e1dc3f08c7192-MinimalConfig",
+        "-i",
+        "case/programs/bin/t49_pte_g_cross_asid.bin",
+        "--no-diff",
+        "--ram-size=256MB",
+        "-C",
+        "200000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/t49-selfcheck.vcd"
+      ],
+      "cycleCnt": 7635,
+      "diffs": [],
+      "difftest_enabled": false,
+      "duration_seconds": 20.936,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "MinimalConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "09453ff8f4",
+        "log_config": "MinimalConfig",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Build log records checkout 09453ff8f44e, --config MinimalConfig, --num-cores 1, make complete and rc=0; binary embedded marker is Core  0's Commit SHA is: 09453ff8f4, dirty: 0; SHA256 verified.",
+        "observed_commit": "09453ff8f4",
+        "observed_config": "MinimalConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-09453ff8f44e9d2b526e6149c60e1dc3f08c7192-MinimalConfig",
+        "required_commit": "09453ff8f44e9d2b526e6149c60e1dc3f08c7192",
+        "required_config": "MinimalConfig",
+        "required_cores": "1",
+        "sha": "09453ff8f44e9d2b526e6149c60e1dc3f08c7192",
+        "sha256": "27e028b0f6fb70a872510afcdbaa2ac28989975075f7446a4f909aab5972e7a3",
+        "size_bytes": 223685376,
+        "source": "build log/status verification of completed static build",
+        "status": "matched",
+        "target": "emu-09453ff8f44e9d2b526e6149c60e1dc3f08c7192-MinimalConfig",
+        "threads": "16",
+        "trace": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 3,
+          "text": "RESULT: 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00"
+        },
+        {
+          "line": 1594,
+          "text": "[PERF ][time=                7640] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    4"
+        },
+        {
+          "line": 5336,
+          "text": "[PERF ][time=                7640] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 22371,
+          "text": "Core  0's Commit SHA is: 09453ff8f4, dirty: 0"
+        },
+        {
+          "line": 22374,
+          "text": "Core 0: HIT GOOD TRAP at pc = 0x800000be"
+        },
+        {
+          "line": 22375,
+          "text": "Core-0 instrCnt = 951, cycleCnt = 7,635, IPC = 0.124558"
+        }
+      ],
+      "exit_code": 0,
+      "instrCnt": 951,
+      "ipc": 0.124558,
+      "kind": "raw",
+      "log": "run/runs/t49-selfcheck/emu.log",
+      "metrics": {
+        "cycleCnt": 7635,
+        "instrCnt": 951,
+        "pc": "0x800000be",
+        "terminal_event": "HIT GOOD TRAP"
+      },
+      "model": "selfcheck",
+      "origin": "source/xs_invalide_g_pte.zip:workload/t49_pte_g_cross_asid.bin",
+      "outcome": "good_trap",
+      "program": "case/programs/bin/t49_pte_g_cross_asid.bin",
+      "reference": null,
+      "seconds": 20.936,
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [],
+          "outcomes": [
+            "good_trap"
+          ],
+          "regexes": [
+            "RESULT: 02 00"
+          ],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [
+            "RESULT: 02 00"
+          ],
+          "missing_regexes": [],
+          "outcome": "good_trap"
+        }
+      },
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 12000.0,
+      "verified_embedded_commit": "09453ff8f4",
+      "verified_sha256": "27e028b0f6fb70a872510afcdbaa2ac28989975075f7446a4f909aab5972e7a3",
+      "wave": {
+        "full": {
+          "bytes": 1047417393,
+          "capture_command": [
+            "artifacts/emulator/emu-09453ff8f44e9d2b526e6149c60e1dc3f08c7192-MinimalConfig",
+            "-i",
+            "case/programs/bin/t49_pte_g_cross_asid.bin",
+            "--no-diff",
+            "--ram-size=256MB",
+            "-C",
+            "200000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/t49-selfcheck.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/t49-selfcheck.vcd",
+          "path": "run/wave_full/t49-selfcheck.vcd",
+          "run_relative_path": "t49-selfcheck.vcd",
+          "sha256": "cfb356ae1952a83ac69cc4495f4694fe4a8723ae1a554d538f88a2766f3ebc8a",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-20T16:41:17+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-20T16:41:17+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "seconds": 37.039,
+  "short_commit": "09453ff8f4",
+  "verdict": "reproduced",
+  "warnings": [
+    "issue 分支文本写 kunminghu-v2，但 issue Environment 明确给出的精确 commit 09453ff8f44e9d2b526e6149c60e1dc3f08c7192 实际包含于 origin/kunminghu-v3 等分支，不在当前 origin/kunminghu-v2 历史中；Environment 括号中的 kunminghu-v2 commit e7bab53e66dfb3c4a1d11cf9519b0396f8576cae 仅作分支参考记录，未用于运行。",
+    "issue 明确 bundled NEMU 与 RTL 行为一致（两次 page fault），difftest 会报告 HIT GOOD TRAP；因此本次不把 difftest good trap 当作复现成功，而是采用 --no-diff 运行读取 UART RESULT 行并与离线 Spike 日志及 issue 表格的 RESULT: 02 00 签名比对。",
+    "两个程序运行后均以 common_xs.S 的 XSTrap（`.word 0x0005006b`，pc=0x800000be）结束，run_emu 将进程末态分类为 good_trap；但程序在退出前已通过 UART 打印 RESULT: 02 00，且 s3 mismatch bitmap 指向自检失败。issue 已说明该现象与 NEMU/difftest 的 HIT GOOD TRAP 一致，故逐次 run 的 outcome 保留 good_trap，不复写为 bad_trap。",
+    "issue metadata has_comments=false 且输入目录无 comments 文件，未执行 GitHub 评论抓取。",
+    "完整波形 run/wave_full/ 在波形分析完成后清理并保留路径、字节数、SHA256、complete 与 purge 元数据；deliver 仅包含派生关键窗口 run/wave/ 与分析报告。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 1044425427,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "27e028b0f6fb70a872510afcdbaa2ac28989975075f7446a4f909aab5972e7a3",
+        "format": "vcd",
+        "path": "run/wave_full/t47-selfcheck.vcd",
+        "program": "t47_pte_g_stale_fault.bin",
+        "purged": true,
+        "run": "t47-selfcheck",
+        "sha256": "61da378ae05623d3ecefe4d2a9b901e6c14b889b98ec6230ca234f81e0549b40",
+        "source_run": "run/runs/t47-selfcheck/emu.log",
+        "purged_at": "2026-12-20T16:41:17+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      {
+        "bytes": 1047417393,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "27e028b0f6fb70a872510afcdbaa2ac28989975075f7446a4f909aab5972e7a3",
+        "format": "vcd",
+        "path": "run/wave_full/t49-selfcheck.vcd",
+        "program": "t49_pte_g_cross_asid.bin",
+        "purged": true,
+        "run": "t49-selfcheck",
+        "sha256": "cfb356ae1952a83ac69cc4495f4694fe4a8723ae1a554d538f88a2766f3ebc8a",
+        "source_run": "run/runs/t49-selfcheck/emu.log",
+        "purged_at": "2026-12-20T16:41:17+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/t47-selfcheck_window.vcd",
+    "window_waveforms": [
+      "run/wave/t47-selfcheck_window.vcd",
+      "run/wave/t49-selfcheck_window.vcd"
+    ],
+    "purged": true,
+    "purged_at": "2026-12-20T16:41:17+08:00",
+    "purge_reason": "analysis_and_report_complete",
+    "purged_full_waveforms": [
+      "run/wave_full/t47-selfcheck.vcd",
+      "run/wave_full/t49-selfcheck.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1
+}

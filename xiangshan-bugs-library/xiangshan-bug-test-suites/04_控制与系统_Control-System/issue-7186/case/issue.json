@@ -1,0 +1,135 @@
+{
+  "number": 7186,
+  "title": "[BUG] TrapTvalMod: clearFromFlush checks only strict isBeforeSlot(robIdx) and ignores same-slot flushItself redirects, leaking stale speculative targets into epc and tval",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/7186",
+  "branch": "kunminghu-v3",
+  "metadata": {
+    "number": 7186,
+    "title": "[BUG] TrapTvalMod: clearFromFlush checks only strict isBeforeSlot(robIdx) and ignores same-slot flushItself redirects, leaking stale speculative targets into epc and tval",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/7186",
+    "state": "open",
+    "labels": [
+      "type: bug/reported",
+      "module: backend",
+      "version: kunminghu-v2",
+      "version: kunminghu-v3"
+    ],
+    "author": "fireceW",
+    "created_at": "2026-12-09T15:56:09Z",
+    "updated_at": "2026-12-10T09:51:09Z",
+    "submitted_at": "2026-12-09",
+    "source_files": [
+      "issue-7186/source/program-01.scala",
+      "issue-7186/source/program-02.txt",
+      "issue-7186/source/CONTRIBUTING.md",
+      "issue-7186/source/TrapTvalMod.scala",
+      "issue-7186/source/Rob.scala",
+      "issue-7186/source/Rob-4.scala",
+      "issue-7186/source/CSR.scala",
+      "issue-7186/source/CtrlBlock.scala",
+      "issue-7186/source/TrapTvalMod-7.scala",
+      "issue-7186/source/TrapTvalModFix.sv",
+      "issue-7186/source/TrapTvalModNaiveFix.sv",
+      "issue-7186/source/fix.diff",
+      "issue-7186/source/link.ld",
+      "issue-7186/source/repro_traptval.S",
+      "issue-7186/source/tb_traptval_flush.sv",
+      "issue-7186/source/xstop_vs_spike.log"
+    ],
+    "archive_files": [],
+    "branch": "kunminghu-v3",
+    "rtl_commit": "",
+    "has_comments": true,
+    "is_pull_request": false,
+    "has_commit_log": true,
+    "commit_log_files": [
+      "issue-7186/commit-log.md"
+    ],
+    "bug_categories": [
+      "04_控制与系统_Control-System"
+    ],
+    "bug_category_source": "TrapTvalMod / NewCSR trap 目标记录与 epc/tval 写回，属于 CSR/异常/中断路径"
+  },
+  "commit_candidates": [
+    {
+      "sha": "3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+      "source": "case/attachments/issue-7186/description.md (Environment: Full-core XSTop runs at 3c75c53c90); artifacts/emulator/emu-3c75c53c90d86bcff671db46bfe981d3d2845c6f; run/runs/repro_traptval.bin-selfcheck/emu.log L35334",
+      "reason": "issue 明确记录 Full-core XSTop runs 使用 3c75c53c90（DefaultConfig，1 core），并说明 TrapTvalMod/Rob/CompressUnit 到 266718a 无影响该路径的改动；本次复现直接使用共享索引中已验证的同 commit、DefaultConfig、1-core trace-enabled 打包 EMU，运行内嵌 marker 为 3c75c53c90、dirty: 0，源码可在干净工作树中以 git show 核验。"
+    },
+    {
+      "sha": "266718a739ffcc3472c3ecf0d9852ec35aa636aa",
+      "source": "case/attachments/issue-7186/description.md (code links and standalone verification commit)",
+      "reason": "issue 描述与链接代码引用该 kunminghu-v3 HEAD commit，用于独立 TrapTvalMod 验证及源码阅读；issue 同时说明全核 XSTop 复现使用 3c75c53c90，两者在 TrapTvalMod/Rob/CompressUnit 相关路径无行为差异。本次运行未使用该 commit 构建的 EMU。"
+    }
+  ],
+  "expected_behavior": "在 Sv39 S-mode 下，当位于 ROB 同槽位的推测 jalr（spec_jalr=0x800001b4，目标为非规范地址 0xDEADBEEF00001000）尚未退休就被同一 robIdx 的 STIP 中断（flushItself）冲刷时，TrapTvalMod 必须使该推测目标记录失效，不能污染后续架构取指异常。随后 s_irq_handler 将 sepc 重定向到 case3_arch_jalr 标签（0x800001b8，包含 auipc/addi），并在 0x800001c0 执行架构 jalr x0,0(x18)（目标 0xCAFEBABE00002000）；该非规范目标取指触发页错误时，应报告 scause=12（Instruction page fault）、sepc=0xCAFEBABE00002000、stval=0xCAFEBABE00002000，与 Case 1（干净 jalr）和 Case 2（较老分支冲刷）控制结果及 issue 中 Spike 参考一致。",
+  "actual_behavior": "Case 3 架构取指异常在波形与程序自检中表现为 scause=0xc, sepc=0xdeadbeef00001000, stval=0xdeadbeef00001000（irq_sepc=0x800001b4，确认 STIP 中断确实发生在 spec_jalr 同槽位 flushItself）；Case 1/2 对照均正确报告 0xCAFEBABE00002000 并通过，只有 Case 3 泄漏了从未提交的推测目标 0xDEADBEEF00001000 到 sepc 与 stval。UART RESULT 行：c1=000000000000000C,CAFEBABE00002000,CAFEBABE00002000 c2=000000000000000C,CAFEBABE00002000,CAFEBABE00002000 c3=000000000000000C,DEADBEEF00001000,DEADBEEF00001000 irq_sepc=00000000800001B4 fail=3 BUG_REPRODUCED。",
+  "assertion_text": "程序自检签名（run/runs/repro_traptval.bin-selfcheck/emu.log L3）：RESULT:  c1=000000000000000C,CAFEBABE00002000,CAFEBABE00002000 c2=000000000000000C,CAFEBABE00002000,CAFEBABE00002000 c3=000000000000000C,DEADBEEF00001000,DEADBEEF00001000 irq_sepc=00000000800001B4 fail=3 BUG_REPRODUCED；终态 L35337 为 HIT GOOD TRAP at pc = 0x800003dc（打包 EMU 的 AM trap 退出码路径缺陷，a0=3 仍报 good trap，故不以 HIT BAD TRAP 判定）。",
+  "failing_pc": "0x800001b4",
+  "issue_reported_pc": "0x800001b4",
+  "mismatch_pc": "0x800001b4",
+  "target_pc": "0x800001b4",
+  "target_instruction": "jalr x0,0(x9)",
+  "failing_instruction": "spec_jalr at 0x800001b4: jalr x0,0(x9)（目标 0xDEADBEEF00001000）在 ROB 同槽位被 STIP flushItself 冲刷；随后 s_irq_handler 重定向到 case3_arch_jalr 标签 0x800001b8（auipc/addi），并在 0x800001c0 执行架构 jalr x0,0(x18)（目标 0xCAFEBABE00002000）触发 EX_IPF，却报告错误 sepc/stval。",
+  "configuration": {
+    "issue": "kunminghu-v3，DefaultConfig，1 core；原始全核复现使用自定义 XSTop Verilator C++ testbench 并与 Spike 对比；独立 TrapTvalMod 验证在 266718a739ff。",
+    "required_config": "DefaultConfig",
+    "required_cores": 1,
+    "local_emu": "DefaultConfig，1 core，trace=vcd，difftest/chiseldb 编入但运行时 --no-diff",
+    "local_emu_path": "artifacts/emulator/emu-3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+    "local_emu_build_log": "artifacts/emulator/build.log",
+    "local_emu_config_evidence": "artifacts/emulator/local_index.json",
+    "config_verified": true,
+    "config_match": true,
+    "trace": "VCD",
+    "difftest": "disabled at runtime (--no-diff); program self-check via UART RESULT",
+    "ram_size": "emulator default (command 未显式传入 --ram-size；运行日志报告 Using simulated 8386560MB RAM)",
+    "run_command": [
+      "artifacts/emulator/emu-3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+      "-i",
+      "case/programs/bin/repro_traptval.bin",
+      "--no-diff",
+      "-C",
+      "30000",
+      "--dump-wave-full",
+      "--wave-path=run/wave_full/repro_traptval.bin-selfcheck.vcd"
+    ],
+    "note": "共享 EMU 索引已有 3c75c53c90 / DefaultConfig / 1 core 的 verified trace-enabled EMU，直接复制到包内复用，无需隔离构建；build.log 记录 --config DefaultConfig、--num-cores 1、[CommitIDModule] SHA=3c75c53c90 dirty=0、make complete 与 unshare/make rc=0；运行内嵌 marker 为 Core  0's Commit SHA is: 3c75c53c90, dirty: 0。"
+  },
+  "reference": {
+    "expected_model": "selfcheck",
+    "harness": "standard packaged --no-diff EMU + adapted UART RESULT self-check",
+    "note": "原始 issue 以自定义 XSTop 与 Spike 对比（附件 source/xstop_vs_spike.log 记录 Spike Case 3 sepc/stval=0xCAFEBABE00002000，原 XSTop=0xDEADBEEF00001000）；当前打包 EMU 未附带 Spike/NEMU 参考库，改用 adapted repro_traptval 的 UART RESULT 自检（Case 1/2 对照 + Case 3 签名 + irq_sepc 观察）作为裁决。打包 EMU 的 AM trap 退出码路径会把 a0!=0 仍打印为 HIT GOOD TRAP，因此不以 HIT BAD TRAP 判定。"
+  },
+  "issue_validity": "valid",
+  "rtl_evidence": [
+    "src/main/scala/xiangshan/backend/fu/NewCSR/TrapTvalMod.scala:27-52 @ 3c75c53c90: updateFromFlush/clearFromFlush 定义；L35 updateFromFlush 使用 robIdx.isBeforeSlot(robIdx)；L39 clearFromFlush 仅用严格 isBeforeSlot(robIdx) 或 io.clear 清除 valid，忽略同槽位 flushItself；L52 when(io.clear) assert(valid)。",
+    "src/main/scala/xiangshan/backend/rob/RobPtr.scala:44-52,87-90 @ 3c75c53c90: isBeforeSlot 对同槽位返回 false；needFlush 明确将 flushItself() && isSameSlot(robIdx) 视为需要冲刷。",
+    "src/main/scala/xiangshan/backend/rob/Rob.scala:780-826 @ 3c75c53c90: 待处理中断 intrEnable 时，out.flushOut.bits.robIdx = deqPtr，level 在 intrEnable 时取 RedirectLevel.flush（即同槽位 flushItself），hasBackendFault=false。",
+    "src/main/scala/xiangshan/backend/fu/wrapper/CSR.scala:121,214-217 @ 3c75c53c90: csrMod.io.fetchMalTval := trapTvalMod.io.tval；trapTvalMod.io.targetPc := csrMod.io.trapTargetPc；trapTvalMod.io.clear := csrIn.exception.valid && csrIn.exception.bits.isFetchMalAddr。",
+    "src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala:851-865 @ 3c75c53c90: 将 io.fetchMalTval 与 isFetchMalAddr 传入 trap 事件。",
+    "src/main/scala/xiangshan/backend/fu/NewCSR/CSREvents/TrapEntryMEvent.scala:95-142 与 TrapEntryHSEvent.scala:79-147 @ 3c75c53c90: isFetchMalAddr 时 mepc/sepc 取 in.fetchMalTval(63,1)，mtval/stval 取 in.fetchMalTval，因此 stale tval 直接进入 epc 与 tval。",
+    "case/attachments/issue-7186/source/fix.diff: 引入 fromTargetPc 跟踪；对 jump/xret 的 clearFromFlush 改用 robIdx.needFlush(flush)，对 targetPc 条目保留 isBeforeSlot + io.clear，修复同槽位 flushItself 清理问题。"
+  ],
+  "maintainer_comment": {
+    "author": "ChrisYzcc",
+    "created_at": "2026-12-10T09:51:09Z",
+    "body": "Thanks for your report. We'll work on a fix. #7193",
+    "pr": "https://github.com/OpenXiangShan/XiangShan/pull/7193"
+  },
+  "comments": {
+    "found_locally": true,
+    "fetched": false,
+    "count": 1,
+    "files": [
+      "case/comments.json",
+      "case/comments.md",
+      "case/attachments/issue-7186/comments.json",
+      "case/attachments/issue-7186/comments.md"
+    ],
+    "note": "输入已包含 comments 文件；维护者 ChrisYzcc 于 2026-12-10 回复将处理并引用 PR #7193，未额外执行 GitHub 抓取。"
+  },
+  "bug_categories": [
+    "04_控制与系统_Control-System"
+  ]
+}

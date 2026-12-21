@@ -1,0 +1,396 @@
+MM007-F1 existing-evidence extracts. Line numbers are original file line numbers. No new simulation results are used.
+
+
+FILE: /home/haoran/MM007_F1_HANDOFF_20261103/evidence/indep/src/mm007f1b.S
+123:   li    s2, 0x100003000
+124:   fence
+125: 
+126:   PHASE  0, 0x140000000          # hgatp=Bare: T, builds onlyStage1 alias (v=1)
+127:   CMD    1, 1                    # -> Sv39x4 (vmid 0) + hfence.gvma <other va>,x0
+128:   PHASE  2, 0x100003000          # warm DTLB (result page) under allStage
+129:   PHASE  3, 0xC0030000           # warm DTLB (in-range page) under allStage
+130:   PHASE  4, 0x140008000          # control: T2 never translated -> cold allStage walk
+131:   PHASE  5, 0x80000000           # stage-1 page fault -> pte_valid=1/pageFault=1
+132:   PHASE  6, 0x140000000          # POSITIVE: T via alias, right after V=0 walk
+133:   PHASE  7, 0x140000000          # POSITIVE repeat
+134:   CMD    8, 2                    # hfence.gvma x0,x0 (full)
+135:   PHASE  9, 0x140000000          # is the alias still there after full hfence?
+136:   PHASE 10, 0x80000000           # stage-1 page fault again
+137:   PHASE 11, 0x140000000          # POSITIVE #2
+138:   PHASE 12, 0x40000000           # sanity: 1GB leaf -> GPA 2^41 (full walk)
+139:   DONE  13
+140: 
+174:   add   t1, t1, t0
+175:   csrr  t2, scause
+176:   sd    t2, 0(t1)
+177:   csrr  t3, stval
+178:   sd    t3, 8(t1)
+179:   csrr  t4, htval
+180:   sd    t4, 16(t1)
+181: 
+182:   li    t3, 10                   # ecall from VS ?
+183:   bne   t2, t3, 3f
+184:   ld    t3, 8(t0)                # command word
+185:   li    t4, 1
+186:   beq   t3, t4, 1f
+187:   li    t4, 2
+188:   beq   t3, t4, 2f
+189:   li    t4, 9
+190:   beq   t3, t4, hs_report
+191:   j     3f
+192: 1:                               # cmd 1: hgatp=Sv39x4, targeted hfence.gvma
+193:   li    t3, 0x8000000000080050
+194:   csrw  hgatp, t3
+195:   li    t3, 0x1000               # different VA -> target alias survives
+196:   hfence.gvma t3, zero
+197:   j     3f
+198: 2:                               # cmd 2: full hfence.gvma
+199:   hfence.gvma x0, x0
+200:   j     3f
+343: 
+344: # ---------------------------------------------------------------- G-stage
+345: .section .groot, "aw"
+346:   .quad 0x0000000020015001      # [0]    -> l1 @ 0x80054000 (GPA 0)
+347:   .quad 0
+348:   .quad 0x0000000020015401      # [2]    -> l1 @ 0x80055000 (GPA 0x80000000)
+349:   .rept 1021
+350:   .quad 0
+351:   .endr
+352:   .quad 0x0000000020015801      # [1024] -> l1 @ 0x80056000 (GPA[41:30] = 1024)
+353:   .rept 1023
+354:   .quad 0
+355:   .endr
+356: 
+357: .section .gl1_0, "aw"
+358:   .quad 0x0000000020016001      # -> l0 @ 0x80058000
+359:   .rept 511
+360:   .quad 0
+361:   .endr
+362: 
+363: .section .gl1_2, "aw"
+364:   .quad 0x00000000200000DF      # 2MB leaf: GPA 0x80000000 -> PA 0x80000000
+365:   .rept 511
+366:   .quad 0
+367:   .endr
+368: 
+369: .section .gl1_1024, "aw"
+370:   .quad 0x0000000020015C01      # -> l0 @ 0x80057000
+371:   .rept 511
+372:   .quad 0
+373:   .endr
+374: 
+375: .section .gl0_1024, "aw"
+376:   .quad 0x00000000200080DF      # 4KB leaf -> PA 0x80020000 (magic page)
+377:   .quad 0x00000000200080DF
+378:   .rept 510
+379:   .quad 0
+380:   .endr
+381: 
+382: .section .gl0_0, "aw"
+383:   .quad 0x00000000200080DF
+384:   .rept 511
+385:   .quad 0
+386:   .endr
+387: 
+
+FILE: /home/haoran/MM007_F1_HANDOFF_20261103/evidence/indep/logs/r10_alias_nodiff.log
+1: emu compiled at Oct 19 2026, 06:31:07
+2: [INFO] init for constantin: loaded from init.
+3: MM007F1B START
+4: P0000000000000000 C=0000000000000000 T=0000000000000000 H=0000000000000000 D=0000000000000000 K=0000000000002a51
+5: P0000000000000001 C=000000000000000a T=0000000000000000 H=0000000000000000 D=0000000000000000 K=0000000000000000
+6: P0000000000000002 C=0000000000000000 T=0000000000000000 H=0000000000000000 D=0000000000000002 K=0000000000002c73
+7: P0000000000000003 C=0000000000000000 T=0000000000000000 H=0000000000000000 D=1111222233334444 K=0000000000002c76
+8: P0000000000000004 C=0000000000000015 T=0000000140008000 H=0000008000000000 D=0000000000000bad K=0000000000002d80
+9: P0000000000000005 C=000000000000000d T=0000000080000000 H=0000000000000000 D=0000000000000bad K=0000000000002e03
+10: P0000000000000006 C=0000000000000000 T=0000000000000000 H=0000000000000000 D=dead000012345678 K=0000000000002e06
+11: P0000000000000007 C=0000000000000000 T=0000000000000000 H=0000000000000000 D=dead000012345678 K=0000000000002e0a
+12: P0000000000000008 C=000000000000000a T=0000000000000000 H=0000000000000000 D=0000000000000000 K=0000000000000000
+13: P0000000000000009 C=0000000000000015 T=0000000140000000 H=0000008000000000 D=0000000000000bad K=000000000000307f
+14: P000000000000000a C=000000000000000d T=0000000080000000 H=0000000000000000 D=0000000000000bad K=0000000000003102
+15: P000000000000000b C=0000000000000015 T=0000000140000000 H=0000008000000000 D=0000000000000bad K=00000000000031a6
+16: P000000000000000c C=0000000000000015 T=0000000040000000 H=0000008000000000 D=0000000000000bad K=0000000000003265
+17: P000000000000000d C=000000000000000a T=0000000000000000 H=0000000000000000 D=0000000000000000 K=0000000000000000
+18: MM007F1B DONE
+
+FILE: /home/haoran/MM007_F1_HANDOFF_20261103/evidence/indep/logs/r12_alias_diff.log
+185:      t0 different at pc = 0x0080000548, right = 0x0000000000000006, wrong = 0x0000000000000028
+186:      t1 different at pc = 0x0080000548, right = 0x00000001000031c8, wrong = 0x00000001000031f0
+187:      t2 different at pc = 0x0080000548, right = 0x00000000000000c8, wrong = 0x00000000000000f0
+188:      a1 different at pc = 0x0080000548, right = 0x0000000000000bad, wrong = 0xdead000012345678
+189: mstatus different at pc = 0x0080000548, right = 0x0000000a00000188, wrong = 0x0000000a000000a8
+190: sstatus different at pc = 0x0080000548, right = 0x0000000200000100, wrong = 0x0000000200000020
+191:    sepc different at pc = 0x0080000548, right = 0x0000000100000294, wrong = 0x0000000100000258
+192:   stval different at pc = 0x0080000548, right = 0x0000000140000000, wrong = 0x0000000080000000
+193:  scause different at pc = 0x0080000548, right = 0x0000000000000015, wrong = 0x000000000000000d
+194:       v different at pc = 0x0080000548, right = 0x0000000000000000, wrong = 0x0000000000000001
+195: hstatus different at pc = 0x0080000548, right = 0x00000002000001c0, wrong = 0x0000000200000140
+196:   htval different at pc = 0x0080000548, right = 0x0000008000000000, wrong = 0x0000000000000000
+197: Core 0: [31mABORT at pc = 0x80000548
+
+FILE: /home/haoran/MM007_F1_HANDOFF_20261103/evidence/original/mm007.S
+130: 
+131: h_ecall:
+132:     li      a2, STATE
+133:     ld      a1, 0(a2)
+134:     bnez    a1, h_ecall2
+135:     /* first ecall: switch hgatp to Sv39x4 (same vmid 0) */
+136:     li      a1, (8<<60) | (G_ROOT>>12)
+137:     csrw    0x680, a1
+138: #ifdef FENCE_ALL
+139:     hfence.gvma x0, x0
+140: #else
+141:     li      a1, 0x1000
+142:     hfence.gvma a1, x0
+143: #endif
+144:     /* let the pipeline/TLB flush settle before returning to VS */
+145:     li      a1, 64
+
+FILE: /home/haoran/hw-bug-eval/kunminghu_v2_ras_fullchip_repro_20261016/source/src/main/scala/xiangshan/cache/mmu/PageTableWalker.scala
+219:   val gvpn_gpf =
+220:     (!(hptw_pageFault || hptw_accessFault || ((pageFault || ppn_af) && pte_valid)) &&
+221:     Mux(
+222:       s2xlate && io.csr.hgatp.mode === Sv39x4,
+223:       full_gvpn(ptePPNLen - 1, GPAddrBitsSv39x4 - offLen) =/= 0.U,
+224:       Mux(
+225:         s2xlate && io.csr.hgatp.mode === Sv48x4,
+226:         full_gvpn(ptePPNLen - 1, GPAddrBitsSv48x4 - offLen) =/= 0.U,
+227:         false.B
+228:       )
+229:     )) || first_gvpn_check_fail
+257:   io.resp.valid := !idle && Mux(stage1Hit, stageHit_resp, normal_resp)
+258:   io.resp.bits.source := source
+259:   io.resp.bits.resp := Mux(stage1Hit || (l3Hit || l2Hit) && guestFault && !pte_valid, stage1, ptw_resp)
+260:   io.resp.bits.h_resp := Mux(gvpn_gpf, fake_h_resp, hptw_resp)
+323:   when (io.req.fire && io.req.bits.stage1Hit && (if (HasBitmapCheck) !jmp_bitmap_check_w else true.B)) {
+324:     idle := false.B
+325:     req_s2xlate := io.req.bits.req_info.s2xlate
+326:     s_last_hptw_req := false.B
+327:     hptw_resp_stage2 := false.B
+328:     need_last_s2xlate := false.B
+329:     hptw_pageFault := false.B
+330:     hptw_accessFault := false.B
+331:     full_gvpn_reg := io.req.bits.stage1.genPPN()
+332:   }
+367:     accessFault := false.B
+368:     idle := false.B
+369:     hptw_pageFault := false.B
+370:     hptw_accessFault := false.B
+371:     pte_valid := false.B
+372:     req_s2xlate := io.req.bits.req_info.s2xlate
+373:     when(io.req.bits.req_info.s2xlate === onlyStage2){
+489:   when(mem.resp.fire && w_mem_resp === false.B){
+490:     w_mem_resp := true.B
+491:     af_level := af_level - 1.U
+492:     gpf_level := Mux(mode === Sv39 && !pte_valid && !l2Hit, gpf_level - 2.U, gpf_level - 1.U)
+493:     pte_valid := true.B
+494:     update_full_gvpn_mem_resp := true.B
+495:     if (HasBitmapCheck) {
+496:       when (bitmap_enable) {
+578:   when (flush) {
+579:     idle := true.B
+580:     s_pmp_check := true.B
+581:     s_mem_req := true.B
+582:     s_llptw_req := true.B
+583:     w_mem_resp := true.B
+584:     accessFault := false.B
+585:     mem_addr_update := false.B
+586:     first_gvpn_check_fail := false.B
+587:     s_hptw_req := true.B
+588:     w_hptw_resp := true.B
+589:     s_last_hptw_req := true.B
+590:     w_last_hptw_resp := true.B
+591:     if (HasBitmapCheck) {
+592:       s_bitmap_check := true.B
+593:       w_bitmap_resp := true.B
+594:       whether_need_bitmap_check := false.B
+595:       bitmap_checkfailed := false.B
+596:     }
+597:   }
+
+FILE: /home/haoran/hw-bug-eval/kunminghu_v2_ras_fullchip_repro_20261016/source/src/main/scala/xiangshan/cache/mmu/PageTableCache.scala
+216: 
+217:   val sfence_dup = io.sfence_dup
+218:   val refill = io.refill.bits
+219:   val refill_prefetch_dup = io.refill.bits.req_info_dup.map(a => from_pre(a.source))
+220:   val refill_h = io.refill.bits.req_info_dup.map(a => Mux(a.s2xlate === allStage, onlyStage1, a.s2xlate))
+221:   val flush_dup = sfence_dup.zip(io.csr_dup).map(f => f._1.valid || f._2.satp.changed || f._2.vsatp.changed || f._2.hgatp.changed || f._2.priv.virt_changed)
+222:   val flush = flush_dup(0)
+377: 
+378:   val vpn_search = stageReq.bits.req_info.vpn
+379:   val h_search = MuxLookup(stageReq.bits.req_info.s2xlate, noS2xlate)(Seq(
+380:     allStage -> onlyStage1,
+381:     onlyStage1 -> onlyStage1,
+382:     onlyStage2 -> onlyStage2
+383:   ))
+384: 
+1207:     val l2vmidhit = VecInit(l2vmids.map(_.getOrElse(0.U) === sfence_dup(2).bits.id)).asUInt
+1208:     val spvmidhit = VecInit(spvmids.map(_.getOrElse(0.U) === sfence_dup(0).bits.id)).asUInt
+1209: 
+1210:     val l0hhit = VecInit(l0h.flatMap(_.map(h => h === onlyStage1 || h === onlyStage2))).asUInt
+1211:     val l1hhit = VecInit(l1h.flatMap(_.map(h => h === onlyStage1 || h === onlyStage2))).asUInt
+1212:     val l2hhit = VecInit(l2h.map(h => h === onlyStage1 || h === onlyStage2)).asUInt
+1213:     val sphhit = VecInit(sph.map(h => h === onlyStage1 || h === onlyStage2)).asUInt
+1214: 
+1215:     val hfenceg_gvpn = (sfence_dup(0).bits.addr << 2)(sfence_dup(0).bits.addr.getWidth - 1, offLen)
+1216:     val l0hashVpn = XORFold(hfenceg_gvpn(vpnLen - 1, vpnLen - PtwL0TagLen), l2tlbParams.hashVpnWidth)
+1217:     val l0vpnhit = VecInit(l0vpns.flatMap(_.map(_ === l0hashVpn))).asUInt
+1218:     val l0flushSetIdx = UIntToOH(genPtwL0SetIdx(hfenceg_gvpn))
+1219:     val l0flushMask = VecInit(l0flushSetIdx.asBools.map{a => Fill(l2tlbParams.l0nWays, a.asUInt)}).asUInt
+1220: 
+1221:     when(sfence_dup(0).bits.rs1) {
+1222:       when(sfence_dup(0).bits.rs2) {
+1223:         l0v := l0v & ~l0hhit
+1224:         l1v := l1v & ~l1hhit
+1225:         l2v := l2v & ~l2hhit
+1226:         spv := spv & ~sphhit
+1227:       }.otherwise {
+1228:         l0v := l0v & ~(l0hhit & l0vmidhit)
+1229:         l1v := l1v & ~(l1hhit & l1vmidhit)
+1230:         l2v := l2v & ~(l2hhit & l2vmidhit)
+1231:         spv := spv & ~(sphhit & spvmidhit)
+1232:       }
+1233:     }.otherwise {
+1234:       when(sfence_dup(0).bits.rs2) {
+1235:         l0v := l0v & ~(VecInit(l0h.flatMap(_.map(_ === onlyStage2))).asUInt & l0vpnhit & l0flushMask)
+1236:         spv := spv & ~(VecInit(sph.map(_ === onlyStage2)).asUInt & VecInit(sp.map(_.hit(
+1237:           hfenceg_gvpn,
+1238:           0.U,
+1239:           0.U,
+1240:           sfence_dup(0).bits.id,
+1241:           allType = true,
+1242:           ignoreID = true.B,
+1243:           sfence = isGSfence
+1244:         ))).asUInt)
+1245:       }.otherwise {
+1246:         l0v := l0v & ~(VecInit(l0h.flatMap(_.map(_ === onlyStage2))).asUInt & l0vmidhit & l0vpnhit & l0flushMask)
+1247:         spv := spv & ~(VecInit(sph.map(_ === onlyStage2)).asUInt & VecInit(sp.map(_.hit(
+1248:           hfenceg_gvpn,
+1249:           0.U,
+1250:           0.U,
+1251:           sfence_dup(0).bits.id,
+1252:           allType = true,
+1253:           sfence = isGSfence
+1254:         ))).asUInt)
+1255:       }
+
+FILE: /home/haoran/hw-bug-eval/kunminghu_v2_ras_fullchip_repro_20261016/source/src/main/scala/xiangshan/cache/mmu/MMUBundle.scala
+814:   def isStage1Gpf(mode: UInt) = {
+815:     val sv39_high = Cat(ppn_high, ppn) >> (GPAddrBitsSv39x4 - offLen)
+816:     val sv48_high = Cat(ppn_high, ppn) >> (GPAddrBitsSv48x4 - offLen)
+817:     !(Mux(mode === Sv39, sv39_high, Mux(mode === Sv48, sv48_high, 0.U)) === 0.U) && perm.v
+818:   }
+819: 
+820:   def isNapot(level: UInt): Bool = {
+821:     isLeaf() && n === true.B && ppn(3, 0) === 8.U && level === 0.U
+822:   }
+823: 
+824:   def getPerm() = {
+825:     val pm = Wire(new PtePermBundle)
+826:     pm.d := perm.d
+827:     pm.a := perm.a
+828:     pm.g := perm.g
+829:     pm.u := perm.u
+830:     pm.x := perm.x
+831:     pm.w := perm.w
+832:     pm.r := perm.r
+833:     pm
+834:   }
+835:   def getPPN() = {
+836:     Cat(ppn_high, ppn)
+837:   }
+838: 
+839:   def canRefill(levelUInt: UInt, s2xlate: UInt, pbmte: Bool, mode: UInt) = {
+840:     val canRefill = WireInit(false.B)
+841:     switch (s2xlate) {
+842:       is (allStage) {
+843:         canRefill := !isStage1Gpf(mode) && !isPf(levelUInt, pbmte)
+844:       }
+845:       is (onlyStage1) {
+846:         canRefill := !isAf() && !isPf(levelUInt, pbmte)
+847:       }
+848:       is (onlyStage2) {
+
+FILE: /home/haoran/hw-bug-eval/kunminghu_v2_ras_fullchip_repro_20261016/source/src/main/scala/xiangshan/cache/mmu/MMUConst.scala
+340:       3.U -> vpn(vpnnLen * 4 - 1, vpnnLen * 3))
+341:     )
+342:   }
+343: 
+344:   def getGVpnn(vpn: UInt, idx: UInt, mode: UInt): UInt = {
+345:     MuxLookup(idx, 0.U)(Seq(
+346:       0.U -> vpn(vpnnLen - 1, 0),
+347:       1.U -> vpn(vpnnLen * 2 - 1, vpnnLen),
+348:       2.U -> Mux(mode === Sv48, vpn(vpnnLen * 3 - 1, vpnnLen * 2), vpn(vpnnLen * 3 + 1, vpnnLen * 2)),
+349:       3.U -> vpn(vpnnLen * 4 + 1, vpnnLen * 3))
+350:     )
+351:   }
+
+FILE: /home/haoran/hw-bug-eval/kunminghu_v2_ras_fullchip_repro_20261016/source/difftest/src/test/csrc/common/ram.cpp
+32: #endif
+33: 
+34: SimMemory *simMemory = nullptr;
+35: 
+36: void init_ram(const char *image, uint64_t ram_size, bool random_mem, uint32_t seed) {
+37:   simMemory = new MmapMemory(image, ram_size, random_mem, seed);
+38: }
+39: 
+40: void load_ram_image(const char *image) {
+280: #endif // FUZZING
+281: }
+282: 
+283: MmapMemory::MmapMemory(const char *image, uint64_t n_bytes, bool random_mem, uint32_t seed)
+284:     : SimMemory(n_bytes), clone_full_mem(random_mem && seed != 0) {
+285:   // initialize memory using Linux mmap
+286:   ram = (uint64_t *)mmap(NULL, memory_size, PROT_READ | PROT_WRITE, MAP_ANON | MAP_PRIVATE | MAP_NORESERVE, -1, 0);
+287:   if (ram == (uint64_t *)MAP_FAILED) {
+288:     printf("Warning: Insufficient phisical memory\n");
+289:     memory_size = 128 * 1024 * 1024UL;
+290:     ram = (uint64_t *)mmap(NULL, memory_size, PROT_READ | PROT_WRITE, MAP_ANON | MAP_PRIVATE, -1, 0);
+291:     if (ram == (uint64_t *)MAP_FAILED) {
+292:       printf("Error: Cound not mmap 0x%lx bytes\n", memory_size);
+293:       assert(0);
+294:     }
+295:   }
+296:   Info("Using simulated %luMB RAM\n", memory_size / (1024 * 1024));
+297:   if (random_mem) {
+298:     if (seed == 0) {
+299:       Info("Skip memory random init for seed = 0\n");
+300:     } else {
+375:     return 0;
+376: #ifdef PMEM_CHECK
+377:   if (!simMemory->in_range_u64(rIdx)) {
+378:     printf("ERROR: ram rIdx = 0x%lx out of bound!\n", rIdx);
+379:     return 0;
+380:   }
+381: #endif // PMEM_CHECK
+382:   rIdx %= simMemory->get_size() / sizeof(uint64_t);
+383:   uint64_t rdata = simMemory->at(rIdx);
+384:   return rdata;
+385: }
+386: 
+387: void difftest_ram_write(uint64_t wIdx, uint64_t wdata, uint64_t wmask) {
+400: 
+401: uint64_t pmem_read(uint64_t raddr) {
+402:   if (raddr % sizeof(uint64_t)) {
+403:     printf("Warning: pmem_read only supports 64-bit aligned memory access\n");
+404:   }
+405:   raddr -= PMEM_BASE;
+406:   return difftest_ram_read(raddr / sizeof(uint64_t));
+407: }
+408: 
+409: void pmem_write(uint64_t waddr, uint64_t wdata) {
+
+FILE: /home/haoran/hw-bug-eval/kunminghu_v2_ras_fullchip_repro_20261016/source/difftest/src/test/csrc/common/ram.h
+140:   MmapMemory(const char *image, uint64_t n_bytes, bool random_mem, uint32_t seed);
+141:   virtual ~MmapMemory();
+142:   void load_image(const char *image);
+143:   uint64_t pad_img_size(uint64_t align);
+144:   void clone(std::function<void(void *, size_t)> func, bool skip_zero = false) {
+145:     size_t n_bytes = (skip_zero && !clone_full_mem) ? img_size : get_size();
+146:     func(ram, n_bytes);
+147:   }
+148:   uint64_t &at(uint64_t index) {
+149:     on_access(index);
+150:     return ram[index];
+151:   }
+152: 

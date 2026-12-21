@@ -1,0 +1,72 @@
+{
+  "programs": [
+    {
+      "name": "repro_traptval.bin",
+      "kind": "raw",
+      "origin": "adapted:case/attachments/issue-7186/source/repro_traptval.S",
+      "binary": "case/programs/bin/repro_traptval.bin",
+      "elf": "case/programs/elf/repro_traptval.elf",
+      "disasm": "case/programs/disasm/repro_traptval.disasm",
+      "source": "case/attachments/issue-7186/source/repro_traptval.S",
+      "assembly": "case/programs/src/repro_traptval.s",
+      "linker_script": "case/programs/src/link.ld",
+      "build_script": "case/programs/src/build.sh",
+      "elf_kind": "reconstructed",
+      "elf_origin": "rebuilt from adapted case/programs/src/repro_traptval.s using case/programs/src/build.sh (riscv64-unknown-elf-gcc -march=rv64gch_zicntr_zihpm_zicbom_zicboz_sstc -mabi=lp64d -nostdlib -nostartfiles -Wl,--no-relax -T case/programs/src/link.ld)",
+      "binary_sha256": "72252ca31ea3e5115471104acfa50b0fe7f7d5788b9a755f26bcdf6df9d6c50b",
+      "elf_sha256": "9bffd9ae8956982ffcf990d5eac20003bb408b82a87deceef6aa2349c1c6501e",
+      "disasm_sha256": "9c54a80fbb54eefc008489387b224491b9742e415a3c198a1a59285d952829d2",
+      "assembly_sha256": "d93a3d75a99a41c16114bc2c694e7989688cd3a4d09212730e0e658ee4b9729b",
+      "source_sha256": "cc707a8b23f008bf690e5b2f215403fc4b55caff244e8d42a97a5ace5242e59b",
+      "linker_script_sha256": "881cd3186c29ca3c77ba9270d9098bd2d46d15111db82f06b84d6890a0439c77",
+      "build_script_sha256": "7f556040ad73c89db7c44b5576279f41e02d648344cb78353234d5e6bcb518ed",
+      "rebuild": {
+        "command": "bash case/programs/src/build.sh <output-dir>",
+        "toolchain": "riscv64-unknown-elf-gcc",
+        "verified": true,
+        "bin_matches_retained": true,
+        "verification": "isolated rebuild from case/programs/src/repro_traptval.s produced byte-identical repro_traptval.bin / repro_traptval.elf / repro_traptval.disasm (cmp + SHA256 identical)",
+        "adaptation": "原始附件只有 repro_traptval.S 与 link.ld，无预编译 BIN/ELF。适配版保留 _start 至 case3 检查之前以及 s_trap (0x80000248)、s_irq_handler (0x80000270)、spec_jalr (0x800001b4)、case3_arch_jalr 标签 (0x800001b8) 与实际架构 jalr 指令 (0x800001c0) 的地址与触发序列，仅将 pass/fail 出口替换为等长跳转，并在其后追加 check_case3、UART RESULT 输出与 AM trap 退出。"
+      },
+      "key_addresses": {
+        "entry": "0x80000000",
+        "spec_jalr": "0x800001b4",
+        "case3_arch_jalr": "0x800001b8",
+        "case3_arch_jalr_instruction": "0x800001c0",
+        "s_trap": "0x80000248",
+        "s_irq_handler": "0x80000270",
+        "report_result": "0x800002f0",
+        "sig_buf": "0x80002000",
+        "irq_sepc_obs": "0x80002048",
+        "am_trap_exit": "0x800003dc"
+      },
+      "selfcheck": {
+        "mode": "uart_result_line_and_terminal_trap",
+        "regexes": [
+          "^RESULT: .* BUG_REPRODUCED$"
+        ],
+        "expected_outcomes": [
+          "good_trap"
+        ],
+        "issue_expected": "Case 1/2 controls 与 Case 3 架构 EX_IPF 均应报告 scause=12、sepc=stval=0xCAFEBABE00002000（与原始 issue 的 Spike 参考一致）；Case 3 的 STIP 中断应发生在 spec_jalr=0x800001b4，随后 s_irq_handler 重定向至 case3_arch_jalr 标签 0x800001b8，并在 0x800001c0 执行架构 jalr 跳转至 0xCAFEBABE00002000 取指失败。",
+        "issue_reported_signature": [
+          "Case 3 same-slot flushItself at spec_jalr=0x800001b4",
+          "Expected Case 3 sepc=stval=0xCAFEBABE00002000",
+          "Buggy RTL Case 3 sepc=stval=0xDEADBEEF00001000"
+        ],
+        "note": "程序通过 UART 输出 RESULT 行作为自检签名：fail=0 PASS 表示修复/无 bug 行为；fail=3 BUG_REPRODUCED 表示 Case 3 的 scause=12 且 sepc=stval 等于推测目标 0xDEADBEEF00001000 且 irq_sepc=spec_jalr。当前打包 EMU 的 AM trap 退出码路径会把 a0!=0 仍打印为 HIT GOOD TRAP，因此不能以 HIT BAD TRAP 作为证据，UART RESULT 行为主证据。"
+      },
+      "note": "案例程序由 issue 原始附件 case/attachments/issue-7186/source/repro_traptval.S 适配而来，用于标准 --no-diff EMU 运行：增加 UART RESULT 自检输出与 AM trap 退出，保留关键指令地址与触发序列；原始附件未提供预编译 BIN/ELF，case/programs/{bin,elf,disasm}/repro_traptval.* 均由适配后的 repro_traptval.s 重建，且隔离重建逐字节一致。",
+      "warnings": [
+        "原始 issue 使用自定义 XSTop Verilator testbench（独立 C++ testbench，非 emu/TestHarness）并与 Spike 对比；本次使用标准打包 --no-diff EMU 与适配后的 UART 自检程序，触发机制保持一致。",
+        "原始附件只提供 repro_traptval.S 与 link.ld，未提供 BIN/ELF；包内 BIN/ELF/disasm 为本地工具链重建产物（elf_kind=reconstructed），不声称与不存在的原始 ELF 一致。",
+        "打包 EMU 的 AM trap 退出码路径存在缺陷：a0=3 时仍输出 HIT GOOD TRAP；本次以 UART RESULT 行（fail=3 BUG_REPRODUCED）作为主自检证据，不以 HIT BAD TRAP 判定。"
+      ]
+    }
+  ],
+  "warnings": [
+    "repro_traptval.s 由 issue 附件 repro_traptval.S 适配（增加 UART 自检、AM trap 退出和等长 pass/fail 跳转），关键代码地址 spec_jalr=0x800001b4、case3_arch_jalr=0x800001b8（标签，实际 jalr 在 0x800001c0）、s_trap=0x80000248、s_irq_handler=0x80000270 保持不变。",
+    "原始附件未提供 BIN/ELF，case/programs/{bin,elf,disasm} 为重建产物；隔离重建与保留文件逐字节一致。",
+    "打包 EMU 的 AM trap 退出码路径有缺陷（a0=3 仍报 HIT GOOD TRAP），故使用 UART RESULT 行而非 HIT BAD TRAP 作为自检主证据。"
+  ]
+}

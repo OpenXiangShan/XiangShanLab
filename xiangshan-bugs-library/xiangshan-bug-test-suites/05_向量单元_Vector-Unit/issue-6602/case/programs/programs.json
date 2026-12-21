@@ -1,0 +1,52 @@
+{
+  "programs": [
+    {
+      "name": "poc.elf",
+      "kind": "elf",
+      "origin": "constructed: issue attachment source/program-03.S (also inlined in description.md)",
+      "elf": "case/programs/elf/poc.elf",
+      "disasm": "case/programs/disasm/poc.disasm",
+      "assembly": "case/programs/src/poc.s",
+      "binary": "case/programs/bin/poc.bin",
+      "elf_sha256": "44aa869bc85be35b25bde75ede691ef91f2fe443dd52301147f8ec453d702fb4",
+      "disasm_sha256": "c2899110547867784ebcc7efa9f8c34a072e27e8ebe0f0857196bbf3503abc4d",
+      "assembly_sha256": "6e41ee67308a162de35bcf2192b1d2689e459d291a1c9557fe476bc57c5b251b",
+      "binary_sha256": "fa02fe38fbfa538f2b86d2c0046ef90f917ea1711aaadcb76620e182fe1f84f9",
+      "note": "Self-contained PoC from issue attachment source/program-03.S, built with case/programs/src/link.ld and case/programs/src/build.sh. The retained ELF used for the recorded runs was built with xPack GNU RISC-V Embedded GCC 15.2.0 (-march=rv64gcv -mabi=lp64d). Rebuilding reproduces the BIN image and objdump disassembly byte-for-byte; the rebuilt ELF differs in exactly 6 bytes (offsets 4452-4457) inside the embedded object/plugin filename, with identical loadable code/data, section layout and entry point.",
+      "rebuild": {
+        "toolchain": "xPack GNU RISC-V Embedded GCC 15.2.0 (riscv64-unknown-elf-gcc wrapper)",
+        "march": "rv64gcv",
+        "mabi": "lp64d",
+        "source": "case/programs/src/poc.s",
+        "linker_script": "case/programs/src/link.ld",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh <output-dir>",
+        "rebuilt_elf_sha256": "9d6fd02c0565d0a3fefa4c3b43dcf0779fbe318294afcf63440669dcacc5d56a",
+        "rebuilt_bin_sha256": "fa02fe38fbfa538f2b86d2c0046ef90f917ea1711aaadcb76620e182fe1f84f9",
+        "original_bin_sha256": "fa02fe38fbfa538f2b86d2c0046ef90f917ea1711aaadcb76620e182fe1f84f9",
+        "rebuilt_disasm_sha256": "c2899110547867784ebcc7efa9f8c34a072e27e8ebe0f0857196bbf3503abc4d",
+        "bin_byte_identical": true,
+        "disasm_byte_identical": true,
+        "elf_byte_identical": false,
+        "elf_difference_note": "Rebuilt BIN and disassembly match byte-for-byte (SHA256 fa02fe38... / c2899110...). The rebuilt ELF differs only in 6 bytes at offsets 4452-4457 (embedded object/plugin filename); loadable sections, addresses and behavior are unchanged. The retained ELF (SHA256 44aa869b...) was the one used for both recorded runs."
+      },
+      "key_addresses": {
+        "entry": "0x80000000",
+        "vsetivli_vl0": "0x80000020",
+        "csrw_sstatus": "0x80000034",
+        "target_vle64": "0x80000038",
+        "exit_a_vs_clean": "0x80000050",
+        "exit_b_vs_dirty": "0x80000054",
+        "trap_handler": "0x80000058",
+        "exit_c_illegal": "0x80000064",
+        "difftest_mismatch_pc": "0xffff2efa24e3c5ae"
+      }
+    }
+  ],
+  "warnings": [
+    "issue 附件未提供预编译 ELF；poc.elf 由 source/program-03.S 按 description.md 的 link.ld/build 命令现场构建，BIN 与反汇编可逐字节重建，重建 ELF 仅有 6 字节嵌入对象文件名差异。",
+    "description.md 明确指定 MinimalConfig；NUM_CORES 未显式给出，按 verified MinimalConfig/1-core EMU 索引行、构建日志 --num-cores 1 与单 Core 0 运行日志采用 1 core。",
+    "本次运行指定 --ram-size=256MB；程序访问范围 0x80000000-0x80001000，不影响 mstatus.VS 行为。",
+    "metadata.json 标明 has_comments=false；未抓取或伪造 GitHub 评论。"
+  ]
+}

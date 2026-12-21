@@ -1,0 +1,135 @@
+{
+  "number": 6500,
+  "title": "WFI woken by an interrupt: if the next instruction is a load/store/CSR/fence it executes before the trap is taken (mepc = wfi+6/+8 instead of wfi+4)",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/6500",
+  "branch": "kunminghu-v2",
+  "metadata": {
+    "number": 6500,
+    "title": "WFI woken by an interrupt: if the next instruction is a load/store/CSR/fence it executes before the trap is taken (mepc = wfi+6/+8 instead of wfi+4)",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/6500",
+    "state": "open",
+    "labels": [
+      "type: bug/reported",
+      "module: backend"
+    ],
+    "author": "oChunCai",
+    "created_at": "2026-09-06T15:01:08Z",
+    "updated_at": "2026-09-07T07:02:07Z",
+    "submitted_at": "2026-09-06",
+    "source_files": [
+      "issue-6500/source/wfi-mepc-poc-results.zip",
+      "issue-6500/source/program-01.scala",
+      "issue-6500/source/program-02.txt",
+      "issue-6500/source/program-03.txt",
+      "issue-6500/source/program-04.txt"
+    ],
+    "archive_files": [
+      "issue-6500/source/wfi-mepc-poc-results.zip"
+    ],
+    "branch": "kunminghu-v2",
+    "rtl_commit": "",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": false,
+    "commit_log_files": [],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "commit_candidates": [
+    {
+      "sha": "2e148b41d52307bb90d0e7812462dacd90bc8b33",
+      "source": "description.md Environment; runtime EMU marker; artifacts/emulator/build.log:12896-12897",
+      "reason": "触发版本 RTL commit。description.md Environment 明确给出 `XiangShan kunminghu-v2, commit 2e148b4 (2026-03-16), DefaultConfig (--issue E.b)`；匹配的 verified EMU 内嵌 marker 为 `Core  0's Commit SHA is: 2e148b41d5, dirty: 0`，build.log L12896-12897 记录 `[CommitIDModule] SHA=2e148b41d5`、`dirty=0`，本地 XiangShan 仓库解析为完整提交 2e148b41d52307bb90d0e7812462dacd90bc8b33。metadata.json 的 rtl_commit 字段为空；附带的原始 emu_nodiff_trimmed.log 第 4 行 marker 为 `2acbf327cf`，与 issue 声明提交不同，作为附件来源差异记录。"
+    },
+    {
+      "sha": "e79a6313ecb05b3beb85954baf555bcfe427eae9",
+      "source": "XiangShan 2e148b41d52307bb90d0e7812462dacd90bc8b33 submodule ready-to-run",
+      "reason": "触发版本对应的 ready-to-run 子模块提交（非 XiangShan RTL 提交），issue Environment 提到 ready-to-run NEMU/Spike 版本；本次采用 `--no-diff` 自检程序，不依赖该子模块中的参考库，`artifacts/references/` 不包含参考动态库。"
+    }
+  ],
+  "configuration": {
+    "branch": "kunminghu-v2",
+    "rtl_commit": "2e148b41d52307bb90d0e7812462dacd90bc8b33",
+    "rtl_commit_source": "explicit: description.md Environment `commit 2e148b4`; confirmed by runtime EMU marker 2e148b41d5 and build.log CommitIDModule",
+    "emu_config": "DefaultConfig",
+    "emu_config_source": "explicit: description.md Environment `DefaultConfig (--issue E.b)`",
+    "cores": 1,
+    "cores_source": "inferred: issue does not state core count; verified DefaultConfig/1-core EMU index row, build.log `--num-cores 1`, runtime log only Core 0, and XiangShan Makefile default NUM_CORES=1",
+    "ram_size": "8386560MB (run argument --ram-size=8386560MB; matches original log `Using simulated 8386560MB RAM`)",
+    "issue_reported_run_command": "./build/emu -i csr-misc-poc-riscv64-xs.bin --no-diff",
+    "run_command": [
+      "artifacts/emulator/emu-2e148b41d52307bb90d0e7812462dacd90bc8b33",
+      "-i",
+      "case/programs/bin/wfi-ld-min.bin",
+      "--no-diff",
+      "--ram-size=8386560MB",
+      "-I",
+      "5000",
+      "-C",
+      "20000",
+      "--dump-wave-full",
+      "--wave-path=run/wave_full/wfi-ld-min-selfcheck.vcd"
+    ],
+    "difftest": false
+  },
+  "reference": "selfcheck",
+  "reference_command": "artifacts/emulator/emu-2e148b41d52307bb90d0e7812462dacd90bc8b33 -i case/programs/bin/wfi-ld-min.bin --no-diff --ram-size=8386560MB -I 5000 -C 20000",
+  "difftest": false,
+  "selfcheck": true,
+  "expected_behavior": "按 RISC-V Privileged ISA §3.3.3 WFI，当 enabled interrupt（本程序为 machine timer interrupt, MTI）在 hart 因 WFI 停顿时 pending，trap 必须在该 WFI 的下一条指令上被接收，即 `mepc = wfi_pc + 4`。本程序 `wfi` 位于 `0x8000004c`，下一条是 `0x80000050` 的 2 字节压缩 `c.ld a0,0(s0)`（反汇编显示为 `ld a0,0(s0)`，编码 `6008`），再下一条是 `0x80000052` 的 `nop`。因此期望 trap 的 `mcause=0x8000000000000007`、`mepc=0x80000050`，handler 先执行并把 `flag` 写成 1，随后返回再执行 `c.ld`，读取 `ld_flag=1`。",
+  "actual_behavior": "在匹配的 RTL EMU 上，wfi 被 MTI 唤醒后 `c.ld` 在 trap 前提交并读取旧值：`mcause=0x8000000000000007 mepc=0x80000052`，即 trap 落在 `nop` 上，`mepc-wfi=6`，`ld_flag=0`。程序输出 `RESULT: mcause=0x8000000000000007 mepc_wfi=6 ld_flag=0 BUG_REPRODUCED`，随后在 `0x8000011c` 触发预期 bad trap（instrCnt=800, cycleCnt=12079）。同一 issue 的原始附件程序在 `[C]` 组也报告 `wfi;ld`/`wfi;sd` 为 `mepc-wfi=+6`、`wfi;csrr`/`wfi;fence` 为 `+8`、`wfi;ld x3` 为 `+10`。",
+  "assertion_text": "RESULT: mcause=0x8000000000000007 mepc_wfi=6 ld_flag=0 BUG_REPRODUCED (HIT BAD TRAP at 0x8000011c)",
+  "target_pc": "0x80000052",
+  "target_instruction": "80000052: 0001 nop",
+  "failing_pc": "0x80000052",
+  "failing_pc_note": "`0x80000052` 是实际 trap 的 mepc（WFI 之后的 `nop`），用于波形 C5 与运行日志一致性的核对。按 RISC-V 规范期望的 trap PC 应为 `0x80000050`（`wfi+4`，即 `c.ld`）；实际 `c.ld` 在 trap 前已提交并读取旧 flag=0。",
+  "expected_trap_pc": "0x80000050",
+  "observed_trap_pc": "0x80000052",
+  "wfi_pc": "0x8000004c",
+  "next_instruction_pc": "0x80000050",
+  "observed_trap_instruction_pc": "0x80000052",
+  "references": {
+    "expected_mepc": "0x0000000000000050",
+    "observed_mepc": "0x0000000000000052",
+    "mcause": "0x8000000000000007",
+    "wfi_pc": "0x8000004c",
+    "next_instruction_pc": "0x80000050",
+    "next_instruction": "c.ld a0,0(s0) (bits 6008)",
+    "observed_trap_instruction_pc": "0x80000052",
+    "observed_trap_instruction": "nop (bits 0001)",
+    "expected_ld_flag": 1,
+    "observed_ld_flag": 0
+  },
+  "comments_count": 0,
+  "comments_note": "metadata.json 标明 has_comments=false；issue 目录无 comments.md/comments.json，未抓取 GitHub 评论。",
+  "evidence": {
+    "archive": "source/wfi-mepc-poc-results.zip",
+    "archive_members": [
+      "wfi-mepc-poc-results/src/main.c",
+      "wfi-mepc-poc-results/Makefile",
+      "wfi-mepc-poc-results/build/csr-misc-poc-riscv64-xs.bin",
+      "wfi-mepc-poc-results/ISSUE.md",
+      "wfi-mepc-poc-results/emu_nodiff_trimmed.log"
+    ],
+    "original_program": "csr-misc-poc-riscv64-xs.bin",
+    "original_program_sha256": "68dfe4d0ddde65eaefb3135dbb5e3df40fecb291af829b50d894a3ed83cd4eed",
+    "original_log": "case/original_logs/emu_nodiff_trimmed.log",
+    "original_log_sha256": "3d4e08db60ec76e16209a6d15d6121e0be53bff1ee858267b00ded477961b35e",
+    "original_log_commit_marker": "L4: Core  0's Commit SHA is: 2acbf327cf, dirty: 0",
+    "original_log_commit_note": "原始附件日志的 marker 为 2acbf327cf；issue Environment 与本次实际匹配的 verified EMU 为 2e148b4，二者差异作为附件来源限制记录，不将原始日志当作 2e148b4 的运行记录。",
+    "original_log_wfi_ld": "L27: [C] wfi;ld     delay= 4  traps=1 cause=0x8000000000000007  mepc-wfi=+6  ld-after-wfi read flag=0 (stale: load ran before handler)  VIOLATION: mepc != wfi+4",
+    "original_log_metrics": "L53: Core-0 instrCnt = 182,769, cycleCnt = 531,111, IPC = 0.344126",
+    "constructed_program": "wfi-ld-min.bin",
+    "constructed_run_log": "run/runs/wfi-ld-min-selfcheck/emu.log",
+    "constructed_run_result": "L8: RESULT: mcause=0x8000000000000007 mepc_wfi=6 ld_flag=0 BUG_REPRODUCED",
+    "constructed_run_bad_trap": "L29830: Core 0: HIT BAD TRAP at pc = 0x8000011c",
+    "rtl_sources": [
+      "src/main/scala/xiangshan/backend/rob/Rob.scala:404-423",
+      "src/main/scala/xiangshan/backend/rob/Rob.scala:572-576",
+      "src/main/scala/xiangshan/backend/rob/Rob.scala:1137-1151",
+      "src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala:1141-1142"
+    ]
+  }
+}

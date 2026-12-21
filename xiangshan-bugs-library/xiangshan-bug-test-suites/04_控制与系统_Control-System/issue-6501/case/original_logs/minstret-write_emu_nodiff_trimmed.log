@@ -1,0 +1,30 @@
+emu compiled at Jan  1 1980, 00:00:00
+[INFO] init for constantin: loaded from init.
+Using simulated 32768B flash
+Core  0's Commit SHA is: 2acbf327cf, dirty: 0
+Using simulated 8386560MB RAM
+The image is /data/xs-env/nexus-am/apps/minstret-write-poc/build/minstret-write-poc-riscv64-xs.bin
+=== minstret explicit-write semantics (candidate 0398) ===
+mcountinhibit=0
+csrw minstret,X ; csrr                       -> X+1   (spec: X+0)   <-- MISMATCH
+csrw minstret,X ; csrr  (again)              -> X+1   (spec: X+0)   <-- MISMATCH
+csrw ; 1x addi ; csrr                        -> X+1   (spec: X+1)
+csrw ; 2x addi ; csrr                        -> X+1   (spec: X+2)   <-- MISMATCH
+csrw ; 4x addi ; csrr                        -> X+1   (spec: X+4)   <-- MISMATCH
+csrw ; 16x addi ; csrr                       -> X+1   (spec: X+16)   <-- MISMATCH
+csrw ; 64x addi ; csrr                       -> X+8   (spec: X+64)   <-- MISMATCH
+csrw ; 4x nop(4B) ; csrr                     -> X+1   (spec: X+4)   <-- MISMATCH
+csrw ; 64x nop(4B) ; csrr                    -> X+23   (spec: X+64)   <-- MISMATCH
+csrw ; csrr ; csrr   (2nd read)              -> X+1   (spec: X+1)
+csrw ; fence ; csrr                          -> X+2   (spec: X+1)   <-- MISMATCH
+csrw ; csrw mscratch ; csrr                  -> X+2   (spec: X+1)   <-- MISMATCH
+csrr ; csrr                                  -> delta 0   (spec: 1)   <-- MISMATCH
+csrr ; 16x addi ; csrr                       -> delta 0   (spec: 17)   <-- MISMATCH
+csrr ; 64x addi ; csrr                       -> delta 31   (spec: 65)   <-- MISMATCH
+IR=1: csrw minstret,X ; csrr                 -> X+0   (spec: X+0)
+IR=1: csrw ; 4x addi ; csrr                  -> X+0   (spec: X+0)
+=== DEVIATION: minstret write/read does not follow norm:mcycle_minstret_wr ===
+[0m[35mCore-0 instrCnt = 54,693, cycleCnt = 157,672, IPC = 0.346878
+[0m[34mSeed=0 Guest cycle spent: 157,678 (this will be different from cycleCnt if emu loads a snapshot)
+[0m[34mHost time spent: 112,746ms
+[0ml2cache.slices_3.grantBuf: max_grant_grantack_period_max,                    0

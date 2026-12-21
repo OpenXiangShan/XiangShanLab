@@ -1,0 +1,106 @@
+{
+  "number": 6501,
+  "title": "`csrw minstret, X` followed by `csrr` reads X+1: the writing instruction's own retirement is added after the write",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/6501",
+  "branch": "kunminghu-v2",
+  "metadata": {
+    "number": 6501,
+    "title": "[Bug] `csrw minstret, X` followed by `csrr` reads X+1: the writing instruction's own retirement is added after the write",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/6501",
+    "state": "open",
+    "labels": [
+      "type: bug/reported",
+      "module: unknown"
+    ],
+    "author": "oChunCai",
+    "created_at": "2026-09-06T15:08:03Z",
+    "updated_at": "2026-09-09T06:54:24Z",
+    "submitted_at": "2026-09-06",
+    "source_files": [
+      "issue-6501/source/minstret-write-poc-results.zip",
+      "issue-6501/source/program-01.scala",
+      "issue-6501/source/program-02.txt",
+      "issue-6501/source/program-03.txt",
+      "issue-6501/source/program-04.txt"
+    ],
+    "archive_files": [
+      "issue-6501/source/minstret-write-poc-results.zip"
+    ],
+    "branch": "kunminghu-v2",
+    "rtl_commit": "",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": false,
+    "commit_log_files": [],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "commit_candidates": [
+    {
+      "sha": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+      "source": "description.md Environment; case/original_logs/minstret-write_emu_nodiff_trimmed.log:5; local XiangShan git history",
+      "reason": "原始日志第 5 行为 `Core  0's Commit SHA is: 2acbf327cf, dirty: 0`，description.md Environment 明确给出 `commit 2acbf327c`，本地 XiangShan 仓库解析为完整提交 2acbf327cf7fb514593acc00d4c41117ec499e08；这是本次复现的触发版本。"
+    },
+    {
+      "sha": "b2a4d86d0661460275b2ec41592c03b493361426",
+      "source": "local XiangShan git history",
+      "reason": "后续修复提交（不是触发版本）：`fix(csr): prevent minstret from counting its own writing instruction (#6501)`。提交说明明确记录显式写 minstret 后同一指令的退休增量会污染新值，并引入 `written` 状态抑制首个非零退休批次。"
+    },
+    {
+      "sha": "5d393413277b3fab3043be145a1d48710586babf",
+      "source": "description.md Environment and Additional context",
+      "reason": "报告写作时的 kunminghu-v2 HEAD，description 指出其 L353-360 具有相同逻辑；它不是原始日志对应的触发版本，因此未用于本次复现。"
+    }
+  ],
+  "configuration": {
+    "branch": "kunminghu-v2",
+    "rtl_commit": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+    "rtl_commit_source": "explicit: description.md Environment `commit 2acbf327c`; case/original_logs/minstret-write_emu_nodiff_trimmed.log:5",
+    "emu_config": "DefaultConfig",
+    "emu_config_source": "explicit: description.md Environment `DefaultConfig (--issue E.b)`",
+    "cores": 1,
+    "cores_source": "inferred from verified DefaultConfig/1-core EMU index row, artifacts/emulator/build.log `--num-cores 1`, and single Core 0 runtime log",
+    "ram_size": "default (original log line 6 reports `Using simulated 8386560MB RAM`)",
+    "issue_reported_run_command": "./build/emu -i minstret-write-poc-riscv64-xs.bin --no-diff",
+    "run_command": [
+      "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08",
+      "-i",
+      "case/programs/bin/minstret_write_minimal.bin",
+      "--no-diff",
+      "-I",
+      "100000",
+      "-C",
+      "12000",
+      "--dump-wave-full",
+      "--wave-path=run/wave_full/minstret_write_minimal.bin-selfcheck.vcd"
+    ],
+    "difftest": false
+  },
+  "reference": "selfcheck",
+  "reference_command": "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08 -i case/programs/bin/minstret_write_minimal.bin --no-diff -I 100000 -C 12000",
+  "difftest": false,
+  "selfcheck": true,
+  "expected_behavior": "`csrw minstret, t0`（t0=0x1000，PC=0x80000008）执行后，紧随其后的 `csrr t1, minstret`（PC=0x8000000c）应按 RISC-V Privileged Architecture v20260120 Volume II §3.1.10 读取 0x1000；程序应走正确分支并输出 `RESULT: OK minstret=X`。",
+  "actual_behavior": "在匹配 RTL 提交 2acbf327cf7fb514593acc00d4c41117ec499e08 的 DefaultConfig 1-core EMU 上，`csrw minstret, t0` 写入 0x1000 后，同一 `csrw` 的退休计数稍后被加回，导致 `csrr t1, minstret` 在 PC 0x8000000c 读取 minstret=0x1001。程序因此输出 `RESULT: BUG minstret=X+1`，并在 PC 0x8000002c 触发 HIT BAD TRAP；日志记录 instrCnt=226、cycleCnt=10,715，与 issue 描述的 X+1 偏差一致。",
+  "assertion_text": "RESULT: BUG minstret=X+1; HIT BAD TRAP at pc = 0x8000002c",
+  "target_pc": "0x8000000c",
+  "target_instruction": "8000000c: b0202373 csrr t1,minstret",
+  "failing_pc": "0x8000000c",
+  "mismatch_pc": null,
+  "terminal_pc": "0x8000002c",
+  "references": {
+    "spec": "RISC-V Privileged Architecture v20260120, Volume II, §3.1.10 Hardware Performance Monitor, printed page 46 / PDF page 53: `Any CSR write takes effect after the writing instruction has otherwise completed.`",
+    "rtl": "XiangShan 2acbf327cf7fb514593acc00d4c41117ec499e08, src/main/scala/xiangshan/backend/fu/NewCSR/MachineLevel.scala:353-361",
+    "fix": "b2a4d86d0661460275b2ec41592c03b493361426, src/main/scala/xiangshan/backend/fu/NewCSR/MachineLevel.scala:353-372"
+  },
+  "comments_count": 0,
+  "comments_note": "metadata.json 标明 has_comments=false；未抓取或伪造 GitHub 评论。",
+  "evidence": [
+    "run/runs/minstret_write_minimal.bin-selfcheck/emu.log:5: Core  0's Commit SHA is: 2acbf327cf, dirty: 0",
+    "run/runs/minstret_write_minimal.bin-selfcheck/emu.log:8: RESULT: BUG minstret=X+1",
+    "run/runs/minstret_write_minimal.bin-selfcheck/emu.log:29830: HIT BAD TRAP at pc = 0x8000002c",
+    "case/original_logs/minstret-write_emu_nodiff_trimmed.log: `csrw minstret,X ; csrr -> X+1 (spec: X+0) <-- MISMATCH`"
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "number": 6976,
+  "title": "StoreQueue: `needCancel` misses the flush-itself case while `vecExceptionFlag` is set",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/6976",
+  "branch": "kunminghu-v2",
+  "metadata": {
+    "number": 6976,
+    "title": "StoreQueue: `needCancel` misses the flush-itself case while `vecExceptionFlag` is set",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/6976",
+    "state": "closed",
+    "labels": [
+      "type: bug/reported",
+      "module: memory",
+      "version: kunminghu-v2"
+    ],
+    "author": "DFPMTS",
+    "created_at": "2026-11-15T15:42:08Z",
+    "updated_at": "2026-11-20T03:27:10Z",
+    "submitted_at": "2026-11-15",
+    "source_files": [
+      "issue-6976/source/sq-vecexc-selfflush-repro.zip",
+      "issue-6976/source/program-01.scala",
+      "issue-6976/source/program-02.scala",
+      "issue-6976/source/program-03.scala",
+      "issue-6976/source/program-04.scala",
+      "issue-6976/source/program-05.txt"
+    ],
+    "archive_files": [
+      "issue-6976/source/sq-vecexc-selfflush-repro.zip"
+    ],
+    "branch": "kunminghu-v2",
+    "rtl_commit": "",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": false,
+    "commit_log_files": [],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "commit_candidates": [
+    {
+      "sha": "f7e05ec27c6b9df47cb4cec69ab5149f5fb10858",
+      "source": "description.md",
+      "reason": "Issue Environment 明确给出 XiangShan kunminghu-v2 f7e05ec27c、KunminghuV2Config、1 core；包内 EMU 内嵌 marker 为 f7e05ec27c, dirty: 0，build.log 记录 KunminghuV2Config、--num-cores 1、unshare/make rc=0。"
+    }
+  ],
+  "expected_behavior": "当向量 store 触发异常并保持 StoreQueue.vecExceptionFlag 置位时，后续已带 decode 异常、不会 issue 的 store-class uop（例如 mstatus.FS=Off 时的 fsd）自刷新必须取消它自己的 SQ entry；随后 fence rw,rw 应能完成，复现程序应以 HIT GOOD TRAP 结束。",
+  "actual_behavior": "在精确匹配 commit f7e05ec27c（KunminghuV2Config，1 core）的 RTL EMU 上，repro.bin 执行 72 条指令后在 m_trap finish 的 fence rw,rw（0x80000170）永久等待，运行到 60,000 周期上限并输出 EXCEEDING CYCLE/INSTR LIMIT；control.bin 在 mstatus.FS=Initial 时正常输出 HIT GOOD TRAP at pc = 0x800001c0（instrCnt=184，cycleCnt=4,882）。",
+  "assertion_text": "repro.bin: Core 0: EXCEEDING CYCLE/INSTR LIMIT; Core-0 instrCnt = 72, cycleCnt = 60,000\ncontrol.bin: Core 0: HIT GOOD TRAP at pc = 0x800001c0; Core-0 instrCnt = 184, cycleCnt = 4,882",
+  "failing_pc": "0x80000170",
+  "triggering_instruction_pc": "0x80000100",
+  "failing_instruction": "m_trap finish 中的 fence rw,rw（0x80000170）等待 StoreQueue 清空而永久阻塞；触发链为 0x800000e8 vsse32.v 的 store access fault 后，在 vecExceptionFlag 置位期间 0x80000100 的 fsd（FS=Off，decode illegal instruction）自刷新但 SQ entry 未被取消",
+  "mismatch_pc": "0x80000170",
+  "reference_command": "artifacts/emulator/emu-f7e05ec27c6b9df47cb4cec69ab5149f5fb10858-KunminghuV2Config -i case/programs/bin/repro.bin --no-diff -C 60000 --dump-wave-full",
+  "configuration": {
+    "config": "KunminghuV2Config",
+    "cores": 1,
+    "reference_model": "selfcheck",
+    "flags": [
+      "--no-diff",
+      "-C",
+      "60000"
+    ],
+    "note": "无外部参考模型；repro 以周期上限限制判定挂死，control 以 HIT GOOD TRAP 作为对照。"
+  }
+}

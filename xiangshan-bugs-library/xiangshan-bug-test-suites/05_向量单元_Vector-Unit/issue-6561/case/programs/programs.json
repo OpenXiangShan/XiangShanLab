@@ -1,0 +1,48 @@
+{
+  "programs": [
+    {
+      "name": "seeds_28_.elf",
+      "kind": "elf",
+      "origin": "source/seeds_28_.zip:seeds_28_.elf",
+      "elf": "case/programs/elf/seeds_28_.elf",
+      "disasm": "case/programs/disasm/seeds_28_.disasm",
+      "assembly": "case/programs/src/seeds_28_.s",
+      "elf_sha256": "0b0d7e67aaf2ea08c6d101a61b88cf436e4215914c82268a1b26457e0c4563de",
+      "disasm_sha256": "0b6731bd43318378aa756dd29be3d134f469b864e1f92095baae68c69a8eb2de",
+      "assembly_sha256": "52cc0c4b33b1fda7260d7e96c3427d111b491695771c1115636a2f0b0028fa9b",
+      "note": "Prebuilt ELF from issue attachment source/seeds_28_.zip. A lossless assembly source was generated from the ELF (all section bytes emitted via .half/.byte with original labels), together with link.ld and build.sh. Rebuilding with xPack GNU RISC-V Embedded GCC 15.2.0 reproduces the retained BIN image and all loadable section addresses/sizes/flags byte-for-byte; the rebuilt ELF differs only in .riscv.attributes (newer binutils adds implied zca/zcd/zaamo/zalrsc), symbol mapping symbols/file name and resulting metadata offsets.",
+      "rebuild": {
+        "toolchain": "xPack GNU RISC-V Embedded GCC 15.2.0 (riscv64-unknown-elf-gcc wrapper)",
+        "march": "rv64imafdcv_zicsr_zifencei_zmmul_zfh_zfhmin_zbb_zbc_zbkb_zbkx_zbs_zknd_zkne_zknh",
+        "mabi": "lp64d",
+        "source": "case/programs/src/seeds_28_.s",
+        "linker_script": "case/programs/src/link.ld",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh <output-dir>",
+        "rebuilt_elf_sha256": "aebf6ecf9e656f5d7a86df1889b46d1a6abf2220f171e830f7e55d8f0519439e",
+        "rebuilt_bin_sha256": "07472f48a7683d8a3bffeda659061c3482b679c3c0a7292f92ebc0835db306c4",
+        "original_bin_sha256": "07472f48a7683d8a3bffeda659061c3482b679c3c0a7292f92ebc0835db306c4",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true,
+        "elf_byte_identical": false,
+        "elf_difference_note": "Rebuilt BIN image (objcopy -O binary from the original ELF) is byte-for-byte identical (SHA256 07472f48...); all five loadable sections keep exact addresses/sizes/alignments and file offsets (0x1000, 0x3000, 0x3048, 0x3070, 0x4000). The rebuilt ELF differs only in .riscv.attributes, gas mapping symbols/file symbol and section-header offsets."
+      },
+      "key_addresses": {
+        "entry": "0x80000000",
+        "main": "0x80001020",
+        "csrrw_sstatus": "0x80001030",
+        "target_vsseg4e32": "0x80001034",
+        "mismatch_pc": "0x80000154"
+      },
+      "binary": "case/programs/bin/seeds_28_.bin",
+      "binary_sha256": "07472f48a7683d8a3bffeda659061c3482b679c3c0a7292f92ebc0835db306c4"
+    }
+  ],
+  "warnings": [
+    "issue 附件仅提供预编译 ELF，无原始汇编；已从 ELF 生成无损 .s/link.ld/build.sh，重建 BIN 逐字节一致，重建 ELF 的 .riscv.attributes 与符号元数据因工具链版本差异不完全一致。",
+    "description.md 明确指定 DefaultConfig；NUM_CORES 未显式给出，按 verified DefaultConfig/1-core EMU 索引行、构建日志 --num-cores 1 与单 Core 0 运行日志采用 1 core。",
+    "原始运行日志使用默认 8386560MB RAM；本次运行指定 --ram-size=256MB，程序访问范围 0x80000000-0x80102000，且 difftest 差异与原始日志逐项一致。",
+    "metadata.json 标明 has_comments=false；未抓取或伪造 GitHub 评论。",
+    "NEMU 参考库 commit b9801f058e14d28a860ef32d0d692fedce46ed67 来自 RTL b36a1a2a57 的 ready-to-run 子模块 5a63554d commit message；无法从独立 NEMU 仓库对象验证二进制内嵌 commit。"
+  ]
+}

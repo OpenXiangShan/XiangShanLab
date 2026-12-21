@@ -1,0 +1,517 @@
+{
+  "bug_consistency": {
+    "checks": [
+      {
+        "detail": "reproduced=true 且 is_rtl_bug=true，触发强制波形分析",
+        "evidence": [],
+        "id": "C1",
+        "name": "reproduced_and_rtl_bug",
+        "run": "kmh-v2-vector-replay-min-poc-nemu",
+        "status": "pass"
+      },
+      {
+        "detail": "目标 PC 0x80000258 来源：cli:--target-pc",
+        "evidence": [
+          "cli:--target-pc=0x80000258"
+        ],
+        "id": "C2",
+        "name": "target_pc_resolved",
+        "run": "kmh-v2-vector-replay-min-poc-nemu",
+        "status": "pass"
+      },
+      {
+        "detail": "反汇编 case/programs/disasm/kmh-v2-vector-replay-min-poc.disasm: 80000258:\t08f71263          \tbne\ta4,a5,800002dc <main+0x212>",
+        "evidence": [
+          "case/programs/disasm/kmh-v2-vector-replay-min-poc.disasm"
+        ],
+        "id": "C3",
+        "name": "target_pc_in_disasm",
+        "run": "kmh-v2-vector-replay-min-poc-nemu",
+        "status": "pass"
+      },
+      {
+        "detail": "在 58 个波形事件中观察到目标 PC",
+        "evidence": [
+          "rob_commit@7111",
+          "rob_commit@7112",
+          "rob_commit@7113",
+          "rob_commit@7114",
+          "rob_commit@7115",
+          "rob_commit@7116",
+          "rob_commit@7117",
+          "rob_commit@7118"
+        ],
+        "id": "C4",
+        "name": "target_pc_in_waveform",
+        "run": "kmh-v2-vector-replay-min-poc-nemu",
+        "status": "pass"
+      },
+      {
+        "detail": "不适用：本 issue 的失败为 LoadQueueReplay 内部断言，未进入 mcause/scause/mepc/sepc 等架构 trap 路径",
+        "evidence": [],
+        "id": "C5",
+        "name": "trap_mepc_matches_target",
+        "run": "kmh-v2-vector-replay-min-poc-nemu",
+        "status": "unknown"
+      },
+      {
+        "detail": "日志中的 LoadQueueReplay 断言、entry 8 编号与 ABORT 签名在完整波形中可逐项对应：cycle 7521 allocated_8=1 且 io_vecFeedback_0 的 robIdx=0x4a/uopIdx=0 命中 COMMIT 反馈",
+        "evidence": [
+          "run/runs/kmh-v2-vector-replay-min-poc-nemu/emu.log:11,13,14,17",
+          "cycle=7521 allocated_8=1",
+          "cycle=7521 io_vecFeedback_0_valid=1 robidx=0x4a uopidx=0 feedback_0=0 feedback_1=1",
+          "report/wave_analysis.json:W5,W6,W7,W8"
+        ],
+        "id": "C6",
+        "name": "reported_actual_matches_waveform",
+        "run": "kmh-v2-vector-replay-min-poc-nemu",
+        "status": "pass"
+      },
+      {
+        "detail": "无自检 RESULT 行或波形 UART 信号不可用",
+        "evidence": [],
+        "id": "C7",
+        "name": "uart_matches_run_result",
+        "run": "kmh-v2-vector-replay-min-poc-nemu",
+        "status": "unknown"
+      },
+      {
+        "detail": "完整波形直接验证 RTL 断言条件：entry 8 在 cycle 7478 分配为 robIdx=0x4a/uopIdx=0/lqIdx=0x46/mbIndex=2，cycle 7521 收到同身份 COMMIT 反馈时仍 allocated_8=1，触发 LoadQueueReplay.scala:746 的 XSError",
+        "evidence": [
+          "cycle=7478 allocated_8=1 uop_8_robIdx=0x4a uop_8_uopIdx=0 uop_8_lqIdx=0x46 vecReplay_8_mbIndex=2",
+          "cycle=7521 io_vecFeedback_0_valid=1 robidx=0x4a uopidx=0 feedback_0=0 feedback_1=1",
+          "cycle=7521 allocated_8=1",
+          "src/main/scala/xiangshan/mem/lsqueue/LoadQueueReplay.scala:741-746 @ 4d1d56db9374d8163c1475e0ebf41265ec85d240"
+        ],
+        "id": "C8",
+        "name": "microarch_assertion_root_cause",
+        "run": "kmh-v2-vector-replay-min-poc-nemu",
+        "status": "pass"
+      },
+      {
+        "detail": "失败签名与日志一致：LoadQueueReplay.sv:22765 断言、vector load should not have replay entry 8 when commit or flush、ABORT pc=0x80000258、instrCnt=5361、cycleCnt=7468",
+        "evidence": [
+          "run/runs/kmh-v2-vector-replay-min-poc-nemu/emu.log:11",
+          "run/runs/kmh-v2-vector-replay-min-poc-nemu/emu.log:13-14",
+          "run/runs/kmh-v2-vector-replay-min-poc-nemu/emu.log:17",
+          "run/runs/kmh-v2-vector-replay-min-poc-nemu/result.json"
+        ],
+        "id": "C9",
+        "name": "assertion_signature_matches_log",
+        "run": "kmh-v2-vector-replay-min-poc-nemu",
+        "status": "pass"
+      }
+    ],
+    "confidence": "high",
+    "contradictions": [],
+    "unverified": [
+      "kmh-v2-vector-replay-min-poc-nemu C5 trap_mepc_matches_target: 不适用；该失败是微架构内部断言，未进入 CSR trap 路径，不能据此要求 mcause/scause/mepc/sepc 更新",
+      "kmh-v2-vector-replay-min-poc-nemu C7 uart_matches_run_result: 无自检 RESULT 行或波形 UART 信号不可用",
+      "未在 RTL 上回放参考补丁验证修复；本包仅完成复现与因果分析"
+    ],
+    "verdict": "consistent"
+  },
+  "clock": "TOP.clock",
+  "covered": {
+    "programs": [
+      "kmh-v2-vector-replay-min-poc.bin"
+    ],
+    "signals": [
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+      "TOP.SimTop.difftest_uart_out_ch[7:0]",
+      "TOP.SimTop.difftest_uart_out_valid",
+      "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_valid",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]",
+      "TOP.clock"
+    ],
+    "time_windows": [
+      {
+        "end_cycle": 7522,
+        "end_time": 15044,
+        "run": "kmh-v2-vector-replay-min-poc-nemu",
+        "start_cycle": 6961,
+        "start_time": 13922
+      }
+    ]
+  },
+  "disasm": "case/programs/disasm/kmh-v2-vector-replay-min-poc.disasm",
+  "findings": [
+    {
+      "claim": "目标 PC 0x80000258 在波形中被观察到",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 7111,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+          "value": "0x80000258"
+        },
+        {
+          "cycle": 7112,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+          "value": "0x80000258"
+        },
+        {
+          "cycle": 7113,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+          "value": "0x80000258"
+        },
+        {
+          "cycle": 7114,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+          "value": "0x80000258"
+        },
+        {
+          "cycle": 7115,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+          "value": "0x80000258"
+        },
+        {
+          "cycle": 7116,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+          "value": "0x80000258"
+        },
+        {
+          "cycle": 7117,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+          "value": "0x80000258"
+        },
+        {
+          "cycle": 7118,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+          "value": "0x80000258"
+        },
+        {
+          "cycle": 7119,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+          "value": "0x80000258"
+        },
+        {
+          "cycle": 7120,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+          "value": "0x80000258"
+        },
+        {
+          "cycle": 7121,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+          "value": "0x80000258"
+        },
+        {
+          "cycle": 7122,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+          "value": "0x80000258"
+        }
+      ],
+      "id": "W1",
+      "run": "kmh-v2-vector-replay-min-poc-nemu"
+    },
+    {
+      "claim": "目标 PC 与反汇编指令对应",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 7111,
+          "detail": "bne\ta4,a5,800002dc <main+0x212>",
+          "signal": "disasm",
+          "value": "08f71263"
+        }
+      ],
+      "id": "W4",
+      "run": "kmh-v2-vector-replay-min-poc-nemu"
+    },
+    {
+      "claim": "LoadQueueReplay entry 8 在 cycle 7478 分配，绑定 robIdx=0x4a、uopIdx=0、lqIdx=0x46 与 VL merge buffer 索引 2",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 7477,
+          "detail": "io_enq_1_valid=1, isLoadReplay=0, robIdx=0x4a, uopIdx=0, mbIndex=2",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueReplay.io_enq_1_valid",
+          "value": "1"
+        },
+        {
+          "cycle": 7478,
+          "detail": "allocated_8 0->1; uop_8 robIdx=0x4a, uopIdx=0, lqIdx=0x46, fuOpType=0x80; vecReplay_8 mbIndex=2, mask=0xff00",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueReplay.allocated_8",
+          "value": "1"
+        },
+        {
+          "cycle": 7479,
+          "detail": "allocated_9 0->1，为同 robIdx=0x4a 的后续向量 load replay entry",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueReplay.allocated_9",
+          "value": "1"
+        }
+      ],
+      "id": "W5",
+      "run": "kmh-v2-vector-replay-min-poc-nemu"
+    },
+    {
+      "claim": "replay entry 8/9 被重新调度并返回 VL merge buffer，但 entry 8 在后续反馈前仍未释放",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 7515,
+          "detail": "io_replay_0_valid=1 schedIndex=9；io_replay_2_valid=1 schedIndex=8",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueReplay.io_replay_2_bits_schedIndex",
+          "value": "0x8"
+        },
+        {
+          "cycle": 7518,
+          "detail": "inner_vlMergeBuffer.io_fromPipeline_0_valid=1 与 io_fromPipeline_2_valid=1，mBIndex=2",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_vlMergeBuffer.io_fromPipeline_0_valid",
+          "value": "1"
+        },
+        {
+          "cycle": 7519,
+          "detail": "allocated_9 1->0，allocated_8 仍为 1",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueReplay.allocated_9",
+          "value": "0"
+        }
+      ],
+      "id": "W6",
+      "run": "kmh-v2-vector-replay-min-poc-nemu"
+    },
+    {
+      "claim": "cycle 7521 VL merge buffer 发出匹配 robIdx=0x4a/uopIdx=0 的 COMMIT 反馈，而此时 LoadQueueReplay entry 8 仍 allocated，直接触发 XSError",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 7521,
+          "detail": "inner_vlMergeBuffer.uopFinish_2=1, needCancel_2=1, io_toLsq_0_valid=1；toLsq rob=0x4a, uop=0, vaddr=0x900210ff8, feedback_0=0(FLUSH=false), feedback_1=1(COMMIT=true)",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_vlMergeBuffer.io_toLsq_0_valid",
+          "value": "1"
+        },
+        {
+          "cycle": 7521,
+          "detail": "io_vecFeedback_0_valid=1, robidx=0x4a, uopidx=0, feedback_0=0, feedback_1=1；loadQueueReplay.allocated_8=1, needCancel_8=1, freeMaskVec_8=1",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueReplay.io_vecFeedback_0_valid",
+          "value": "1"
+        },
+        {
+          "cycle": 7521,
+          "detail": "按 VecBundle.scala:170-178，feedback_0=FLUSH=0、feedback_1=COMMIT=1；LoadQueueReplay.scala:741-746 的 vecLdCommit(8)=1 且 allocated(8)=1，触发 'vector load, should not have replay entry 8 when commit or flush.'",
+          "signal": "src/main/scala/xiangshan/mem/vector/VecBundle.scala:170-178; src/main/scala/xiangshan/mem/lsqueue/LoadQueueReplay.scala:741-746 @ 4d1d56db9374d8163c1475e0ebf41265ec85d240",
+          "value": "XSError"
+        }
+      ],
+      "id": "W7",
+      "run": "kmh-v2-vector-replay-min-poc-nemu"
+    },
+    {
+      "claim": "level=1 redirect 与反馈同拍到达；entry 8 到下一拍才被释放，因此无法阻止同拍断言",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 7520,
+          "detail": "memBlock.io_redirect_valid=1, robIdx=0x4a, level=1(flush)",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.io_redirect_bits_level",
+          "value": "1"
+        },
+        {
+          "cycle": 7521,
+          "detail": "loadQueueReplay.io_redirect_valid=1, robIdx=0x4a, level=1；同拍 allocated_8 仍为 1 且 vecFeedback COMMIT 有效",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueReplay.io_redirect_valid",
+          "value": "1"
+        },
+        {
+          "cycle": 7522,
+          "detail": "allocated_8 1->0；entry 8 在断言触发后的下一拍才释放",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueReplay.allocated_8",
+          "value": "0"
+        }
+      ],
+      "id": "W8",
+      "run": "kmh-v2-vector-replay-min-poc-nemu"
+    },
+    {
+      "claim": "波形触发点与运行日志、RTL 源码及 issue 参考补丁路径一致",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 7521,
+          "detail": "emu.log:11 LoadQueueReplay.sv:22765 断言；:13 ABORT pc=0x80000258；:14 instrCnt=5361, cycleCnt=7468；:17 entry 8 commit/flush 断言文本",
+          "signal": "run/runs/kmh-v2-vector-replay-min-poc-nemu/emu.log:11,13,14,17",
+          "value": "assertion"
+        },
+        {
+          "cycle": 7521,
+          "detail": "VMergeBuffer.scala:112-125 将 !hasExp 编码为 COMMIT 反馈、hasExp 编码为 FLUSH 反馈；LoadQueueReplay.scala:732-746 要求 VL merge buffer commit/flush 时对应 replay entry 已释放，否则触发 XSError",
+          "signal": "src/main/scala/xiangshan/mem/vector/VMergeBuffer.scala:112-125; src/main/scala/xiangshan/mem/lsqueue/LoadQueueReplay.scala:732-746 @ 4d1d56db9374d8163c1475e0ebf41265ec85d240",
+          "value": "source_match"
+        },
+        {
+          "cycle": 7521,
+          "detail": "issue 附件参考补丁针对同一反馈路径的 replay entry 释放逻辑，与波形中 cycle 7521 的 commit/flush 反馈与 allocated_8 冲突一致",
+          "signal": "run/possible-fix-loadqueue-replay-vector-release.patch",
+          "value": "reference_patch_match"
+        }
+      ],
+      "id": "W9",
+      "run": "kmh-v2-vector-replay-min-poc-nemu"
+    }
+  ],
+  "full_waveforms": [
+    {
+      "bytes": 1648690158,
+      "complete": true,
+      "delivery_included": false,
+      "emu_sha256": "750e105f1c5fe64f450efa435765ea9068962e1d794f1012194179ce8050cb8f",
+      "format": "vcd",
+      "path": "run/wave_full/kmh-v2-vector-replay-min-poc-nemu.vcd",
+      "program": "kmh-v2-vector-replay-min-poc.bin",
+      "purged": true,
+      "run": "kmh-v2-vector-replay-min-poc-nemu",
+      "sha256": "296f53e9392c8e0e4a032bb37fee09dc0b882e7d8e8db8fd8389b124c0312f3b",
+      "source_run": "run/runs/kmh-v2-vector-replay-min-poc-nemu/emu.log",
+      "purged_at": "2026-12-20T03:51:25+08:00",
+      "purge_reason": "analysis_and_report_complete"
+    }
+  ],
+  "generated_at": "2026-12-20T03:32:16+08:00",
+  "issue_id": 5958,
+  "not_covered": [
+    "仅覆盖当前选中程序",
+    "自动脚本只读取有限的 PC/CSR/UART 信号；LoadQueueReplay 与 VL merge buffer 微架构因果链已对同一完整波形人工复核，交付窗口 VCD 只含 40 个选定信号",
+    "关键窗口为选定信号的派生 VCD；完整波形位于 run/wave_full/，分析/报告完成后清理并保留元数据，不随 deliver 交付"
+  ],
+  "notes": [
+    "自动 wave_analyze.py 的 C5/C6 因该 issue 失败路径为 LoadQueueReplay 内部断言而非 CSR trap，初始输出为 partially_consistent；人工复核完整波形后确认 cycle 7521 allocated_8=1 且匹配 COMMIT 反馈直接触发 LoadQueueReplay.scala:746 XSError，最终 bug_consistency=consistent（confidence=high）。",
+    "C5 不适用：本 issue 没有架构 trap，不能以 CSR 未更新作为矛盾；C7 无自检 RESULT 行，保持 unknown 但不影响断言因果链。",
+    "日志 time=7472 是模拟器内部报告时间；波形按 TOP.clock 上升沿编号为 cycle 7521，二者时钟计数体系不同，因此不直接按数字相等比较。"
+  ],
+  "programs": [
+    "kmh-v2-vector-replay-min-poc.bin"
+  ],
+  "run_targets": [
+    {
+      "run": "kmh-v2-vector-replay-min-poc-nemu",
+      "target_pc": "0x80000258"
+    }
+  ],
+  "sampling_edge": "posedge",
+  "schema_version": 2,
+  "source_runs": [
+    "run/runs/kmh-v2-vector-replay-min-poc-nemu/emu.log"
+  ],
+  "status": "pass",
+  "target_candidates": [
+    {
+      "source": "cli:--target-pc",
+      "value": "0x80000258"
+    }
+  ],
+  "target_instruction": "bne\ta4,a5,800002dc <main+0x212>",
+  "target_pc": "0x80000258",
+  "tool": {
+    "name": "wavekit",
+    "version": "0.8.3"
+  },
+  "wave_policy_version": 1,
+  "window_waveforms": [
+    {
+      "bytes": 62980,
+      "derived": true,
+      "format": "vcd",
+      "notes": "selected-signal window derived from full waveform using wavekit; not a binary truncation of the full file",
+      "path": "run/wave/kmh-v2-vector-replay-min-poc-nemu_window.vcd",
+      "run": "kmh-v2-vector-replay-min-poc-nemu",
+      "sha256": "656c81c6d1edc93dd7f52e64d284e81fa8c2f5b4e18dc76e36c1d274dbf4d2d8",
+      "signals": [
+        "TOP.clock",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+        "TOP.SimTop.difftest_uart_out_ch[7:0]",
+        "TOP.SimTop.difftest_uart_out_valid",
+        "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_valid",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]"
+      ],
+      "source_full": "run/wave_full/kmh-v2-vector-replay-min-poc-nemu.vcd",
+      "source_full_sha256": "296f53e9392c8e0e4a032bb37fee09dc0b882e7d8e8db8fd8389b124c0312f3b",
+      "source_run": "run/runs/kmh-v2-vector-replay-min-poc-nemu/emu.log",
+      "window": {
+        "end_cycle": 7522,
+        "end_time": 15044,
+        "start_cycle": 6961,
+        "start_time": 13922
+      }
+    }
+  ]
+}

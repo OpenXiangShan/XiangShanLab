@@ -1,0 +1,440 @@
+{
+  "bug_consistency": {
+    "checks": [
+      {
+        "detail": "reproduced=true 且 is_rtl_bug=true，触发强制波形分析",
+        "evidence": [],
+        "id": "C1",
+        "name": "reproduced_and_rtl_bug",
+        "run": "t_min.elf-nemu",
+        "status": "pass"
+      },
+      {
+        "detail": "目标 PC 0x8000105c 来源：cli:--target-pc",
+        "evidence": [
+          "cli:--target-pc=0x8000105c",
+          "case/issue.json:mismatch_pc=0x10000008"
+        ],
+        "id": "C2",
+        "name": "target_pc_resolved",
+        "run": "t_min.elf-nemu",
+        "status": "pass"
+      },
+      {
+        "detail": "反汇编 case/programs/disasm/t_min.disasm: 8000105c:\t882f8123          \tsb\tsp,-1918(t6)",
+        "evidence": [
+          "case/programs/disasm/t_min.disasm"
+        ],
+        "id": "C3",
+        "name": "target_pc_in_disasm",
+        "run": "t_min.elf-nemu",
+        "status": "pass"
+      },
+      {
+        "detail": "在 49 个波形事件中观察到目标 PC",
+        "evidence": [
+          "rob_commit@8734",
+          "rob_commit@8735",
+          "rob_commit@8736",
+          "rob_commit@8737",
+          "rob_commit@8738",
+          "rob_commit@8739",
+          "rob_commit@8740",
+          "rob_commit@8741"
+        ],
+        "id": "C4",
+        "name": "target_pc_in_waveform",
+        "run": "t_min.elf-nemu",
+        "status": "pass"
+      },
+      {
+        "detail": "在 cycle 8841 观察到 mcause=0x7, mepc=0x8000105c",
+        "evidence": [
+          "cycle=8841 mcause=0x7 mepc=0x8000105c"
+        ],
+        "id": "C5",
+        "name": "trap_mepc_matches_target",
+        "run": "t_min.elf-nemu",
+        "status": "pass"
+      },
+      {
+        "detail": "波形 CSR 值与 issue/日志报告的 RTL 实际行为一致：mcause=0x7, mtval=0x0",
+        "evidence": [
+          "diff mtval wrong=0x0",
+          "diff mtval right=0x917af882bf507110"
+        ],
+        "id": "C6",
+        "name": "reported_actual_matches_waveform",
+        "run": "t_min.elf-nemu",
+        "status": "pass"
+      },
+      {
+        "detail": "无自检 RESULT 行或波形 UART 信号不可用",
+        "evidence": [],
+        "id": "C7",
+        "name": "uart_matches_run_result",
+        "run": "t_min.elf-nemu",
+        "status": "unknown"
+      }
+    ],
+    "confidence": "high",
+    "contradictions": [],
+    "unverified": [
+      "t_min.elf-nemu C7 uart_matches_run_result: 无自检 RESULT 行或波形 UART 信号不可用",
+      "自动脚本完成确定性核对；完整因果解释仍需按 07-wavekit-instruction-trace.md 人工复核"
+    ],
+    "verdict": "consistent"
+  },
+  "clock": "TOP.clock",
+  "covered": {
+    "programs": [
+      "t_min.elf"
+    ],
+    "signals": [
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+      "TOP.SimTop.difftest_uart_out_ch[7:0]",
+      "TOP.SimTop.difftest_uart_out_valid",
+      "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_valid",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]",
+      "TOP.clock"
+    ],
+    "time_windows": [
+      {
+        "end_cycle": 8845,
+        "end_time": 17690,
+        "run": "t_min.elf-nemu",
+        "start_cycle": 8584,
+        "start_time": 17168
+      }
+    ]
+  },
+  "disasm": "case/programs/disasm/t_min.disasm",
+  "findings": [
+    {
+      "claim": "目标 PC 0x8000105c 在波形中被观察到",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 8734,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x8000105c"
+        },
+        {
+          "cycle": 8735,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x8000105c"
+        },
+        {
+          "cycle": 8736,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x8000105c"
+        },
+        {
+          "cycle": 8737,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x8000105c"
+        },
+        {
+          "cycle": 8738,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x8000105c"
+        },
+        {
+          "cycle": 8739,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x8000105c"
+        },
+        {
+          "cycle": 8740,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x8000105c"
+        },
+        {
+          "cycle": 8741,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x8000105c"
+        },
+        {
+          "cycle": 8783,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+          "value": "0x8000105c"
+        },
+        {
+          "cycle": 8784,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+          "value": "0x8000105c"
+        },
+        {
+          "cycle": 8785,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+          "value": "0x8000105c"
+        },
+        {
+          "cycle": 8786,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+          "value": "0x8000105c"
+        }
+      ],
+      "id": "W1",
+      "run": "t_min.elf-nemu"
+    },
+    {
+      "claim": "约在目标指令窗口内观察到 trap/CSR 状态更新",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 8763,
+          "signal": "csr.mcause,mepc,mstatus,privilegeMode",
+          "value": "hstatus=0x200000000, mcause=0x7, mepc=0x8000102c, mstatus=0x8000040a00286700, mtvec=0x80001000, privilegeMode=0x3, sstatus=0x8000000200086700, stvec=0x80001014, vsscratch=0xbe379150a9e1d836, vsstatus=0x200000000"
+        },
+        {
+          "cycle": 8797,
+          "signal": "csr.mepc",
+          "value": "hstatus=0x200000000, mcause=0x7, mepc=0x80001030, mstatus=0x8000040a00286700, mtvec=0x80001000, privilegeMode=0x3, sstatus=0x8000000200086700, stvec=0x80001014, vsscratch=0xbe379150a9e1d836, vsstatus=0x200000000"
+        },
+        {
+          "cycle": 8841,
+          "signal": "csr.mepc,mstatus,privilegeMode",
+          "value": "hstatus=0x200000000, mcause=0x7, mepc=0x8000105c, mstatus=0x8000040a00286700, mtvec=0x80001000, privilegeMode=0x3, sstatus=0x8000000200086700, stvec=0x80001014, vsscratch=0xbe379150a9e1d836, vsstatus=0x200000000"
+        }
+      ],
+      "id": "W2",
+      "run": "t_min.elf-nemu"
+    },
+    {
+      "claim": "目标 PC 与反汇编指令对应",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 8734,
+          "detail": "sb\tsp,-1918(t6)",
+          "signal": "disasm",
+          "value": "882f8123"
+        }
+      ],
+      "id": "W4",
+      "run": "t_min.elf-nemu"
+    },
+    {
+      "claim": "人工复核：VLS exception redirect 在 cycle 8759 输入 level=1(flush) 后被 MemBlock 改写为 level=0(flushAfter)，导致同 robIdx=144 的 StoreExceptionBuffer 旧异常记录未被自清",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 8759,
+          "detail": "io_redirect_valid=1, isVlsException=1, level=1(flush), robIdx=144",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.io_redirect_bits_isVlsException",
+          "value": "1"
+        },
+        {
+          "cycle": 8760,
+          "detail": "MemBlock 寄存后的 redirect: valid=1, level=0(flushAfter), robIdx=144",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_redirect_next_bits_r_level",
+          "value": "0"
+        },
+        {
+          "cycle": 8760,
+          "detail": "StoreExceptionBuffer 接收到 level=0(flushAfter)、robIdx=144 的 redirect",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.storeQueue.exceptionBuffer.io_redirect_bits_level",
+          "value": "0"
+        },
+        {
+          "cycle": 8760,
+          "detail": "旧记录 req_valid=1, req_uop_robIdx_value=144, req_fullva=0x0，持续保持到 cycle 8844",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.storeQueue.exceptionBuffer.req_valid",
+          "value": "1"
+        }
+      ],
+      "id": "W5"
+    },
+    {
+      "claim": "人工复核：标量 store fault（robIdx=155，fullva=0x917af882bf507110）的新异常记录在 cycle 8830-8831 到达但未被 selectOldest 选中，cycle 8841 CSR 锁存 mcause=0x7、mepc=0x8000105c、mtval=0x0",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 8830,
+          "detail": "s2_valid_1=1, s2_req_1_uop_robIdx_value=155, s2_req_1_fullva=0x917af882bf507110",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.storeQueue.exceptionBuffer.s2_valid_1",
+          "value": "1"
+        },
+        {
+          "cycle": 8838,
+          "detail": "标量 fault redirect: valid=1, level=1(flush), robIdx=155；旧 robIdx=144 更老，不满足 needFlush 的 isAfter 条件",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.storeQueue.exceptionBuffer.io_redirect_bits_level",
+          "value": "1"
+        },
+        {
+          "cycle": 8841,
+          "detail": "波形 CSR 快照: mcause=0x7, mepc=0x8000105c, mtval=0x0；同拍 exceptionBuffer.io_exceptionAddr_vaddr=0x0",
+          "signal": "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+          "value": "0x0"
+        }
+      ],
+      "id": "W6"
+    }
+  ],
+  "full_waveforms": [
+    {
+      "bytes": 1740713174,
+      "complete": true,
+      "delivery_included": false,
+      "emu_sha256": "94bbacdba9cd5d11b3eae3570a4d10a5a6e9845ed587757946a8d1991546da65",
+      "format": "vcd",
+      "path": "run/wave_full/t_min.elf-nemu.vcd",
+      "program": "t_min.elf",
+      "purged": true,
+      "run": "t_min.elf-nemu",
+      "sha256": "99a1356cf2d489c0297801b6a17981a9bede392c720ed920d07657f4cd60c35d",
+      "source_run": "run/runs/t_min.elf-nemu/emu.log",
+      "purged_at": "2026-12-20T14:35:40+08:00",
+      "purge_reason": "analysis_and_report_complete"
+    }
+  ],
+  "generated_at": "2026-12-20T14:34:51+08:00",
+  "issue_id": 6399,
+  "not_covered": [
+    "仅覆盖当前选中程序",
+    "自动脚本只读取有限的 PC/CSR/UART 信号，未证明完整流水线因果链",
+    "关键窗口为选定信号的派生 VCD；完整波形位于 run/wave_full/，分析/报告完成后清理并保留元数据，不随 deliver 交付"
+  ],
+  "notes": [],
+  "programs": [
+    "t_min.elf"
+  ],
+  "run_targets": [
+    {
+      "run": "t_min.elf-nemu",
+      "target_pc": "0x8000105c"
+    }
+  ],
+  "sampling_edge": "posedge",
+  "schema_version": 2,
+  "source_runs": [
+    "run/runs/t_min.elf-nemu/emu.log"
+  ],
+  "status": "pass",
+  "target_candidates": [
+    {
+      "source": "cli:--target-pc",
+      "value": "0x8000105c"
+    },
+    {
+      "source": "case/issue.json:mismatch_pc",
+      "value": "0x10000008"
+    }
+  ],
+  "target_instruction": "sb\tsp,-1918(t6)",
+  "target_pc": "0x8000105c",
+  "tool": {
+    "name": "wavekit",
+    "version": "0.8.3"
+  },
+  "wave_policy_version": 1,
+  "window_waveforms": [
+    {
+      "bytes": 36266,
+      "derived": true,
+      "format": "vcd",
+      "notes": "selected-signal window derived from full waveform using wavekit; not a binary truncation of the full file",
+      "path": "run/wave/t_min.elf-nemu_window.vcd",
+      "run": "t_min.elf-nemu",
+      "sha256": "2e3cc8ec2070733682a79a91e75b461b3cc77ed086793bd39f93c61487cd5fd6",
+      "signals": [
+        "TOP.clock",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+        "TOP.SimTop.difftest_uart_out_ch[7:0]",
+        "TOP.SimTop.difftest_uart_out_valid",
+        "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_valid",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]"
+      ],
+      "source_full": "run/wave_full/t_min.elf-nemu.vcd",
+      "source_full_sha256": "99a1356cf2d489c0297801b6a17981a9bede392c720ed920d07657f4cd60c35d",
+      "source_run": "run/runs/t_min.elf-nemu/emu.log",
+      "window": {
+        "end_cycle": 8845,
+        "end_time": 17690,
+        "start_cycle": 8584,
+        "start_time": 17168
+      }
+    }
+  ]
+}

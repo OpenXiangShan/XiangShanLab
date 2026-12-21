@@ -1,0 +1,46 @@
+{
+  "programs": [
+    {
+      "name": "uncache_pma.bin",
+      "kind": "raw",
+      "origin": "source/xs-rt-020-pma.zip:xs-rt-020-pma/case.bin",
+      "binary": "case/programs/bin/uncache_pma.bin",
+      "elf": "case/programs/elf/uncache_pma.elf",
+      "disasm": "case/programs/disasm/uncache_pma.disasm",
+      "source": "case/programs/src/uncache_pma.S",
+      "assembly": "case/programs/src/uncache_pma.s",
+      "linker_script": "case/programs/src/link.ld",
+      "build_script": "case/programs/src/build.sh",
+      "selfcheck": {
+        "mode": "terminal_trap_signature",
+        "issue_expected": [
+          "HIT GOOD TRAP",
+          "no illegal MemAttr asserted: Device"
+        ],
+        "expected_outcome_for_bug_reproduction": "assertion",
+        "issue_reported_signature": [
+          "Core 0: ABORT at pc = 0x800000cc",
+          "Core-0 instrCnt = 50, cycleCnt = 4,423",
+          "Assertion failed: illegal MemAttr asserted: Device"
+        ],
+        "note": "程序在 M-mode 下先用可缓存写弄脏 0x80100000 的 cache line，再把该 4 KiB 页配置为 PMA c=0，随后执行非缓存 store/load 并自检（成功路径经 pass_nommio/pass_mmio 以 a0=0 执行 ebreak 打印 HIT GOOD TRAP）。issue 报告在 42f87803 上于首次非缓存访问后以断言 illegal MemAttr asserted: Device 中止；实际运行结果以 run/result.json 与 report/run_report.md 为准。",
+        "source": "case/programs/src/uncache_pma.s"
+      },
+      "note": "原始附件 xs-rt-020-pma.zip 提供预编译 raw BIN、uncache_pma.S 与 link.ld，未提供原始 ELF。使用本地 GCC 13.3.0、-march=rv64gcv -mabi=lp64d 对附件源码重建，BIN 与附件逐字节一致（cmp -s 通过、SHA256 643c4ca2... 相同）。包内 ELF/disasm 为本地 GCC 13.3.0 重建与反汇编产物。",
+      "binary_sha256": "643c4ca2146c9b04fddf7c83aff1184e9bf5330bde94eca2d0af891ec34f8129",
+      "elf_sha256": "6e97f9e08be6d942d77ee45c195711b9442a27409f8ea567350e559b69cf9ab6",
+      "disasm_sha256": "3bdad21dcd975bbc169ebe950710dd764d1da1643dfd205391d1ca960018e7d3",
+      "source_sha256": "f45e5d5b74ab079cff9a76fba3524f8a20898af58a6eb54c6c3e9505a5330610",
+      "assembly_sha256": "f45e5d5b74ab079cff9a76fba3524f8a20898af58a6eb54c6c3e9505a5330610",
+      "linker_script_sha256": "8755acbf6940e1f821f0ab655d0eb3c2aecca24301e953f13f0f17c192a770ef",
+      "build_script_sha256": "5824c08f98bfa43976bb889640a2347ddab785becf423e8ca599b3951aaa1c1d"
+    }
+  ],
+  "warnings": [
+    "原始附件仅提供 prebuilt raw BIN（xs-rt-020-pma.zip::xs-rt-020-pma/case.bin）与 uncache_pma.S/link.ld，未提供原始 ELF；包内 ELF 为本地 GCC 13.3.0 重建产物。",
+    "本地 GCC 13.3.0 重建 BIN 与原附件 BIN 逐字节一致（SHA256 643c4ca2146c9b04fddf7c83aff1184e9bf5330bde94eca2d0af891ec34f8129），详见 case/programs/rebuild.log。",
+    "issue published Hunt Verilator emu SHA256 为 9f402402f5f2e8d15d1ef730650c9437d02a712940f23409b4454b991bfb7c55（本地不可得）；本次使用在 /dev/shm 隔离构建的 42f87803 同 commit、KunminghuV2Config（EnableCHI=true）、1-core trace-enabled EMU，详见 artifacts/emulator/build.log 与 run/version.json。",
+    "issue 使用 --no-diff 以程序自身 HIT GOOD TRAP/断言为裁决；本次同样使用 --no-diff，无 NEMU/Spike 参考库。",
+    "issue metadata.json 标记 has_comments=false，输入目录无 comments 文件，未执行 GitHub 评论抓取。"
+  ]
+}

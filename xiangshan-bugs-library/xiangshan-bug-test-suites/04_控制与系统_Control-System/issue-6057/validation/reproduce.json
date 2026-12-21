@@ -1,0 +1,90 @@
+{
+  "checked_at": "2026-12-20T08:10:23+08:00",
+  "commands": [
+    {
+      "command": [
+        "artifacts/emulator/emu-b381818d9242cd587d9e9ebf8567ad62bfd1d15b",
+        "-i",
+        "case/programs/bin/mtval_wrong_instruction_repro.bin",
+        "--diff",
+        "artifacts/references/ready-spike.so",
+        "-I",
+        "100000",
+        "-C",
+        "60000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/mtval_wrong_instruction_repro-spike.vcd"
+      ],
+      "duration_seconds": 119.174,
+      "expected_exit_code": 1,
+      "expected_outcome": "diff_mismatch",
+      "observed_exit_code": 1,
+      "requested_command": [
+        "artifacts/emulator/emu-b381818d9242cd587d9e9ebf8567ad62bfd1d15b",
+        "-i",
+        "case/programs/bin/mtval_wrong_instruction_repro.bin",
+        "--diff",
+        "artifacts/references/ready-spike.so",
+        "-I",
+        "100000",
+        "-C",
+        "60000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/mtval_wrong_instruction_repro-spike.vcd"
+      ],
+      "run": "mtval_wrong_instruction_repro-spike",
+      "status": "pass",
+      "wave_file": "run/wave_full/mtval_wrong_instruction_repro-spike.vcd"
+    }
+  ],
+  "comparison": {
+    "all_checks_passed": true,
+    "all_expected_signatures_matched": true,
+    "expected_runs": 1,
+    "failed_runs": 0,
+    "observed_runs": 1,
+    "passed_runs": 1
+  },
+  "environment": "isolated_package_copy_same_host",
+  "issue_id": 6057,
+  "notes": [
+    "Executed from an isolated copy of the package under a temporary /dev/shm directory; the run used package-relative paths from validation/portability.json and did not rely on workplace/ or deliver/.",
+    "The isolated copy passed SHA256SUMS verification; external project environment variables were cleared; every emulator run was forced to capture a full waveform under the isolated run/wave_full/ directory.",
+    "The temporary isolated directory was removed after the passing rerun."
+  ],
+  "observed": {
+    "runs": [
+      {
+        "checks": {
+          "cycleCnt": true,
+          "diffs": true,
+          "event_signatures": true,
+          "exit_code": true,
+          "failure_signature": true,
+          "instrCnt": true,
+          "outcome": true,
+          "selfcheck_forbidden": true,
+          "selfcheck_regexes": true,
+          "trap_pc": true,
+          "uart_markers": true,
+          "wave_file": true
+        },
+        "duration_seconds": 119.174,
+        "finished_at": "2026-12-20T08:10:23+08:00",
+        "missing": [],
+        "observed_exit_code": 1,
+        "raw_returncode": 1,
+        "run": "mtval_wrong_instruction_repro-spike",
+        "started_at": "2026-12-20T08:08:23+08:00",
+        "wave_files": [
+          {
+            "bytes": 1673326164,
+            "path": "run/wave_full/mtval_wrong_instruction_repro-spike.vcd"
+          }
+        ]
+      }
+    ]
+  },
+  "schema_version": 1,
+  "status": "pass"
+}

@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "issue_id": 6068,
+  "manual": {
+    "title": "The RISC-V Advanced Interrupt Architecture",
+    "edition": "Version 1.0, Revised 20250312",
+    "volume": "AIA",
+    "url": "https://github.com/riscv/riscv-interrupts"
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "AIA",
+      "section": "5.5",
+      "title": "WFI (Wait for Interrupt) instruction",
+      "printed_page": 66,
+      "pdf_page": 67,
+      "requirement": "Execution must resume from WFI whenever an interrupt is pending at any privilege level. If the H extension is implemented, an interrupt is pending at VS level when vstopi is not zero.",
+      "quote": "Instead, execution must resume from a WFI whenever an interrupt is pending at any privilege level (regardless of whether the interrupt privilege level is higher or lower than the hart’s current privilege mode). An interrupt is pending at machine level if register mtopi is not zero. If S-mode is implemented, an interrupt is pending at supervisor level if stopi is not zero. And if the H extension is implemented, an interrupt is pending at VS level if vstopi (Section 6.3.3) is not zero.",
+      "expected": "When hvictl.VTI=1, IID=16 produces vstopi=0x00100002 (nonzero), the interrupt is pending at VS level and WFI must resume promptly.",
+      "observed": "Case B executes WFI at 0x80000254 with vstopi=0x00100002 and stalls for 1,048,591 cycles until the 2^20 WFI hardware timeout. Diagnostic waveform cycles 10243..30000 show hasWFI=1, vstopi.IID=0x10, mip=0, mie=0, and io_status_wfiEvent=0 while wfi_cycles rises to 19757.",
+      "verdict": "violation",
+      "reasoning": "AIA §5.5 makes vstopi != 0 sufficient for an interrupt to be pending at VS level and therefore sufficient to require WFI wakeup. Baseline RTL NewCSR.scala:1144 computes wfiEvent without checking vstopi.IID, so vstopi=0x00100002 never wakes WFI; Rob.scala:412-424 can exit only through the 2^20-cycle timeout. PR #6067 fixes this by checking vstopi.IID != 0.",
+      "evidence_refs": [
+        "case/issue.json:expected_behavior",
+        "case/programs/disasm/aia-wfi-vstopi-poc.disasm:171",
+        "run/runs/aia-wfi-vstopi-poc-selfcheck/emu.log:8-10",
+        "run/runs/aia-wfi-vstopi-poc-selfcheck/emu.log:27658-27659",
+        "report/wave_analysis.json:C4,C6,W1,W2,W3",
+        "XiangShan@ad21e8099e:src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala:1144",
+        "XiangShan@ad21e8099e:src/main/scala/xiangshan/backend/rob/Rob.scala:412-424",
+        "XiangShan@1acdfae775:src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "AIA",
+      "section": "6.3.2",
+      "title": "Hypervisor virtual interrupt control CSR (hvictl)",
+      "printed_page": 73,
+      "pdf_page": 74,
+      "requirement": "hvictl affects only vstopi and the trapping of some instructions; it has no effect on mip, sip, hip, or vsip.",
+      "quote": "Register hvictl has no effect on any of mip, sip, hip, or vsip; it affects only vstopi and the trapping of some instructions.",
+      "expected": "With hvictl.VTI=1 and hvictl.IID=16, vstopi becomes nonzero while mip/mie can remain zero.",
+      "observed": "Diagnostic waveform shows hvictl.VTI=1 and IID=0x10 at cycle 10140, vstopi.IID=0x10 and IPRIO=0x2 at cycle 10141, while mip.rdata=0 and mie.rdata=0 during WFI. The program reads vstopi=0x00100002 in the log.",
+      "verdict": "compliant",
+      "reasoning": "The AIA-defined hvictl/vstopi mechanism itself is present and produces nonzero vstopi without modifying mip/mie. This confirms that the missing WFI wakeup is not an absent interrupt source but a failure of wfiEvent to observe vstopi.",
+      "evidence_refs": [
+        "case/logs/spike_summary.log",
+        "run/runs/aia-wfi-vstopi-poc-selfcheck/emu.log:9-10",
+        "report/wave_analysis.json:W3",
+        "XiangShan@ad21e8099e:src/main/scala/xiangshan/backend/fu/NewCSR/InterruptFilter.scala:288",
+        "XiangShan@ad21e8099e:src/main/scala/xiangshan/backend/fu/NewCSR/InterruptFilter.scala:434-446"
+      ]
+    },
+    {
+      "id": "F3",
+      "volume": "AIA",
+      "section": "6.3.4",
+      "title": "Interrupt traps to VS-mode",
+      "printed_page": 74,
+      "pdf_page": 75,
+      "requirement": "An interrupt is pending at VS level if and only if vstopi is not zero.",
+      "quote": "The Advanced Interrupt Architecture modifies the H extension such that an interrupt is pending at VS level if and only if vstopi is not zero.",
+      "expected": "Because vstopi.IID=16 is nonzero, an interrupt is pending at VS level and §5.5 requires WFI to resume.",
+      "observed": "vstopi.IID remains 0x10 throughout the WFI stall, but the core's wfiEvent remains 0 and WFI exits only at hardware timeout.",
+      "verdict": "compliant",
+      "reasoning": "The definition of VS-level pending state is satisfied by the observed nonzero vstopi. Combined with §5.5, this establishes the required wakeup condition; the violation is the RTL implementation's omission of vstopi from wfiEvent.",
+      "evidence_refs": [
+        "report/wave_analysis.json:C6,W2,W3",
+        "run/runs/aia-wfi-vstopi-poc-selfcheck/emu.log:9-10"
+      ]
+    }
+  ],
+  "not_verified": [
+    "未运行完整 RISC-V 架构合规测试套件。",
+    "深层 WFI/vstopi 因果链来自运行期间的 30,000-cycle 诊断完整波形；该诊断波形不进入交付包，正常运行完整波形已按策略清理并保留墓碑元数据。"
+  ],
+  "references": [
+    "The RISC-V Advanced Interrupt Architecture, Version 1.0, Revised 20250312, SHA256 2d359579dcb84c6d00a1b284db3a7f8ec8c87764d96406a45cbaa9052f04c7c8",
+    "https://github.com/OpenXiangShan/XiangShan/issues/6068",
+    "https://github.com/OpenXiangShan/XiangShan/pull/6067"
+  ]
+}

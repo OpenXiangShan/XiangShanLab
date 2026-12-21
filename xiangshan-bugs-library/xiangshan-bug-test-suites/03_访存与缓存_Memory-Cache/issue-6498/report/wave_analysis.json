@@ -1,0 +1,589 @@
+{
+  "bug_consistency": {
+    "checks": [
+      {
+        "id": "C1",
+        "name": "reproduced_and_rtl_bug",
+        "status": "pass",
+        "detail": "reproduced=true 且 is_rtl_bug=true，触发强制波形分析",
+        "evidence": [
+          "run/result.json:reproduced=true",
+          "run/result.json:is_rtl_bug=true",
+          "run/runs/misalign-canon-min-riscv64-xs.bin-nemu/emu.log:L12-L16"
+        ]
+      },
+      {
+        "id": "C2",
+        "name": "target_pc_resolved",
+        "status": "pass",
+        "detail": "目标 PC 0x800003de 来源：cli:--target-pc；与 emu.log L15 DUT commits、反汇编及程序源码一致",
+        "evidence": [
+          "cli:--target-pc=0x800003de",
+          "run/runs/misalign-canon-min-riscv64-xs.bin-nemu/emu.log:L15 DUT commits pc 0x00000000800003de",
+          "case/issue.json:mismatch_pc=0x80001f72（ABORT 位置，非目标 store）",
+          "issue/result text=0x800003a8（REF 上一笔匹配 store，非目标）"
+        ]
+      },
+      {
+        "id": "C3",
+        "name": "target_pc_in_disasm",
+        "status": "pass",
+        "detail": "反汇编 case/programs/disasm/misalign-canon-min-riscv64-xs.disasm: 800003de: e31c sd a5,0(a4)；ROB debug_instr=0x00f73023 与其 32-bit 展开一致",
+        "evidence": [
+          "case/programs/disasm/misalign-canon-min-riscv64-xs.disasm"
+        ]
+      },
+      {
+        "id": "C4",
+        "name": "target_pc_in_waveform",
+        "status": "pass",
+        "detail": "目标 PC 在 ROB 提交槽出现并在 18921 实际提交（commitValid_0=1、debug_pc=0x800003de、robIdx=0x1a）；此前 18696..18920 debug_pc 显示相同值但 commitValid_0=0",
+        "evidence": [
+          "rob:io_commits_commitValid_0@18921=1",
+          "rob:io_commits_info_0_debug_pc@18921=0x800003de",
+          "rob:io_commits_robIdx_0_value@18921=0x1a",
+          "rob:io_commits_commitValid_0@18696..18920=0"
+        ]
+      },
+      {
+        "id": "C5",
+        "name": "trap_mepc_matches_target",
+        "status": "unknown",
+        "detail": "本问题预期无 trap；波形确认目标未触发 trap：scause/stval/mcause/mtval/vscause/vstval/htval 全 0、sepc=0x80000740 旧值、mepc=0，且 ROB 无 redirect/exception/flush、目标 store 于 18921 提交；C5 的 trap-mepc 匹配不适用于预期无 trap 的目标",
+        "evidence": [
+          "csr:scause/stval/mcause/mtval=0@18680..18925",
+          "hcsr:vscause/vstval/htval=0@18680..18925",
+          "csr:sepc=0x80000740, mepc=0@18680..18925",
+          "rob:io_redirect_valid/io_exception_valid/io_flushOut_valid=0"
+        ]
+      },
+      {
+        "id": "C6",
+        "name": "reported_actual_matches_waveform",
+        "status": "pass",
+        "detail": "issue/日志报告的 RTL 实际值与波形一致：DUT commits 第一笔 addr=0x80008ff8/data=0x4433221100000000/mask=0x00f0/pc=0x800003de/robidx=0x1a 与 18920 SBuffer difftestCommon_store_* 匹配；高半 DTLB paddr=0x80009000 与 18920 store_1/pmaStore_1 匹配；pf_st=0 与无 trap 状态匹配",
+        "evidence": [
+          "run/runs/misalign-canon-min-riscv64-xs.bin-nemu/emu.log:L15",
+          "sb:difftestCommon_store_*@18920",
+          "sb:difftestCommon_store_1_*@18920",
+          "dtlb:io_requestor_0_resp_bits_paddr_0@18916=0x80009000",
+          "dtlb:io_requestor_0_resp_bits_excp_0_pf_st=0"
+        ]
+      },
+      {
+        "id": "C7",
+        "name": "uart_matches_run_result",
+        "status": "unknown",
+        "detail": "本最小复现日志无 RESULT: 行；UART 仅含启动消息，终止签名为 difftest Mismatch for store commits + ABORT，未进行 UART 自检比对",
+        "evidence": [
+          "run/runs/misalign-canon-min-riscv64-xs.bin-nemu/emu.log: no RESULT line",
+          "TOP.SimTop.difftest_uart_out_valid: startup output only"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "contradictions": [],
+    "unverified": [
+      "Sv48 路径未动态验证：本次最小程序使用 Sv39（satp=0x8000000000080003），Sv48 仅作为规范背景引用",
+      "仅实跑并分析 T3 store 路径；原始 harness 中的 load（T4）与 sh（T5）路径未在本次运行中单独执行",
+      "本最小复现无 RESULT 行，UART 仅含启动消息，未通过 UART 自检验证结果",
+      "validation/reproduce.json 为 not_run，未进行脱离原仓库的独立干净环境复跑",
+      "未直接读取物理内存阵列以核对 P_LOW/P_HI 最终字节；以 DTLB 物理地址与 SBuffer/difftest 数据/mask 为证据",
+      "未追踪前端取指、重命名、发射队列与 DCache/L2 的全部内部字段（不改变 SMB/StoreUnit/DTLB/SBuffer 核心因果链）"
+    ],
+    "verdict": "consistent"
+  },
+  "clock": "TOP.clock",
+  "covered": {
+    "programs": [
+      "misalign-canon-min-riscv64-xs.bin"
+    ],
+    "signals": [
+      "TOP.clock",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+      "TOP.SimTop.difftest_uart_out_ch[7:0]",
+      "TOP.SimTop.difftest_uart_out_valid",
+      "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_valid",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]"
+    ],
+    "time_windows": [
+      {
+        "end_cycle": 18925,
+        "end_time": 37850,
+        "start_cycle": 18594,
+        "start_time": 37188
+      }
+    ]
+  },
+  "disasm": "case/programs/disasm/misalign-canon-min-riscv64-xs.disasm",
+  "findings": [
+    {
+      "id": "W1",
+      "claim": "目标 PC 0x800003de 在 ROB 提交槽出现并于 cycle 18921 实际提交",
+      "confidence": "high",
+      "evidence": [
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_commitValid_0",
+          "cycle": 18921,
+          "value": "1",
+          "detail": "commitValid_0=1；18696..18920 期间 debug_pc 已是 0x800003de 但 commitValid_0=0，不能视为提交"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc",
+          "cycle": 18921,
+          "value": "0x800003de",
+          "detail": "commit slot 0 的 PC 与目标一致"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_robIdx_0_value",
+          "cycle": 18921,
+          "value": "0x1a",
+          "detail": "ROB index 0x1a，与 SMB/SBuffer 的目标 robIdx 一致"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_commit_v",
+          "cycle": 18921,
+          "value": "1",
+          "detail": "目标提交有效"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc",
+          "cycle": 18922,
+          "value": "0x80001f70",
+          "detail": "下一提交槽 PC 变为下一条指令且 commitValid_0=0，确认 18921 为目标提交"
+        }
+      ]
+    },
+    {
+      "id": "W2",
+      "claim": "StoreMisalignBuffer 检测 4KB 跨页并将 SD 拆分为低/高两笔 SW，高半 50-bit VAddr 为 0x4000000000",
+      "confidence": "high",
+      "evidence": [
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_storeMisalignBuffer.bufferState",
+          "cycle": 18803,
+          "value": "1",
+          "detail": "bufferState=1(s_split)"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_storeMisalignBuffer.isCrossPage",
+          "cycle": 18803,
+          "value": "1",
+          "detail": "跨页状态置位并保持到 18920"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_storeMisalignBuffer.cross4KBPageBoundary",
+          "cycle": 18803,
+          "value": "1",
+          "detail": "18802..18920 为 1"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_storeMisalignBuffer.lowAddrStore_vaddr",
+          "cycle": 18803,
+          "value": "0x3ffffffffc",
+          "detail": "低半 VA"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_storeMisalignBuffer.highAddrStore_vaddr",
+          "cycle": 18803,
+          "value": "0x4000000000",
+          "detail": "高半 VA：50-bit VAddrBits 中 0x3ffffffffc + 4"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_storeMisalignBuffer.globalException",
+          "cycle": 18803,
+          "value": "0",
+          "detail": "18680..18925 全程无 globalException"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_storeMisalignBuffer.bufferState",
+          "cycle": 18804,
+          "value": "2",
+          "detail": "bufferState=2(s_req)；unSentStores=3"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_storeMisalignBuffer.splitStoreReqs_0_vaddr",
+          "cycle": 18804,
+          "value": "0x3ffffffffc",
+          "detail": "低半 SW：mask=0xf000、fuOpType=0x2(SW)、robIdx=0x1a"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_storeMisalignBuffer.splitStoreReqs_1_vaddr",
+          "cycle": 18804,
+          "value": "0x4000000000",
+          "detail": "高半 SW：mask=0x000f、fuOpType=0x2(SW)、robIdx=0x1a"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_storeMisalignBuffer.io_splitStoreReq_valid",
+          "cycle": 18804,
+          "value": "1",
+          "detail": "与 StoreUnit_0 ready=1 fire；至 18915 共 38 次拆分 fire"
+        }
+      ]
+    },
+    {
+      "id": "W3",
+      "claim": "StoreUnit_0 的 misalign-buffer 流设置 checkfullva=0、frm_mabuf=1；初始 StoreUnit_1 流则为 checkfullva=1",
+      "confidence": "high",
+      "evidence": [
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_StoreUnit_1.io_tlb_req_valid",
+          "cycle": 18692,
+          "value": "1",
+          "detail": "初始发射路径 18692..18800 共 19 次请求，每 6 周期一次"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_StoreUnit_1.io_tlb_req_bits_checkfullva",
+          "cycle": 18692,
+          "value": "1",
+          "detail": "初始流 canonical 检查开启；frm_mabuf=0；vaddr=0x3ffffffffc"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_StoreUnit_0.io_misalign_stin_valid",
+          "cycle": 18804,
+          "value": "1",
+          "detail": "18804 低半 + 18807..18915 高半，共 38 次 valid&&ready fire（间隔 3 周期）"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_StoreUnit_0.io_misalign_stin_bits_vaddr",
+          "cycle": 18804,
+          "value": "0x3ffffffffc",
+          "detail": "18804 低半 vaddr=0x3ffffffffc、mask=0xf000"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_StoreUnit_0.io_misalign_stin_bits_vaddr",
+          "cycle": 18807,
+          "value": "0x4000000000",
+          "detail": "18807..18915 高半 vaddr=0x4000000000、mask=0x000f"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_StoreUnit_0.io_tlb_req_bits_checkfullva",
+          "cycle": 18804,
+          "value": "0",
+          "detail": "18680..18925 全程为 0，misalign-buffer 流跳过 canonical/prefault 检查"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_StoreUnit_0.io_tlb_req_bits_frm_mabuf",
+          "cycle": 18804,
+          "value": "1",
+          "detail": "38 次 fire 上均为 1"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_StoreUnit_0.io_tlb_req_bits_fullva",
+          "cycle": 18807,
+          "value": "0x0000004000000000",
+          "detail": "50-bit 高半地址零扩展为 64-bit 非 canonical 地址"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_StoreUnit_0.io_tlb_resp_bits_excp_0_pf_st",
+          "cycle": 18804,
+          "value": "0",
+          "detail": "全程为 0；s1_misalignNeedReplay 亦全程为 0"
+        }
+      ]
+    },
+    {
+      "id": "W4",
+      "claim": "DTLB 对高半请求 prepf_0=0、pf_st=0，跳过 page fault 并于 18916 返回别名物理地址 0x80009000",
+      "confidence": "high",
+      "evidence": [
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_dtlb_st_tlb_st.req_out_v_1",
+          "cycle": 18693,
+          "value": "1",
+          "detail": "18693..18801 共 19 次响应；io_requestor_1_req_bits_checkfullva=1"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_dtlb_st_tlb_st.io_requestor_1_resp_bits_paddr_0",
+          "cycle": 18801,
+          "value": "0x80008ffc",
+          "detail": "初始 canonical 地址 0x3ffffffffc 正常翻译，pf_st=0"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_dtlb_st_tlb_st.req_out_v_0",
+          "cycle": 18805,
+          "value": "1",
+          "detail": "18805 低半 + 18808..18916 高半共 38 次；io_requestor_0_req_bits_checkfullva 全程为 0"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_dtlb_st_tlb_st.prepf_0",
+          "cycle": 18805,
+          "value": "0",
+          "detail": "prepf_0 与 prepf_1 在 18680..18925 全程为 0"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_dtlb_st_tlb_st.io_requestor_0_resp_bits_excp_0_pf_st",
+          "cycle": 18805,
+          "value": "0",
+          "detail": "全程为 0，StoreUnit_0 的 io_tlb_resp_bits_excp_0_pf_st 也全程为 0"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_dtlb_st_tlb_st.io_requestor_0_resp_bits_paddr_0",
+          "cycle": 18805,
+          "value": "0x80008ffc",
+          "detail": "低半正常翻译"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_dtlb_st_tlb_st.io_requestor_0_resp_bits_paddr_0",
+          "cycle": 18808,
+          "value": "0x0",
+          "detail": "18808..18913 高半查表等待期间为 0"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_dtlb_st_tlb_st.io_requestor_0_resp_bits_paddr_0",
+          "cycle": 18916,
+          "value": "0x80009000",
+          "detail": "高半最终返回别名物理地址（P_HI 页），pf_st=0"
+        }
+      ]
+    },
+    {
+      "id": "W5",
+      "claim": "目标 store 于 18921 提交，期间无 trap CSR 更新与 redirect/flush/exception",
+      "confidence": "high",
+      "evidence": [
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_redirect_valid",
+          "cycle": 18680,
+          "value": "0",
+          "detail": "18680..18925 全程为 0；SMB io_redirect_valid 亦全程为 0"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_exception_valid",
+          "cycle": 18680,
+          "value": "0",
+          "detail": "18680..18925 全程为 0"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_flushOut_valid",
+          "cycle": 18680,
+          "value": "0",
+          "detail": "18680..18925 全程为 0"
+        },
+        {
+          "signal": "TOP.SimTop.endpoint.csr.io_bits_satp",
+          "cycle": 18680,
+          "value": "0x8000000000080003",
+          "detail": "Sv39 开启；privilegeMode=1（S-mode）"
+        },
+        {
+          "signal": "TOP.SimTop.endpoint.csr.io_bits_scause",
+          "cycle": 18680,
+          "value": "0",
+          "detail": "scause/stval/mcause/mtval/vscause/vstval/htval 全程 0 无变化"
+        },
+        {
+          "signal": "TOP.SimTop.endpoint.csr.io_bits_sepc",
+          "cycle": 18680,
+          "value": "0x80000740",
+          "detail": "sepc 保持旧值，mepc=0；目标未触发 trap"
+        }
+      ]
+    },
+    {
+      "id": "W6",
+      "claim": "SBuffer/difftest 在 18920 输出低/高两笔拆分 store，与目标 SD 的拆分地址、数据、mask 一致",
+      "confidence": "high",
+      "evidence": [
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_sbuffer.difftestCommon_store_valid",
+          "cycle": 18920,
+          "value": "1",
+          "detail": "addr=0x80008ff8, data=0x4433221100000000, mask=0x00f0, pc=0x800003de, robidx=0x1a"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_sbuffer.difftestCommon_store_1_valid",
+          "cycle": 18920,
+          "value": "1",
+          "detail": "addr=0x80009000, data=0x0000000088776655, mask=0x000f, pc=0x800003de, robidx=0x1a"
+        }
+      ]
+    },
+    {
+      "id": "W7",
+      "claim": "SBuffer pmaStore 在 18920 输出两笔对应物理地址与 128-bit 数据/mask",
+      "confidence": "high",
+      "evidence": [
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_sbuffer.io_diffStore_pmaStore_0_valid",
+          "cycle": 18920,
+          "value": "1",
+          "detail": "addr=0x80008ff8, data=0x44332211000000000000000000000000, mask=0xf000"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_sbuffer.io_diffStore_pmaStore_1_valid",
+          "cycle": 18920,
+          "value": "1",
+          "detail": "addr=0x80009000, data=0x887766554433221188776655, mask=0x000f"
+        }
+      ]
+    },
+    {
+      "id": "W8",
+      "claim": "目标 PC 对应反汇编指令 sd a5,0(a4)，ROB 展开指令与压缩编码一致",
+      "confidence": "high",
+      "evidence": [
+        {
+          "signal": "disasm",
+          "cycle": 18921,
+          "value": "e31c",
+          "detail": "case/programs/disasm/misalign-canon-min-riscv64-xs.disasm: 800003de: e31c sd a5,0(a4)"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_instr",
+          "cycle": 18921,
+          "value": "0x00f73023",
+          "detail": "压缩指令 e31c 展开为 32-bit SD 0x00f73023，与反汇编一致"
+        }
+      ]
+    }
+  ],
+  "full_waveforms": [
+    {
+      "bytes": 4205720786,
+      "complete": true,
+      "delivery_included": false,
+      "emu_sha256": "a3b90572eae792981dbf62a65cd1ef21bffbec8d641002e868af75d17e8baed2",
+      "format": "vcd",
+      "path": "run/wave_full/misalign-canon-min-riscv64-xs.bin-nemu.vcd",
+      "program": "misalign-canon-min-riscv64-xs.bin",
+      "purged": true,
+      "sha256": "40d5558204a5716e5831e6ea669527e24b75f814c234e3970012bf3d4455d282",
+      "source_run": "run/runs/misalign-canon-min-riscv64-xs.bin-nemu/emu.log",
+      "purged_at": "2026-12-20T15:51:37+08:00",
+      "purge_reason": "analysis_and_report_complete"
+    }
+  ],
+  "generated_at": "2026-12-20T15:51:04+08:00",
+  "issue_id": 6498,
+  "not_covered": [
+    "仅覆盖当前选中程序",
+    "自动脚本只读取有限的 PC/CSR/UART 信号，未证明完整流水线因果链",
+    "关键窗口为选定信号的派生 VCD；完整波形位于 run/wave_full/，分析/报告完成后清理并保留元数据，不随 deliver 交付"
+  ],
+  "notes": [],
+  "programs": [
+    "misalign-canon-min-riscv64-xs.bin"
+  ],
+  "sampling_edge": "posedge",
+  "schema_version": 2,
+  "source_runs": [
+    "run/runs/misalign-canon-min-riscv64-xs.bin-nemu/emu.log"
+  ],
+  "status": "pass",
+  "target_candidates": [
+    {
+      "source": "cli:--target-pc",
+      "value": "0x800003de"
+    },
+    {
+      "source": "case/issue.json:mismatch_pc",
+      "value": "0x80001f72"
+    },
+    {
+      "source": "issue/result text",
+      "value": "0x800003a8"
+    }
+  ],
+  "target_instruction": "sd\ta5,0(a4)",
+  "target_pc": "0x800003de",
+  "tool": {
+    "name": "wavekit",
+    "version": "0.8.3"
+  },
+  "wave_policy_version": 1,
+  "window_waveforms": [
+    {
+      "bytes": 14012,
+      "derived": true,
+      "format": "vcd",
+      "notes": "selected-signal window derived from full waveform using wavekit; not a binary truncation of the full file",
+      "path": "run/wave/misalign-canon-min-riscv64-xs_window.vcd",
+      "sha256": "961f0d4a6935373382cd95a22923383965b8d71e93b06d056ce3e5b0a123dfc6",
+      "signals": [
+        "TOP.clock",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+        "TOP.SimTop.difftest_uart_out_ch[7:0]",
+        "TOP.SimTop.difftest_uart_out_valid",
+        "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_valid",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]"
+      ],
+      "source_full": "run/wave_full/misalign-canon-min-riscv64-xs.bin-nemu.vcd",
+      "source_full_sha256": "40d5558204a5716e5831e6ea669527e24b75f814c234e3970012bf3d4455d282",
+      "window": {
+        "end_cycle": 18925,
+        "end_time": 37850,
+        "start_cycle": 18594,
+        "start_time": 37188
+      }
+    }
+  ]
+}

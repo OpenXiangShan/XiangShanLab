@@ -1,0 +1,145 @@
+{
+  "exit_code": 1,
+  "timed_out": false,
+  "timeout_seconds": 3600.0,
+  "startup_error": false,
+  "duration_seconds": 303.0,
+  "outcome": "bad_trap",
+  "base_outcome": "bad_trap",
+  "model": "selfcheck",
+  "events": [
+    {
+      "line": 10,
+      "text": "FAIL"
+    },
+    {
+      "line": 1496,
+      "text": "[PERF ][time=               71775] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                   12"
+    },
+    {
+      "line": 6038,
+      "text": "[PERF ][time=               71775] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+    },
+    {
+      "line": 27872,
+      "text": "Core  0's Commit SHA is: e7bab53e66, dirty: 0"
+    },
+    {
+      "line": 27875,
+      "text": "Core 0: HIT BAD TRAP at pc = 0x80000302"
+    },
+    {
+      "line": 27876,
+      "text": "Core-0 instrCnt = 9,823, cycleCnt = 71,770, IPC = 0.136868"
+    }
+  ],
+  "diffs": [],
+  "assertions": [],
+  "metrics": {
+    "instrCnt": 9823,
+    "cycleCnt": 71770,
+    "terminal_event": "HIT BAD TRAP",
+    "pc": "0x80000302"
+  },
+  "selfcheck": {
+    "expected": {
+      "regexes": [
+        "B .*WRONG",
+        "^FAIL$"
+      ],
+      "forbidden_regexes": [],
+      "outcomes": [
+        "bad_trap"
+      ],
+      "selfcheck_mismatch": false
+    },
+    "observed": {
+      "matched_regexes": [
+        "B .*WRONG",
+        "^FAIL$"
+      ],
+      "missing_regexes": [],
+      "forbidden_hits": [],
+      "outcome": "bad_trap"
+    },
+    "expected_mismatch": false,
+    "matches_expected": true
+  },
+  "command": [
+    "artifacts/emulator/emu-e7bab53e66dfb3c4a1d11cf9519b0396f8576cae-KunminghuV2Config",
+    "-i",
+    "case/programs/bin/vtrig.bin",
+    "--no-diff",
+    "--ram-size=8386560MB",
+    "-C",
+    "2000000",
+    "--dump-wave-full",
+    "--wave-path=run/wave_full/vtrig-selfcheck.vcd"
+  ],
+  "emu": {
+    "target": "emu-e7bab53e66dfb3c4a1d11cf9519b0396f8576cae-KunminghuV2Config",
+    "sha": "e7bab53e66dfb3c4a1d11cf9519b0396f8576cae",
+    "config": "KunminghuV2Config",
+    "cores": "1",
+    "status": "matched",
+    "path": "artifacts/emulator/emu-e7bab53e66dfb3c4a1d11cf9519b0396f8576cae-KunminghuV2Config",
+    "sha256": "772b62d05e9d9e3a5458d571ba8d24d9e9c1bcfd97fe907e4d645ff87dc14120",
+    "embedded_commit": "e7bab53e66",
+    "marker_status": "matched",
+    "required_commit": "e7bab53e66dfb3c4a1d11cf9519b0396f8576cae",
+    "required_config": "KunminghuV2Config",
+    "required_cores": "1",
+    "observed_commit": "e7bab53e66",
+    "observed_config": "KunminghuV2Config",
+    "observed_cores": "1",
+    "commit_verified": true,
+    "config_verified": true,
+    "config_match": true
+  },
+  "verified_sha256": "772b62d05e9d9e3a5458d571ba8d24d9e9c1bcfd97fe907e4d645ff87dc14120",
+  "verified_embedded_commit": "e7bab53e66",
+  "reference": null,
+  "program": "case/programs/bin/vtrig.bin",
+  "log": "run/runs/vtrig-selfcheck/emu.log",
+  "env": {},
+  "wave_policy_version": 1,
+  "wave": {
+    "policy_version": 1,
+    "required": true,
+    "status": "captured",
+    "trace_supported": true,
+    "trace_info": {
+      "supported": true,
+      "format": "vcd",
+      "vcd": true,
+      "fst": false
+    },
+    "full": {
+      "path": "run/wave_full/vtrig-selfcheck.vcd",
+      "run_relative_path": "vtrig-selfcheck.vcd",
+      "package_path": "run/wave_full/vtrig-selfcheck.vcd",
+      "format": "vcd",
+      "capture_command": [
+        "artifacts/emulator/emu-e7bab53e66dfb3c4a1d11cf9519b0396f8576cae-KunminghuV2Config",
+        "-i",
+        "case/programs/bin/vtrig.bin",
+        "--no-diff",
+        "--ram-size=8386560MB",
+        "-C",
+        "2000000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/vtrig-selfcheck.vcd"
+      ],
+      "bytes": 12967292736,
+      "sha256": "b1366ae95ae034e00f82775e817873c94771b1fa11acff4649e774873f40d2cd",
+      "complete": true,
+      "truncated": false,
+      "purged": true,
+      "purged_at": "2026-12-21T06:19:16+08:00",
+      "purge_reason": "analysis_and_report_complete"
+    },
+    "purged": true,
+    "purged_at": "2026-12-21T06:19:16+08:00",
+    "purge_reason": "analysis_and_report_complete"
+  }
+}

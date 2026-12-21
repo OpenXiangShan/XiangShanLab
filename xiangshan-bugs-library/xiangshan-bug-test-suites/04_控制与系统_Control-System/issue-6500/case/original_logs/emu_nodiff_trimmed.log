@@ -1,0 +1,56 @@
+emu compiled at Jan  1 1980, 00:00:00
+[INFO] init for constantin: loaded from init.
+Using simulated 32768B flash
+Core  0's Commit SHA is: 2acbf327cf, dirty: 0
+Using simulated 8386560MB RAM
+The image is /data/xs-env/nexus-am/apps/csr-misc-poc/build/csr-misc-poc-riscv64-xs.bin
+=== csr-misc-poc: MPP/MNPP WARL, minstret write, WFI mepc ===
+[A] mstatus.MPP  write 0 -> read 0
+[A] mstatus.MPP  write 1 -> read 1
+[A] mstatus.MPP  write 2 -> read 1   (write ignored, WARL ok)
+[A] mstatus.MPP  write 3 -> read 3
+[A] mnstatus.MNPP write 0 -> read 0
+[A] mnstatus.MNPP write 1 -> read 1
+[A] mnstatus.MNPP write 2 -> read 1   (write ignored, WARL ok)
+[A] mnstatus.MNPP write 3 -> read 3
+[B] csrw minstret,0x1000 ; csrr            -> 0x1001 (X+1)   spec: X
+[B] csrw minstret,0x1000 ; nop ; csrr      -> 0x1001 (X+1)   spec: X+1
+[B] csrw minstret,0x1000 ; 3x nop ; csrr   -> 0x1001 (X+1)   spec: X+3
+[B] IR=1: csrw minstret,0x1000 ; csrr      -> 0x1000 (X+0)   spec: X
+[B] -> writing instruction itself was counted on top of the written value (BUG)
+[C] mtime=850 mie=0 mip=0 mstatus=8000000a00006008
+[C] wfi;nop    delay= 4  traps=1 cause=0x8000000000000007  mepc-wfi=+4  OK: mepc = wfi+4
+[C] wfi;nop    delay= 8  traps=1 cause=0x8000000000000007  mepc-wfi=+4  OK: mepc = wfi+4
+[C] wfi;nop    delay=16  traps=1 cause=0x8000000000000007  mepc-wfi=+4  OK: mepc = wfi+4
+[C] wfi;nop    delay=32  traps=1 cause=0x8000000000000007  mepc-wfi=+4  OK: mepc = wfi+4
+[C] wfi;nop    delay=64  traps=1 cause=0x8000000000000007  mepc-wfi=+4  OK: mepc = wfi+4
+[C] wfi;ld     delay= 4  traps=1 cause=0x8000000000000007  mepc-wfi=+6  ld-after-wfi read flag=0 (stale: load ran before handler)  VIOLATION: mepc != wfi+4
+[C] wfi;ld     delay= 8  traps=1 cause=0x8000000000000007  mepc-wfi=+6  ld-after-wfi read flag=0 (stale: load ran before handler)  VIOLATION: mepc != wfi+4
+[C] wfi;ld     delay=16  traps=1 cause=0x8000000000000007  mepc-wfi=+6  ld-after-wfi read flag=0 (stale: load ran before handler)  VIOLATION: mepc != wfi+4
+[C] wfi;ld     delay=32  traps=1 cause=0x8000000000000007  mepc-wfi=+6  ld-after-wfi read flag=0 (stale: load ran before handler)  VIOLATION: mepc != wfi+4
+[C] wfi;ld     delay=64  traps=1 cause=0x8000000000000007  mepc-wfi=+6  ld-after-wfi read flag=0 (stale: load ran before handler)  VIOLATION: mepc != wfi+4
+[C] wfi;sd     delay= 4  traps=1 cause=0x8000000000000007  mepc-wfi=+6  VIOLATION: mepc != wfi+4
+[C] wfi;sd     delay= 8  traps=1 cause=0x8000000000000007  mepc-wfi=+6  VIOLATION: mepc != wfi+4
+[C] wfi;sd     delay=16  traps=1 cause=0x8000000000000007  mepc-wfi=+6  VIOLATION: mepc != wfi+4
+[C] wfi;sd     delay=32  traps=1 cause=0x8000000000000007  mepc-wfi=+6  VIOLATION: mepc != wfi+4
+[C] wfi;sd     delay=64  traps=1 cause=0x8000000000000007  mepc-wfi=+6  VIOLATION: mepc != wfi+4
+[C] wfi;csrr   delay= 4  traps=1 cause=0x8000000000000007  mepc-wfi=+8  VIOLATION: mepc != wfi+4
+[C] wfi;csrr   delay= 8  traps=1 cause=0x8000000000000007  mepc-wfi=+8  VIOLATION: mepc != wfi+4
+[C] wfi;csrr   delay=16  traps=1 cause=0x8000000000000007  mepc-wfi=+8  VIOLATION: mepc != wfi+4
+[C] wfi;csrr   delay=32  traps=1 cause=0x8000000000000007  mepc-wfi=+8  VIOLATION: mepc != wfi+4
+[C] wfi;csrr   delay=64  traps=1 cause=0x8000000000000007  mepc-wfi=+8  VIOLATION: mepc != wfi+4
+[C] wfi;fence  delay= 4  traps=1 cause=0x8000000000000007  mepc-wfi=+8  VIOLATION: mepc != wfi+4
+[C] wfi;fence  delay= 8  traps=1 cause=0x8000000000000007  mepc-wfi=+8  VIOLATION: mepc != wfi+4
+[C] wfi;fence  delay=16  traps=1 cause=0x8000000000000007  mepc-wfi=+8  VIOLATION: mepc != wfi+4
+[C] wfi;fence  delay=32  traps=1 cause=0x8000000000000007  mepc-wfi=+8  VIOLATION: mepc != wfi+4
+[C] wfi;fence  delay=64  traps=1 cause=0x8000000000000007  mepc-wfi=+8  VIOLATION: mepc != wfi+4
+[C] wfi;ld x3  delay= 4  traps=1 cause=0x8000000000000007  mepc-wfi=+10  ld-after-wfi read flag=0 (stale: load ran before handler)  VIOLATION: mepc != wfi+4
+[C] wfi;ld x3  delay= 8  traps=1 cause=0x8000000000000007  mepc-wfi=+10  ld-after-wfi read flag=0 (stale: load ran before handler)  VIOLATION: mepc != wfi+4
+[C] wfi;ld x3  delay=16  traps=1 cause=0x8000000000000007  mepc-wfi=+10  ld-after-wfi read flag=0 (stale: load ran before handler)  VIOLATION: mepc != wfi+4
+[C] wfi;ld x3  delay=32  traps=1 cause=0x8000000000000007  mepc-wfi=+10  ld-after-wfi read flag=0 (stale: load ran before handler)  VIOLATION: mepc != wfi+4
+[C] wfi;ld x3  delay=64  traps=1 cause=0x8000000000000007  mepc-wfi=+10  ld-after-wfi read flag=0 (stale: load ran before handler)  VIOLATION: mepc != wfi+4
+=== summary: [A] MPP/MNPP reserved-value stored: no | [B] minstret write counted on top: YES (bug) | [C] WFI mepc != wfi+4: YES (bug) ===
+[0m[35mCore-0 instrCnt = 182,769, cycleCnt = 531,111, IPC = 0.344126
+[0m[34mSeed=0 Guest cycle spent: 531,117 (this will be different from cycleCnt if emu loads a snapshot)
+[0m[34mHost time spent: 449,405ms
+[0ml2cache.slices_3.grantBuf: max_grant_grantack_period_max,                    0

@@ -1,0 +1,25 @@
+{
+  "programs": [
+    {
+      "name": "aia-wfi-vstopi-poc.bin",
+      "kind": "built",
+      "origin": "source/wfi.gz.tar.gz:aia-wfi-vstopi-poc",
+      "binary": "case/programs/bin/aia-wfi-vstopi-poc.bin",
+      "elf": "case/programs/elf/aia-wfi-vstopi-poc.elf",
+      "disasm": "case/programs/disasm/aia-wfi-vstopi-poc.disasm",
+      "source": "case/programs/src/main.c",
+      "assembly": "case/programs/src/aia-wfi-vstopi-poc.s",
+      "note": "Attachment contains only source (src/main.c, src/entry.S, Makefile), no prebuilt .bin/.elf. Built the attached PoC in an isolated directory with AM_HOME=/nfs/home/yaoliping/xs-env/nexus-am, ARCH=riscv64-xs and the Simular riscv64-unknown-elf-gcc toolchain. The rebuilt binary is the issue's raw program image; exact loadable bytes were converted into aia-wfi-vstopi-poc.s using per-instruction .half/.word directives with disassembly comments, then relinked with link.ld via build.sh. Rebuilding from aia-wfi-vstopi-poc.s produces a byte-identical BIN (cmp -s and SHA256 285fd7a49fb042afd90468c31e8ce218bdb803d9a265575aa8b70ae91fd0c0fc) and a deterministic ELF (two isolated rebuilds both SHA256 bd0f479a5c34aa5bb93dbc443e1a05761030bee3c3c5f23391e410c50a69a78d).",
+      "binary_sha256": "285fd7a49fb042afd90468c31e8ce218bdb803d9a265575aa8b70ae91fd0c0fc",
+      "elf_sha256": "bd0f479a5c34aa5bb93dbc443e1a05761030bee3c3c5f23391e410c50a69a78d",
+      "disasm_sha256": "4917a1ce1a019b5f0905d2ac91db11d767e713f60668766b824a96effec1cc4a",
+      "assembly_sha256": "554711f6ef9f4cd2f720db69b7e11d739bab4f4e8c61c21162780ee5296a5f9b"
+    }
+  ],
+  "warnings": [
+    "原始附件只含 C/汇编源码与控制台日志，没有预编译 .bin/.elf；本工作区按附件 Makefile 在隔离目录重新编译，得到运行时 BIN（SHA256 285fd7a49fb042afd90468c31e8ce218bdb803d9a265575aa8b70ae91fd0c0fc）。",
+    "本机可用工具链（riscv64-unknown-elf-gcc 16.1.0）编译出的辅助 printf/_halt 布局与 issue 日志相差 8 字节：本构建的 good-trap 指令 `.word 0x0005006b` 在 0x800002b4，issue 日志为 0x800002ac；关键触发序列 0x80000228-0x80000258（hvictl、vstopi、mcycle、wfi）与 issue 的 spike_run.log 指令逐条一致，不影响缺陷触发语义。",
+    "aia-wfi-vstopi-poc.s 用 .half/.word 直接保留编译镜像的全部指令与数据字节，未使用 .incbin；通过 build.sh 重建后 BIN 与原 AM 构建 BIN 逐字节一致（cmp -s 通过，SHA256 相同），重建 ELF 在两次独立目录构建中逐字节一致（SHA256 bd0f479a5c34aa5bb93dbc443e1a05761030bee3c3c5f23391e410c50a69a78d）。",
+    "保留的 ELF 是面向该 .s 的最小元数据重链接 ELF（不含原 AM 构建的 DWARF 调试信息），保留原始节 VMA、权限与关键符号；实际运行使用与 issue 一致的 raw BIN。"
+  ]
+}

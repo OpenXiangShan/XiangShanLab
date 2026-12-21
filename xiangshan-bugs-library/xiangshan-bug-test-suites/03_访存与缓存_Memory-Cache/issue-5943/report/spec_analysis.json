@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "issue_id": 5943,
+  "manual": {
+    "title": "RISC-V Unprivileged and Privileged Architecture",
+    "edition": "v20260120 Official Release",
+    "volume": "unprivileged+privileged",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/"
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "privileged",
+      "section": "3.1.16",
+      "title": "Machine Trap Value (mtval) Register",
+      "printed_page": 52,
+      "pdf_page": 59,
+      "requirement": "If mtval is written with a nonzero value when an access-fault exception occurs on a load or store, mtval must contain the faulting virtual address.",
+      "quote": "If mtval is written with a nonzero value when a breakpoint, address-misaligned, access-fault, page-fault, or hardware-error exception occurs on an instruction fetch, load, or store, then mtval will contain the faulting virtual address.",
+      "expected": "For the store access fault raised at 0x800023dc by `vsse16.v v20,(s3),t4` (s3=0x19, t4=1, vl=25), mtval must be the faulting virtual address of the element on which the precise trap is taken. Element 0 is at address 0x19, so the expected mtval is 0x19, as reported by NEMU (`right=0x19`) and by the issue.",
+      "observed": "The DUT records mcause=0x7 and mepc=0x800023dc on the trapping `vsse16.v`, but mtval=0x31. difftest reports `mtval different at pc = 0x0080002328, right = 0x0000000000000019, wrong = 0x0000000000000031`. Since stride t4=1, 0x31 = 0x19 + 24 corresponds to vector element 24, not the first faulting element.",
+      "verdict": "violation",
+      "reasoning": "Because the DUT writes a nonzero mtval on a store access-fault, the specification requires mtval to hold the faulting virtual address. The DUT writes the address of a later vector element (0x31) rather than the trapping element's address (0x19), so the reported trap value does not satisfy §3.1.16. The underlying RTL cause is `StoreExceptionBuffer.selectOldest` comparing wrapped circular-queue sqIdx values under MinimalConfig (StoreQueueSize=20), which upstream fixed in PR #6108 by restoring (robIdx, uopIdx) ordering.",
+      "evidence_refs": [
+        "run/runs/seeds_894_.elf-nemu/emu.log:64",
+        "run/runs/seeds_894_.elf-nemu/emu.log:90",
+        "run/runs/seeds_894_.elf-nemu/emu.log:188-190",
+        "case/programs/disasm/seeds_894_.disasm:2367",
+        "case/programs/disasm/seeds_894_.disasm:2388",
+        "case/issue.json",
+        "case/comments.md",
+        "report/run_report.md",
+        "report/wave_analysis_report.md",
+        "src/main/scala/xiangshan/mem/lsqueue/StoreQueue.scala:108-130 @ f3cc750109cc2a0ff6c12a920221f1a5a324bc75"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "unprivileged",
+      "section": "31.17.1",
+      "title": "Precise vector traps",
+      "printed_page": 370,
+      "pdf_page": 389,
+      "requirement": "For precise vector traps, elements preceding vstart must have committed their results, elements at or following vstart must not have altered architectural state (apart from the permitted restartable cases), and the trap must be anchored to the element on which it was taken.",
+      "quote": "Precise vector traps require that: 1. all instructions older than the trapping vector instruction have committed their results 2. no instructions newer than the trapping vector instruction have altered architectural state 3. any operations within the trapping vector instruction affecting result elements preceding the index in the vstart CSR have committed their results 4. no operations within the trapping vector instruction affecting elements at or following the vstart CSR have altered architectural state except if restarting and completing the affected vector instruction will nevertheless produce the correct final state.",
+      "expected": "For `vsse16.v` at 0x800023dc with vl=25, the first body element (index 0, address 0x19) raises a store access fault and, per the issue/comments, all elements in the range raise exceptions. A precise vector trap must therefore be taken at element 0; the trap context (vstart and the accompanying mtval) must correspond to that element, and the DUT must not select a later element's exception as the trap point.",
+      "observed": "The DUT records mepc=0x800023dc and mcause=0x7, but its mtval is 0x31, the address of element 24. NEMU's reference state at the abort shows vstart=0 and vl=25, with expected mtval=0x19; the DUT's difftest mismatch is specifically the mtval selection. Maintainer comments confirm all elements raise exceptions and `selectOldest` selects the wrong exception after the sqIdx wrap.",
+      "verdict": "violation",
+      "reasoning": "Reporting the exception for element 24 while element 0 has already faulted means that the operations for elements preceding the reported point have not committed their results, violating requirement 3 of precise vector traps. The relaxation for elements following vstart cannot bypass an earlier faulting element. Combined with the wrong faulting address in mtval (F1), the behavior violates the precise vector trap semantics confirmed by NEMU and fixed by upstream PR #6108.",
+      "evidence_refs": [
+        "run/runs/seeds_894_.elf-nemu/emu.log:64",
+        "run/runs/seeds_894_.elf-nemu/emu.log:90",
+        "run/runs/seeds_894_.elf-nemu/emu.log:179-180",
+        "run/runs/seeds_894_.elf-nemu/emu.log:188-190",
+        "report/wave_analysis.json:seeds_894_.elf-nemu:cycle 18392",
+        "case/comments.md",
+        "src/main/scala/xiangshan/backend/vector/VSplit.scala:488-496 @ f3cc750109cc2a0ff6c12a920221f1a5a324bc75"
+      ]
+    }
+  ],
+  "not_verified": [
+    "未运行完整 RISC-V 架构合规测试套件；本次仅核对与 #5943 直接相关的 Volume II §3.1.16 与 Volume I §31.17.1（并参考 §31.17、§31.7.5）。",
+    "difftest 日志直接给出 mtval 差异及 mepc/mcause，未单独打印 DUT 的 vstart 值；vstart=0 来自 NEMU 参考状态（emu.log:179）及“首元素即触发访问异常”的 issue/维护者说明。",
+    "未在独立参考模型或独立平台上复验 NEMU 期望值；未覆盖其他虚拟内存、page fault 或非 MinimalConfig 配置下的向量 store 异常路径。",
+    "波形分析由 wave_analyze.py 自动核对目标 PC、trap CSR 与差异值；完整流水线内部 cmt/sqIdx 因果链来自 issue 评论和 RTL 代码审阅，未在已清理的完整波形中逐信号重放。"
+  ],
+  "references": [
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=59",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-unprivileged.pdf#page=389",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-unprivileged.pdf#page=388",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-unprivileged.pdf#page=325",
+    "https://github.com/OpenXiangShan/XiangShan/issues/5943",
+    "XiangShan f3cc750109cc2a0ff6c12a920221f1a5a324bc75: src/main/scala/xiangshan/mem/lsqueue/StoreQueue.scala, src/main/scala/xiangshan/backend/vector/VSplit.scala",
+    "Upstream fix: 9045e0633128bd6486859a6bbe97f96633a5da4f (PR #6108, fix(StoreQueue): store cannot determine exception priority using sqidx)"
+  ]
+}

@@ -1,0 +1,28 @@
+emu compiled at Jan  1 1980, 00:00:00
+Using simulated 32768B flash
+Core  0's Commit SHA is: 2e148b41d5, dirty: 0
+Using simulated 8386560MB RAM
+The image is /data/xs-env/nexus-am/apps/misalign-canon-poc/build/misalign-canon-poc-riscv64-xs.bin
+The reference model is /data/基线-fuzzer结果/XiangShan/ready-to-run/riscv64-nemu-interpreter-so
+The first instruction of core 0 has commited. Difftest enabled. 
+=== misaligned cross-canonical-boundary PoC (candidate 0010) ===
+enable_pmp
+timer interrupt inc 2048
+in S-mode, sstatus=200000020
+satp=8000000000080004 (Sv39)
+T0 aligned: low=102030405060708 hi=a1a2a3a4a5a6a7a8 traps=0
+T1 sd @4000000000 (non-canonical start): traps=1 cause=15 tval=4000000000
+  P_HI[0..7] = 22 22 22 22 22 22 22 22
+T2 sd @3fffffeffc (canonical cross-page): traps=0
+  P_CTL[0xff8..] = 33 33 33 33 11 22 33 44
+  P_LOW[0..7]    = 55 66 77 88 11 11 11 11
+NEMU does not commit any store instruction.
+==============  Store Commit Event (Core 0)  ==============
+Mismatch for store commits 
+  REF commits addr 0x0000000080009ff8, data 0x4433221100000000, mask 0x00f0, pc 0x0000000080000730
+  DUT commits addr 0x0000000080009ff8, data 0x4433221100000000, mask 0x00f0, pc 0x0000000080000736, robidx 0x11
+Core 0: [31mABORT at pc = 0x80002b5c
+[0m[35mCore-0 instrCnt = 42,020, cycleCnt = 68,828, IPC = 0.610507
+[0m[34mSeed=0 Guest cycle spent: 68,832 (this will be different from cycleCnt if emu loads a snapshot)
+[0m[34mHost time spent: 144,723ms
+[0m

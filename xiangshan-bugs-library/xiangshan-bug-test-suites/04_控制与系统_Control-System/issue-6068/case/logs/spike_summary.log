@@ -1,0 +1,20 @@
+Spike independent run: aia-wfi-vstopi-poc
+ISA: rv64gcv + smaia + ssaia + smstateen + h
+Spike: /data/xs-env/riscv-isa-sim/build/spike
+
+Case A (mip path - control):
+  csrr a5, mcycle -> 0x7b  (before WFI)
+  wfi
+  csrr s1, mcycle -> 0x7d  (after WFI)
+  Delta = 2 cycles -> WOKE PROMPTLY
+
+Case B (hvictl.VTI path - bug trigger):
+  csrw hvictl, 0x40100102  (VTI=1, IID=16, IPRIOM=1, IPRIO=2)
+  csrr a2, vstopi -> 0x00100002  (IID=16 pending)
+  csrr a5, mcycle -> 0x585  (before WFI)
+  wfi
+  csrr s0, mcycle -> 0x587  (after WFI)
+  Delta = 2 cycles -> WOKE PROMPTLY
+
+Spike wakes WFI in 2 cycles for BOTH cases (spec-correct).
+XiangShan: Case A = 20 cycles, Case B = 1048591 cycles (BUG).

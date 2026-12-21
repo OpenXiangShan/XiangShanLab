@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "issue_id": 6057,
+  "manual": {
+    "title": "RISC-V Instruction Set Manual, Volume II (Privileged Architecture)",
+    "edition": "v20260120 Official Release",
+    "volume": "privileged",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/"
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "privileged",
+      "section": "3.1.16",
+      "title": "Machine Trap Value (mtval) Register",
+      "printed_page": 53,
+      "pdf_page": 60,
+      "requirement": "On an illegal-instruction exception, mtval may be zero; if written with a nonzero value, it must contain the faulting instruction's bits (the actual faulting instruction, its first ILEN bits, or its first MXLEN bits), right-justified with unused upper bits cleared.",
+      "quote": "The mtval register can optionally also be used to return the faulting instruction bits on an illegal-instruction exception (mepc points to the faulting instruction in memory). If mtval is written with a nonzero value when an illegal-instruction exception occurs, then mtval will contain the shortest of: the actual faulting instruction; the first ILEN bits of the faulting instruction; the first MXLEN bits of the faulting instruction. The value loaded into mtval on an illegal-instruction exception is right-justified and all unused upper bits are cleared to zero.",
+      "expected": "At the faulting PC 0x8000101c, the instruction is 0x002026f3 (csrrs a3, frm, zero). Nonzero mtval must therefore encode 0x002026f3 (or mtval may be zero); it must not contain another instruction's encoding.",
+      "observed": "The refreshed exact-commit b381818d run reproduces `mtval different at pc = 0x0080001014, right = 0x00000000002026f3, wrong = 0x00000000c02cf5d3`; the wrong value 0xc02cf5d3 is the encoding of younger instruction fcvt.l.s a1, fs9, dyn at PC 0x80001024. Waveform C6 confirms mcause=0x2, mepc=0x8000101c, mtval=0xc02cf5d3.",
+      "verdict": "violation",
+      "reasoning": "The RTL writes a younger instruction's encoding into mtval instead of the faulting instruction encoding (or zero), directly violating the nonzero-mtval requirement for illegal-instruction exceptions. RTL `TrapInstMod` temporarily retains the younger decode trap and fails to replace it with the older CSR trap; maintainer comments and PR #6084 confirm the defect.",
+      "evidence_refs": [
+        "case/issue.json:expected_behavior",
+        "case/programs/disasm/mtval_wrong_instruction_repro.disasm:65-70",
+        "run/runs/mtval_wrong_instruction_repro-spike/emu.log:55",
+        "run/runs/mtval_wrong_instruction_repro-spike/emu.log:90-92",
+        "report/wave_analysis.json:C5,C6",
+        "XiangShan@b381818d:src/main/scala/xiangshan/backend/fu/NewCSR/TrapInstMod.scala:61-94"
+      ]
+    }
+  ],
+  "not_verified": [
+    "issue 报告的 Spike commit 40a76fd18e7bea5b8a29b4f12b195f14ec7c4958 本地不可用；本次使用与 RTL b381818d 精确对应的 ready-to-run Spike 611a62b7cee89447ae722b1fb5e55bf9b9ff4297 构建产物，且错误 mtval 来自 RTL 暂存 trap 路径。",
+    "未运行完整 RISC-V 架构合规测试套件。"
+  ],
+  "references": [
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=59",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=60",
+    "https://github.com/OpenXiangShan/XiangShan/issues/6057",
+    "https://github.com/OpenXiangShan/XiangShan/pull/6084"
+  ]
+}
