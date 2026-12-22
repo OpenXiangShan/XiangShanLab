@@ -52,16 +52,15 @@ function parseForm(body) {
   const points = integer('质押积分',Number.MAX_SAFE_INTEGER);
   const level = section('任务难度');
   if (!['低','中','高'].includes(level)) errors.push('请选择任务难度。');
-  let hours;
-  try { hours = timing.estimatedHours(body); } catch (err) { errors.push(err.message); }
   const checklist = section('交付清单').replace(/\[[xX]\]/g,'[ ]');
   if ((checklist.match(/^\s*[-*] \[ \] \S/gm) || []).length < 3) errors.push('请在交付清单列出三份 Review 材料。');
-  // Preserve the fingerprint of tasks claimed with the original form.
+  // Legacy claims included hours in their fingerprint. New claims have no deadline.
+  const legacyHours = Number(section('预估工时')) || null;
   const scope = [goal,section('香山验证条件'),section('补充信息')];
   if (subtask !== null) scope.push(subtask);
-  const fingerprint = createHash('sha256').update(JSON.stringify([upstream,sha,hours,points,level,checklist,
+  const fingerprint = createHash('sha256').update(JSON.stringify([upstream,sha,legacyHours,points,level,checklist,
     section('范围类型'),...scope])).digest('hex');
-  return {errors, spec:{upstream:Number(upstream),sha,hours,points,subtask,fingerprint}};
+  return {errors, spec:{upstream:Number(upstream),sha,points,subtask,fingerprint}};
 }
 
 // Only a comment written by our Actions bot may hold the task record.
@@ -79,17 +78,17 @@ function record(comments, number) {
 function statusBody(s) {
   const encoded = Buffer.from(JSON.stringify(s)).toString('base64');
   const text = [`<!-- act4-review-v1:${encoded} -->`, `### ACT4 Review · ${STATUSES[s.status][0]}`, '所属目录：`ACT4-Contribution`'];
-  if (s.spec) text.push(`上游 PR：riscv/riscv-arch-test#${s.spec.upstream} · 质押积分 ${s.spec.points} 分 · 预估工时 ${s.spec.hours} 小时`);
+  if (s.spec) text.push(`上游 PR：riscv/riscv-arch-test#${s.spec.upstream} · 质押积分 ${s.spec.points} 分`);
   if (s.spec && s.status !== 'invalid') {
     const part = s.spec.subtask == null ? '未拆分' : `子任务 ${s.spec.subtask}`;
     text.push(`**本单提交目录（${part}）**：\`${reviewDir(s.spec)}\`\n\n请按下列文件名保存三份材料，在同一个 PR 中提交。`);
     if (!s.pr || !s.summary) text.push(names.map((n,i)=>`- ${n}：\`${DOCUMENTS[i]}\``).join('\n'));
   }
   if (s.claimant) text.push(`认领人：@${s.claimant}` + (s.due ? ` · 截止：${chinaTime(s.due)}` : ''));
-  if (s.status === 'available') text.push('任务模板检测通过。评论 `/assign` 申请认领，发布人确认并设置 Assignee 后开始计时。');
+  if (s.status === 'available') text.push('任务模板检测通过。评论 `/assign` 申请认领，发布人确认并设置 Assignee 后认领生效。');
   if (s.status === 'pending') text.push('等待发布人评论 `/confirm`。如需取消，请评论 `/unclaim`。');
-  if (s.due && !s.receipt) {
-    if (!s.pr) text.push(`提交三份文档后，在交付 PR 正文独立写一行 \`Refs #${s.number}\`，附上游完整 SHA。回到这里评论 \`/complete #交付PR号\`。`);
+  if (s.assigned && !s.receipt && !s.pr) {
+    text.push(`提交三份文档后，在交付 PR 正文独立写一行 \`Refs #${s.number}\`，附上游完整 SHA。回到这里评论 \`/complete #交付PR号\`。`);
   }
   if (s.pr && s.summary) {
     text.push(`交付 PR：#${s.pr} · 版本 \`${s.head.slice(0,10)}\` · 当前批准：${s.summary.approved.length} / 2`);
@@ -207,12 +206,12 @@ function makeApi(github, context) {
             await post(`@${issue.user.login}，@${actor} 请求认领该任务。请回复 \`/confirm\` 确认。`);
           } else if (op === 'confirm') {
             if (!same(actor,issue.user.login)) { await reply('只有任务发布人可以确认认领。'); continue; }
-            if (!s.claimant || s.due) { await reply('当前没有等待确认的认领请求。'); continue; }
+            if (!s.claimant || s.assigned) { await reply('当前没有等待确认的认领请求。'); continue; }
             if (issue.assignees.some(a=>!same(a.login,s.claimant))) {
               await reply('该任务已有其他 Assignee，请先核对。'); continue;
             }
             const claimant = s.claimant;
-            // GitHub can silently ignore a requested assignee. Read it back before starting the clock.
+            // GitHub can silently ignore a requested assignee. Verify the assignment before accepting a delivery.
             try {
               if (!issue.assignees.length) await issues.addAssignees({...params,assignees:[claimant]});
               issue.assignees = (await issues.get(params)).data.assignees;
@@ -221,17 +220,15 @@ function makeApi(github, context) {
               issue.assignees = [];
             }
             if (!issue.assignees.some(a=>same(a.login,claimant))) {
-              await post(`无法指派 @${claimant}，尚未开始计时。请核对权限后重新评论 \`/assign\`。`);
+              await post(`无法指派 @${claimant}，认领未生效。请核对权限后重新评论 \`/assign\`。`);
               delete s.claimant;
               continue;
             }
-            const confirmed = timing.makeRecord(claimant,s.spec.hours,new Date(now));
             s.assigned = claimant;
-            s.claimedAt = confirmed.claimedAt;
-            s.due = Date.parse(confirmed.deadline);
-            await post(`认领已确认：@${claimant}。截止：${chinaTime(s.due)}。`);
+            s.claimedAt = new Date(now).toISOString();
+            await post(`认领已确认：@${claimant}。`);
           } else if (op === 'complete') {
-            if (!mine || !s.due || !issue.assignees.some(a=>same(a.login,actor))) { await reply('只有已确认的当前 Assignee 可以申请验收。'); continue; }
+            if (!mine || !same(actor,s.assigned) || !issue.assignees.some(a=>same(a.login,actor))) { await reply('只有已确认的当前 Assignee 可以申请验收。'); continue; }
             if (s.pr && !s.prematureMerge) { await reply(`本单已关联 #${s.pr}，请在原 PR 补充或使用 \`/sync\`。`); continue; }
             if (!command[2]) { await reply('请注明交付 PR 号，例如 `/complete #318`。'); continue; }
             try {
@@ -250,7 +247,7 @@ function makeApi(github, context) {
         }
         s.notice = errors.join('\n\n');
         if (!s.claimant && issue.assignees?.length) s.notice = '已有手动设置的 Assignee。请发布人核对并清除后再开放认领。';
-        if (s.due && !issue.assignees.some(a=>same(a.login,s.claimant))) {
+        if (s.assigned && !issue.assignees.some(a=>same(a.login,s.claimant))) {
           s.notice = '原认领人已不在 Assignee 中，验收已暂停。请维护者核对指派。';
         }
         if (s.notice) s.status = 'invalid';
@@ -281,7 +278,8 @@ function makeApi(github, context) {
             }
           }
         } else {
-          s.status = s.due ? 'active' : s.claimant ? 'pending' : 'available';
+          s.status = s.assigned ? 'active' : s.claimant ? 'pending' : 'available';
+          // Only previously confirmed tasks can still have a deadline.
           if (s.due && !s.reminder && s.due - now <= DAY) {
             await post(`@${s.claimant} 本单${s.due > now ? '将在 24 小时内到期' : '已到期'}，请提交交付 PR 或联系维护者。截止：${chinaTime(s.due)}。`);
             s.reminder = true;
