@@ -16,27 +16,34 @@
 - `validation/`：完整性、可移植性与独立复跑记录
 
 ## 快速校验
+
 ```bash
 sha256sum -c SHA256SUMS
-python3 "$HOME/.codex/skills/xs-repro/scripts/build_delivery_package.py" --check .
-python3 "$HOME/xs_workspace/TASK/XiangShan-bug-repro/tools/validate_repro.py" --strict .
+CHECKER="${XS_REPRO_TOOL:-}"
+dir="$PWD"
+while [ -z "$CHECKER" ] && [ "$dir" != "/" ]; do
+  [ ! -f "$dir/tool/build_delivery_package.py" ] || CHECKER="$dir/tool/build_delivery_package.py"
+  dir="$(dirname "$dir")"
+done
+[ -n "$CHECKER" ] || CHECKER="$HOME/.codex/skills/xs-repro/scripts/build_delivery_package.py"
+test -f "$CHECKER" || { echo "build_delivery_package.py not found" >&2; exit 1; }
+python3 "$CHECKER" --check .
 ```
 
 - `SHA256SUMS` 覆盖交付包内除 `run/wave_full/**` 外的文件；`manifest.json` 记录角色、哈希和入口。
 
 ## 快速复跑
+
 ```bash
 # seeds_28_.elf (nemu difftest, outcome=diff_mismatch)
 artifacts/emulator/emu-b36a1a2a575b4a531e98c89b734c7f5bbbe5e81b \
   -i case/programs/elf/seeds_28_.elf \
   --diff artifacts/references/ready-nemu.so \
-  --ram-size=256MB -I 100000 -C 100000 \
-  --dump-wave-full \
-  --wave-path=run/wave_full/seeds_28_.elf-nemu.vcd
+  --ram-size=256MB -I 100000 -C 100000
 ```
 
 - 历史运行结果：difftest `diff_mismatch`（exit code 1，`instrCnt=350`，`cycleCnt=9397`，ABORT at `0x80000154`，耗时 142.868s）。
-- 每次 EMU 运行均启用完整波形；若在包目录内复跑，完整波形写入 `run/wave_full/`，该目录仅应保留在 workplace，不进入交付包。
+- 快速复跑命令不生成完整波形；完整波形历史记录与清理元数据见下文“波形分析”章节。
 - 复跑时需保持 `case/programs/elf/seeds_28_.elf`、`artifacts/emulator/emu-b36a1a2a57...` 与 `artifacts/references/ready-nemu.so` 的相对位置。
 
 ## 证据与判定

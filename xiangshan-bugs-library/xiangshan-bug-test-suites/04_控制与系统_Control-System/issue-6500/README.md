@@ -16,22 +16,31 @@
 - `validation/`：完整性、可移植性与独立复跑记录（`reproduce.json` 当前为 `not_run`）
 
 ## 快速校验
+
 ```bash
 sha256sum -c SHA256SUMS
-python3 "$HOME/.codex/skills/xs-repro/scripts/build_delivery_package.py" --check .
+CHECKER="${XS_REPRO_TOOL:-}"
+dir="$PWD"
+while [ -z "$CHECKER" ] && [ "$dir" != "/" ]; do
+  [ ! -f "$dir/tool/build_delivery_package.py" ] || CHECKER="$dir/tool/build_delivery_package.py"
+  dir="$(dirname "$dir")"
+done
+[ -n "$CHECKER" ] || CHECKER="$HOME/.codex/skills/xs-repro/scripts/build_delivery_package.py"
+test -f "$CHECKER" || { echo "build_delivery_package.py not found" >&2; exit 1; }
+python3 "$CHECKER" --check .
 ```
 
 ## 快速复跑
+
 ```bash
 artifacts/emulator/emu-2e148b41d52307bb90d0e7812462dacd90bc8b33 \
   -i case/programs/bin/wfi-ld-min.bin --no-diff --ram-size=8386560MB \
-  -I 5000 -C 20000 --dump-wave-full \
-  --wave-path=run/wave_full/wfi-ld-min-selfcheck-rerun.vcd
+  -I 5000 -C 20000
 ```
 
 - 期望结果行：`RESULT: mcause=0x8000000000000007 mepc_wfi=6 ld_flag=0 BUG_REPRODUCED`
-- 期望终止事件：`HIT BAD TRAP at pc = 0x8000011c`（退出码 1）；本次运行 `instrCnt=800`、`cycleCnt=12079`，宿主机耗时约 133 s。
-- 边界说明：`-I 5000 -C 20000` 为指令/周期上限，本次在到达上限前因故意 bad trap 正常终止。`--dump-wave-full` 把完整波形写入 workplace 的 `run/wave_full/`（不进入 deliver）；若只需观察 UART 结果行，可省略 `--dump-wave-full` 与 `--wave-path`，但按波形策略每次 EMU 运行应保留完整波形。
+- 期望终止事件：`HIT BAD TRAP at pc = 0x8000011c`（退出码 1）；本次运行 `instrCnt=800`、`cycleCnt=12079`，耗时 219.328 秒。
+- 边界说明：`-I 5000 -C 20000` 为指令/周期上限，本次在到达上限前因故意 bad trap 正常终止。快速复跑命令不生成完整波形；完整波形历史记录与清理元数据见下文“波形分析”章节。
 
 ## 证据与判定
 - 结构化结果：`run/result.json`（`verdict=reproduced`、`reproduced=true`、`is_rtl_bug=true`、`deliver=true`）；版本/EMU 匹配：`run/version.json`。

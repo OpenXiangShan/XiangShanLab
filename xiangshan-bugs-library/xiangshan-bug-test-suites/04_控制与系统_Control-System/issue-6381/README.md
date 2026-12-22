@@ -16,12 +16,22 @@
 - `validation/`：完整性、可移植性与独立复跑记录
 
 ## 快速校验
+
 ```bash
 sha256sum -c SHA256SUMS
-python3 "$HOME/.codex/skills/xs-repro/scripts/build_delivery_package.py" --check .
+CHECKER="${XS_REPRO_TOOL:-}"
+dir="$PWD"
+while [ -z "$CHECKER" ] && [ "$dir" != "/" ]; do
+  [ ! -f "$dir/tool/build_delivery_package.py" ] || CHECKER="$dir/tool/build_delivery_package.py"
+  dir="$(dirname "$dir")"
+done
+[ -n "$CHECKER" ] || CHECKER="$HOME/.codex/skills/xs-repro/scripts/build_delivery_package.py"
+test -f "$CHECKER" || { echo "build_delivery_package.py not found" >&2; exit 1; }
+python3 "$CHECKER" --check .
 ```
 
 ## 快速复跑
+
 ```bash
 # sstatus_dte0_sdt1.bin (selfcheck, 预期输出 RESULT: 00 00 00 01 00 01 01 ... 并以 HIT BAD TRAP 结束)
 artifacts/emulator/emu-e12436c7cba86b195deec24981976d78bc263661 \
@@ -31,7 +41,7 @@ artifacts/emulator/emu-e12436c7cba86b195deec24981976d78bc263661 \
 
 - 期望输出：`RESULT: 00 00 00 01 00 01 01 00 00 00 00 00 00 00 00 00`，随后 `HIT BAD TRAP at pc = 0x80000122`
 - 周期/指令边界：`-C=200000`，历史运行 `instrCnt=781`、`cycleCnt=10939`、耗时 142.526 s
-- 若需重新采集完整波形，追加 `--dump-wave-full --wave-path=run/wave_full/sstatus_dte0_sdt1.bin-selfcheck.vcd`（约 2.1 GB；分析/报告完成后清理，仅保留元数据）
+- 快速复跑命令不生成完整波形；完整波形历史记录（约 2.1 GB）与清理元数据见下文“波形分析”章节。
 - 重建程序：`case/programs/src/build.sh /tmp/issue6381-build`（Simular RISC-V GCC 16.1.0；已验证重建 BIN/ELF/disasm 与保留文件逐字节一致）
 
 ## 证据与判定

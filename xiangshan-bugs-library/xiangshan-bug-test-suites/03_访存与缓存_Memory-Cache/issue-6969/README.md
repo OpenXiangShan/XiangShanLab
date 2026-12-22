@@ -15,12 +15,22 @@
 - `validation/`：完整性、可移植性与独立复跑记录
 
 ## 快速校验
+
 ```bash
 sha256sum -c SHA256SUMS
-python3 <xs-repro-skill-dir>/scripts/build_delivery_package.py --check .
+CHECKER="${XS_REPRO_TOOL:-}"
+dir="$PWD"
+while [ -z "$CHECKER" ] && [ "$dir" != "/" ]; do
+  [ ! -f "$dir/tool/build_delivery_package.py" ] || CHECKER="$dir/tool/build_delivery_package.py"
+  dir="$(dirname "$dir")"
+done
+[ -n "$CHECKER" ] || CHECKER="$HOME/.codex/skills/xs-repro/scripts/build_delivery_package.py"
+test -f "$CHECKER" || { echo "build_delivery_package.py not found" >&2; exit 1; }
+python3 "$CHECKER" --check .
 ```
 
 ## 快速复跑
+
 ```bash
 /usr/bin/env -i PATH="$PATH" HOME="$PWD" \
   artifacts/emulator/emu-e716c765824900ff78816b92ac827fd4aa2cab35 \
@@ -29,7 +39,7 @@ python3 <xs-repro-skill-dir>/scripts/build_delivery_package.py --check .
 
 - 运行边界：`--no-diff -C 200000`，超时上限 3600 s；历史运行耗时 1334.567 s，`instrCnt=14,292`、`cycleCnt=59,812`。
 - 预期复现签名：`Core 0: HIT GOOD TRAP at pc = 0x80000224`；该 PC 对应 stale-hit 退出分支，而架构正确的全检查通过退出 PC 为 `0x80000218`。同时应观察到 commit marker `e716c76582, dirty: 0`。
-- 复跑不带波形参数；如需重新采集完整波形，应使用 trace-enabled EMU 并追加 `--dump-wave-full --wave-path=run/wave_full/bcv-d0-recheck.vcd`。
+- 快速复跑命令不生成完整波形；完整波形历史记录与清理元数据见下文“波形分析”章节。
 
 ## 证据与判定
 - 结构化结果：`run/result.json`、`run/version.json`、`case/issue.json`、`case/programs/programs.json`

@@ -16,13 +16,22 @@
 - `validation/`：完整性、可移植性与独立复跑记录（`validation/reproduce.json` 当前为 `not_run`）
 
 ## 快速校验
+
 ```bash
 sha256sum -c SHA256SUMS
-python3 "<xs-repro-skill-dir>/scripts/build_delivery_package.py" --check .
-python3 "<xs-repro-project-dir>/tools/validate_repro.py" . --strict
+CHECKER="${XS_REPRO_TOOL:-}"
+dir="$PWD"
+while [ -z "$CHECKER" ] && [ "$dir" != "/" ]; do
+  [ ! -f "$dir/tool/build_delivery_package.py" ] || CHECKER="$dir/tool/build_delivery_package.py"
+  dir="$(dirname "$dir")"
+done
+[ -n "$CHECKER" ] || CHECKER="$HOME/.codex/skills/xs-repro/scripts/build_delivery_package.py"
+test -f "$CHECKER" || { echo "build_delivery_package.py not found" >&2; exit 1; }
+python3 "$CHECKER" --check .
 ```
 
 ## 快速复跑
+
 ```bash
 artifacts/emulator/emu-2e148b41d52307bb90d0e7812462dacd90bc8b33 \
   -i case/programs/bin/misalign-canon-min-riscv64-xs.bin \
@@ -32,17 +41,8 @@ artifacts/emulator/emu-2e148b41d52307bb90d0e7812462dacd90bc8b33 \
 
 - 期望输出签名：`Store Commit Event` / `Mismatch for store commits`，其中 DUT commits `addr 0x0000000080008ff8, data 0x4433221100000000, mask 0x00f0, pc 0x00000000800003de, robidx 0x1a`；随后 `Core 0: ABORT at pc = 0x80001f72`，退出码 1。
 - 备注：REF 行打印的 `pc 0x00000000800003a8` 是上一笔成功匹配的初始化 store，不是目标指令；`run_emu.py` 的日志解析器未识别 store-commit mismatch 字符串，因此原始逐次运行记录保留 `outcome=unknown_exit`。
-- 超时/周期边界：`timeout=3600s`，`-I 100000 -C 100000`；本次实际 `instrCnt=7973, cycleCnt=18872`，耗时约 271 秒。
-- 完整波形复跑（仅 workplace，需要约 4.2 GB 空间；deliver 不包含 `run/wave_full/`）：
-```bash
-mkdir -p run/wave_full
-artifacts/emulator/emu-2e148b41d52307bb90d0e7812462dacd90bc8b33 \
-  -i case/programs/bin/misalign-canon-min-riscv64-xs.bin \
-  --diff artifacts/references/ready-nemu.so \
-  -I 100000 -C 100000 \
-  --dump-wave-full \
-  --wave-path=run/wave_full/misalign-canon-min-riscv64-xs.bin-nemu.vcd
-```
+- 超时/周期边界：`timeout=3600s`，`-I 100000 -C 100000`；本次实际 `instrCnt=7973, cycleCnt=18872`，耗时 216.203 秒。
+- 快速复跑命令不生成完整波形；完整波形历史记录（约 4.2 GB，仅保存在 workplace）与清理元数据见下文“波形分析”章节。
 
 ## 证据与判定
 - 结构化结果：`run/result.json`（`verdict=reproduced`、`is_rtl_bug=true`、`deliver=true`、`wave.bug_consistency=consistent`）与 `run/version.json`

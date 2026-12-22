@@ -15,20 +15,30 @@
 - `validation/`：完整性、可移植性与独立复跑记录
 
 ## 快速校验
+
 ```bash
 sha256sum -c SHA256SUMS
-python3 "$HOME/.codex/skills/xs-repro/scripts/build_delivery_package.py" --check .
+CHECKER="${XS_REPRO_TOOL:-}"
+dir="$PWD"
+while [ -z "$CHECKER" ] && [ "$dir" != "/" ]; do
+  [ ! -f "$dir/tool/build_delivery_package.py" ] || CHECKER="$dir/tool/build_delivery_package.py"
+  dir="$(dirname "$dir")"
+done
+[ -n "$CHECKER" ] || CHECKER="$HOME/.codex/skills/xs-repro/scripts/build_delivery_package.py"
+test -f "$CHECKER" || { echo "build_delivery_package.py not found" >&2; exit 1; }
+python3 "$CHECKER" --check .
 ```
 
 ## 快速复跑
+
 ```bash
-# aia-wfi-vstopi-poc.bin (selfcheck, outcome=selfcheck_mismatch)
+# aia-wfi-vstopi-poc.bin (selfcheck, outcome=good_trap; evidence=selfcheck_mismatch)
 artifacts/emulator/emu-ad21e8099ed6a16daa4858c29e300435abd56606-KunminghuV2Config \
   -i case/programs/bin/aia-wfi-vstopi-poc.bin \
   --no-diff -I 200000 -C 2000000
 ```
 
-期望输出：`[A] mip path: WFI resumed in 20 cycles`、`[B] hvictl.VTI path: WFI resumed in 1048591 cycles (vstopi=0x00100002)`、`BUG: vstopi pending but WFI stalled 1048591 cycles to hardware timeout`，随后 `HIT GOOD TRAP at pc = 0x800002b4`（`instrCnt=5434, cycleCnt=1077678`）。周期/指令边界：`-I=200000`、`-C=2000000`。
+期望输出：`[A] mip path: WFI resumed in 20 cycles`、`[B] hvictl.VTI path: WFI resumed in 1048591 cycles (vstopi=0x00100002)`、`BUG: vstopi pending but WFI stalled 1048591 cycles to hardware timeout`，随后 `HIT GOOD TRAP at pc = 0x800002b4`（`instrCnt=5434, cycleCnt=1077678`）。逐次运行记录 `outcome=good_trap`（退出码 0）；顶层 `run/result.json` 的复现证据为 `selfcheck_mismatch`。周期/指令边界：`-I=200000`、`-C=2000000`。
 
 ## 证据与判定
 - 运行日志：`run/runs/aia-wfi-vstopi-poc-selfcheck/emu.log`（L5 commit marker、L8 Case A、L9 Case B、L10 BUG、L27658 HIT GOOD TRAP、L27659 counters）

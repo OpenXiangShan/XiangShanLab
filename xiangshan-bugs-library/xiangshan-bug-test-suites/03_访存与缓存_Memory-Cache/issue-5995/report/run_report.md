@@ -33,7 +33,7 @@ RTL 提交 `4d1d56db9374d8163c1475e0ebf41265ec85d240` · EMU matched（`XSNoCTop
   - L9: `hlvx-pma-xperm start`
   - L10: `trap_count=0 mcause=0 mtval=0x0 mtval2=0x0 htval=0x0 hlvx=0xc33ca55a`
   - L11: `FAIL hlvx bypassed PMA execute permission`
-  - L12: `Assertion fail at /nfs/home/zhangyuxin/saas_auto/xs-it/XiangShan/build/bug-hunt/session-002/cases/hlvx-pma-xperm/main.c:124`
+  - L12: `Assertion fail at .../build/bug-hunt/session-002/cases/hlvx-pma-xperm/main.c:124`
   - L27920: `Core 0: HIT BAD TRAP at pc = 0x800002ca`（raw 日志中该行与一条未换行的 `[PERF ]` 行拼接，已按原始字节确认）
   - L27921: `Core-0 instrCnt = 7956, cycleCnt = 38136, IPC = 0.208622`
   - 说明：目标页写入字节 `5a a5 3c c3`，`hlvx.wu` 返回 `0xc33ca55a` 且 `trap_count=0`，与 Issue 中 pre-fix 失败签名逐项一致。
@@ -57,7 +57,7 @@ RTL 提交 `4d1d56db9374d8163c1475e0ebf41265ec85d240` · EMU matched（`XSNoCTop
 - 替代解释：无。NEMU 不建模动态 PMA CSR 更新，因此 difftest 未报 mismatch 可由参考模型限制解释，不影响 PoC 自检结论；本次使用匹配 commit 的干净 EMU，排除了构建版本差异。
   - 证据：L10: `trap_count=0 mcause=0 mtval=0x0 mtval2=0x0 htval=0x0 hlvx=0xc33ca55a`
   - 证据：L11: `FAIL hlvx bypassed PMA execute permission`
-  - 证据：L12: `Assertion fail at /nfs/home/zhangyuxin/saas_auto/xs-it/XiangShan/build/bug-hunt/session-002/cases/hlvx-pma-xperm/main.c:124`
+  - 证据：L12: `Assertion fail at .../build/bug-hunt/session-002/cases/hlvx-pma-xperm/main.c:124`
   - 证据：L27920: `Core 0: HIT BAD TRAP at pc = 0x800002ca`
   - 证据：L27921: `Core-0 instrCnt = 7956, cycleCnt = 38136, IPC = 0.208622`
   - 证据：`800001fe: 6835c573 .word 0x6835c573 (hlvx.wu a0, (a1))`

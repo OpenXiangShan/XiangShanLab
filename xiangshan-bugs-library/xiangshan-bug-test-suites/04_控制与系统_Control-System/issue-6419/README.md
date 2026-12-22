@@ -21,12 +21,20 @@
 
 ```bash
 sha256sum -c SHA256SUMS
-python3 "$HOME/.codex/skills/xs-repro/scripts/build_delivery_package.py" --check .
+CHECKER="${XS_REPRO_TOOL:-}"
+dir="$PWD"
+while [ -z "$CHECKER" ] && [ "$dir" != "/" ]; do
+  [ ! -f "$dir/tool/build_delivery_package.py" ] || CHECKER="$dir/tool/build_delivery_package.py"
+  dir="$(dirname "$dir")"
+done
+[ -n "$CHECKER" ] || CHECKER="$HOME/.codex/skills/xs-repro/scripts/build_delivery_package.py"
+test -f "$CHECKER" || { echo "build_delivery_package.py not found" >&2; exit 1; }
+python3 "$CHECKER" --check .
 ```
 
 ## 快速复跑
 
-本复现需要 JTAG 进入 Debug Mode，因此 EMU 与 `jtag_driver.py` 必须在同一主机上并发运行。下方命令把日志写到 `/tmp/issue6419-run/emu.log`；历史运行约耗时 837 秒。
+本复现需要 JTAG 进入 Debug Mode，因此 EMU 与 `jtag_driver.py` 必须在同一主机上并发运行。下方命令把日志写到 `/tmp/issue6419-run/emu.log`；历史运行耗时 485.853 秒。
 
 ```bash
 mkdir -p /tmp/issue6419-run
@@ -45,10 +53,11 @@ wait "$EMU_PID" || true
 grep -E 'RESULT:|Commit SHA|HIT BAD TRAP|instrCnt' /tmp/issue6419-run/emu.log
 ```
 
-- 期望输出：`RESULT: dcsr=00000000400004C3 mcycle=0000000000005E4F-0000000000005F26 minstret=00000000000059D1-0000000000005AE2 cycle=0000000000005E46-0000000000005E46 instret=00000000000059D0-00000000000059D0 post_instret=0000000000005B34 BUG_REPRODUCED`，随后 `HIT BAD TRAP at pc = 0x80000174`（退出码 1 为预期自检终止）。
-- 周期/指令边界：`-C=200000`，历史运行 `instrCnt=26,162`、`cycleCnt=38,077`、耗时 `485.853 s`。
+- 期望输出：`RESULT: dcsr=00000000400004C3 ... BUG_REPRODUCED`，随后 `HIT BAD TRAP at pc = 0x80000174`（EMU 退出码 1 为预期自检终止）。`mcycle`/`minstret` 等计数会随 JTAG 轮询时序小幅变化，判定以 `BUG_REPRODUCED` 与终止 PC 为准。
+- 历史运行示例：`RESULT: dcsr=00000000400004C3 mcycle=0000000000005E4F-0000000000005F26 minstret=00000000000059D1-0000000000005AE2 cycle=0000000000005E46-0000000000005E46 instret=00000000000059D0-00000000000059D0 post_instret=0000000000005B34 BUG_REPRODUCED`；本次快速复跑：`mcycle=0000000000005F5F-0000000000006036 minstret=00000000000059E7-0000000000005AF8 cycle=0000000000005F56-0000000000005F56 instret=00000000000059E6-00000000000059E6 post_instret=0000000000005B50`。
+- 周期/指令边界：`-C=200000`，历史运行 `instrCnt=26,162`、`cycleCnt=38,077`、耗时 `485.853 s`；本次快速复跑 `instrCnt=26,189`、`cycleCnt=38,604`。
 - JTAG 驱动流程：连接 remote bitbang 端口，复位 TAP，等待 UART `BOOT`，写 `dmcontrol.dmactive=1` 与 `PROGBUF0..4` 跳转指令，等待 `READY`，写 `haltreq=1` 并确认 hart halted，写 abstract command `postexec` 执行 `0x80002000` 的 `debug_routine`，等待 UART `D`，清除 `haltreq` 并写 `resumereq=1`，等待 EMU 终止标记后关闭 JTAG。
-- 若需重新采集完整波形，在 EMU 命令中追加 `--dump-wave-full --wave-path=run/wave_full/dcsr_stopcount.bin-selfcheck.vcd`（约 8.4 GB，仅保存在 workplace；交付包不包含 `run/wave_full/`）。
+- 快速复跑命令不生成完整波形；完整波形历史记录（约 8.4 GB，仅保存在 workplace）与清理元数据见下文“波形分析”章节。
 - 重建程序：`case/programs/src/build.sh /tmp/issue6419-build`（需要 `riscv64-unknown-elf-gcc`/`objcopy`/`objdump` 在 `PATH` 中，或通过 `RISCV64_UNKNOWN_ELF_TOOLCHAIN` 指定 toolchain bin 目录；BIN 已核对逐字节一致，ELF 指令/数据与 disasm 指令文本一致；ELF `.symtab` 的 GCC 临时对象名和 disasm 首行输出路径会使 ELF/disasm 文件哈希随构建变化）。
 
 ## 证据与判定

@@ -130,6 +130,7 @@ git submodule update --init --recursive
 | 模板 | 适用场景 |
 | --- | --- |
 | [任务发布](./.github/ISSUE_TEMPLATE/task_request.yml) | 发布可被认领、需要质押并按 DDL 交付的课程或工程任务；请把交付物写成可验收清单。 |
+| [ACT4 Review 任务](./ACT4-Contribution/README.md) | 有仓库写权限的成员发布评审范围；同学在任务 Issue 认领，通过一个 PR 交付三份材料。 |
 | [hello xiangshan 作业提交](./.github/ISSUE_TEMPLATE/hello-xiangshan-submission.yml) | 提交已完成的 `hello xiangshan` 基础任务；请上传完整运行截图，并阅读[提交指南](./XiangShanLab-user-guide/how-to-commit-hello-xiangshan.md)。 |
 | [报告文档问题](./.github/ISSUE_TEMPLATE/documentation-issue.yml) | 报告课程文档中的错误、过时内容、失效链接或表述不清。 |
 | [Technical Q&A](./.github/ISSUE_TEMPLATE/technical_qa.yml) | 咨询课程材料、文档、源码或调试相关的具体技术问题；请提供准确链接、命令和错误信息。 |

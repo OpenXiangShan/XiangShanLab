@@ -15,12 +15,22 @@
 - `validation/`：完整性、可移植性与独立复跑记录
 
 ## 快速校验
+
 ```bash
 sha256sum -c SHA256SUMS
-python3 <xs-repro-skill-dir>/scripts/build_delivery_package.py --check .
+CHECKER="${XS_REPRO_TOOL:-}"
+dir="$PWD"
+while [ -z "$CHECKER" ] && [ "$dir" != "/" ]; do
+  [ ! -f "$dir/tool/build_delivery_package.py" ] || CHECKER="$dir/tool/build_delivery_package.py"
+  dir="$(dirname "$dir")"
+done
+[ -n "$CHECKER" ] || CHECKER="$HOME/.codex/skills/xs-repro/scripts/build_delivery_package.py"
+test -f "$CHECKER" || { echo "build_delivery_package.py not found" >&2; exit 1; }
+python3 "$CHECKER" --check .
 ```
 
 ## 快速复跑
+
 ```bash
 # repro: 预期在 60,000 周期上限输出 EXCEEDING CYCLE/INSTR LIMIT（instrCnt=72）
 /usr/bin/env -i PATH="$PATH" HOME="$PWD" \
@@ -35,6 +45,7 @@ python3 <xs-repro-skill-dir>/scripts/build_delivery_package.py --check .
 
 - 运行边界：`--no-diff -C 60000`；无外部参考模型，使用 `repro` 超限与 `control` GOOD TRAP 对照。
 - 历史运行结果：`repro.bin` → `limit`（exit 0，114.07 s，instrCnt=72，cycleCnt=60,000）；`control.bin` → `good_trap`（exit 0，12.887 s，instrCnt=184，cycleCnt=4,882）。
+- 快速复跑命令不生成完整波形；完整波形历史记录与清理元数据见下文“波形分析”章节。
 
 ## 证据与判定
 - 结构化结果：`run/result.json`、`run/version.json`、`case/issue.json`、`case/programs/programs.json`

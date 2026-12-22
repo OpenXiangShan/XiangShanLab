@@ -16,12 +16,22 @@
 - `validation/`：完整性、可移植性与独立复跑记录
 
 ## 快速校验
+
 ```bash
 sha256sum -c SHA256SUMS
-python3 "$HOME/.codex/skills/xs-repro/scripts/build_delivery_package.py" --check .
+CHECKER="${XS_REPRO_TOOL:-}"
+dir="$PWD"
+while [ -z "$CHECKER" ] && [ "$dir" != "/" ]; do
+  [ ! -f "$dir/tool/build_delivery_package.py" ] || CHECKER="$dir/tool/build_delivery_package.py"
+  dir="$(dirname "$dir")"
+done
+[ -n "$CHECKER" ] || CHECKER="$HOME/.codex/skills/xs-repro/scripts/build_delivery_package.py"
+test -f "$CHECKER" || { echo "build_delivery_package.py not found" >&2; exit 1; }
+python3 "$CHECKER" --check .
 ```
 
 ## 快速复跑
+
 ```bash
 # 有效复现（主机需静态 EMU 的 host EH TLS shim）
 /usr/bin/env LD_LIBRARY_PATH=artifacts/references/host-shim artifacts/emulator/emu-b381818d9242cd587d9e9ebf8567ad62bfd1d15b -i case/programs/bin/mtval_wrong_instruction_repro.bin --diff artifacts/references/ready-spike.so -I 100000 -C 60000
