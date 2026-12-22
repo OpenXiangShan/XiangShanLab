@@ -322,6 +322,39 @@ test('正常任务不触发 ACT4 写操作；旧认领入口忽略 ACT4 指令',
   assert.deepEqual(p.notes.get(1),[]);
 });
 
+test('首单发布前可初始化标签；重复同步不覆盖现有标签，删除后恢复任务状态', async ()=>{
+  const {run} = require('./run.cjs');
+  const p = await pilot();
+  const labels = [{name:'documentation'}, {name:'act4/active', color:'abcdef'}];
+  const created = [];
+  p.issues.listLabelsForRepo = () => labels;
+  p.issues.createLabel = ({name,color,description}) => {
+    created.push(name);
+    labels.push({name,color,description});
+  };
+  const sync = (eventName,payload={}) => run({github:p.github,core:{error:assert.fail,setFailed:assert.fail},
+    context:{...p.context,eventName,payload:{...p.context.payload,...payload}}});
+  await sync('push');
+  assert.equal(created.length,10);
+  assert.ok(created.includes('act4/issue') && created.includes('act4/followup'));
+  assert.deepEqual(p.notes.get(1),[]);
+  p.issues.listForRepo = () => [];
+  await sync('workflow_dispatch');
+  assert.equal(created.length,10);
+  const issue = p.store.get(1);
+  await sync('issues',{issue});
+  checkReviewLabels(issue,'available');
+  const name = 'act4/available';
+  labels.splice(labels.findIndex(l=>l.name===name),1);
+  issue.labels = issue.labels.filter(l=>l.name!==name);
+  p.issues.listForRepo = () => [issue];
+  await sync('label',{action:'deleted',label:{name}});
+  checkReviewLabels(issue,'available');
+  assert.deepEqual(created.slice(10),[name]);
+  assert.deepEqual(labels.slice(0,2),[{name:'documentation'},{name:'act4/active',color:'abcdef'}]);
+  await run({github:{},context:{...p.context,eventName:'label',payload:{label:{name:'documentation'}}}});
+});
+
 test('原任务 Issue 跟进跨 fork 交付和复核，合并后重试仅记录一次验收', async ()=>{
   const {run} = require('./run.cjs');
   const p = await pilot();

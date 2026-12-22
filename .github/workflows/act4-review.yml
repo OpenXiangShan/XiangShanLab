@@ -1,5 +1,10 @@
 name: ACT4 Review
 on:
+  push:
+    branches: [master]
+    paths: ['.github/workflows/act4-review.yml', '.github/scripts/act4/run.cjs', '.github/scripts/act4/task.cjs']
+  label:
+    types: [deleted]
   issues:
     types: [opened, edited, reopened, closed, assigned, unassigned, labeled, unlabeled]
   issue_comment:
@@ -21,6 +26,7 @@ jobs:
     if: >-
       github.repository == 'OpenXiangShan/XiangShanLab' &&
       github.ref == 'refs/heads/master' &&
+      (github.event_name != 'label' || startsWith(github.event.label.name, 'act4/')) &&
       (!github.event.issue || (!github.event.issue.pull_request && startsWith(github.event.issue.title, '[ACT4 Review] '))) &&
       (github.event_name != 'issue_comment' || startsWith(github.event.comment.body, '/'))
     runs-on: ubuntu-latest

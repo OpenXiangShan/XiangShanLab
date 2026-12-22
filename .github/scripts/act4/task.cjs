@@ -5,13 +5,16 @@ const BOT = 'github-actions[bot]';
 const timing = require('../task-deadline.cjs');
 const PREFIX = '[ACT4 Review] ';
 const isReview = issue => !issue.pull_request && Boolean(issue.title?.startsWith(PREFIX));
-const CATEGORIES = {'review-task': ['Review 评审任务', '0e7490']};
+const CATEGORIES = {
+  'review-task': ['Review 评审任务', '0e7490'], issue: ['Issue 调研任务', '3556a8'],
+};
 const STATUSES = {
   available: ['待认领', '238636'], pending: ['待确认', 'f9d0c4'], active: ['进行中', '0969da'],
   review: ['待验收', '8250df'], changes: ['待补充', 'cc5511'], ready: ['待合并', '1a7f37'],
   completed: ['已完成', '006b75'], invalid: ['待修正', 'b60205'],
 };
-const LABELS = {...CATEGORIES, ...STATUSES};
+// Reserve the upstream follow-up label without making it a Review task state.
+const LABELS = {...CATEGORIES, ...STATUSES, followup: ['上游跟进', '5319e7']};
 function isManaged(name) {
   return typeof name === 'string' && name.startsWith('act4/') && Object.hasOwn(LABELS, name.slice(5));
 }
