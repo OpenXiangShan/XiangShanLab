@@ -16,23 +16,33 @@
 - `validation/`：完整性、可移植性与独立复跑记录
 
 ## 快速校验
+
 ```bash
 sha256sum -c SHA256SUMS
-python3 "$HOME/.codex/skills/xs-repro/scripts/build_delivery_package.py" --check .
+CHECKER="${XS_REPRO_TOOL:-}"
+dir="$PWD"
+while [ -z "$CHECKER" ] && [ "$dir" != "/" ]; do
+  [ ! -f "$dir/tool/build_delivery_package.py" ] || CHECKER="$dir/tool/build_delivery_package.py"
+  dir="$(dirname "$dir")"
+done
+[ -n "$CHECKER" ] || CHECKER="$HOME/.codex/skills/xs-repro/scripts/build_delivery_package.py"
+test -f "$CHECKER" || { echo "build_delivery_package.py not found" >&2; exit 1; }
+python3 "$CHECKER" --check .
 ```
 
 ## 快速复跑
+
 ```bash
-# kmh-v2-vector-replay-min-poc.bin (nemu, outcome=assertion，完整波形)
+# kmh-v2-vector-replay-min-poc.bin (nemu, outcome=assertion)
 artifacts/emulator/emu-4d1d56db9374d8163c1475e0ebf41265ec85d240 \
   -s 241027 -i case/programs/bin/kmh-v2-vector-replay-min-poc.bin \
-  --diff artifacts/references/ready-nemu.so -C 200000 \
-  --dump-wave-full --wave-path=run/wave_full/kmh-v2-vector-replay-min-poc-nemu.vcd
+  --diff artifacts/references/ready-nemu.so -C 200000
 ```
 
 - 历史运行结果：kmh-v2-vector-replay-min-poc.bin(nemu): `assertion`
 - 周期/指令边界：cycleCnt=7468, instrCnt=5361
 - 期望输出：`LoadQueueReplay` 断言 `vector load, should not have replay entry 8 when commit or flush.`，`ABORT at pc = 0x80000258`，退出码 1；周期上限 `-C 200000`。
+- 快速复跑命令不生成完整波形；完整波形历史记录与清理元数据见下文“波形分析”章节。
 
 ## 证据与判定
 - 结构化结果：`run/result.json`、`run/version.json`

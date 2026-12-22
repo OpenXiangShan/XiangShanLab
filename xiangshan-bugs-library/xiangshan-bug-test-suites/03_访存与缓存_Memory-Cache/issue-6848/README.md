@@ -14,28 +14,36 @@
 - `environment/`、`validation/`：由 `finalize_repro.py` 生成的运行时依赖、完整性、可移植性与隔离复跑记录
 
 ## 快速校验
+
 ```bash
 sha256sum -c SHA256SUMS
-python3 <xs-repro-skill-dir>/scripts/build_delivery_package.py --check .
+CHECKER="${XS_REPRO_TOOL:-}"
+dir="$PWD"
+while [ -z "$CHECKER" ] && [ "$dir" != "/" ]; do
+  [ ! -f "$dir/tool/build_delivery_package.py" ] || CHECKER="$dir/tool/build_delivery_package.py"
+  dir="$(dirname "$dir")"
+done
+[ -n "$CHECKER" ] || CHECKER="$HOME/.codex/skills/xs-repro/scripts/build_delivery_package.py"
+test -f "$CHECKER" || { echo "build_delivery_package.py not found" >&2; exit 1; }
+python3 "$CHECKER" --check .
 ```
 
 ## 快速复跑
+
 ```bash
 # 主复现：匹配 EMU + NEMU difftest，预期在 pc=0x80000548 报 a1/scause/htval 差异并 ABORT
 artifacts/emulator/emu-fe2288cb09361b65afa26be3f403520c4b496dbf \
   -i case/programs/bin/mm007f1b.bin \
   --diff artifacts/references/ready-nemu.so \
-  --ram-size=8386560MB -C 300000 \
-  --dump-wave-full --wave-path=run/wave_full/mm007f1b-nemu.vcd
+  --ram-size=8386560MB -C 300000
 
 # no-diff 对照：预期在 50,000 cycle 限制处停在 pc=0x80000680，不打印 MM007F1B DONE
 artifacts/emulator/emu-fe2288cb09361b65afa26be3f403520c4b496dbf \
   -i case/programs/bin/mm007f1b.bin \
-  --no-diff --ram-size=8386560MB -C 50000 \
-  --dump-wave-full --wave-path=run/wave_full/mm007f1b-nodiff.vcd
+  --no-diff --ram-size=8386560MB -C 50000
 ```
 - 预期结果：difftest 运行退出码 `1`、`diff_mismatch`、`ABORT at pc=0x80000548`、`instrCnt=2056`、`cycleCnt=11874`；no-diff 运行退出码 `0`、`limit`、`EXCEEDING CYCLE/INSTR LIMIT at pc=0x80000680`、`instrCnt=8201`、`cycleCnt=50000`。
-- 运行边界：`-C 300000`（difftest）与 `-C 50000`（no-diff）。复跑会重新生成 `run/wave_full/` 下的完整波形；分析完成后可按策略清理。
+- 运行边界：`-C 300000`（difftest）与 `-C 50000`（no-diff）。快速复跑命令不生成完整波形；完整波形历史记录与清理元数据见下文“波形分析”章节。
 
 ## 证据与判定
 - 复现报告：`report/run_report.md`；结构化结果：`run/result.json`、`run/version.json`、`case/programs/programs.json`

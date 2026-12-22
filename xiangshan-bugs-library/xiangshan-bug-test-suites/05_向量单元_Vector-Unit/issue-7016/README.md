@@ -15,12 +15,22 @@
 - `validation/`：完整性、可移植性与独立复跑记录
 
 ## 快速校验
+
 ```bash
 sha256sum -c SHA256SUMS
-python3 <xs-repro-skill-dir>/scripts/build_delivery_package.py --check .
+CHECKER="${XS_REPRO_TOOL:-}"
+dir="$PWD"
+while [ -z "$CHECKER" ] && [ "$dir" != "/" ]; do
+  [ ! -f "$dir/tool/build_delivery_package.py" ] || CHECKER="$dir/tool/build_delivery_package.py"
+  dir="$(dirname "$dir")"
+done
+[ -n "$CHECKER" ] || CHECKER="$HOME/.codex/skills/xs-repro/scripts/build_delivery_package.py"
+test -f "$CHECKER" || { echo "build_delivery_package.py not found" >&2; exit 1; }
+python3 "$CHECKER" --check .
 ```
 
 ## 快速复跑
+
 ```bash
 # 失败变体：预期 H=S=000000000000000f（vl 被错误裁剪为 15），并 HIT GOOD TRAP at pc = 0x80000174
 /usr/bin/env -i PATH="$PATH" HOME="$PWD" \
@@ -36,6 +46,7 @@ python3 <xs-repro-skill-dir>/scripts/build_delivery_package.py --check .
 - 运行边界：`--no-diff -I 300000 -C 30000`；无包内 NEMU 参考库，使用自检断言 `C/T/V/H/S` 输出，并以原始附件 NEMU difftest 日志作对照。
 - 预期输出签名：`u_inv15.bin` → `C=000000000000000d`、`T=0000000040000ff1`、`V=0000000000000000`、`H=000000000000000f`、`S=000000000000000f`；`ctl_u_ok.bin` → `C=000000000000000d`、`T=0000000040000ff1`、`V=0000000000000000`、`H=0000000000000010`、`S=0000000000000010`；两者均 `HIT GOOD TRAP at pc = 0x80000174`。
 - 历史运行结果：`u_inv15.bin` → `good_trap`（exit 0，26.83 s，instrCnt=794，cycleCnt=13,234）；`ctl_u_ok.bin` → `good_trap`（exit 0，29.089 s，instrCnt=792，cycleCnt=13,277）。
+- 快速复跑命令不生成完整波形；完整波形历史记录与清理元数据见下文“波形分析”章节。
 
 ## 证据与判定
 - 结构化结果：`run/result.json`、`run/version.json`、`case/issue.json`、`case/programs/programs.json`

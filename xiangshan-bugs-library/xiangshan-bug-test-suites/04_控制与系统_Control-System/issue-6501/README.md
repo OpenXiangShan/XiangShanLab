@@ -15,28 +15,35 @@
 - `validation/`：完整性、可移植性与独立复跑记录
 
 ## 快速校验
+
 ```bash
 sha256sum -c SHA256SUMS
-python3 "$HOME/.codex/skills/xs-repro/scripts/build_delivery_package.py" --check .
-python3 "$HOME/xs_workspace/TASK/XiangShan-bug-repro/tools/validate_repro.py" . --strict
+CHECKER="${XS_REPRO_TOOL:-}"
+dir="$PWD"
+while [ -z "$CHECKER" ] && [ "$dir" != "/" ]; do
+  [ ! -f "$dir/tool/build_delivery_package.py" ] || CHECKER="$dir/tool/build_delivery_package.py"
+  dir="$(dirname "$dir")"
+done
+[ -n "$CHECKER" ] || CHECKER="$HOME/.codex/skills/xs-repro/scripts/build_delivery_package.py"
+test -f "$CHECKER" || { echo "build_delivery_package.py not found" >&2; exit 1; }
+python3 "$CHECKER" --check .
 ```
 
 - `SHA256SUMS` 覆盖交付包内除 `run/wave_full/**` 外的文件；`manifest.json` 记录角色、哈希和入口。
 
 ## 快速复跑
+
 ```bash
 # minstret_write_minimal.bin (selfcheck, outcome=bad_trap)
 artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08 \
   -i case/programs/bin/minstret_write_minimal.bin \
   --no-diff \
   -I 100000 \
-  -C 12000 \
-  --dump-wave-full \
-  --wave-path=run/wave_full/minstret_write_minimal.bin-selfcheck.vcd
+  -C 12000
 ```
 
 - 期望签名：`RESULT: BUG minstret=X+1`，随后 `HIT BAD TRAP at pc = 0x8000002c`；历史运行 `exit_code=1`、`instrCnt=226`、`cycleCnt=10715`、耗时 148.051 秒。
-- 每次 EMU 运行均启用完整波形；若在包目录内复跑，完整波形写入 `run/wave_full/`，该目录仅应保留在 workplace，不进入交付包。
+- 快速复跑命令不生成完整波形；完整波形历史记录与清理元数据见下文“波形分析”章节。
 - 复跑时需保持 `case/programs/bin/minstret_write_minimal.bin` 与 `artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08` 的相对位置；如需调整运行上限，可调整 `-I`/`-C` 参数。
 
 ## 证据与判定

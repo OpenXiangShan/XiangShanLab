@@ -14,21 +14,30 @@
 - `environment/`、`validation/`：由 `finalize_repro.py` 生成的运行时依赖、完整性、可移植性与隔离复跑记录
 
 ## 快速校验
+
 ```bash
 sha256sum -c SHA256SUMS
-python3 <xs-repro-skill-dir>/scripts/build_delivery_package.py --check .
+CHECKER="${XS_REPRO_TOOL:-}"
+dir="$PWD"
+while [ -z "$CHECKER" ] && [ "$dir" != "/" ]; do
+  [ ! -f "$dir/tool/build_delivery_package.py" ] || CHECKER="$dir/tool/build_delivery_package.py"
+  dir="$(dirname "$dir")"
+done
+[ -n "$CHECKER" ] || CHECKER="$HOME/.codex/skills/xs-repro/scripts/build_delivery_package.py"
+test -f "$CHECKER" || { echo "build_delivery_package.py not found" >&2; exit 1; }
+python3 "$CHECKER" --check .
 ```
 
 ## 快速复跑
+
 ```bash
 # 预期：A/G ok，B/C/D/E/F WRONG，打印 FAIL，最后 HIT BAD TRAP at pc=0x80000302
 artifacts/emulator/emu-e7bab53e66dfb3c4a1d11cf9519b0396f8576cae-KunminghuV2Config \
   -i case/programs/bin/vtrig.bin \
-  --no-diff --ram-size=8386560MB -C 2000000 \
-  --dump-wave-full --wave-path=run/wave_full/vtrig-selfcheck.vcd
+  --no-diff --ram-size=8386560MB -C 2000000
 ```
 - 预期结果：`bad_trap`（退出码 `1`）、`B/C/D/E/F WRONG`、`FAIL`、`HIT BAD TRAP at pc=0x80000302`、`instrCnt=9823`、`cycleCnt=71770`。关键错误值：B 期望 `buf+0x8` 实际 `buf+0x0`；C 期望 `buf+0x18` 实际 `buf+0x10`；D 期望 `buf+0x8` 实际 `buf+0x4`；E/F 期望 `buf+0x8` 实际 `buf+0x0`。
-- 运行边界：`-C 2000000`。复跑会重新生成 `run/wave_full/vtrig-selfcheck.vcd`；分析完成后可按策略清理。
+- 运行边界：`-C 2000000`。快速复跑命令不生成完整波形；完整波形历史记录与清理元数据见下文“波形分析”章节。
 
 ## 证据与判定
 - 复现报告：`report/run_report.md`；结构化结果：`run/result.json`、`run/version.json`、`case/programs/programs.json`

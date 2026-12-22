@@ -16,26 +16,33 @@
 - `validation/`：完整性、可移植性与独立复跑记录
 
 ## 快速校验
+
 ```bash
 sha256sum -c SHA256SUMS
-python3 "$HOME/.codex/skills/xs-repro/scripts/build_delivery_package.py" --check .
-python3 "$HOME/xs_workspace/TASK/XiangShan-bug-repro/tools/validate_repro.py" --strict .
+CHECKER="${XS_REPRO_TOOL:-}"
+dir="$PWD"
+while [ -z "$CHECKER" ] && [ "$dir" != "/" ]; do
+  [ ! -f "$dir/tool/build_delivery_package.py" ] || CHECKER="$dir/tool/build_delivery_package.py"
+  dir="$(dirname "$dir")"
+done
+[ -n "$CHECKER" ] || CHECKER="$HOME/.codex/skills/xs-repro/scripts/build_delivery_package.py"
+test -f "$CHECKER" || { echo "build_delivery_package.py not found" >&2; exit 1; }
+python3 "$CHECKER" --check .
 ```
 
 - `SHA256SUMS` 覆盖交付包内除 `run/wave_full/**` 外的文件；`manifest.json` 记录角色、哈希和入口。
 
 ## 快速复跑
+
 ```bash
 # t_min.elf (nemu difftest, outcome=diff_mismatch)
 artifacts/emulator/emu-e12436c7cba86b195deec24981976d78bc263661 \
   -i case/programs/elf/t_min.elf \
-  --diff artifacts/references/ready-nemu.so \
-  --dump-wave-full \
-  --wave-path=run/wave_full/t_min.elf-nemu.vcd
+  --diff artifacts/references/ready-nemu.so
 ```
 
 - 历史运行结果：difftest `diff_mismatch`（exit code 1，`instrCnt=299`，`cycleCnt=8791`，ABORT at `0x10000008`，耗时 115.032s）。
-- 每次 EMU 运行均启用完整波形；若在包目录内复跑，完整波形写入 `run/wave_full/`，该目录不进入交付包；分析/报告完成后清理并仅保留元数据。
+- 快速复跑命令不生成完整波形；完整波形历史记录与清理元数据见下文“波形分析”章节。
 - 复跑时需保持 `case/programs/elf/t_min.elf`、`artifacts/emulator/emu-e12436c7...` 与 `artifacts/references/ready-nemu.so` 的相对位置；如需调整运行上限，可追加 `-I`/`-C` 参数，但本次复现使用默认设置。
 
 ## 证据与判定

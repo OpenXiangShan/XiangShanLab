@@ -16,12 +16,22 @@
 - `validation/`：完整性、可移植性与独立复跑记录
 
 ## 快速校验
+
 ```bash
 sha256sum -c SHA256SUMS
-python3 "$HOME/.codex/skills/xs-repro/scripts/build_delivery_package.py" --check .
+CHECKER="${XS_REPRO_TOOL:-}"
+dir="$PWD"
+while [ -z "$CHECKER" ] && [ "$dir" != "/" ]; do
+  [ ! -f "$dir/tool/build_delivery_package.py" ] || CHECKER="$dir/tool/build_delivery_package.py"
+  dir="$(dirname "$dir")"
+done
+[ -n "$CHECKER" ] || CHECKER="$HOME/.codex/skills/xs-repro/scripts/build_delivery_package.py"
+test -f "$CHECKER" || { echo "build_delivery_package.py not found" >&2; exit 1; }
+python3 "$CHECKER" --check .
 ```
 
 ## 快速复跑
+
 ```bash
 # IGPFOFF01.elf (nemu, outcome=diff_mismatch)
 artifacts/emulator/emu-1fd6f257469ba99a00004595c92a3e5d482e9619-kmhv2 -i case/programs/elf/IGPFOFF01.elf --diff artifacts/references/ready-nemu.so --ram-size=256MB --max-cycles=50000 --max-instr=20000 --no-squash --seed=1 --flash=case/programs/bin/boot.bin
@@ -31,6 +41,7 @@ artifacts/emulator/emu-1fd6f257469ba99a00004595c92a3e5d482e9619-kmhv2 -i case/pr
 
 - 历史运行结果：IGPFOFF01.elf(nemu): `diff_mismatch`; IGPFOFF06.elf(nemu): `diff_mismatch`
 - 周期/指令边界：--max-cycles=50000, --max-instr=20000, cycleCnt=6369, instrCnt=435, cycleCnt=6403, instrCnt=444
+- 快速复跑命令不生成完整波形；完整波形历史记录与清理元数据见下文“波形分析”章节。
 
 ## 证据与判定
 - 结构化结果：`run/result.json`、`run/version.json`

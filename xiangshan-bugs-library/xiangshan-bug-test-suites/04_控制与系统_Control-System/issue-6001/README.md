@@ -16,19 +16,30 @@
 - `validation/`：完整性、可移植性与独立复跑记录
 
 ## 快速校验
+
 ```bash
 sha256sum -c SHA256SUMS
-python3 "$HOME/.codex/skills/xs-repro/scripts/build_delivery_package.py" --check .
+CHECKER="${XS_REPRO_TOOL:-}"
+dir="$PWD"
+while [ -z "$CHECKER" ] && [ "$dir" != "/" ]; do
+  [ ! -f "$dir/tool/build_delivery_package.py" ] || CHECKER="$dir/tool/build_delivery_package.py"
+  dir="$(dirname "$dir")"
+done
+[ -n "$CHECKER" ] || CHECKER="$HOME/.codex/skills/xs-repro/scripts/build_delivery_package.py"
+test -f "$CHECKER" || { echo "build_delivery_package.py not found" >&2; exit 1; }
+python3 "$CHECKER" --check .
 ```
 
 ## 快速复跑
+
 ```bash
 # aia-sei-riscv64-xs (selfcheck, outcome=selfcheck_mismatch)
-artifacts/emulator/emu-abd0f867a86b66a92d4fc5d3c6d62944725c747f -i case/programs/bin/aia-sei-riscv64-xs.bin --no-diff -I 100000 -C 60000 --ram-size=256MB
+artifacts/emulator/emu-abd0f867a86b66a92d4fc5d3c6d62944725c747f -i case/programs/bin/aia-sei-riscv64-xs.bin --no-diff --ram-size=256MB -I 100000 -C 60000
 ```
 
 - 历史运行结果：aia-sei-riscv64-xs(selfcheck): `selfcheck_mismatch`
 - 周期/指令边界：-I=100000, -C=60000, cycleCnt=27418, instrCnt=5686
+- 快速复跑命令不生成完整波形；完整波形历史记录与清理元数据见下文“波形分析”章节。
 
 ## 证据与判定
 - 结构化结果：`run/result.json`、`run/version.json`

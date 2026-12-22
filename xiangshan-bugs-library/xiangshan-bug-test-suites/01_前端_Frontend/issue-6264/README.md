@@ -16,12 +16,22 @@
 - `validation/`：完整性、可移植性与独立复跑记录
 
 ## 快速校验
+
 ```bash
 sha256sum -c SHA256SUMS
-python3 "$HOME/.codex/skills/xs-repro/scripts/build_delivery_package.py" --check .
+CHECKER="${XS_REPRO_TOOL:-}"
+dir="$PWD"
+while [ -z "$CHECKER" ] && [ "$dir" != "/" ]; do
+  [ ! -f "$dir/tool/build_delivery_package.py" ] || CHECKER="$dir/tool/build_delivery_package.py"
+  dir="$(dirname "$dir")"
+done
+[ -n "$CHECKER" ] || CHECKER="$HOME/.codex/skills/xs-repro/scripts/build_delivery_package.py"
+test -f "$CHECKER" || { echo "build_delivery_package.py not found" >&2; exit 1; }
+python3 "$CHECKER" --check .
 ```
 
 ## 快速复跑
+
 ```bash
 # bug-canonical-fetch-fallthrough-riscv64-xs.bin (nemu, outcome=diff_mismatch)
 artifacts/emulator/emu-7be121c71ff0534982ee0521e0b7fe8f2605a67c \
@@ -37,7 +47,7 @@ artifacts/emulator/emu-7be121c71ff0534982ee0521e0b7fe8f2605a67c \
 
 - 历史运行结果：difftest `diff_mismatch`（instrCnt=6836, cycleCnt=23464, ABORT at `0x80000ff4`）；selfcheck `bad_trap`（instrCnt=13073, cycleCnt=44838, HIT BAD TRAP at `0x800004e4`）
 - 周期/指令边界：difftest `-I=100000, -C=30000`；selfcheck `-I=100000, -C=50000`
-- 若需重新采集完整波形，追加 `--dump-wave-full --wave-path=run/wave_full/<name>.vcd`（difftest 约 4.6 GiB、selfcheck 约 8.7 GiB；分析报告完成后自动清理，不进入 deliver）
+- 快速复跑命令不生成完整波形；完整波形历史记录（difftest 约 4.6 GiB、selfcheck 约 8.7 GiB）与清理元数据见下文“波形分析”章节。
 
 ## 证据与判定
 - 结构化结果：`run/result.json`、`run/version.json`

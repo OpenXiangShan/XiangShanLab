@@ -15,18 +15,28 @@
 - `validation/`：完整性、可移植性与独立复跑记录（由打包/独立复跑脚本生成）
 
 ## 快速校验
+
 ```bash
 sha256sum -c SHA256SUMS
-python3 "$HOME/.codex/skills/xs-repro/scripts/build_delivery_package.py" --check .
+CHECKER="${XS_REPRO_TOOL:-}"
+dir="$PWD"
+while [ -z "$CHECKER" ] && [ "$dir" != "/" ]; do
+  [ ! -f "$dir/tool/build_delivery_package.py" ] || CHECKER="$dir/tool/build_delivery_package.py"
+  dir="$(dirname "$dir")"
+done
+[ -n "$CHECKER" ] || CHECKER="$HOME/.codex/skills/xs-repro/scripts/build_delivery_package.py"
+test -f "$CHECKER" || { echo "build_delivery_package.py not found" >&2; exit 1; }
+python3 "$CHECKER" --check .
 ```
 
 ## 快速复跑
+
 ```bash
 artifacts/emulator/emu-42f87803d10bc21bbc5df2807a2fc07db6c9dc89-KunminghuV2Config \
   -i case/programs/bin/uncache_pma.bin --no-diff --ram-size=256MB \
   -I 200000 -C 200000 -s 0
 ```
-期望输出：`Core 0: ABORT at pc = 0x800000cc`、`Core-0 instrCnt = 50, cycleCnt = 4,423`、`Assertion failed: illegal MemAttr asserted: Device`（退出码 1）；超时/周期上限：`-I 200000 -C 200000`。正式复现运行（`run/runs/uncache_pma-selfcheck/`）由 `tools/run_emu.py` 执行并强制生成完整波形到 `run/wave_full/`；如需手工抓取完整波形，可在上述命令后加入 `--dump-wave-full --wave-path=run/wave_full/uncache_pma-selfcheck.vcd`。
+期望输出：`Core 0: ABORT at pc = 0x800000cc`、`Core-0 instrCnt = 50, cycleCnt = 4,423`、`Assertion failed: illegal MemAttr asserted: Device`（退出码 1）；超时/周期上限：`-I 200000 -C 200000`。正式复现运行（`run/runs/uncache_pma-selfcheck/`）由 `tools/run_emu.py` 执行并生成完整波形到 `run/wave_full/`；快速复跑命令不生成完整波形，完整波形历史记录与清理元数据见下文“波形分析”章节。
 
 ## 证据与判定
 - 结构化结果：`run/result.json`、`run/version.json`

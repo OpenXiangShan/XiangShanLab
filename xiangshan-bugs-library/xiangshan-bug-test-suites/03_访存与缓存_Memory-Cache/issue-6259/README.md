@@ -16,19 +16,30 @@
 - `validation/`：完整性、可移植性与独立复跑记录
 
 ## 快速校验
+
 ```bash
 sha256sum -c SHA256SUMS
-python3 "$HOME/.codex/skills/xs-repro/scripts/build_delivery_package.py" --check .
+CHECKER="${XS_REPRO_TOOL:-}"
+dir="$PWD"
+while [ -z "$CHECKER" ] && [ "$dir" != "/" ]; do
+  [ ! -f "$dir/tool/build_delivery_package.py" ] || CHECKER="$dir/tool/build_delivery_package.py"
+  dir="$(dirname "$dir")"
+done
+[ -n "$CHECKER" ] || CHECKER="$HOME/.codex/skills/xs-repro/scripts/build_delivery_package.py"
+test -f "$CHECKER" || { echo "build_delivery_package.py not found" >&2; exit 1; }
+python3 "$CHECKER" --check .
 ```
 
 ## 快速复跑
+
 ```bash
 # bug-6126-hlv-spvp-pmp-riscv64-xs.bin (nemu, outcome=bad_trap)
-artifacts/emulator/emu-7be121c71ff0534982ee0521e0b7fe8f2605a67c -i case/programs/bin/bug-6126-hlv-spvp-pmp-riscv64-xs.bin --diff artifacts/references/ready-nemu.so
+artifacts/emulator/emu-7be121c71ff0534982ee0521e0b7fe8f2605a67c -i case/programs/bin/bug-6126-hlv-spvp-pmp-riscv64-xs.bin --diff artifacts/references/ready-nemu.so -C 200000
 ```
 
 - 历史运行结果：bug-6126-hlv-spvp-pmp-riscv64-xs.bin(nemu): `bad_trap`（本次重跑耗时 `1039.394 s`）
 - 周期/指令边界：cycleCnt=82384, instrCnt=22664
+- 快速复跑命令不生成完整波形；完整波形历史记录与清理元数据见下文“波形分析”章节。
 
 ## 证据与判定
 - 结构化结果：`run/result.json`、`run/version.json`
