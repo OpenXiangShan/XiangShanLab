@@ -6,6 +6,7 @@
 
 - [ACT4 环境搭建指南](./ACT4-环境搭建指南.md) 带你编译 Hello ACT4，分别用 Sail 的默认配置和 ACT4 的 RV64 配置运行，检查交叉工具链和模拟器能否配合工作。
 - [在自己的 ysyx NPC 上运行 ACT4 RV32I](./npc运行ACT4指南.md) 适合已经跑通 CPU-tests 的同学。按自己的 NPC 配置生成 RV32I 测试，先跑 `ADD`，再试其他指令。
+- [《ACT4贡献闭环》（PPT，9 页）](./ACT4贡献闭环.pptx)：想为 ACT4 补一组测试，可以从这里开始。课件以 `fmadd.s` 等指令为例，介绍如何根据规范确定覆盖目标、编写测试计划、生成测试程序，再通过自检结果和覆盖率报告确认测试是否通过、目标场景是否命中。
 - [参与 ACT4 Review 任务](../../ACT4-Contribution/README.md)：在 XiangShanLab 认领一组上游测试，按[三份交付物写作指南](./templates/review/00-ACT4三份交付物写作指南.md)准备材料并提交 PR。
 
 ## Hello ACT4 示例文件
