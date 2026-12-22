@@ -1,6 +1,6 @@
 # XiangShan Bug Test Suites
 
-本目录包含 34 个已交付的 XiangShan bug 复现用例。每个 `issue-*/` 目录包含 `case/`、`artifacts/emulator/`、`run/`、`report/`、`environment/`、`validation/`、`manifest.json` 和 `SHA256SUMS` 等交付内容。
+本目录包含 34 个已交付的 XiangShan bug 复现用例。每个 `issue-*/` 目录包含 `case/`、`artifacts/emulator/`、`artifacts/references/`（如有）、`run/`、`report/`、`environment/`、`validation/`、`manifest.json` 和 `SHA256SUMS` 等交付内容。
 
 ## 分类
 
@@ -15,38 +15,21 @@
 
 共 34 个用例。
 
-## Emulator 二进制
+## Emulator 信息
 
-预编译 emulator 单个约 285–356 MiB，超过 GitHub 100 MiB 单文件限制，因此不进入 Git 仓库，改由 GitHub Release 托管：
+预编译 emulator 二进制（`artifacts/emulator/emu-*`）不进入 Git 仓库，也不会被同步脚本复制、提交或推送。每个用例通过 `artifacts/emulator/README.md` 记录对应 emulator 的文件名、commit、配置、大小与 SHA256 等信息。
 
-- Release: <https://github.com/OpenXiangShan/XiangShanLab/releases/tag/bug-test-suites-34cases-emulators>
-- 34 个用例路径对应 24 个唯一 emulator 文件（按 SHA256 去重），合计 6.41 GiB
-- 清单：`manifest.tsv`，字段为 `issue_path`、`emulator_file`、`asset_name`、`sha256`
-- 恢复目标：`<issue_path>/artifacts/emulator/<emulator_file>`
+- emulator 路径：34 个
+- 唯一 emulator 文件（按 SHA256 去重）：24 个
+- 去重后总大小：6.41 GiB（6882080336 bytes）
+- 本地使用：按各用例 `artifacts/emulator/README.md` 和 `manifest.tsv` 准备对应 emulator 后执行 `sha256sum -c SHA256SUMS`
+- 资产清单：`manifest.tsv`，字段为 `issue_path`、`emulator_file`、`asset_name`、`sha256`
 
-## 下载与校验
+## Reference 信息
 
-在 `xiangshan-bug-test-suites/` 目录下执行：
+参考模型与辅助运行库二进制（`artifacts/references/` 下的 `.so`、`.so.*` 等非文本文档/脚本文件）不进入 Git 仓库，也不会被同步脚本复制、提交或推送。每个包含 `artifacts/references/` 的用例通过 `artifacts/references/README.md` 记录对应参考模型的文件名、commit、来源、大小、SHA256 和依赖信息。
 
-```bash
-python3 tool/fetch_emulators.py
-```
-
-脚本会从 Release 下载附件、校验 SHA256，并写入各用例的 `artifacts/emulator/` 目录。下载完成后，在任一用例目录中可执行：
-
-```bash
-sha256sum -c SHA256SUMS
-```
-
-常用选项：
-
-```bash
-# 只检查本地文件是否齐全且 SHA256 正确
-python3 tool/fetch_emulators.py --check
-
-# 预览下载映射
-python3 tool/fetch_emulators.py --dry-run
-
-# 指定 Release tag
-python3 tool/fetch_emulators.py --tag bug-test-suites-34cases-emulators
-```
+- reference 二进制路径：20 个
+- 唯一 reference 二进制（按 SHA256 去重）：9 个
+- reference 去重后总大小：16.64 MiB（17451792 bytes）
+- 本地使用：按各用例 `artifacts/references/README.md` 准备对应参考模型/运行库后执行 `sha256sum -c SHA256SUMS`
