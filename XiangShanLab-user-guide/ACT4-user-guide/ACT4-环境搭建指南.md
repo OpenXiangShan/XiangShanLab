@@ -27,15 +27,18 @@ Sail 是一种描述指令行为的语言。用它写成的 RISC-V 参考模型�
 
 ## 2. 获取源码和示例文件
 
-### 2.1 准备两个仓库
+### 2.1 先 Fork 两个仓库，再克隆到本地
 
-[XiangShanLab](https://github.com/OpenXiangShan/XiangShanLab) 存放本指南和 Hello ACT4 示例。[riscv-arch-test](https://github.com/XiangShanLab/riscv-arch-test) 提供 ACT4 框架和第 6.2 节要用的 Sail 配置。
+分别打开 [OpenXiangShan/XiangShanLab](https://github.com/OpenXiangShan/XiangShanLab) 和 [XiangShanLab/riscv-arch-test](https://github.com/XiangShanLab/riscv-arch-test)。前者存放本指南和 Hello ACT4 示例，后者提供 ACT4 框架和第 6.2 节要用的 Sail 配置。
 
-下面以两个仓库位于同一父目录为例。在该目录下执行命令，已有的仓库跳过对应的 `git clone`。
+在两个仓库的页面上分别点击右上角的 **Fork**。将 **Owner** 设为自己的 GitHub 账号，保留原仓库名。为了保留所有分支，取消勾选只复制默认分支的选项，再点击 **Create fork**。已经 Fork 过的仓库可以直接使用。
+
+在 Linux 终端进入准备存放两个仓库的目录，把 `your-github-username` 换成自己的 GitHub 用户名，再从个人账号下克隆。已经克隆过的仓库可以跳过对应的命令。
 
 ```bash
-git clone git@github.com:OpenXiangShan/XiangShanLab.git
-git clone git@github.com:XiangShanLab/riscv-arch-test.git
+GITHUB_USER=your-github-username
+git clone "git@github.com:${GITHUB_USER}/XiangShanLab.git"
+git clone "git@github.com:${GITHUB_USER}/riscv-arch-test.git"
 ```
 
 用 `ACT4_ROOT` 记录 `riscv-arch-test` 的绝对路径，再进入本指南所在的目录。如果两个仓库放在不同位置，按实际路径调整这两条命令。
