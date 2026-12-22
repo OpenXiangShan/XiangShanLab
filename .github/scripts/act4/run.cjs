@@ -1,7 +1,5 @@
 'use strict';
-const {makeApi, isReview, isTeam, LABELS} = require('./task.cjs');
-
-const authorized = issue => isReview(issue) && isTeam(issue.user?.login);
+const {makeApi, isReview, LABELS} = require('./task.cjs');
 
 async function ensureLabels(github, repo) {
   const issues = github.rest.issues;
@@ -20,13 +18,18 @@ async function run({github, context, core}) {
   if (`${repo.owner}/${repo.repo}` !== 'OpenXiangShan/XiangShanLab') return;
   const candidates = payload.issue ? [payload.issue] :
     await github.paginate(github.rest.issues.listForRepo, {...repo, state:'all', per_page:100});
-  const tasks = candidates.filter(authorized);
+  const tasks = candidates.filter(isReview);
   if (!tasks.length) return;
-  await ensureLabels(github, repo);
-  const api = makeApi(github, context, core);
+  const api = makeApi(github, context);
+  let labelsReady = false;
   const failures = [];
   for (const issue of tasks) {
     try {
+      if (!(await api.canWrite(issue.user))) continue;
+      if (!labelsReady) {
+        await ensureLabels(github, repo);
+        labelsReady = true;
+      }
       await api.process(issue.number);
     } catch (error) {
       failures.push(issue.number);

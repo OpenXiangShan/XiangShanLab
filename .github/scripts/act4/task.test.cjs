@@ -37,10 +37,6 @@ ${sha}
 
 0
 
-### 香山验证条件
-
-昆明湖 V2，记录源寄存器和写回值。
-
 ### 交付清单
 
 - [ ] 01 香山 RTL 场景分析
@@ -71,6 +67,7 @@ ${sha}
     head:{sha:head,repo:{full_name:'student/XiangShanLab'}},changed_files:3,state:'open',draft:false,body:`Refs #1\n${sha}`,merged:false};
   const files = ['01-rtl-analysis.md','02-test-description.md','03-review.md'].map(f=>({filename:`ACT4-Contribution/Review/2618/0/${f}`,additions:2,status:'added'}));
   const reviews = [];
+  const permissions = new Map([['psygh','write'],['yoga416','admin'],['xyz517','write']]);
   const wrap = data=>({data:structuredClone(data)});
   const get = a=>store.get(a.issue_number);
   function add(number,user,body) {
@@ -79,6 +76,10 @@ ${sha}
     return c;
   }
   const github = {paginate:async (fn,args)=>structuredClone(await fn(args)),rest:{
+    repos:{getCollaboratorPermissionLevel:({owner,repo,username})=>{
+      assert.deepEqual({owner,repo},context.repo);
+      return wrap({permission:permissions.get(username.toLowerCase()) ?? 'read'});
+    }},
     issues:{
       get:a=>wrap(get(a)),
       update:a=>{for (const key of ['state','title','body']) if (a[key] !== undefined) get(a)[key]=a[key];return wrap(get(a));},
@@ -94,7 +95,7 @@ ${sha}
   const comment = (login,body,n=1)=>add(n,actor(login),body);
   const submit = async ()=>{comment('student','/assign');comment('PsyGH','/confirm');comment('student','/complete #318');return process();};
   const merge = ()=>Object.assign(pr,{state:'closed',merged:true,merged_at:'2026-12-22T10:00:00Z',merge_commit_sha:'b'.repeat(40)});
-  return {process,store,notes,comment,submit,pr,files,reviews,merge,github,context,issues:github.rest.issues};
+  return {process,store,notes,comment,submit,pr,files,reviews,merge,github,context,permissions,issues:github.rest.issues};
 }
 
 test('普通 Issue、未授权发布、前缀近似或交付 PR：即使带 ACT4 标签与命令也不改动', async ()=>{
@@ -110,6 +111,49 @@ test('普通 Issue、未授权发布、前缀近似或交付 PR：即使带 ACT4
     assert.equal(await p.process(),undefined);
     assert.deepEqual([i,p.notes],before);
   }
+});
+
+test('仅按本仓库当前权限处理发布人的任务，收回写权限后暂停处理',async ()=>{
+  const p=await pilot();const issue=p.store.get(1);issue.user=actor('new-author');
+  p.permissions.set('new-author','triage');
+  assert.equal(await p.process(),undefined);
+  assert.deepEqual(p.notes.get(1),[]);
+  p.permissions.set('new-author','write');
+  p.comment('student','/assign');assert.equal((await p.process()).status,'pending');
+  p.permissions.set('new-author','read');p.comment('new-author','/confirm');
+  assert.equal(await p.process(),undefined);
+  checkReviewLabels(issue,'pending');assert.deepEqual(issue.assignees,[]);
+});
+
+test('审批人失去写权限后批准不再计入，新获得写权限者可以参与验收',async ()=>{
+  const p=await pilot();await p.submit();p.reviews.push(...votes);
+  assert.equal((await p.process()).status,'ready');
+  p.permissions.set('yoga416','read');
+  const s=await p.process();assert.equal(s.status,'review');
+  assert.deepEqual(s.summary.approved,['PsyGH']);
+  p.permissions.set('new-reviewer','write');
+  p.reviews.push(review('new-reviewer','02: 通过\n03: 通过'));
+  assert.equal((await p.process()).status,'ready');
+});
+
+test('仅有写权限的其他用户能在交付前代退领',async ()=>{
+  const p=await pilot();const issue=p.store.get(1);
+  p.comment('student','/assign');p.comment('PsyGH','/confirm');await p.process();
+  p.comment('other','/unclaim');assert.equal((await p.process()).status,'active');
+  assert.deepEqual(issue.assignees,[actor('student')]);
+  p.permissions.set('other','write');p.comment('other','/unclaim');
+  assert.equal((await p.process()).status,'available');assert.deepEqual(issue.assignees,[]);
+});
+
+test('旧版表单保留原指纹，已认领任务仍能确认和交付',async ()=>{
+  const p=await pilot();const issue=p.store.get(1);
+  issue.body=issue.body.replace('### 交付清单','### 香山验证条件\n\n昆明湖 V2，记录源寄存器和写回值。\n\n### 交付清单');
+  p.comment('student','/assign');const pending=await p.process();
+  assert.equal(pending.status,'pending');
+  // Fingerprint persisted by the original workflow for this form.
+  assert.equal(pending.spec.fingerprint,'7c1e29c53329f778c0ddaf44f35c41d1549be298aa997f4fe19c49b08ec1647c');
+  p.comment('PsyGH','/confirm');p.comment('student','/complete #318');
+  assert.equal((await p.process()).status,'review');
 });
 
 test('重复同步只维护本单的状态标签和一条机器人记录，不能伪造记录',async ()=>{
@@ -253,7 +297,7 @@ test('正常任务不触发 ACT4 写操作；旧认领入口忽略 ACT4 指令',
   const ordinary = {...issue, title:'[TASK] 课程作业'};
   const outsider = {...issue, user:actor('student')};
   const listForRepo = () => [ordinary, outsider, {...issue,pull_request:{}}];
-  const github = {rest:{issues:{listForRepo}},paginate:async fn=>fn()};
+  const github = {rest:{repos:p.github.rest.repos,issues:{listForRepo}},paginate:async fn=>fn()};
   await run({github, context:p.context});
   await run({github:{}, context:{...p.context,repo:{owner:'student',repo:'XiangShanLab'}}});
   await run({github:{}, context:{...p.context,payload:{issue:ordinary}}});

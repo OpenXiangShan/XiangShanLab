@@ -1,6 +1,5 @@
 'use strict';
 const {createHash} = require('node:crypto');
-const {maintainers} = require('../../act4-maintainers.json');
 const {DOCUMENTS, validateDelivery, reviewSummary, reviewDir} = require('./delivery.cjs');
 const BOT = 'github-actions[bot]';
 const timing = require('../task-deadline.cjs');
@@ -17,7 +16,6 @@ function isManaged(name) {
   return typeof name === 'string' && name.startsWith('act4/') && Object.hasOwn(LABELS, name.slice(5));
 }
 const same = (a,b) => Boolean(a && b) && a.toLowerCase() === b.toLowerCase();
-const isTeam = login => maintainers.some(name => same(name,login));
 const chinaTime = ms => timing.format(ms) + '（北京时间）';
 const names = ['01 香山 RTL 场景分析','02 ACT4 测试形式化描述','03 上游评审意见'];
 const DAY = 86400000;
@@ -44,9 +42,8 @@ function parseForm(body) {
   } else if (subtask !== null && section('范围类型') === '整个 PR') {
     errors.push('整个 PR 无需子任务编号。若已拆分，请选择「指定部分」。');
   }
-  for (const key of ['任务背景与目标','香山验证条件']) {
-    if (!section(key) || section(key) === '_No response_') errors.push(`请填写「${key}」。`);
-  }
+  const goal = section('任务背景与目标');
+  if (!goal || goal === '_No response_') errors.push('请填写「任务背景与目标」。');
   function integer(key,max) {
     const raw = section(key);
     if (!/^[1-9]\d*$/.test(raw) || Number(raw) > max) errors.push(`「${key}」应为 1 至 ${max} 的整数。`);
@@ -59,7 +56,8 @@ function parseForm(body) {
   try { hours = timing.estimatedHours(body); } catch (err) { errors.push(err.message); }
   const checklist = section('交付清单').replace(/\[[xX]\]/g,'[ ]');
   if ((checklist.match(/^\s*[-*] \[ \] \S/gm) || []).length < 3) errors.push('请在交付清单列出三份 Review 材料。');
-  const scope = [section('任务背景与目标'),section('香山验证条件'),section('补充信息')];
+  // Preserve the fingerprint of tasks claimed with the original form.
+  const scope = [goal,section('香山验证条件'),section('补充信息')];
   if (subtask !== null) scope.push(subtask);
   const fingerprint = createHash('sha256').update(JSON.stringify([upstream,sha,hours,points,level,checklist,
     section('范围类型'),...scope])).digest('hex');
@@ -104,11 +102,29 @@ function statusBody(s) {
   return text.join('\n\n');
 }
 
-function makeApi(github, context, core = {setFailed: message=>{throw new Error(message);}}) {
+function makeApi(github, context) {
   const repo = context.repo;
   const {issues,pulls} = github.rest;
   const list = (fn,params) => github.paginate(fn, {...repo, per_page:100, ...params});
+  // Scope the cache to this workflow run so permission changes take effect on the next sync.
+  const permissions = new Map();
+  async function canWrite(user) {
+    if (!user?.login || user.type !== 'User') return false;
+    const key = user.login.toLowerCase();
+    if (!permissions.has(key)) {
+      try {
+        const {data} = await github.rest.repos.getCollaboratorPermissionLevel({...repo,username:user.login});
+        // GitHub reports Maintain as write and Triage as read in the base permission.
+        permissions.set(key, ['write','admin'].includes(data.permission));
+      } catch (error) {
+        if (error.status !== 404) throw error;
+        permissions.set(key, false);
+      }
+    }
+    return permissions.get(key);
+  }
   return {
+    canWrite,
     async inspect(s, n) {
       const args = {...repo, pull_number:n};
       const {data:pr} = await pulls.get(args);
@@ -119,7 +135,12 @@ function makeApi(github, context, core = {setFailed: message=>{throw new Error(m
       const reviews = await list(pulls.listReviews,args);
       // Reviews made after the merge are not retroactive approval for this task.
       const eligible = pr.merged_at ? reviews.filter(r=>r.submitted_at && Date.parse(r.submitted_at)<=Date.parse(pr.merged_at)) : reviews;
-      const summary = reviewSummary({reviews:eligible,head:pr.head.sha,claimant:s.claimant,maintainers});
+      const reviewers = new Set();
+      for (const review of eligible) {
+        if (!['APPROVED','CHANGES_REQUESTED','DISMISSED'].includes(review.state)) continue;
+        if (!same(review.user?.login,s.claimant) && await canWrite(review.user)) reviewers.add(review.user.login);
+      }
+      const summary = reviewSummary({reviews:eligible,head:pr.head.sha,claimant:s.claimant,maintainers:[...reviewers]});
       return {errors, pr, summary};
     },
     async label(issue, category, status) {
@@ -137,7 +158,7 @@ function makeApi(github, context, core = {setFailed: message=>{throw new Error(m
       const params = {...repo, issue_number:number};
       const {data:issue} = await issues.get(params);
       // Neither an ACT4 label nor a copied form gives permission to manage an issue.
-      if (!isReview(issue) || !isTeam(issue.user?.login)) return;
+      if (!isReview(issue) || !(await canWrite(issue.user))) return;
       const comments = await list(issues.listComments,params);
       const {comment,state:s} = record(comments,number);
       if (!comment && issue.state !== 'open') return;
@@ -163,11 +184,10 @@ function makeApi(github, context, core = {setFailed: message=>{throw new Error(m
           const op = command[1].toLowerCase();
           const actor = c.user.login;
           const mine = same(actor,s.claimant);
-          const team = isTeam(actor);
           const reply = msg => post(`@${actor} ${msg}`);
           if (op === 'sync') continue;
           if (op === 'unclaim') {
-            if (!s.claimant || (!mine && !team) || s.pr) await reply('仅认领人或维护者可在交付前退领。');
+            if (!s.claimant || s.pr || (!mine && !(await canWrite(c.user)))) await reply('仅认领人或有仓库写权限的成员可在交付前退领。');
             else {
               await post(`@${s.claimant} 已退领，任务重新开放。`);
               delete s.claimant; delete s.due; delete s.reminder; delete s.claimedAt;
@@ -280,4 +300,4 @@ function makeApi(github, context, core = {setFailed: message=>{throw new Error(m
   };
 }
 
-module.exports = {makeApi,STATUSES,LABELS,parseForm,isReview,isTeam,record};
+module.exports = {makeApi,STATUSES,LABELS,parseForm,isReview,record};
