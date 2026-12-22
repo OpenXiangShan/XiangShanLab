@@ -1,0 +1,108 @@
+name: 📋 创建 ACT4 Review 任务（仅限授权成员）
+description: 仅限授权成员发布。认领已有任务请在对应的任务单评论 /assign。
+title: "[ACT4 Review] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **仅限[授权成员](https://github.com/OpenXiangShan/XiangShanLab/blob/master/.github/act4-maintainers.json)发布。** 认领已有任务请查看[待认领列表](https://github.com/OpenXiangShan/XiangShanLab/issues?q=is%3Aissue%20is%3Aopen%20label%3Aact4%2Favailable)。
+
+        **所属目录：`ACT4-Contribution`**（所有 ACT4 任务统一归档于此）
+
+        保留标题前缀 `[ACT4 Review] `，后面写明具体范围，例如「FCLASS.S 正零与负零用例」。同一 PR 可拆成多张独立认领和验收的任务单。
+
+        同学在任务 Issue 下评论 `/assign` 后，机器人会提醒发布人。请发布人本人评论 `/confirm`。机器人确认指派成功后开始计时。
+  - type: textarea
+    id: goal
+    attributes:
+      label: 任务背景与目标
+      description: 交代改动背景、评审范围和重点问题，注明本单不涉及的内容。
+      placeholder: |
+        评审 FCLASS.S 正零、负零用例及对应的生成与检查逻辑。
+        验收时需能从波形定位两条用例的写回结果。无穷和 NaN 用例另行发布。
+    validations:
+      required: true
+  - type: input
+    id: upstream_pr
+    attributes:
+      label: 上游 PR
+      placeholder: https://github.com/riscv/riscv-arch-test/pull/123
+    validations:
+      required: true
+  - type: input
+    id: review_sha
+    attributes:
+      label: 评审版本
+      description: 填写本次评审所依据的上游 PR 提交 SHA（完整 40 位）。
+    validations:
+      required: true
+  - type: dropdown
+    id: scope_type
+    attributes:
+      label: 范围类型
+      options:
+        - 指定部分
+        - 整个 PR
+    validations:
+      required: true
+  - type: input
+    id: subtask
+    attributes:
+      label: 子任务编号
+      description: 未拆分请留空。拆分时由发布人在同一上游 PR 下依次填写 0、1、2…，每张任务单一个编号。不要填任务 Issue 号或交付 PR 号。
+      placeholder: "0"
+  - type: textarea
+    id: dut
+    attributes:
+      label: 香山验证条件
+      description: 写清香山版本、DUT 配置及运行入口，或提供认领人可用的波形、日志和获取方式。
+    validations:
+      required: true
+  - type: textarea
+    id: deliverables
+    attributes:
+      label: 交付清单
+      description: 保留三项交付内容，可逐项补充本任务的验收要求。三份材料围绕同一批测试，在一个 PR 中提交。
+      value: |
+        Review 材料通过一个 PR 提交到 [XiangShanLab 的 ACT4-Contribution](https://github.com/OpenXiangShan/XiangShanLab/tree/master/ACT4-Contribution)，目标分支为 `master`。
+
+        Review 任务以**上游 PR 编号**为二级目录，路径为 `ACT4-Contribution/Review/<上游 PR 编号>/`。未拆分时直接在该目录交付；拆分后再按发布人分配的子任务编号建三级目录，从 `0` 开始。
+
+        三份材料请按机器人评论中的路径和文件名保存。提交时请复制[交付 PR 正文示例](https://github.com/OpenXiangShan/XiangShanLab/blob/master/ACT4-Contribution/README.md#交付-pr-正文示例)，然后回到本单评论 `/complete #交付PR号`。
+
+        - [ ] [01 香山 RTL 场景分析报告](https://github.com/OpenXiangShan/XiangShanLab/blob/master/XiangShanLab-user-guide/ACT4-user-guide/templates/review/01-香山RTL场景分析报告模板.md)
+        - [ ] [02 ACT4 测试形式化描述](https://github.com/OpenXiangShan/XiangShanLab/blob/master/XiangShanLab-user-guide/ACT4-user-guide/templates/review/02-ACT4测试形式化描述模板.md)
+        - [ ] [03 上游评审意见](https://github.com/OpenXiangShan/XiangShanLab/blob/master/XiangShanLab-user-guide/ACT4-user-guide/templates/review/03-ACT4上游评审意见模板.md)
+    validations:
+      required: true
+  - type: dropdown
+    id: difficulty
+    attributes:
+      label: 任务难度
+      options:
+        - 低
+        - 中
+        - 高
+    validations:
+      required: true
+  - type: input
+    id: estimated_hours
+    attributes:
+      label: 预估工时
+      description: 填写大于 0、不超过 2920 的小时数，可用小数。按仓库工作日历计算截止时间，默认工作时间为北京时间周一至周五 09:00–17:00。
+      placeholder: "8"
+    validations:
+      required: true
+  - type: input
+    id: stake_points
+    attributes:
+      label: 质押积分
+      description: 填写正整数。积分由社区按治理规则人工结算。
+      placeholder: "10"
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: 补充信息
+      description: 如需回归对比，请给出基线 SHA。可附上测试计划、覆盖点、规范章节或其他任务链接。
