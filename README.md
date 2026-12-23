@@ -24,6 +24,7 @@ git submodule update --init --recursive
 
 ### 按目标选择入口
 
+- **认领社区任务**：查看[社区任务参与指南](./XiangShanLab-user-guide/task-participation.md)，选择普通任务或 ACT4 评审任务，了解如何认领、提交和验收。
 - **第一次学习香山**：阅读[学习路径指引](./XiangShanLab-user-guide/XiangShanLab‑Learning‑Path‑Guide.md)，再从[香山开发环境课程](./xiangshan-course/docs/1-xiangshan-development-environment/)开始。
 - **学习 Scala、Chisel 和 Diplomacy**：阅读[香山编程课程](./xiangshan-course/docs/2-xiangshan-programming/)，并完成[编程实践](./xiangshan-programming-practice/)中的工程。
 - **学习 RISC-V 规范**：进入[RISC-V 规范资料](./xiangshan-course/docs/3-riscv-specification/)。
@@ -121,8 +122,6 @@ git submodule update --init --recursive
 
 新增项目时，请复制[贡献模板](./external-contribution-project/CONTRIBUTION_TEMPLATE.md)到对应项目目录，并填写项目简介、公开仓库、与 RISC-V 和香山的关系、依赖的 RISC-V 扩展和香山版本或 commit、构建或验证命令、维护组织及贡献者信息。具体项目清单和登记要求见[外部贡献项目 README](./external-contribution-project/README.md)。
 
-任务认领、同步和交付规则见[社区去中心化治理策略](./XiangShanLab-user-guide/XiangShan-Community-Decentralized-Governance-Strategy.md)，Hello XiangShan 的提交流程见[提交指南](./XiangShanLab-user-guide/how-to-commit-hello-xiangshan.md)。
-
 ## Issue 模板
 
 仓库已关闭空白 Issue。请根据问题类型选择合适的模板，并在提交前搜索已有 Issue，补充可复现的上下文、相关链接和验证结果。
@@ -138,7 +137,7 @@ git submodule update --init --recursive
 | [Contribution Certificate Application](./.github/ISSUE_TEMPLATE/contribution_certificate.yml) | 为已完成的香山项目或贡献申请贡献证明；请提供可核验的项目链接和证书信息。 |
 | [RISC-V International Proposal (XiangShan)](./.github/ISSUE_TEMPLATE/riscv-internation-proposal.yml) | 向 RISC-V International 提交与 XiangShan 开源高性能 RISC-V 处理器相关的提案；请说明目标领域（AI、SoC、Server Platform、Security 等）、目标 SIG/TG/HC、动机与解决方案、使用场景、实现与验证、时间线里程碑及成员资格状态。 |
 
-任务发布、认领、同步和交付规则见[社区去中心化治理策略](./XiangShanLab-user-guide/XiangShan-Community-Decentralized-Governance-Strategy.md)。如果模板无法覆盖你的问题，请先在对应模板中补充说明；`config.yml` 已禁用空白 Issue。
+认领和交付步骤见[社区任务参与指南](./XiangShanLab-user-guide/task-participation.md)，质押与结算规则见[社区去中心化治理策略](./XiangShanLab-user-guide/XiangShan-Community-Decentralized-Governance-Strategy.md)。如果模板无法覆盖你的问题，请先在对应模板中补充说明；`config.yml` 已禁用空白 Issue。
 
 ## 许可与相关项目
 
