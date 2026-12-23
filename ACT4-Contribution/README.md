@@ -1,6 +1,6 @@
 # ACT4 社区贡献汇总 · Review 任务
 
-[待认领任务](https://github.com/OpenXiangShan/XiangShanLab/issues?q=is%3Aissue%20is%3Aopen%20label%3Aact4%2Favailable) · [全部 Review 任务](https://github.com/OpenXiangShan/XiangShanLab/issues?q=is%3Aissue%20label%3Aact4%2Freview-task) · [三份交付物写作指南](../XiangShanLab-user-guide/ACT4-user-guide/templates/review/00-ACT4三份交付物写作指南.md) · [发布任务](https://github.com/OpenXiangShan/XiangShanLab/issues/new?template=act4_review.yml)
+[ACT4 社区参与指南](../XiangShanLab-user-guide/ACT4-user-guide/ACT4-社区参与指南/README.md) · [待认领任务](https://github.com/OpenXiangShan/XiangShanLab/issues?q=is%3Aissue%20is%3Aopen%20label%3Aact4%2Favailable) · [全部 Review 任务](https://github.com/OpenXiangShan/XiangShanLab/issues?q=is%3Aissue%20label%3Aact4%2Freview-task) · [三份交付物写作指南](../XiangShanLab-user-guide/ACT4-user-guide/templates/review/00-ACT4三份交付物写作指南.md) · [发布任务](https://github.com/OpenXiangShan/XiangShanLab/issues/new?template=act4_review.yml)
 
 一张任务 Issue 可以对应整个 ACT4 上游 PR，也可以只包含其中一组测试。**只需评审任务指定的版本和范围，用一个 PR 提交三份材料。** 无需自行向上游发言或等待上游回复。团队统一向上游反馈时保留实际贡献者署名和 BOSC 归属。
 

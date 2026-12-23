@@ -25,6 +25,7 @@ git submodule update --init --recursive
 ### 按目标选择入口
 
 - **认领社区任务**：查看[社区任务参与指南](./XiangShanLab-user-guide/task-participation.md)，选择普通任务或 ACT4 评审任务，了解如何认领、提交和验收。
+- **参与 ACT4 贡献**：阅读[ACT4 社区参与指南](./XiangShanLab-user-guide/ACT4-user-guide/ACT4-社区参与指南/README.md)，了解如何认领调查、实现或评审任务，以及怎样提交成果、申请验收。
 - **第一次学习香山**：阅读[学习路径指引](./XiangShanLab-user-guide/XiangShanLab‑Learning‑Path‑Guide.md)，再从[香山开发环境课程](./xiangshan-course/docs/1-xiangshan-development-environment/)开始。
 - **学习 Scala、Chisel 和 Diplomacy**：阅读[香山编程课程](./xiangshan-course/docs/2-xiangshan-programming/)，并完成[编程实践](./xiangshan-programming-practice/)中的工程。
 - **学习 RISC-V 规范**：进入[RISC-V 规范资料](./xiangshan-course/docs/3-riscv-specification/)。
@@ -66,6 +67,7 @@ git submodule update --init --recursive
 | [`xiangshan-programming-practice/`](./xiangshan-programming-practice/) | IOPMP、AXI XBar、非阻塞 Cache、MMU/SMMPT 等实践工程 | [实践目录](./xiangshan-programming-practice/) |
 | [`xiangshan-question-bank/`](./xiangshan-question-bank/) | 香山开发、Chisel、Diplomacy、ISA、微架构、验证和系统软件题库 | [Hello XiangShan 题目](./xiangshan-question-bank/1-xiangshan-development/hello-xiangshan.md) |
 | [`xiangshan-bugs-library/`](./xiangshan-bugs-library/) | 异常类和微架构类 Bug 摘要，以及 Bug 数据处理脚本 | [微架构 Bug 摘要](./xiangshan-bugs-library/micro-arch-summary.md) |
+| [`ACT4-Contribution/`](./ACT4-Contribution/) | ACT4 社区任务的交付材料与验证记录 | [ACT4 社区参与指南](./XiangShanLab-user-guide/ACT4-user-guide/ACT4-社区参与指南/README.md) |
 | [`tools/`](./tools/) | 源码分析、波形分析、场景提取、验证驱动、Bug 分析和规范查询工具 | [工具 README](./tools/README.md) |
 | [`XiangShanLab-user-guide/`](./XiangShanLab-user-guide/) | 学习路径、任务提交、文档反馈和社区协作说明 | [学习路径指引](./XiangShanLab-user-guide/XiangShanLab‑Learning‑Path‑Guide.md) |
 | [`xiangshan-research/`](./xiangshan-research/) | 香山相关论文、研究方向和文献索引 | [论文索引](./xiangshan-research/xiangshan-related-papers.md) |
