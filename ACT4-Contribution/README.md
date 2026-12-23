@@ -2,13 +2,13 @@
 
 [ACT4 社区参与指南](../XiangShanLab-user-guide/ACT4-user-guide/ACT4-社区参与指南/README.md) · [待认领任务](https://github.com/OpenXiangShan/XiangShanLab/issues?q=is%3Aissue%20is%3Aopen%20label%3Aact4%2Favailable) · [全部 Review 任务](https://github.com/OpenXiangShan/XiangShanLab/issues?q=is%3Aissue%20label%3Aact4%2Freview-task) · [三份交付物写作指南](../XiangShanLab-user-guide/ACT4-user-guide/templates/review/00-ACT4三份交付物写作指南.md) · [发布任务](https://github.com/OpenXiangShan/XiangShanLab/issues/new?template=act4_review.yml)
 
-一张任务 Issue 可以对应整个 ACT4 上游 PR，也可以只包含其中一组测试。**只需评审任务指定的版本和范围，用一个 PR 提交三份材料。** 无需自行向上游发言或等待上游回复。团队统一向上游反馈时保留实际贡献者署名和 BOSC 归属。
+一张任务 Issue 可以对应整个 ACT4 上游 PR，也可以只包含其中一组测试。**只需评审任务指定的版本和范围，用一个 PR 提交三份材料。** 无需自行向上游发言或等待上游回复。香山社区统一向上游反馈时保留实际贡献者署名和 BOSC 归属。
 
 ## 认领与交付
 
 认领和交付任务无需仓库写权限，可从个人 Fork 发起 PR。
 
-1. **认领。** 阅读任务范围和交付清单，在任务 Issue 下单独评论 `/assign`。发布人评论 `/confirm` 后，机器人将你设为 Assignee，认领生效。请按[社区治理规则](../XiangShanLab-user-guide/XiangShan-Community-Decentralized-Governance-Strategy.md)确认质押。交付前如需退领，可在任务下评论 `/unclaim`。
+1. **认领。** 阅读任务范围和交付清单，在任务 Issue 下单独评论 `/assign`。发布人评论 `/confirm` 后，机器人将贡献者设为 Assignee，认领生效。请按[社区治理规则](../XiangShanLab-user-guide/XiangShan-Community-Decentralized-Governance-Strategy.md)确认质押。交付前如需退领，可在任务下评论 `/unclaim`。
 2. **提交。** 由认领人向 `OpenXiangShan/XiangShanLab` 的 `master` 分支发起非草稿 PR，按[下方示例](#交付-pr-正文示例)填写正文。只新增或修改本单的三份文档和可选的 `assets/` 证据文件。
 3. **申请验收。** 回到任务 Issue，单独评论 `/complete #318`，把 `318` 换成刚提交的 **XiangShanLab 交付 PR 号**。若初检未通过，按提示修正后重新申请；已关联 PR 后，在原 PR 补充即可。可在任务下评论 `/sync` 刷新状态。
 

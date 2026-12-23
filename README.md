@@ -131,7 +131,7 @@ git submodule update --init --recursive
 | 模板 | 适用场景 |
 | --- | --- |
 | [任务发布](./.github/ISSUE_TEMPLATE/task_request.yml) | 发布可被认领、需要质押并按 DDL 交付的课程或工程任务；请把交付物写成可验收清单。 |
-| [ACT4 Review 任务](./ACT4-Contribution/README.md) | 有仓库写权限的成员发布评审范围；同学在任务 Issue 认领，通过一个 PR 交付三份材料。 |
+| [ACT4 Review 任务](./ACT4-Contribution/README.md) | 有仓库写权限的成员发布评审范围；贡献者在任务 Issue 下认领，通过一个 PR 交付三份材料。 |
 | [hello xiangshan 作业提交](./.github/ISSUE_TEMPLATE/hello-xiangshan-submission.yml) | 提交已完成的 `hello xiangshan` 基础任务；请上传完整运行截图，并阅读[提交指南](./XiangShanLab-user-guide/how-to-commit-hello-xiangshan.md)。 |
 | [报告文档问题](./.github/ISSUE_TEMPLATE/documentation-issue.yml) | 报告课程文档中的错误、过时内容、失效链接或表述不清。 |
 | [Technical Q&A](./.github/ISSUE_TEMPLATE/technical_qa.yml) | 咨询课程材料、文档、源码或调试相关的具体技术问题；请提供准确链接、命令和错误信息。 |
@@ -139,7 +139,7 @@ git submodule update --init --recursive
 | [Contribution Certificate Application](./.github/ISSUE_TEMPLATE/contribution_certificate.yml) | 为已完成的香山项目或贡献申请贡献证明；请提供可核验的项目链接和证书信息。 |
 | [RISC-V International Proposal (XiangShan)](./.github/ISSUE_TEMPLATE/riscv-internation-proposal.yml) | 向 RISC-V International 提交与 XiangShan 开源高性能 RISC-V 处理器相关的提案；请说明目标领域（AI、SoC、Server Platform、Security 等）、目标 SIG/TG/HC、动机与解决方案、使用场景、实现与验证、时间线里程碑及成员资格状态。 |
 
-认领和交付步骤见[社区任务参与指南](./XiangShanLab-user-guide/task-participation.md)，质押与结算规则见[社区去中心化治理策略](./XiangShanLab-user-guide/XiangShan-Community-Decentralized-Governance-Strategy.md)。如果模板无法覆盖你的问题，请先在对应模板中补充说明；`config.yml` 已禁用空白 Issue。
+认领和交付步骤见[社区任务参与指南](./XiangShanLab-user-guide/task-participation.md)，质押与结算规则见[社区去中心化治理策略](./XiangShanLab-user-guide/XiangShan-Community-Decentralized-Governance-Strategy.md)。如果模板无法覆盖贡献者提出的问题，请先在对应模板中补充说明；`config.yml` 已禁用空白 Issue。
 
 ## 许可与相关项目
 
