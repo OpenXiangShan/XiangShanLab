@@ -1,0 +1,24 @@
+Issue 6680 program rebuild verification
+Command:
+  case/programs/src/build.sh <output-dir>
+
+Toolchain:
+  riscv64-unknown-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+  Compile flags: -nostdlib -nostartfiles -static -fno-pic -fno-pie -no-pie -mcmodel=medany -march=rv64gcvh -mabi=lp64d -Wl,--build-id=none -T link.ld gvma_addr_sel.S
+  Note: issue uses GCC 12.0.1 with -march=rv64gcv; local GCC 13.3 requires rv64gcvh to assemble hfence.gvma.
+
+Original attachment:
+  case/programs/bin/gvma_addr_sel.bin  sha256 205f2281afde4a5ac57cf71ccba27104254b94702de77ebc2f0fc35e7e144341
+  (original ELF not present in issue attachment; packed ELF is reconstructed)
+  case/programs/elf/gvma_addr_sel.elf  sha256 a56514bbc27e34dc17fe62d461a3f7da8f6252ecebf0835892812a47b8144baa (reconstructed)
+  case/programs/disasm/gvma_addr_sel.disasm sha256 37edc904b80fe01c3abc382057ab949d2d2ff33e9d3e634b8d73641283ee9e28
+
+Local rebuild:
+  gvma_addr_sel.bin  sha256 205f2281afde4a5ac57cf71ccba27104254b94702de77ebc2f0fc35e7e144341
+  gvma_addr_sel.elf  sha256 a56514bbc27e34dc17fe62d461a3f7da8f6252ecebf0835892812a47b8144baa
+  gvma_addr_sel.disasm sha256 37edc904b80fe01c3abc382057ab949d2d2ff33e9d3e634b8d73641283ee9e28
+
+Comparison:
+  BIN: byte-identical (cmp -s exit 0; same SHA256)
+  ELF: reconstructed under local GCC 13.3.0; no original ELF to compare
+  DISASM: generated from the reconstructed ELF with package-relative path header; instruction stream matches the original BIN image

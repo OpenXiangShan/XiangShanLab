@@ -1,0 +1,3 @@
+clang --target=riscv64-unknown-elf -march=rv64gcv -mno-relax -c c67m.S -o c67m.o && llvm-objcopy -O binary c67m.o c67m.bin
+llvm-nm c67m.o | grep -E 'pass_trap|fail_trap'      # 0xe0 and 0xe8; the image is loaded at 0x80000000
+emu -i c67m.bin --no-diff -s 1234 -C 200000         # and with --diff=<nemu ref>

@@ -95,5 +95,24 @@
     "original_log_sha256": "6f0a52094b61e9195035f0542c04955f6dffbf198cc41c067ae69cc41bb20d3f",
     "original_log_commit_marker": "Core  0's Commit SHA is: 7be121c71f, dirty: 0",
     "issue_notes_nemu_same_bug": "issue 明确说明 ready-to-run NEMU 的最终 PMP 权限检查也只从 cpu.mode/mstatus 推导 mode，未使用 hstatus.SPVP；因此 difftest 静默属于预期，复现依据为程序自检输出。"
-  }
+  },
+  "trigger_conditions": [
+    "RTL 提交 7be121c71ff0534982ee0521e0b7fe8f2605a67c",
+    "DefaultConfig",
+    "NUM_CORES=1",
+    "执行于 M 模式",
+    "hstatus.SPVP=0",
+    "vsatp=0",
+    "hgatp=0",
+    "pmpcfg0=0x1f18",
+    "pmpaddr0=0x200401ff",
+    "PMP entry0 为未锁定 NAPOT deny",
+    "PMP entry0 覆盖 0x80100000 的 4 KiB 页",
+    "pmpaddr1=0x3fffffffffff",
+    "PMP entry1 为全地址空间 NAPOT RWX fallback",
+    "执行 HLV.WU a0,(a1)",
+    "指令地址=0x8000029a",
+    "X(a1)=0x80100000",
+    "HLV.WU 的显式访存有效权限为 VU"
+  ]
 }

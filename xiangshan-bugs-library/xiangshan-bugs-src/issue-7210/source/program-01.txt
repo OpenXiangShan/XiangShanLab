@@ -1,0 +1,9 @@
+TEST="$PWD/attachments/huancun-unit-test"
+git clone https://github.com/OpenXiangShan/HuanCun.git huancun-repro
+cd huancun-repro
+git checkout 65ef077373ecf398b4cecdea06b65ef9b8d79044
+make init
+git apply "$TEST/patches/0001-test-add-corrupt-refill-propagation-reproducer.patch"
+git diff --exit-code HEAD -- src/main/scala
+mkdir -p repro-results-baseline
+HC_CORRUPT_RESULT="$PWD/repro-results-baseline" mill --no-server HuanCun.test.testOnly huancun.corrupt.CorruptPropagationSpec

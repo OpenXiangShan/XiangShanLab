@@ -1,0 +1,79 @@
+{
+  "programs": [
+    {
+      "name": "repro_ld_cross16b_eq.bin",
+      "kind": "built",
+      "origin": "verbatim issue attachment assembly source case/attachments/issue-7222/source/program-02.S; compiled by package build.sh; issue provides no original ELF/BIN",
+      "binary": "case/programs/bin/repro_ld_cross16b_eq.bin",
+      "elf": "case/programs/elf/repro_ld_cross16b_eq.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/repro_ld_cross16b_eq.s with case/programs/src/build.sh and case/programs/src/link.ld; issue attachments only contain assembly source (program-02.S) and linker script (program-01.txt), no original ELF/BIN",
+      "disasm": "case/programs/disasm/repro_ld_cross16b_eq.disasm",
+      "source": "case/programs/src/repro_ld_cross16b_eq.s",
+      "assembly": "case/programs/src/repro_ld_cross16b_eq.s",
+      "note": "Issue 附件提供的最小标量复现程序（program-02.S）原样复制为 case/programs/src/repro_ld_cross16b_eq.s：配置 mcontrol6 type=6/match=EQ/M+SU/load=1/action=0，tdata2=target_buf+0x10=0x80001010；在 0x80000070 执行跨越 16B 边界的 ld t0,0(a5)（a5=0x8000100c），第二次 split 命中 trigger。陷阱处理读取 mcause/mepc/mtval，mtval 等于 0x80001010 走 pass_trap（a0=0），等于 mepc 走 bug_mtval_is_pc（a0=1）。原始 issue 仅提供 .S 汇编源码与 linker script，未提供原始 ELF/BIN；本包用 build.sh/link.ld 编译生成 ELF/BIN/disasm，ELF 标记为 reconstructed。",
+      "binary_sha256": "79c82641e077e40f2aa4eb4fcd23ce13cc538b57d8b9c3feb70a43f3c8e351f9",
+      "elf_sha256": "77409d51bd132df976fa1c17f0b5b55d619f327860d09ae6de1ae53b3dbcb455",
+      "disasm_sha256": "e1d2ec4b58e0b7b395470398cc8a4d34f0c35bf4ac7e01465e2ae03ad3a379c8",
+      "assembly_sha256": "3d2272022a44d13dd4052e590d55b0af62571d4271419fecdff1147284c6fda6",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "b1daa702be52bc0a87457829f9698a784115e2bbc7825341b206696fa089f9fd",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "8b993ba870daf8a1f8fa5a84745269a468bd8173bea5faef5f34e9cbce7c2516",
+      "rebuild": {
+        "toolchain": "riscv64-unknown-elf-gcc (g6afcc4f6da9) 16.1.0 + GNU objdump (GNU Binutils) 2.47.20260726",
+        "march": "rv64gcvh_zfh_zvfh_zba_zbb_zbc_zbs",
+        "mabi": "lp64d",
+        "source": "case/programs/src/repro_ld_cross16b_eq.s",
+        "linker_script": "case/programs/src/link.ld",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh <output-dir>",
+        "rebuilt_bin_sha256": "79c82641e077e40f2aa4eb4fcd23ce13cc538b57d8b9c3feb70a43f3c8e351f9",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true,
+        "elf_note": "Issue 附件无原始 ELF/BIN；包内 ELF 是由已验证 .s + link.ld 生成的 reconstructed ELF。重建后 BIN 与本包 BIN 逐字节一致（SHA256 相同）。重新生成的 ELF 仅 STT_FILE 临时对象名不同（ccXXXXXX.o），代码/数据/符号地址一致；disasm 重新生成的指令内容一致，仅 objdump 打印的输入文件路径头不同。"
+      }
+    },
+    {
+      "name": "repro_vst_cross16b_eq.bin",
+      "kind": "built",
+      "origin": "verbatim issue attachment assembly source case/attachments/issue-7222/source/program-03.S; compiled by package build.sh; issue provides no original ELF/BIN",
+      "binary": "case/programs/bin/repro_vst_cross16b_eq.bin",
+      "elf": "case/programs/elf/repro_vst_cross16b_eq.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/repro_vst_cross16b_eq.s with case/programs/src/build.sh and case/programs/src/link.ld; issue attachments only contain assembly source (program-03.S) and linker script (program-01.txt), no original ELF/BIN",
+      "disasm": "case/programs/disasm/repro_vst_cross16b_eq.disasm",
+      "source": "case/programs/src/repro_vst_cross16b_eq.s",
+      "assembly": "case/programs/src/repro_vst_cross16b_eq.s",
+      "note": "Issue 附件提供的最小向量复现程序（program-03.S）原样复制为 case/programs/src/repro_vst_cross16b_eq.s：使能 FS/VS 状态，配置 mcontrol6 type=6/match=EQ/M+SU/store=1/action=0，tdata2=target_buf+0x10=0x80001010；在 0x80000084 执行跨越 16B 边界的 vsse64.v v24,(a5),x0（a5=0x8000100c），第二次 split 写命中 trigger。陷阱处理读取 mcause/mepc/mtval，mtval 等于 0x80001010 走 pass_trap（a0=0），等于 mepc 走 bug_mtval_is_pc（a0=1）。原始 issue 仅提供 .S 汇编源码与 linker script，未提供原始 ELF/BIN；本包用 build.sh/link.ld 编译生成 ELF/BIN/disasm，ELF 标记为 reconstructed。",
+      "binary_sha256": "2187fa3644c8b97fccf949791db585b8ff06e2841c4c80595d81a78135d4bbae",
+      "elf_sha256": "4cf8887faad0942d981ab32b3f6db6b77695a19e994feb8c5ec4872cf5e8a7ac",
+      "disasm_sha256": "f13ec91851c6bb3ce6bc35435ab9714d9928eb723e528ea6921c8e2558061919",
+      "assembly_sha256": "7b8b730a3cfd15768550b885bed73ae4b9c6ce3f19f6ee20dd8de73e634b6306",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "b1daa702be52bc0a87457829f9698a784115e2bbc7825341b206696fa089f9fd",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "8b993ba870daf8a1f8fa5a84745269a468bd8173bea5faef5f34e9cbce7c2516",
+      "rebuild": {
+        "toolchain": "riscv64-unknown-elf-gcc (g6afcc4f6da9) 16.1.0 + GNU objdump (GNU Binutils) 2.47.20260726",
+        "march": "rv64gcvh_zfh_zvfh_zba_zbb_zbc_zbs",
+        "mabi": "lp64d",
+        "source": "case/programs/src/repro_vst_cross16b_eq.s",
+        "linker_script": "case/programs/src/link.ld",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh <output-dir>",
+        "rebuilt_bin_sha256": "2187fa3644c8b97fccf949791db585b8ff06e2841c4c80595d81a78135d4bbae",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true,
+        "elf_note": "Issue 附件无原始 ELF/BIN；包内 ELF 是由已验证 .s + link.ld 生成的 reconstructed ELF。重建后 BIN 与本包 BIN 逐字节一致（SHA256 相同）。重新生成的 ELF 仅 STT_FILE 临时对象名不同（ccXXXXXX.o），代码/数据/符号地址一致；disasm 重新生成的指令内容一致，仅 objdump 打印的输入文件路径头不同。"
+      }
+    }
+  ],
+  "warnings": [
+    "原始 issue 7222 附件只提供 .S 汇编源（program-02.S/03.S）、linker script（program-01.txt）和说明/分析文本，没有可直接运行的原始 BIN/ELF；包内 repro_ld_cross16b_eq.{bin,elf,disasm} 与 repro_vst_cross16b_eq.{bin,elf,disasm} 是由附件 .s 原样复制的源码经 build.sh/link.ld 重建生成，ELF 均标记 elf_kind=reconstructed。",
+    "两个程序使用 --no-diff selfcheck；缺陷触发依赖 Sdtrig mcontrol6 数据地址断点在 misaligned split access 上的精确行为，issue 自身也以 --no-diff 独立自检复现，本包未使用 Spike/NEMU 参考模型。",
+    "程序终止均打印 HIT GOOD TRAP（通过 .word 0x0000006b 自检退出，不依赖 a0 判定成功与否）；判定依据是终端 PC：bug_mtval_is_pc 分支（a0=1）位于 0x800000c0/0x800000d4，修复后的 pass_trap 分支（a0=0）应位于 0x800000d0/0x800000e4。",
+    "issue 的 DebugMode（action=1）trigger 丢失是源码分析结论，本包两个最小程序仅运行 action=0 breakpoint trigger 场景，未在运行时验证 action=1。",
+    "issue 报告 kunminghu-v3 04d38fe2acf604921bc3fe74b34e39a93a0115bc 上 scalar ld/sd 与 vector store 通过，vector load 因独立 issue #7220 失败；本包只使用精确匹配的 kunminghu-v2 EMU 运行，未对 v3 进行运行时复现。"
+  ]
+}

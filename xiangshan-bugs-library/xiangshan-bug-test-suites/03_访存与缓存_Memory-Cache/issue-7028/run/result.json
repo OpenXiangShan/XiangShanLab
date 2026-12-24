@@ -1,0 +1,657 @@
+{
+  "issue_id": 7028,
+  "verdict": "reproduced",
+  "reproduced": true,
+  "program_reproduced": true,
+  "is_rtl_bug": true,
+  "deliver": true,
+  "semantic_verdict": "matches_issue",
+  "issue_validity": "valid",
+  "folder": ".",
+  "case": "case",
+  "run": "run",
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "programs_json": "case/programs/programs.json",
+  "commit": "9c53db086a3b5bfe7a95a57e18de0e9662d64a38",
+  "short_commit": "9c53db086a",
+  "commit_evidence": {
+    "full_sha": "9c53db086a3b5bfe7a95a57e18de0e9662d64a38",
+    "sha": "9c53db086a",
+    "source": "case/attachments/original_input/description.md (Environment: XiangShan kunminghu-v2 9c53db086a, KunminghuV2Config, 1 core); artifacts/emulator/build.log; artifacts/emulator/local_index.json; runtime EMU marker",
+    "reason": "issue description 明确给出 9c53db086a / KunminghuV2Config / 1 core；包内 EMU 的 build.log 与运行期 marker 均验证 SHA=9c53db086a、dirty=0，config=KunminghuV2Config、cores=1、trace=vcd、difftest=1。"
+  },
+  "emulator": {
+    "available": true,
+    "status": "matched",
+    "target": "emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config",
+    "path": "artifacts/emulator/emu",
+    "sha": "9c53db086a3b5bfe7a95a57e18de0e9662d64a38",
+    "sha256": "7ac5f2f8e34985e5d88b974c4660002f0750bfcc8add5b0fa1f6d406a7223e92",
+    "size_bytes": 296821848,
+    "embedded_commit": "9c53db086a",
+    "dirty": false,
+    "commit_verified": true,
+    "required_commit": "9c53db086a3b5bfe7a95a57e18de0e9662d64a38",
+    "observed_commit": "9c53db086a",
+    "config": "KunminghuV2Config",
+    "required_config": "KunminghuV2Config",
+    "observed_config": "KunminghuV2Config",
+    "config_verified": true,
+    "config_match": true,
+    "config_matches_issue": true,
+    "cores": "1",
+    "required_cores": "1",
+    "observed_cores": "1",
+    "threads": "16",
+    "trace": "vcd",
+    "trace_kind": "vcd",
+    "difftest": "1",
+    "chiseldb": "1",
+    "log_config": "KunminghuV2Config",
+    "log_cores": "1",
+    "log_has_rc0": true,
+    "marker_status": "matched",
+    "marker_expected": true,
+    "build_status": "done",
+    "build_log": "artifacts/emulator/build.log",
+    "log_path": "artifacts/emulator/build.log",
+    "build_log_sha256": "1b84498685b621b20fabd39e31d2f99f8fc9fd04a044e30d9fe0f27fa5ef9eb9",
+    "config_evidence_file": "artifacts/emulator/local_index.json",
+    "build_log_evidence": [
+      "L1: === 2026-12-18T11:14:06+08:00 start emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config on bug-static-open15-w9 (config=KunminghuV2Config threads=16 trace=1 difftest=1 chisel=1)",
+      "L697: --num-cores 1 --with-chiseldb ... --enable-difftest",
+      "L2261-2262: [CommitIDModule] SHA=9c53db086a; dirty=0",
+      "L3170-3171: make complete; unshare/make rc=0 timeout=False",
+      "EMU runtime marker: Core  0's Commit SHA is: 9c53db086a, dirty: 0 (run/runs/smbs2_ncbr-nemu/emu.log L5)"
+    ],
+    "note": "共享 artifacts/emu index / artifacts/legacy-build 中 exact commit/config/cores 的 verified trace-enabled EMU 已原样复制到包内；build.log 记录 CONFIG=KunminghuV2Config、NUM_CORES=1、EMU_TRACE=1、EMU_THREADS=16、WITH_CHISELDB=1、exit=0；内嵌与运行期 marker 均为 SHA=9c53db086a、dirty: 0，SHA256 已核验。",
+    "source": "shared artifacts/legacy-build exact-config copy; package-relative copy"
+  },
+  "reference": {
+    "model": "nemu",
+    "path": "artifacts/references/ready-nemu.so",
+    "sha256": "f0c3361bb8f3e186ad55567918a7e8b93c28341366e02ba354229e825cfb8d0f",
+    "sha256_verified": true,
+    "size_bytes": 1502000,
+    "commit": "de1cb67b1a1d1c946ac0e985b869e04470d1719e",
+    "commit_verified": false,
+    "commit_source": "user_supplied_unverified",
+    "ready_to_run_commit": "c5a45bc861b64db88e7048a62f6ed350c75639cf",
+    "note": "ready-nemu.so 来自 issue/package 随附参考库，SHA256 已与包内记录核对；NEMU commit de1cb67b1a1d1c946ac0e985b869e04470d1719e 为用户提供且未独立验证（commit_verified=false），未声称与目标 RTL commit 的 ready-to-run 子模块 blob 一致。"
+  },
+  "expected_behavior": "跨 4KiB 页边界的 misaligned store（VA 0x100010FFC 写 0x8877665544332211）应分别翻译低页与高页：低半写到 PA 0x80048FFC 所在页 0x80048000，高 4 字节 0x88776655 写到高页 VA 0x100011000 的翻译页 PA 0x8004A000；PA 0x80049000 应保持原值 0x2222222222222222。自检输出应为 `p4433221111111111 q2222222222222222 r3333333388776655`，NEMU difftest 不应出现 store commit mismatch。",
+  "actual_behavior": "在精确匹配 EMU 上，--no-diff 运行以 HIT GOOD TRAP pc=0x80000230 结束但自检输出错误 `p4433221111111111 q2222222288776655 r3333333333333333`；高 4 字节 0x88776655 被写到物理相邻页 PA 0x80049000，而翻译高页 PA 0x8004A000 保持哨兵 0x3333333333333333。--diff ready-nemu.so 运行报 `Mismatch for store commits`：REF addr 0x8004a000、DUT addr 0x80049000、data 0x88776655、mask 0x0f，随后 ABORT at pc=0x80001468，exit_code=1。波形显示目标跨页 store 在 cycle 5079 已提交，但 cycle 5416 后续 redirect 使需要 flush 判定误命中已提交的 SMB，cycle 5417 清空 SMB；StoreQueue 在 cycle 6124 出队时得不到 crossPageWithHit/翻译高页地址，cycle 6125 以 paddrLow+8 的 fallback 地址 0x80049000 发出高半写入。",
+  "assertion_text": "Mismatch for store commits: REF commits addr 0x000000008004a000, data 0x0000000088776655, mask 0x0f, pc 0x00000000800002cc; DUT commits addr 0x00000000800049000, data 0x0000000088776655, mask 0x0f, pc 0x0000000080000fec, robidx 0x1; DUT origin addr 0x80049000, high 0x88776655, low 0x4433221188776655, mask 0x000f; selfcheck q2222222288776655 r3333333333333333",
+  "failing_pc": "0x800002cc",
+  "failing_instruction": "sd a4,0(t0) at PC 0x800002cc in stub_smbs: misaligned cross-page store of 0x8877665544332211 to VA 0x100010FFC (lower page PA 0x80048000, translated upper page PA 0x8004A000)",
+  "reason": "issue #7028 在精确匹配 RTL commit 9c53db086a3b5bfe7a95a57e18de0e9662d64a38、KunminghuV2Config、1 core 的 trace-enabled EMU 上复现：NEMU difftest 报告 store commit mismatch（REF 0x8004a000 vs DUT 0x80049000），--no-diff 自检输出 q/r 错误；完整波形逐周期确认已提交跨页 store 被后续 redirect 错误 flush，StoreQueue 走 paddrLow+8 fallback，导致高 4 字节写入错误物理页 0x80049000。",
+  "rtl_bug_reason": "跨 4KiB 页的 misaligned store 进入 StoreMisalignBuffer 后，在 s_block 等待 StoreQueue 出队期间可能超过 RobSize=160 个 ROB 槽位。后续 redirect 的 robIdx 与已提交 store 的 robIdx 在 8-bit value/flag 的 CircularQueuePtr.> 比较中因 entries=160 非 2 的幂而被错误判为“更年轻”（needFlush 误真，RobBundles.scala:210-212 / CircularQueuePtr.scala:>）。flush 于 StoreMisalignBuffer.scala:641-645 清空 req_valid/isCrossPage/bufferState，而 sqControl.toStoreQueue.crossPageWithHit 为 0；StoreQueue.scala:1205/1209 的 doDeq 条件不成立，待 cycle 6124 真正出队时只能走 fallback paddrHigh = Cat(paddrLow[47:3],0)+8（StoreQueue.scala:1251），于是把高半 store 发到物理相邻页 0x80049000 而非翻译高页 0x8004a000。架构影响：跨页 store 的高 4 字节写入错误物理页，正确翻译页保留旧值，违反 Sv39 页翻译与跨页 store 语义，并使 NEMU difftest 在 store commit 时失败。",
+  "deterministic_verdict": "reproduced",
+  "deterministic_evidence": "difftest_store_mismatch + selfcheck_uart + wave_causal_chain",
+  "evidence": "difftest_store_mismatch + selfcheck_uart + wave_causal_chain",
+  "seconds": 127.166,
+  "warnings": [
+    "issue 附件仅提供原始 bin/*.bin 与 src/*.S（无原始 ELF）；包内四个 elf 全部由已验证 .s 用 case/programs/src/build.sh 重建并标记 elf_kind=reconstructed，重建 BIN 与原始 BIN 逐字节一致。",
+    "ready-nemu.so 的 NEMU commit de1cb67b1a1d1c946ac0e985b869e04470d1719e 记录为 user_supplied_unverified（commit_verified=false），未做与 ready-to-run 子模块 blob 的一致性核验。",
+    "smbs2_ncbr-nemu 运行的 helper 将 difftest ABORT (exit_code=1) 归类为 outcome=unknown_exit；实际日志明确包含 `Mismatch for store commits` 与 ABORT at pc=0x80001468，且脚本 selfcheck 正则已匹配该 mismatch 行。",
+    "issue 描述中的两个 control（smbs2_ncnb.bin、smbs2_cbr.bin）在包内保留为候选程序，但本包未实际运行它们；仅实际运行了 smbs2_ncbr.bin 的 nemu difftest 与 --no-diff selfcheck 两次运行。",
+    "issue metadata has_comments=false，输入中无评论材料。",
+    "完整波形 run/wave_full/ 在分析/报告完成后按策略清理，仅保留路径、字节数、SHA256 与 complete/purged 元数据；run/wave/ 关键窗口随包交付。"
+  ],
+  "programs": [
+    {
+      "name": "smbs2_ncbr.bin",
+      "kind": "reconstructed",
+      "origin": "attachment/smb-crosspage-flush/bin/smbs2_ncbr.bin + src/smbs2_ncbr.S",
+      "binary": "case/programs/bin/smbs2_ncbr.bin",
+      "elf": "case/programs/elf/smbs2_ncbr.elf",
+      "disasm": "case/programs/disasm/smbs2_ncbr.disasm",
+      "source": "case/attachments/zip_extracted/smb-crosspage-flush/src/smbs2_ncbr.S",
+      "assembly": "case/programs/src/smbs2_ncbr.s",
+      "note": "repro：32 个 PBMT=NC 旧 store + 目标 store 后 40 组 48 addi/前向跳转；触发跨页 store 错误页写与 difftest mismatch。 原始 BIN 来自 issue 附件 smb-crosspage-flush.zip；四件套的 .elf 由包内 .s 用 build.sh 重建并标记 reconstructed，重建 BIN 与原始 BIN 逐字节一致。smbs2_ncbr.s 包含 rt.S（case/programs/src/rt.S）。",
+      "binary_sha256": "398c71073c205284a37bce6fa71d11c2ef8048be466b9c7253965aad46fc6878",
+      "elf_sha256": "88113d75757dcb16a44fcb2f47a503816988b51454b6ab7bd63b86d13af35aeb",
+      "disasm_sha256": "841e7e6067f9afe5b459f427fafb12af6a928d4defb46613ca77687ded627ca8",
+      "assembly_sha256": "729247ba69f99e0245db92c6205ffca4b44941862bfb196afdc7226cda921c98",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "dba62de73b0b773c3b2c64204bae3a9da50655b62aaecbbd99db838aa5bbbe71",
+      "elf_kind": "reconstructed",
+      "elf_origin": "reconstructed from case/programs/src/smbs2_ncbr.s (includes case/programs/src/rt.S) with case/programs/src/build.sh; original archive ships only smbs2_ncbr.bin and smbs2_ncbr.S, no original ELF",
+      "warnings": [
+        "case/programs/elf/smbs2_ncbr.elf 是从已验证 .s 重建的 ELF（elf_kind=reconstructed），不是 issue 附件中的原始 ELF；issue 附件只提供 bin/smbs2_ncbr.bin 与 src/smbs2_ncbr.S，不包含原始 ELF。重建 BIN 与保留的原始 BIN 逐字节一致。"
+      ],
+      "rebuild": {
+        "toolchain": "riscv64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0 + binutils/objcopy 2.42",
+        "march": "rv64gcv_h_zicboz",
+        "mabi": "lp64d",
+        "source": "case/programs/src/smbs2_ncbr.s",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh <output-dir>",
+        "rebuilt_bin_sha256": "398c71073c205284a37bce6fa71d11c2ef8048be466b9c7253965aad46fc6878",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true
+      }
+    },
+    {
+      "name": "smbs2_nc48br.bin",
+      "kind": "reconstructed",
+      "origin": "attachment/smb-crosspage-flush/bin/smbs2_nc48br.bin + src/smbs2_nc48br.S",
+      "binary": "case/programs/bin/smbs2_nc48br.bin",
+      "elf": "case/programs/elf/smbs2_nc48br.elf",
+      "disasm": "case/programs/disasm/smbs2_nc48br.disasm",
+      "source": "case/attachments/zip_extracted/smb-crosspage-flush/src/smbs2_nc48br.S",
+      "assembly": "case/programs/src/smbs2_nc48br.s",
+      "note": "repro：48 个 PBMT=NC 旧 store + 每 store 后 40 组 48 addi/前向跳转；触发相同跨页 store 错误页写。 原始 BIN 来自 issue 附件 smb-crosspage-flush.zip；四件套的 .elf 由包内 .s 用 build.sh 重建并标记 reconstructed，重建 BIN 与原始 BIN 逐字节一致。smbs2_nc48br.s 包含 rt.S（case/programs/src/rt.S）。",
+      "binary_sha256": "0e0abb8a6bc531b60c811f535c139b99d6d08dc435860a02a5e86d55b2be79bc",
+      "elf_sha256": "8576bbe2cf325e08d4a0fac92769a4b95284d08c8ec1a670839411bd40b82161",
+      "disasm_sha256": "e7d03099b929ae1e6819c85f8a5120055f05a8d21c62068559c96099141d2edb",
+      "assembly_sha256": "f415a2f0d47264b1c61b43a06c219877ee25715ea608906905d1938181ca3e42",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "dba62de73b0b773c3b2c64204bae3a9da50655b62aaecbbd99db838aa5bbbe71",
+      "elf_kind": "reconstructed",
+      "elf_origin": "reconstructed from case/programs/src/smbs2_nc48br.s (includes case/programs/src/rt.S) with case/programs/src/build.sh; original archive ships only smbs2_nc48br.bin and smbs2_nc48br.S, no original ELF",
+      "warnings": [
+        "case/programs/elf/smbs2_nc48br.elf 是从已验证 .s 重建的 ELF（elf_kind=reconstructed），不是 issue 附件中的原始 ELF；issue 附件只提供 bin/smbs2_nc48br.bin 与 src/smbs2_nc48br.S，不包含原始 ELF。重建 BIN 与保留的原始 BIN 逐字节一致。"
+      ],
+      "rebuild": {
+        "toolchain": "riscv64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0 + binutils/objcopy 2.42",
+        "march": "rv64gcv_h_zicboz",
+        "mabi": "lp64d",
+        "source": "case/programs/src/smbs2_nc48br.s",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh <output-dir>",
+        "rebuilt_bin_sha256": "0e0abb8a6bc531b60c811f535c139b99d6d08dc435860a02a5e86d55b2be79bc",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true
+      }
+    },
+    {
+      "name": "smbs2_ncnb.bin",
+      "kind": "reconstructed",
+      "origin": "attachment/smb-crosspage-flush/bin/smbs2_ncnb.bin + src/smbs2_ncnb.S",
+      "binary": "case/programs/bin/smbs2_ncnb.bin",
+      "elf": "case/programs/elf/smbs2_ncnb.elf",
+      "disasm": "case/programs/disasm/smbs2_ncnb.disasm",
+      "source": "case/attachments/zip_extracted/smb-crosspage-flush/src/smbs2_ncnb.S",
+      "assembly": "case/programs/src/smbs2_ncnb.s",
+      "note": "control（issue 描述为 control；本包未实际运行该对照，仅按 issue 描述与附件材料保留）：32 个 PBMT=NC 旧 store，store 后 2000 addi 无 redirect；issue 描述期望正确结果 p/q/r。 原始 BIN 来自 issue 附件 smb-crosspage-flush.zip；四件套的 .elf 由包内 .s 用 build.sh 重建并标记 reconstructed，重建 BIN 与原始 BIN 逐字节一致。smbs2_ncnb.s 包含 rt.S（case/programs/src/rt.S）。",
+      "binary_sha256": "f3581afc1dfec8edde5bdc4cf75a1bb88795868333ca95606fe1408288c529b3",
+      "elf_sha256": "da69994e59acfd62e5b97b9c3bd1a9ef2b6656183dcf04c9ee891630d4b382d7",
+      "disasm_sha256": "7cd6ac3411d91d557980bf3aa8119bd3dd50ea4e8f65ef1ce878cc6c9f0b60e5",
+      "assembly_sha256": "8a809753788f52a2875b36ac209732446db22fe16d62a33399985995bde46fa9",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "dba62de73b0b773c3b2c64204bae3a9da50655b62aaecbbd99db838aa5bbbe71",
+      "elf_kind": "reconstructed",
+      "elf_origin": "reconstructed from case/programs/src/smbs2_ncnb.s (includes case/programs/src/rt.S) with case/programs/src/build.sh; original archive ships only smbs2_ncnb.bin and smbs2_ncnb.S, no original ELF",
+      "warnings": [
+        "case/programs/elf/smbs2_ncnb.elf 是从已验证 .s 重建的 ELF（elf_kind=reconstructed），不是 issue 附件中的原始 ELF；issue 附件只提供 bin/smbs2_ncnb.bin 与 src/smbs2_ncnb.S，不包含原始 ELF。重建 BIN 与保留的原始 BIN 逐字节一致。"
+      ],
+      "rebuild": {
+        "toolchain": "riscv64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0 + binutils/objcopy 2.42",
+        "march": "rv64gcv_h_zicboz",
+        "mabi": "lp64d",
+        "source": "case/programs/src/smbs2_ncnb.s",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh <output-dir>",
+        "rebuilt_bin_sha256": "f3581afc1dfec8edde5bdc4cf75a1bb88795868333ca95606fe1408288c529b3",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true
+      }
+    },
+    {
+      "name": "smbs2_cbr.bin",
+      "kind": "reconstructed",
+      "origin": "attachment/smb-crosspage-flush/bin/smbs2_cbr.bin + src/smbs2_cbr.S",
+      "binary": "case/programs/bin/smbs2_cbr.bin",
+      "elf": "case/programs/elf/smbs2_cbr.elf",
+      "disasm": "case/programs/disasm/smbs2_cbr.disasm",
+      "source": "case/attachments/zip_extracted/smb-crosspage-flush/src/smbs2_cbr.S",
+      "assembly": "case/programs/src/smbs2_cbr.s",
+      "note": "control（issue 描述为 control；本包未实际运行该对照，仅按 issue 描述与附件材料保留）：32 个 cacheable 旧 store，匹配 redirect 模式；issue 描述期望正确结果 p/q/r。 原始 BIN 来自 issue 附件 smb-crosspage-flush.zip；四件套的 .elf 由包内 .s 用 build.sh 重建并标记 reconstructed，重建 BIN 与原始 BIN 逐字节一致。smbs2_cbr.s 包含 rt.S（case/programs/src/rt.S）。",
+      "binary_sha256": "e9b63a0ece95c251c361ee2af6e384e8e3f8a8aa75c3ca54bb4b496c9eba1606",
+      "elf_sha256": "7d7cca0f0c412f034a30eed731ca2c68f78beff08439a2092738fb7ad54aca98",
+      "disasm_sha256": "130652ce5370e4334f23f129b5dda09f68ef7f90c9ce728192f75fa6bcd2322a",
+      "assembly_sha256": "59b8d456c6c6ce1d01847f85e1fecf7eca281b12ac5818ed0fe26e36ba166555",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "dba62de73b0b773c3b2c64204bae3a9da50655b62aaecbbd99db838aa5bbbe71",
+      "elf_kind": "reconstructed",
+      "elf_origin": "reconstructed from case/programs/src/smbs2_cbr.s (includes case/programs/src/rt.S) with case/programs/src/build.sh; original archive ships only smbs2_cbr.bin and smbs2_cbr.S, no original ELF",
+      "warnings": [
+        "case/programs/elf/smbs2_cbr.elf 是从已验证 .s 重建的 ELF（elf_kind=reconstructed），不是 issue 附件中的原始 ELF；issue 附件只提供 bin/smbs2_cbr.bin 与 src/smbs2_cbr.S，不包含原始 ELF。重建 BIN 与保留的原始 BIN 逐字节一致。"
+      ],
+      "rebuild": {
+        "toolchain": "riscv64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0 + binutils/objcopy 2.42",
+        "march": "rv64gcv_h_zicboz",
+        "mabi": "lp64d",
+        "source": "case/programs/src/smbs2_cbr.s",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh <output-dir>",
+        "rebuilt_bin_sha256": "e9b63a0ece95c251c361ee2af6e384e8e3f8a8aa75c3ca54bb4b496c9eba1606",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true
+      }
+    }
+  ],
+  "runs": [
+    {
+      "exit_code": 1,
+      "timed_out": false,
+      "timeout_seconds": 900.0,
+      "startup_error": false,
+      "duration_seconds": 50.427,
+      "outcome": "unknown_exit",
+      "base_outcome": "unknown_exit",
+      "events": [
+        {
+          "line": 5,
+          "text": "Core  0's Commit SHA is: 9c53db086a, dirty: 0"
+        },
+        {
+          "line": 16,
+          "text": "Core 0: ABORT at pc = 0x80001468"
+        },
+        {
+          "line": 17,
+          "text": "Core-0 instrCnt = 1,292, cycleCnt = 6,074, IPC = 0.212710"
+        }
+      ],
+      "diffs": [],
+      "assertions": [],
+      "metrics": {
+        "instrCnt": 1292,
+        "cycleCnt": 6074,
+        "terminal_event": "ABORT",
+        "pc": "0x80001468"
+      },
+      "selfcheck": {
+        "expected": {
+          "regexes": [
+            "Mismatch for store commits"
+          ],
+          "forbidden_regexes": [],
+          "outcomes": [
+            "unknown_exit"
+          ],
+          "selfcheck_mismatch": false
+        },
+        "observed": {
+          "matched_regexes": [
+            "Mismatch for store commits"
+          ],
+          "missing_regexes": [],
+          "forbidden_hits": [],
+          "outcome": "unknown_exit"
+        },
+        "expected_mismatch": false,
+        "matches_expected": true
+      },
+      "command": [
+        "artifacts/emulator/emu",
+        "-i",
+        "case/programs/bin/smbs2_ncbr.bin",
+        "--diff",
+        "artifacts/references/ready-nemu.so",
+        "--ram-size=256MB",
+        "-C",
+        "3000000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/smbs2_ncbr-nemu.vcd"
+      ],
+      "emu": {
+        "target": "emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config",
+        "sha": "9c53db086a3b5bfe7a95a57e18de0e9662d64a38",
+        "config": "KunminghuV2Config",
+        "cores": "1",
+        "threads": "16",
+        "trace": "1",
+        "trace_kind": "vcd",
+        "difftest": "1",
+        "chiseldb": "1",
+        "status": "matched",
+        "build_status": "done",
+        "path": "artifacts/emulator/emu",
+        "log_path": "artifacts/emulator/build.log",
+        "build_log": "artifacts/emulator/build.log",
+        "build_log_sha256": "1b84498685b621b20fabd39e31d2f99f8fc9fd04a044e30d9fe0f27fa5ef9eb9",
+        "size_bytes": 296821848,
+        "sha256": "7ac5f2f8e34985e5d88b974c4660002f0750bfcc8add5b0fa1f6d406a7223e92",
+        "embedded_commit": "9c53db086a",
+        "dirty": false,
+        "marker_status": "matched",
+        "marker_expected": true,
+        "log_config": "KunminghuV2Config",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "hash_matches_recorded": true,
+        "source": "shared artifacts/legacy-build exact-config copy; package-relative copy",
+        "required_commit": "9c53db086a3b5bfe7a95a57e18de0e9662d64a38",
+        "required_config": "KunminghuV2Config",
+        "required_cores": "1",
+        "observed_commit": "9c53db086a",
+        "observed_config": "KunminghuV2Config",
+        "observed_cores": "1",
+        "commit_verified": true,
+        "config_verified": true,
+        "config_match": true
+      },
+      "verified_sha256": "7ac5f2f8e34985e5d88b974c4660002f0750bfcc8add5b0fa1f6d406a7223e92",
+      "verified_embedded_commit": "9c53db086a",
+      "reference": {
+        "model": "nemu",
+        "path": "artifacts/references/ready-nemu.so",
+        "sha256": "f0c3361bb8f3e186ad55567918a7e8b93c28341366e02ba354229e825cfb8d0f",
+        "sha256_verified": true,
+        "commit": "de1cb67b1a1d1c946ac0e985b869e04470d1719e",
+        "commit_verified": false,
+        "commit_source": "user_supplied_unverified",
+        "size_bytes": 1502000
+      },
+      "program": "case/programs/bin/smbs2_ncbr.bin",
+      "log": "run/runs/smbs2_ncbr-nemu/emu.log",
+      "env": {},
+      "wave_policy_version": 1,
+      "wave": {
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_supported": true,
+        "trace_info": {
+          "supported": true,
+          "format": "vcd",
+          "vcd": true,
+          "fst": false
+        },
+        "full": {
+          "path": "run/wave_full/smbs2_ncbr-nemu.vcd",
+          "run_relative_path": "smbs2_ncbr-nemu.vcd",
+          "package_path": "run/wave_full/smbs2_ncbr-nemu.vcd",
+          "format": "vcd",
+          "capture_command": [
+            "artifacts/emulator/emu",
+            "-i",
+            "case/programs/bin/smbs2_ncbr.bin",
+            "--diff",
+            "artifacts/references/ready-nemu.so",
+            "--ram-size=256MB",
+            "-C",
+            "3000000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/smbs2_ncbr-nemu.vcd"
+          ],
+          "bytes": 1279558044,
+          "sha256": "9c388671d0ac7858393a2a5097601332992b58d78e307dbc5e9b05cbf1c7c524",
+          "complete": true,
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-23T11:05:11+08:00",
+          "purge_reason": "finalize_after_analysis_report"
+        },
+        "purged": true,
+        "purged_at": "2026-12-23T11:05:11+08:00",
+        "purge_reason": "finalize_after_analysis_report"
+      },
+      "_run_dir": "smbs2_ncbr-nemu",
+      "kind": "raw",
+      "model": "nemu"
+    },
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "timeout_seconds": 900.0,
+      "startup_error": false,
+      "duration_seconds": 76.739,
+      "outcome": "good_trap",
+      "base_outcome": "good_trap",
+      "events": [
+        {
+          "line": 1490,
+          "text": "[PERF ][time=               21598] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    6"
+        },
+        {
+          "line": 6062,
+          "text": "[PERF ][time=               21598] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 27925,
+          "text": "Core  0's Commit SHA is: 9c53db086a, dirty: 0"
+        },
+        {
+          "line": 27928,
+          "text": "Core 0: HIT GOOD TRAP at pc = 0x80000230"
+        },
+        {
+          "line": 27929,
+          "text": "Core-0 instrCnt = 4,747, cycleCnt = 21,593, IPC = 0.219840"
+        }
+      ],
+      "diffs": [],
+      "assertions": [],
+      "metrics": {
+        "instrCnt": 4747,
+        "cycleCnt": 21593,
+        "terminal_event": "HIT GOOD TRAP",
+        "pc": "0x80000230"
+      },
+      "selfcheck": {
+        "expected": {
+          "regexes": [
+            "HIT GOOD TRAP",
+            "q2222222288776655 r3333333333333333"
+          ],
+          "forbidden_regexes": [],
+          "outcomes": [
+            "good_trap"
+          ],
+          "selfcheck_mismatch": false
+        },
+        "observed": {
+          "matched_regexes": [
+            "HIT GOOD TRAP",
+            "q2222222288776655 r3333333333333333"
+          ],
+          "missing_regexes": [],
+          "forbidden_hits": [],
+          "outcome": "good_trap"
+        },
+        "expected_mismatch": false,
+        "matches_expected": true
+      },
+      "command": [
+        "artifacts/emulator/emu",
+        "-i",
+        "case/programs/bin/smbs2_ncbr.bin",
+        "--no-diff",
+        "--ram-size=256MB",
+        "-C",
+        "3000000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/smbs2_ncbr-selfcheck.vcd"
+      ],
+      "emu": {
+        "target": "emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config",
+        "sha": "9c53db086a3b5bfe7a95a57e18de0e9662d64a38",
+        "config": "KunminghuV2Config",
+        "cores": "1",
+        "threads": "16",
+        "trace": "1",
+        "trace_kind": "vcd",
+        "difftest": "1",
+        "chiseldb": "1",
+        "status": "matched",
+        "build_status": "done",
+        "path": "artifacts/emulator/emu",
+        "log_path": "artifacts/emulator/build.log",
+        "build_log": "artifacts/emulator/build.log",
+        "build_log_sha256": "1b84498685b621b20fabd39e31d2f99f8fc9fd04a044e30d9fe0f27fa5ef9eb9",
+        "size_bytes": 296821848,
+        "sha256": "7ac5f2f8e34985e5d88b974c4660002f0750bfcc8add5b0fa1f6d406a7223e92",
+        "embedded_commit": "9c53db086a",
+        "dirty": false,
+        "marker_status": "matched",
+        "marker_expected": true,
+        "log_config": "KunminghuV2Config",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "hash_matches_recorded": true,
+        "source": "shared artifacts/legacy-build exact-config copy; package-relative copy",
+        "required_commit": "9c53db086a3b5bfe7a95a57e18de0e9662d64a38",
+        "required_config": "KunminghuV2Config",
+        "required_cores": "1",
+        "observed_commit": "9c53db086a",
+        "observed_config": "KunminghuV2Config",
+        "observed_cores": "1",
+        "commit_verified": true,
+        "config_verified": true,
+        "config_match": true
+      },
+      "verified_sha256": "7ac5f2f8e34985e5d88b974c4660002f0750bfcc8add5b0fa1f6d406a7223e92",
+      "verified_embedded_commit": "9c53db086a",
+      "reference": null,
+      "program": "case/programs/bin/smbs2_ncbr.bin",
+      "log": "run/runs/smbs2_ncbr-selfcheck/emu.log",
+      "env": {},
+      "wave_policy_version": 1,
+      "wave": {
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_supported": true,
+        "trace_info": {
+          "supported": true,
+          "format": "vcd",
+          "vcd": true,
+          "fst": false
+        },
+        "full": {
+          "path": "run/wave_full/smbs2_ncbr-selfcheck.vcd",
+          "run_relative_path": "smbs2_ncbr-selfcheck.vcd",
+          "package_path": "run/wave_full/smbs2_ncbr-selfcheck.vcd",
+          "format": "vcd",
+          "capture_command": [
+            "artifacts/emulator/emu",
+            "-i",
+            "case/programs/bin/smbs2_ncbr.bin",
+            "--no-diff",
+            "--ram-size=256MB",
+            "-C",
+            "3000000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/smbs2_ncbr-selfcheck.vcd"
+          ],
+          "bytes": 4156480678,
+          "sha256": "3b0c8edc1d54fa7d84907c5ae3bf66ca8d552e0f8ff34d049d70dc692383dddd",
+          "complete": true,
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-23T11:05:11+08:00",
+          "purge_reason": "finalize_after_analysis_report"
+        },
+        "purged": true,
+        "purged_at": "2026-12-23T11:05:11+08:00",
+        "purge_reason": "finalize_after_analysis_report"
+      },
+      "_run_dir": "smbs2_ncbr-selfcheck",
+      "kind": "raw",
+      "model": "selfcheck"
+    }
+  ],
+  "wave_policy_version": 1,
+  "wave_analysis_required": true,
+  "wave": {
+    "policy_version": 1,
+    "required": true,
+    "status": "pass",
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "manifest": "run/wave/wave_manifest.json",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "path": "run/wave_full/smbs2_ncbr-nemu.vcd",
+        "format": "vcd",
+        "bytes": 1279558044,
+        "sha256": "9c388671d0ac7858393a2a5097601332992b58d78e307dbc5e9b05cbf1c7c524",
+        "complete": true,
+        "delivery_included": false,
+        "program": "smbs2_ncbr.bin",
+        "run": "smbs2_ncbr-nemu",
+        "source_run": "run/runs/smbs2_ncbr-nemu/emu.log",
+        "emu_sha256": "7ac5f2f8e34985e5d88b974c4660002f0750bfcc8add5b0fa1f6d406a7223e92",
+        "purged": true,
+        "purged_at": "2026-12-23T11:05:11+08:00",
+        "purge_reason": "finalize_after_analysis_report"
+      },
+      {
+        "path": "run/wave_full/smbs2_ncbr-selfcheck.vcd",
+        "format": "vcd",
+        "bytes": 4156480678,
+        "sha256": "3b0c8edc1d54fa7d84907c5ae3bf66ca8d552e0f8ff34d049d70dc692383dddd",
+        "complete": true,
+        "delivery_included": false,
+        "program": "smbs2_ncbr.bin",
+        "run": "smbs2_ncbr-selfcheck",
+        "source_run": "run/runs/smbs2_ncbr-selfcheck/emu.log",
+        "emu_sha256": "7ac5f2f8e34985e5d88b974c4660002f0750bfcc8add5b0fa1f6d406a7223e92",
+        "purged": true,
+        "purged_at": "2026-12-23T11:05:11+08:00",
+        "purge_reason": "finalize_after_analysis_report"
+      }
+    ],
+    "window_waveform": "run/wave/smbs2_ncbr-nemu_window.vcd",
+    "window_waveforms": [
+      {
+        "path": "run/wave/smbs2_ncbr-nemu_window.vcd",
+        "format": "vcd",
+        "bytes": 97669,
+        "sha256": "0e6643310fcc9a0475bcf33086a5220865caba6056643abd69836109e5d80ff6",
+        "derived": true,
+        "run": "smbs2_ncbr-nemu",
+        "source_full": "run/wave_full/smbs2_ncbr-nemu.vcd",
+        "source_full_sha256": "9c388671d0ac7858393a2a5097601332992b58d78e307dbc5e9b05cbf1c7c524",
+        "source_run": "run/runs/smbs2_ncbr-nemu/emu.log",
+        "window": {
+          "start_cycle": 4702,
+          "end_cycle": 5374,
+          "start_time": 9404,
+          "end_time": 10748
+        },
+        "notes": "selected-signal window derived from full waveform using wavekit; not a binary truncation of the full file"
+      }
+    ],
+    "purged": true,
+    "purged_at": "2026-12-23T11:05:11+08:00",
+    "purge_reason": "finalize_after_analysis_report",
+    "purged_full_waveforms": [
+      "run/wave_full/smbs2_ncbr-nemu.vcd",
+      "run/wave_full/smbs2_ncbr-selfcheck.vcd"
+    ]
+  },
+  "ai_triage": {
+    "verdict": "reproduced",
+    "status": "confirmed",
+    "semantic_verdict": "matches_issue",
+    "issue_validity": "valid",
+    "confidence": 0.99,
+    "model": "deepseek-flash",
+    "program": "smbs2_ncbr.bin",
+    "issue_expected_summary": "跨 4KiB 页 store 高 4 字节应写到翻译高页 0x8004A000，自检 p/q/r 全对且无 difftest store mismatch。",
+    "issue_expected": "sd a4,0(t0) 在 VA 0x100010FFC 跨页写入 0x8877665544332211：低半写 PA 0x80048000 页内 0xFFC，高半 0x88776655 写高页 VA 0x100011000 的翻译 PA 0x8004A000，PA 0x80049000 保持 0x2222222222222222；selfcheck 输出 `p4433221111111111 q2222222222222222 r3333333388776655`，difftest 无 store mismatch。",
+    "observed": "匹配 EMU 上 --no-diff 输出错误 `p4433221111111111 q2222222288776655 r3333333333333333` 并 HIT GOOD TRAP pc=0x80000230；--diff ready-nemu.so 报 REF addr 0x8004a000 vs DUT addr 0x80049000、data 0x88776655、mask 0x0f 的 store commit mismatch 并 ABORT pc=0x80001468 (exit_code=1)。完整波形显示已提交 store 在后续 redirect 时被错误 flush，StoreQueue fallback 写到 0x80049000。",
+    "reason": "issue 描述的失败现象、错误的 q/r 读回值、difftest REF/DUT 地址差异与目标指令 PC 均与包内运行日志和波形因果链一致；RTL 源码与波形行为相互印证，排除程序/参考模型/环境不匹配。",
+    "alternate_explanation": "已排除程序自身错误与参考模型问题：同一程序 --no-diff 自检也观察到完全一致的错误 q/r 读回；NEMU REF 给出正确高页地址 0x8004a000；错误地址 0x80049000 恰等于 StoreQueue fallback 公式 Cat(0x80048ffc[47:3],0)+8，且波形中 SMB 于 cycle 5417 被错误 flush 后才丢失翻译高页地址。",
+    "evidence_lines": [
+      "run/runs/smbs2_ncbr-nemu/emu.log L5: Core  0's Commit SHA is: 9c53db086a, dirty: 0",
+      "run/runs/smbs2_ncbr-nemu/emu.log L12: Mismatch for store commits",
+      "run/runs/smbs2_ncbr-nemu/emu.log L13: REF commits addr 0x8004a000, data 0x88776655, mask 0x0f, pc 0x800002cc",
+      "run/runs/smbs2_ncbr-nemu/emu.log L14: DUT commits addr 0x80049000, data 0x88776655, mask 0x0f, pc 0x80000fec, robidx 0x1",
+      "run/runs/smbs2_ncbr-nemu/emu.log L15: DUT origin: addr 0x80049000, high:0x88776655, low 0x4433221188776655, mask:0x000f",
+      "run/runs/smbs2_ncbr-nemu/emu.log L16: Core 0: ABORT at pc = 0x80001468",
+      "run/runs/smbs2_ncbr-selfcheck/emu.log L3: p4433221111111111 q2222222288776655 r3333333333333333",
+      "run/runs/smbs2_ncbr-selfcheck/emu.log L27928: Core 0: HIT GOOD TRAP at pc = 0x80000230",
+      "report/wave_analysis.json findings W2-W8; report/wave_analysis_report.md"
+    ]
+  },
+  "trigger_conditions_version": 1
+}

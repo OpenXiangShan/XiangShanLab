@@ -1,0 +1,14 @@
+[
+  {
+    "sha": "49eac5dbb46de92505eff2291d1ead7d1981cf86",
+    "filename": "src/main/scala/xiangshan/mem/lsqueue/StoreQueue.scala",
+    "status": "modified",
+    "additions": 3,
+    "deletions": 1,
+    "changes": 4,
+    "blob_url": "https://github.com/OpenXiangShan/XiangShan/blob/2f92804e0bb60d5256e73615e40b153412048e00/src%2Fmain%2Fscala%2Fxiangshan%2Fmem%2Flsqueue%2FStoreQueue.scala",
+    "raw_url": "https://github.com/OpenXiangShan/XiangShan/raw/2f92804e0bb60d5256e73615e40b153412048e00/src%2Fmain%2Fscala%2Fxiangshan%2Fmem%2Flsqueue%2FStoreQueue.scala",
+    "contents_url": "https://api.github.com/repos/OpenXiangShan/XiangShan/contents/src%2Fmain%2Fscala%2Fxiangshan%2Fmem%2Flsqueue%2FStoreQueue.scala?ref=2f92804e0bb60d5256e73615e40b153412048e00",
+    "patch": "@@ -378,7 +378,9 @@ class StoreQueue(implicit p: Parameters) extends XSModule\n     val selectUpBound = ParallelPriorityMux(entryCanEnqSeq, enqUpBound)\n     when (entryCanEnq) {\n       uop(i) := selectBits\n-      vecLastFlow(i) := Mux((i + 1).U === selectUpBound.value, selectBits.lastUop, false.B)\n+      if (i + 1 == StoreQueueSize)\n+        vecLastFlow(i) := Mux(0.U === selectUpBound.value, selectBits.lastUop, false.B) else\n+        vecLastFlow(i) := Mux((i + 1).U === selectUpBound.value, selectBits.lastUop, false.B)\n       allocated(i) := true.B\n       datavalid(i) := false.B\n       addrvalid(i) := false.B"
+  }
+]

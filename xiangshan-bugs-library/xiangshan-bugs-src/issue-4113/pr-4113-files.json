@@ -1,0 +1,38 @@
+[
+  {
+    "sha": "466bfd766349934a3898b78d8307dd343f3977e8",
+    "filename": "openLLC",
+    "status": "modified",
+    "additions": 1,
+    "deletions": 1,
+    "changes": 2,
+    "blob_url": null,
+    "raw_url": null,
+    "contents_url": "https://api.github.com/repos/OpenXiangShan/XiangShan/contents/openLLC?ref=aa2811a99d8aa3157f9dd149fb5a57553d1a2653",
+    "patch": "@@ -1 +1 @@\n-Subproject commit 84059288270622833c864e9d54dee448048e2fae\n+Subproject commit 466bfd766349934a3898b78d8307dd343f3977e8"
+  },
+  {
+    "sha": "b39937109c58d82a7170ed04880d770f5a7b342f",
+    "filename": "src/main/scala/top/Configs.scala",
+    "status": "modified",
+    "additions": 3,
+    "deletions": 1,
+    "changes": 4,
+    "blob_url": "https://github.com/OpenXiangShan/XiangShan/blob/aa2811a99d8aa3157f9dd149fb5a57553d1a2653/src%2Fmain%2Fscala%2Ftop%2FConfigs.scala",
+    "raw_url": "https://github.com/OpenXiangShan/XiangShan/raw/aa2811a99d8aa3157f9dd149fb5a57553d1a2653/src%2Fmain%2Fscala%2Ftop%2FConfigs.scala",
+    "contents_url": "https://api.github.com/repos/OpenXiangShan/XiangShan/contents/src%2Fmain%2Fscala%2Ftop%2FConfigs.scala?ref=aa2811a99d8aa3157f9dd149fb5a57553d1a2653",
+    "patch": "@@ -362,7 +362,9 @@ class WithNKBL3(n: Int, ways: Int = 8, inclusive: Boolean = true, banks: Int = 1\n         clientCaches = tiles.map { core =>\n           val l2params = core.L2CacheParamsOpt.get\n           l2params.copy(sets = 2 * clientDirBytes / core.L2NBanks / l2params.ways / 64, ways = l2params.ways + 2)\n-        }\n+        },\n+        enablePerf = !site(DebugOptionsKey).FPGAPlatform && site(DebugOptionsKey).EnablePerfDebug,\n+        elaboratedTopDown = !site(DebugOptionsKey).FPGAPlatform\n       ))\n     )\n })"
+  },
+  {
+    "sha": "81d7983bc337ea7faa05972d54429a501dd148dc",
+    "filename": "src/main/scala/top/Top.scala",
+    "status": "modified",
+    "additions": 16,
+    "deletions": 2,
+    "changes": 18,
+    "blob_url": "https://github.com/OpenXiangShan/XiangShan/blob/aa2811a99d8aa3157f9dd149fb5a57553d1a2653/src%2Fmain%2Fscala%2Ftop%2FTop.scala",
+    "raw_url": "https://github.com/OpenXiangShan/XiangShan/raw/aa2811a99d8aa3157f9dd149fb5a57553d1a2653/src%2Fmain%2Fscala%2Ftop%2FTop.scala",
+    "contents_url": "https://api.github.com/repos/OpenXiangShan/XiangShan/contents/src%2Fmain%2Fscala%2Ftop%2FTop.scala?ref=aa2811a99d8aa3157f9dd149fb5a57553d1a2653",
+    "patch": "@@ -280,7 +280,10 @@ class XSTop()(implicit p: Parameters) extends BaseXSSoc() with HasSoCParameter\n     val chi_openllc_opt = Option.when(enableCHI)(\n       withClockAndReset(io.clock.asClock, io.reset) {\n         Module(new OpenLLC()(p.alter((site, here, up) => {\n-          case OpenLLCParamKey => soc.OpenLLCParamsOpt.get\n+          case OpenLLCParamKey => soc.OpenLLCParamsOpt.get.copy(\n+            hartIds = tiles.map(_.HartId),\n+            FPGAPlatform = debugOpts.FPGAPlatform\n+          )\n         })))\n       }\n     )\n@@ -345,6 +348,12 @@ class XSTop()(implicit p: Parameters) extends BaseXSSoc() with HasSoCParameter\n         chi_openllc_opt.get.io.sn.connect(memLogger.io.up)\n         chi_llcBridge_opt.get.module.io.chi.connect(memLogger.io.down)\n         chi_openllc_opt.get.io.nodeID := (NumCores * 2).U\n+        chi_openllc_opt.foreach { l3 =>\n+          l3.io.debugTopDown.robHeadPaddr := core_with_l2.map(_.module.io.debugTopDown.robHeadPaddr)\n+        }\n+        core_with_l2.zip(chi_openllc_opt.get.io.debugTopDown.addrMatch).foreach { case (tile, l3Match) =>\n+          tile.module.io.debugTopDown.l3MissMatch := l3Match\n+        }\n       }\n     }\n \n@@ -370,7 +379,12 @@ class XSTop()(implicit p: Parameters) extends BaseXSSoc() with HasSoCParameter\n         }\n         l3.module.io.debugTopDown.robHeadPaddr := core_with_l2.map(_.module.io.debugTopDown.robHeadPaddr)\n         core_with_l2.zip(l3.module.io.debugTopDown.addrMatch).foreach { case (tile, l3Match) => tile.module.io.debugTopDown.l3MissMatch := l3Match }\n-      case None => core_with_l2.foreach(_.module.io.debugTopDown.l3MissMatch := false.B)\n+      case None =>\n+    }\n+\n+    (chi_openllc_opt, l3cacheOpt) match {\n+      case (None, None) => core_with_l2.foreach(_.module.io.debugTopDown.l3MissMatch := false.B)\n+      case _ =>\n     }\n \n     core_with_l2.foreach { case tile =>"
+  }
+]

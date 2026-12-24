@@ -1,0 +1,44 @@
+{
+  "programs": [
+    {
+      "name": "atom-cache-error-mtval.bin",
+      "kind": "built",
+      "origin": "constructed for issue 7233 from RTL source analysis; the issue attachments only contain Scala/C++ unit harnesses driving AtomicsUnit.sv, with no bare-metal ELF/BIN",
+      "binary": "case/programs/bin/atom-cache-error-mtval.bin",
+      "elf": "case/programs/elf/atom-cache-error-mtval.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/atom-cache-error-mtval.s with case/programs/src/build.sh and case/programs/src/link.ld; no original ELF existed in the issue attachments",
+      "disasm": "case/programs/disasm/atom-cache-error-mtval.disasm",
+      "source": "case/programs/src/atom-cache-error-mtval.s",
+      "assembly": "case/programs/src/atom-cache-error-mtval.s",
+      "note": "构造的最小全系统复现程序：先以 locked TOR PMP 在 0x20000000 制造 loadAccessFault 留下过期异常地址；再用 L1D 数据伪错误注入使 L2 对某行记录 dataErr；随后 amoadd.d 命中该行 miss 并收到 corrupt GrantData，触发 AtomicsUnit hardwareError。缺陷 RTL 把 mtval 写成过期 0x20000000 并走 stale_mtval 分支（v2 a0=0xBAD -> HIT BAD TRAP，UART 打印 mcause=0x13/mtval=0x20000000）；修复后 mtval 等于故障 AMO 地址 0x80010000。原始 issue 附件只有 Scala/C++ 单元测试 harness，没有可直接运行的 ELF/BIN；本程序为从零构造，ELF/disasm 由同一 .s 经 build.sh 重建（elf_kind=reconstructed）。",
+      "binary_sha256": "454368edb24895f2fb9b3b03c0a8ba39457e877df4c599e904b90ead979e9455",
+      "elf_sha256": "103134d82e76e53fd8621aa63da144e8edf2a2c6e6ed64b755525232c2d81d73",
+      "disasm_sha256": "966e8bd791ea88ec45a2eb475377999b32d8a78e2fee345edd4b4bfe536aa272",
+      "assembly_sha256": "498eef1e2ff0ea6baaf8821766b7401dff6949bb73e4bbe8b681745e249afc45",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "86bf6f6dc80949dc29c073387f73197e552ed158184e170f8f95b915e0f52230",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "f0dd034e939305aa7cd9252128c73073db0b6c228ba7919c5ab83d5ee1f2a76f",
+      "rebuild": {
+        "toolchain": "Ubuntu clang 19.1.1 + GNU ld 2.42 + xPack GNU RISC-V objdump 2.45",
+        "march": "rv64gcv_zicboz",
+        "mabi": "lp64d",
+        "source": "case/programs/src/atom-cache-error-mtval.s",
+        "linker_script": "case/programs/src/link.ld",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh <output-dir>",
+        "rebuilt_bin_sha256": "454368edb24895f2fb9b3b03c0a8ba39457e877df4c599e904b90ead979e9455",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true,
+        "elf_note": "原始 issue 附件未提供 ELF；包内 atom-cache-error-mtval.elf 是由已验证的 .s + link.ld 生成的 ELF（elf_kind=reconstructed），不声称与不存在的原始 ELF 一致。重建后 BIN 与本包 BIN 逐字节一致。"
+      }
+    }
+  ],
+  "warnings": [
+    "原始 issue 7233 的附件（case/attachments/issue-7233/source/program-01..08）全部是驱动 AtomicsUnit.sv 的 Scala/C++ 单元测试 harness 与日志片段，未提供任何可直接运行的裸机 ELF/BIN。包内 atom-cache-error-mtval.{bin,elf,disasm,s} 是为在整机 RTL EMU 上触发同一机制而构造的程序；ELF/disasm 由同一 .s 经 build.sh 重建（elf_kind=reconstructed）。",
+    "该程序同时兼容 kunminghu-v2 与 kunminghu-v3 的 DefaultConfig L1D set 索引：v2 按 bits[13:6] 索引，v3 对 bits[47:12] 做 2-bit 异或哈希；所选 A0..A3/B 地址在两个版本都映射到同一 set 且 hash 相消。",
+    "v3 commit 04d38fe2acf604921bc3fe74b34e39a93a0115bc 的 AtomicsUnit.scala 同样漏置 atom_override_xtval，但 v3 重构后的 ExceptionInfoGen 在 currentValid=0 时仍持续装载 SelectOldest 输出，而全无效输入选中最后一个端口（AtomicsUnit）的 bits，使 AMO vaddr 恰好进入 mtval，因此本程序在 v3 整机上不能暴露该缺陷；v3 的缺陷由源码审计及 issue 附件中的单元 harness（V3_BUG_CONFIRMED=1）确认。",
+    "参考模型使用 --no-diff selfcheck：NEMU 不建模 L1D CtrlUnit 伪错误注入 MMIO（0x38022000）和 L2 corrupt 传播，无法作为该缺陷的对照参考。"
+  ]
+}

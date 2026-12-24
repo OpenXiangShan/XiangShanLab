@@ -1,0 +1,66 @@
+{
+  "programs": [
+    {
+      "name": "repro_stale_intr_mie_clear.elf",
+      "kind": "elf",
+      "origin": "constructed:issue-6182 description.md static-analysis report; source case/programs/src/repro_stale_intr_mie_clear.s",
+      "binary": "case/programs/bin/repro_stale_intr_mie_clear.bin",
+      "elf": "case/programs/elf/repro_stale_intr_mie_clear.elf",
+      "disasm": "case/programs/disasm/repro_stale_intr_mie_clear.disasm",
+      "source": "case/programs/src/repro_stale_intr_mie_clear.s",
+      "assembly": "case/programs/src/repro_stale_intr_mie_clear.s",
+      "linker_script": "case/programs/src/link.ld",
+      "build_script": "case/programs/src/build.sh",
+      "note": "Minimal bare-metal self-check reproducer constructed for issue #6182 because the issue provides no runnable program or attachment. Four-piece artifacts were produced by case/programs/src/build.sh from case/programs/src/repro_stale_intr_mie_clear.s; an independent rebuild into a fresh directory produced a byte-identical BIN and ELF. The program sets mie.STIE and mip.STIP with mideleg=0 and menvcfg.STCE=0, then repeatedly sets mstatus.MIE with csrsi and immediately clears it with csrci, followed by 16 interrupt-safe ALU instructions. Its trap handler counts interrupts taken with mstatus.MPIE=0 (meaning MIE was already 0 before trap entry) and reports ATTEMPTS/TRAPS/STALE/MCAUSE/MSTATUS/MEPC over UART before ending with a platform good-trap instruction.",
+      "binary_sha256": "f805d4473e40dd8c2aed47c3b261de3b61735f505222b9272c2c4c0318d171cf",
+      "elf_sha256": "38fbbdc322e541bc589835a4c0fc1dd34e57bb873c73285ae931685dafd4ed15",
+      "disasm_sha256": "c90153ef142e1cdb2df80f90170154d8eaa24f06c456dce25c14e668fdb80dda",
+      "assembly_sha256": "ac33c918d8853ab1bef8027baa6d056125130852e1b3f20cedce80216b93438b",
+      "linker_script_sha256": "8def12709eb1ac7ef28cef8c8eb502fd1f6e53c2d978f9e7608fee658f731866",
+      "build_script_sha256": "22cebde0bd468e87dd2ffbb6d09ce910c7522dde947ec16a59e494e6f96589d0",
+      "rebuild": {
+        "command": "bash case/programs/src/build.sh <output-dir>",
+        "toolchain": "riscv64-unknown-elf-gcc (xPack GNU RISC-V Embedded GCC x86_64) 15.2.0",
+        "march": "rv64gcv_zvfh",
+        "mabi": "lp64d",
+        "flags": "-nostdlib -nostartfiles -Wl,--no-relax -T case/programs/src/link.ld",
+        "source": "case/programs/src/repro_stale_intr_mie_clear.s",
+        "linker_script": "case/programs/src/link.ld",
+        "build_script": "case/programs/src/build.sh",
+        "rebuilt_bin_sha256": "f805d4473e40dd8c2aed47c3b261de3b61735f505222b9272c2c4c0318d171cf",
+        "rebuilt_elf_sha256": "38fbbdc322e541bc589835a4c0fc1dd34e57bb873c73285ae931685dafd4ed15",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true,
+        "elf_byte_identical": true,
+        "elf_note": "Constructed from the same assembly source; no pre-existing ELF existed, and an independent rebuild matches the packaged ELF byte-for-byte."
+      },
+      "key_addresses": {
+        "entry": "0x80000000",
+        "attempt": "0x80000040",
+        "csrrsi_mstatus": "0x80000064",
+        "csrrci_mstatus": "0x80000068",
+        "csrci_successor": "0x8000006c",
+        "good_trap": "0x800001b4",
+        "mtrap": "0x800001c0",
+        "putc": "0x80000208",
+        "puts": "0x80000218",
+        "puthex64": "0x8000023c"
+      },
+      "selfcheck": {
+        "mode": "uart",
+        "expected_outcomes": ["good_trap"],
+        "expect_regexes": [
+          "^ATTEMPTS=0000000000000008 TRAPS=0000000000000008 STALE=0000000000000008 MCAUSE=8000000000000005 MSTATUS=0000040A00001800 MEPC=000000008000006C$",
+          "^RESULT: STALE_INTERRUPT_TAKEN$"
+        ],
+        "forbid_regexes": ["CLEAN_NO_STALE_INTERRUPT"],
+        "expected_good_trap_pc": "0x800001b4"
+      }
+    }
+  ],
+  "warnings": [
+    "Issue #6182 provides no runnable program or attachment (source_files and archive_files are empty); repro_stale_intr_mie_clear.s is a minimal constructed self-check program, not an original issue artifact.",
+    "The reproducer deliberately clears menvcfg.STCE (reset to 1 under Sstc support) before writing mip.STIP, because MipModule makes STIP read-only from platformIRP while menvcfg.STCE=1; without this initialization the software write to mip.STIP is ignored.",
+    "The run uses --no-diff selfcheck mode; no NEMU/Spike reference model is required for the pass/fail determination, which is based on the program's own UART report and platform good-trap termination."
+  ]
+}

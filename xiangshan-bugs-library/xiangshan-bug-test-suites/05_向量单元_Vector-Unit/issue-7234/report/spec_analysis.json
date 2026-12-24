@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "issue_id": 7234,
+  "manual": {
+    "title": "The RISC-V Instruction Set Manual, Volume I: Unprivileged Architecture",
+    "edition": "v20260120",
+    "edition_status": "latest_verified",
+    "volume": "Volume I",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-unprivileged.pdf"
+  },
+  "supplementary_manuals": [
+    {
+      "title": "The RISC-V Debug Specification",
+      "version": "1.0, Revised 2025-02-21: Ratified",
+      "url": "https://docs.riscv.org/reference/debug/"
+    }
+  ],
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "Volume I",
+      "section": "31.3.7",
+      "title": "Vector Start Index (vstart) Register",
+      "printed_page": 286,
+      "pdf_page": 305,
+      "requirement": "vstart is the element index at which a trapped vector instruction should resume; all vector instructions begin at the element number in vstart, leaving earlier elements in the destination vector undisturbed, and reset vstart to zero at the end of execution.",
+      "quote": "Normally, vstart is only written by hardware on a trap on a vector instruction, with the vstart value representing the element on which the trap was taken (either a synchronous exception or an asynchronous interrupt), and at which execution should resume after a resumable trap is handled. All vector instructions are defined to begin execution with the element number given in the vstart CSR, leaving earlier elements in the destination vector undisturbed, and to reset the vstart CSR to zero at the end of execution.",
+      "expected": "When the trap reports vstart=1 for a vl=4,e32 vse32.v/vle32.v, element 0 is an earlier element and must remain undisturbed/completed before the trap; after mret the instruction resumes at element 1 and element 0 must already have the correct architectural value.",
+      "observed": "Store vse32.v reports vstart=1 but leaves target_buf[0]=0x11111111 instead of 0xaaaaaaaa (DUT origin mask 0xfff0, DUT commits mask 0xf0 vs REF 0x0f). Load vle32.v reports vstart=1 but overwrites v8[0] with killed DCache data (v8_low wrong vs right 0xbbbbbbbb11111111). After mret resumes at vstart=1, element 0 is permanently lost/corrupted.",
+      "verdict": "violation",
+      "reasoning": "The trap reports vstart=1, so element 0 precedes vstart and must have committed/remained undisturbed. Both store and load paths fail that requirement: store discards element 0 and load corrupts vd[0] before trapping.",
+      "evidence_refs": [
+        "run/runs/s1_vse32_single_elem1_mret.bin-nemu/emu.log",
+        "run/runs/s2_vle32_single_elem1_mret.bin-nemu/emu.log",
+        "src/main/scala/xiangshan/mem/pipeline/StoreUnit.scala:405-410,502",
+        "src/main/scala/xiangshan/mem/pipeline/LoadUnit.scala:1155-1160,1436"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "Volume I",
+      "section": "31.17.1",
+      "title": "Precise vector traps",
+      "printed_page": 369,
+      "pdf_page": 388,
+      "requirement": "A precise vector trap requires that all operations within the trapping vector instruction affecting result elements preceding the index in vstart have committed their results.",
+      "quote": "Precise vector traps require that: ... 3. any operations within the trapping vector instruction affecting result elements preceding the index in the vstart CSR have committed their results ... 4. no operations within the trapping vector instruction affecting elements at or following the vstart CSR have altered architectural state except if restarting and completing the affected vector instruction will nevertheless produce the correct final state.",
+      "expected": "With vstart=1, element 0 (< vstart) must be architecturally complete for both vse32.v and vle32.v.",
+      "observed": "For vse32.v, StoreQueue suppresses the entire 16-byte vector store entry via toSbufferVecValid when exceptionValid/vecHasExceptionFlagValid is set, so element 0 bytes [0..3] never reach sbuffer/memory; after mret from vstart=1, VSplit masks off element 0 (mask 0xfff0). For vle32.v, LoadUnit kills DCache/sbuffer/forwarding on s1_exception but VLMergeBuffer merges ~vecTriggerMask & mask (0xffef) of killed DCache pipeline data into v8, corrupting element 0 (and bytes after the trigger byte).",
+      "verdict": "violation",
+      "reasoning": "Item 3 is violated for both load and store: element 0 precedes vstart=1 but its architectural result is not committed (store) or is corrupted (load). The load corruption is also not a permissible speculative update past vstart because it affects element 0, which precedes vstart, and it overwrites vd with values that are not the correct memory data.",
+      "evidence_refs": [
+        "run/runs/s1_vse32_single_elem1_mret.bin-nemu/emu.log",
+        "run/runs/s2_vle32_single_elem1_mret.bin-nemu/emu.log",
+        "src/main/scala/xiangshan/mem/lsqueue/StoreQueue.scala:1228,1261,1270",
+        "src/main/scala/xiangshan/mem/vector/VMergeBuffer.scala:119-120,443-449,494-497"
+      ]
+    },
+    {
+      "id": "F3",
+      "volume": "Volume I",
+      "section": "31.17",
+      "title": "Exception Handling (vstart on trap and resume)",
+      "printed_page": 369,
+      "pdf_page": 388,
+      "requirement": "On a trap during a vector instruction, *epc points to the trapping vector instruction and vstart contains the element index on which the trap was taken; restart from vstart must produce the correct final state.",
+      "quote": "On a trap during a vector instruction (caused by either a synchronous exception or an asynchronous interrupt), the existing *epc CSR is written with a pointer to the trapping vector instruction, while the vstart CSR contains the element index on which the trap was taken.",
+      "expected": "After the trap handler clears the trigger and executes mret, re-executing the trapping vector instruction from vstart=1 must complete elements 1..3 while element 0 already holds its correct architectural value.",
+      "observed": "Both programs report mcause=3, mepc at test_insn, vstart=1 in the trap handler; after mret resumes at vstart=1, element 0 is lost (store) or corrupted (load), and the self-check branches to bug_elem0_lost / bug_elem0_corrupt instead of pass_all_stored / pass_all_loaded.",
+      "verdict": "violation",
+      "reasoning": "The reported vstart=1 is only architecturally valid if resuming from element 1 yields the correct final state. Since element 0 was not committed (store) or was corrupted (load), the resumed execution leaves wrong architectural state.",
+      "evidence_refs": [
+        "run/runs/s1_vse32_single_elem1_mret.bin-nodiff/emu.log",
+        "run/runs/s2_vle32_single_elem1_mret.bin-nodiff/emu.log",
+        "case/programs/src/s1_vse32_single_elem1_mret.s",
+        "case/programs/src/s2_vle32_single_elem1_mret.s"
+      ]
+    },
+    {
+      "id": "F4",
+      "volume": "Volume I",
+      "section": "31.7.7",
+      "title": "Unit-stride Fault-Only-First Loads",
+      "printed_page": 308,
+      "pdf_page": 327,
+      "requirement": "Load instructions may overwrite active destination elements only past the element index at which the trap is reported; spurious values past the trap index need not correspond to memory, but elements before the trap index are governed by the precise-trap rule.",
+      "quote": "Load instructions may overwrite active destination vector register group elements past the element index at which the trap is reported. Similarly, fault-only-first load instructions may update active destination elements past the element that causes trimming of the vector length (but not past the original vector length). The values of these spurious updates do not have to correspond to the values in memory at the addressed memory locations.",
+      "expected": "With vstart=1, any allowed spurious overwrite is limited to elements at/after vstart; element 0 must not be overwritten with garbage.",
+      "observed": "v8[31:0] (element 0) is overwritten with killed/uninitialized DCache pipeline output while vstart=1 is reported (difftest v8_low wrong vs right 0xbbbbbbbb11111111).",
+      "verdict": "violation",
+      "reasoning": "The relaxation for spurious destination updates applies past the reported trap element, not before vstart. Overwriting element 0 with garbage before reporting vstart=1 violates the precise-trap guarantee for elements preceding vstart.",
+      "evidence_refs": [
+        "run/runs/s2_vle32_single_elem1_mret.bin-nemu/emu.log",
+        "src/main/scala/xiangshan/mem/pipeline/LoadUnit.scala:929,964,968,984,1860-1876",
+        "src/main/scala/xiangshan/mem/vector/VMergeBuffer.scala:443-449"
+      ]
+    },
+    {
+      "id": "F5",
+      "volume": "Debug Specification 1.0",
+      "section": "5.6",
+      "title": "Multiple State Change Instructions",
+      "printed_page": 64,
+      "pdf_page": 69,
+      "requirement": "When a trigger fires at an intermediate point of an instruction performing multiple architectural state changes, partially executing the instruction and then executing it again after resuming must leave the hart in a state closely resembling single execution; the definition of the instruction specifies ordering or forbids partial execution.",
+      "quote": "An instruction that performs multiple architectural state changes (e.g., register updates and/or memory accesses) might cause a trigger to fire at an intermediate point in its execution. As a result, architectural state changes up to that point might have been performed, while subsequent state changes, starting from the event that activated the trigger, might not have been. ... Debuggers won't be aware if an instruction has been partially executed. When they resume execution, they will execute the same instruction once more. Therefore, it's crucial that partially executing the instruction and then executing it again leaves the hart in a state closely resembling the state it would have been in if the instruction had only been executed once.",
+      "expected": "A mid-instruction mcontrol6 trigger on element 1 of a 16-byte vector beat must either commit elements before the trigger (element 0) consistently with the reported vstart, or report vstart at the beat start (0) so re-execution from mret produces the correct result without element-0 loss/corruption.",
+      "observed": "The DUT reports vstart=1 but squashes the entire 16-byte store beat (element 0 never committed) or merges killed DCache data into element 0, so resuming from vstart=1 does not produce the single-execution state; element 0 remains wrong.",
+      "verdict": "violation",
+      "reasoning": "This is the debug-trigger context for the vector precise-trap requirement. The partial execution is inconsistent with the reported resume index and leaves architectural state different from single execution after mret.",
+      "evidence_refs": [
+        "run/runs/s1_vse32_single_elem1_mret.bin-nodiff/emu.log",
+        "run/runs/s2_vle32_single_elem1_mret.bin-nodiff/emu.log",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/Debug.scala:268-269",
+        "src/main/scala/xiangshan/mem/vector/VMergeBuffer.scala:119-120"
+      ]
+    }
+  ],
+  "not_verified": [
+    "Controls s3-s6 from the issue description (elem0 trigger, strided vsse32/vlse32) were not independently rerun in this package; only the two primary reproducers s1/s2 were executed.",
+    "kunminghu-v3 comparison commit 04d38fe2acf604921bc3fe74b34e39a93a0115bc was not tested in this package.",
+    "Issue logs used GCC 14.2.0 while package binaries were built with GCC 15.2.0; addresses differ, though the architectural trigger conditions match.",
+    "The Debug Specification 1.0 (2025-02-21 Ratified) was consulted from a local PDF copy; page numbers use that edition's printed page/PDF page (printed = PDF - 5)."
+  ],
+  "references": [
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-unprivileged.pdf#page=305 (Volume I §31.3.7, printed page 286)",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-unprivileged.pdf#page=388 (Volume I §31.17/§31.17.1, printed pages 369-370)",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-unprivileged.pdf#page=389 (Volume I §31.17.1, printed page 370)",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-unprivileged.pdf#page=327 (Volume I §31.7.7, printed page 308)",
+    "The RISC-V Debug Specification, Version 1.0, Revised 2025-02-21: Ratified, §5.6, printed pages 64-65 / PDF pages 69-70"
+  ]
+}

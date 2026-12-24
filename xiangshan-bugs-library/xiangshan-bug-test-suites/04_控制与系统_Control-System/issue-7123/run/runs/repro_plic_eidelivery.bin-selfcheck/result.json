@@ -1,0 +1,153 @@
+{
+  "exit_code": 0,
+  "timed_out": false,
+  "timeout_seconds": 2400.0,
+  "startup_error": false,
+  "duration_seconds": 77.502,
+  "outcome": "good_trap",
+  "base_outcome": "good_trap",
+  "events": [
+    {
+      "line": 1,
+      "text": "RESULT:  eidelivery=0000000000000000 pending=0000000000000002 mip=0000000000000800 mie=0000000000000000 BUG_REPRODUCED"
+    },
+    {
+      "line": 1490,
+      "text": "[PERF ][time=               13920] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    5"
+    },
+    {
+      "line": 6062,
+      "text": "[PERF ][time=               13920] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+    },
+    {
+      "line": 27920,
+      "text": "Core  0's Commit SHA is: 3624cdcaa6, dirty: 0"
+    },
+    {
+      "line": 27923,
+      "text": "Core 0: HIT GOOD TRAP at pc = 0x800001a0"
+    },
+    {
+      "line": 27924,
+      "text": "Core-0 instrCnt = 1,753, cycleCnt = 13,915, IPC = 0.125979"
+    }
+  ],
+  "diffs": [],
+  "assertions": [],
+  "metrics": {
+    "instrCnt": 1753,
+    "cycleCnt": 13915,
+    "terminal_event": "HIT GOOD TRAP",
+    "pc": "0x800001a0"
+  },
+  "selfcheck": {
+    "expected": {
+      "regexes": [
+        "^RESULT: .* BUG_REPRODUCED$"
+      ],
+      "forbidden_regexes": [],
+      "outcomes": [
+        "good_trap"
+      ],
+      "selfcheck_mismatch": false
+    },
+    "observed": {
+      "matched_regexes": [
+        "^RESULT: .* BUG_REPRODUCED$"
+      ],
+      "missing_regexes": [],
+      "forbidden_hits": [],
+      "outcome": "good_trap"
+    },
+    "expected_mismatch": false,
+    "matches_expected": true
+  },
+  "command": [
+    "artifacts/emulator/emu-3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+    "-i",
+    "case/programs/bin/repro_plic_eidelivery.bin",
+    "--no-diff",
+    "-C",
+    "30000",
+    "--dump-wave-full",
+    "--wave-path=run/wave_full/repro_plic_eidelivery.bin-selfcheck.vcd"
+  ],
+  "emu": {
+    "target": "emu-3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+    "sha": "3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+    "config": "XSNoCTopConfig",
+    "cores": "1",
+    "threads": "16",
+    "trace": "vcd",
+    "difftest": "1",
+    "chiseldb": "1",
+    "status": "matched",
+    "build_status": "done",
+    "path": "artifacts/emulator/emu-3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+    "log_path": "artifacts/emulator/build.log",
+    "size_bytes": 297113736,
+    "sha256": "2254b84322484c8f041d4f3289749c46a20583af353696ad9accd84192a96be7",
+    "embedded_commit": "3624cdcaa6",
+    "marker_status": "matched",
+    "marker_expected": true,
+    "log_config": "XSNoCTopConfig",
+    "log_cores": "1",
+    "log_has_rc0": true,
+    "source": "isolated exact-commit worktree build outside shared index/legacy dirs; binary and full build log copied into package",
+    "note": "Built at /dev/shm/xs-repro-7123/XiangShan with HEAD 3624cdcaa6e8db6f969120fb983d800a2d9005d7, ChiselAIA b24aa023, rocket-chip 46f1efefa1; build.log records `make -C ... CONFIG=XSNoCTopConfig emu ... NUM_CORES=1 EMU_TRACE=1 EMU_THREADS=16 WITH_CHISELDB=1 ... -j64`, `--config XSNoCTopConfig --num-cores 1 ... --trace --threads 16`, `[CommitIDModule] SHA=3624cdcaa6`, `dirty=0`, PLIC interrupt map `[1, 64] => plicSource`, APLIC params, and `=== build_exit=0 2026-12-23T15:33:11+08:00`; embedded marker `Core  0's Commit SHA is: 3624cdcaa6, dirty: 0`; binary contains VerilatedVcdC trace support; SHA256 verified by package copy. Note: SimTop.scala's XiangShanSim harness instantiates XSTop rather than TopMain's conditional XSNoCTop, while the elaboration config is XSNoCTopConfig (UseXSNoCTop=true) and both PLIC and IMSIC are present in MemMisc.",
+    "required_commit": "3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+    "required_config": "XSNoCTopConfig",
+    "required_cores": "1",
+    "observed_commit": "3624cdcaa6",
+    "observed_config": "XSNoCTopConfig",
+    "observed_cores": "1",
+    "commit_verified": true,
+    "config_verified": true,
+    "config_match": true
+  },
+  "verified_sha256": "2254b84322484c8f041d4f3289749c46a20583af353696ad9accd84192a96be7",
+  "verified_embedded_commit": "3624cdcaa6",
+  "reference": null,
+  "program": "case/programs/bin/repro_plic_eidelivery.bin",
+  "log": "run/runs/repro_plic_eidelivery.bin-selfcheck/emu.log",
+  "env": {},
+  "wave_policy_version": 1,
+  "wave": {
+    "policy_version": 1,
+    "required": true,
+    "status": "captured",
+    "trace_supported": true,
+    "trace_info": {
+      "supported": true,
+      "format": "vcd",
+      "vcd": true,
+      "fst": false
+    },
+    "full": {
+      "path": "run/wave_full/repro_plic_eidelivery.bin-selfcheck.vcd",
+      "run_relative_path": "repro_plic_eidelivery.bin-selfcheck.vcd",
+      "package_path": "run/wave_full/repro_plic_eidelivery.bin-selfcheck.vcd",
+      "format": "vcd",
+      "capture_command": [
+        "artifacts/emulator/emu-3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+        "-i",
+        "case/programs/bin/repro_plic_eidelivery.bin",
+        "--no-diff",
+        "-C",
+        "30000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/repro_plic_eidelivery.bin-selfcheck.vcd"
+      ],
+      "bytes": 2685129371,
+      "sha256": "889d917ae9ad539ba67d00e70ea1d3c39e3973a84cf16e8ebfda2fed87c09415",
+      "complete": true,
+      "truncated": false,
+      "purged": true,
+      "purged_at": "2026-12-23T15:55:12+08:00",
+      "purge_reason": "analysis_and_report_complete"
+    },
+    "purged": true,
+    "purged_at": "2026-12-23T15:55:12+08:00",
+    "purge_reason": "analysis_and_report_complete"
+  }
+}

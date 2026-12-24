@@ -1,0 +1,419 @@
+{
+  "actual_behavior": "在 015cc225bb / DefaultConfig / 1-core 打包 EMU 上运行构造自检程序，UART RESULT 行输出 RESULT: T0=1 T1=1 T2=0 T3=1 TRAPS=0000000000000003 BUG_REPRODUCED；即 T0 正常触发、T1（GE）偷触发、T2（LT）漏触发、T3（EQ, tdata2 高 bits[63:50] 非零）因 50 位别名偷触发。终态 HIT GOOD TRAP at pc = 0x80000640，Core  0's Commit SHA is: 015cc225bb, dirty: 0。",
+  "ai_triage": {
+    "alternate_explanation": "已排除程序/环境/参考模型问题：T0（EQ 精确匹配）正常触发 mcause=3 且 mepc=probe，证明 M 态 mtvec/mstatus.MIE=1 triggerCanRaiseBpExp 路径与断点异常递送正常；T1/T2 使用同一 tdata2=2^50 的互补 GE/LT 而结果同时反相（T1 偷触发、T2 漏触发），T3 的 tdata2=0x00f0000080001000 与 T0 共享低 50 位 0x80001000 且偷触发，三点共同指向 vaddr/tdata2 被截到 VAddrBits=50 这一根因。EMU commit/DefaultConfig/1-core/内嵌 marker 全部匹配且 --no-diff 自检运行成功，非构建或配置错误；未使用外部参考库，期望值依据 RISC-V Debug Specification v1.0 §5.7.12；程序 trap handler 仅做 CSR 访问并在返回前禁用 trigger，排除递归/恢复异常导致的分支。",
+    "confidence": 0.99,
+    "evidence_lines": [
+      "run/runs/repro_mcontrol6_width.bin-selfcheck/emu.log L1: RESULT: T0=1 T1=1 T2=0 T3=1 TRAPS=0000000000000003 BUG_REPRODUCED",
+      "run/runs/repro_mcontrol6_width.bin-selfcheck/emu.log L29896: Core  0's Commit SHA is: 015cc225bb, dirty: 0",
+      "run/runs/repro_mcontrol6_width.bin-selfcheck/emu.log L29899: Core 0: HIT GOOD TRAP at pc = 0x80000640",
+      "run/runs/repro_mcontrol6_width.bin-selfcheck/emu.log L29900: Core-0 instrCnt = 1,067, cycleCnt = 12,096, IPC = 0.088211",
+      "RTL 015cc225bb: src/main/scala/xiangshan/backend/fu/util/Trigger.scala:239-249; src/main/scala/xiangshan/backend/fu/NewCSR/Debug.scala (BaseTriggerIO/MemTrigger.getTriggerHitVec/highBitsEq); src/main/scala/xiangshan/mem/ls/LoadUnit.scala:1158"
+    ],
+    "issue_expected": "依据 RISC-V Debug Specification v1.0 §5.7.12（mcontrol6 select=0 的 XLEN 位地址比较值与 tdata2；match=0 equal、match=2 ge、match=3 lt 均对比较值和 tdata2 的低 XLEN=64 位做无符号比较），在 M 态 mcontrol6 M=1、LOAD=1、action=0 下，对 EA=0x80001000 的 probe load：T0（EQ, tdata2=0x80001000）应触发断点异常；T1（GE, tdata2=2^50）不应触发；T2（LT, tdata2=2^50）应触发；T3（EQ, tdata2=0x00f0000080001000）不应触发。期望结果 T0=1 T1=0 T2=1 T3=0，程序输出 SPEC_PASS。",
+    "issue_validity": "valid",
+    "model": "selfcheck",
+    "observed": "在 015cc225bb / DefaultConfig / 1-core 打包 EMU 上运行构造自检程序，UART RESULT 行输出 RESULT: T0=1 T1=1 T2=0 T3=1 TRAPS=0000000000000003 BUG_REPRODUCED；即 T0 正常触发、T1（GE）偷触发、T2（LT）漏触发、T3（EQ, tdata2 高 bits[63:50] 非零）因 50 位别名偷触发。终态 HIT GOOD TRAP at pc = 0x80000640，Core  0's Commit SHA is: 015cc225bb, dirty: 0。",
+    "reason": "与 issue 描述及规范预期逐项一致：issue To Reproduce #1 报告 LT/GE 与 tdata2=1<<50 时 0x80001000 触发的反相/漏报，并给出 EQ 高 bits 截断别名；本包运行在 T0 对照正常的前提下观测到 T1（GE）偷触发、T2（LT）漏触发、T3（EQ 高 bits=0x00f00000）别名偷触发，正是 tdata2 与 vaddr 仅比较低 VAddrBits=50 位的直接后果（TriggerCmp data[49:0]/tdata[49:0]，BaseTriggerIO vaddr 端口 UInt(50.W)）。",
+    "run_model": "selfcheck",
+    "semantic_verdict": "matches_issue",
+    "status": "ok",
+    "verdict": "matches_issue"
+  },
+  "case": "case",
+  "commit": "015cc225bb165353b4deab0673ba0fbfe4643587",
+  "commit_evidence": {
+    "full_sha": "015cc225bb165353b4deab0673ba0fbfe4643587",
+    "reason": "issue 明确列出 kunminghu-v2 commit 015cc225bb165353b4deab0673ba0fbfe4643587（并称 kunminghu-v3 与 kunminghu-v2 行为一致），其 kunminghu-v2 行号（Debug.scala:204、LoadUnit.scala:1158）与该 commit 匹配；issue 未写 rtl_commit。本次使用共享 verified 索引中同 commit、DefaultConfig、1-core 的 trace-enabled 打包 EMU，build.log 记录 --config DefaultConfig、--num-cores 1、[CommitIDModule] SHA=015cc225bb dirty=0、make complete 与 build_exit=0，运行内嵌 marker 为 015cc225bb、dirty: 0；备选 v3 commit 3c75c53c90d86bcff671db46bfe981d3d2845c6f 记录在版本 attempts。",
+    "sha": "015cc225bb",
+    "source": "case/attachments/issue-7137/description.md (Environment: kunminghu-v2 015cc225bb165353b4deab0673ba0fbfe4643587; Debug.scala:204; LoadUnit.scala:1158); artifacts/emulator/build.log; artifacts/emulator/local_index.json; runtime EMU marker"
+  },
+  "constructed": {
+    "sources": [
+      "case/attachments/issue-7137/description.md"
+    ],
+    "used": true,
+    "warnings": [
+      "issue 附件仅包含 RTL 代码片段（code/program-01.scala、code/program-02.v），没有预编译 BIN/ELF；本程序为按 issue 描述构造的复现程序，不是原始附件二进制。",
+      "issue 未说明具体 CONFIG/NUM_CORES；本次使用共享 verified 索引的 015cc225bb / DefaultConfig / 1-core trace-enabled EMU。",
+      "issue 未附带 Spike/NEMU 参考库；采用 UART RESULT 自检（T0-T3 结果分类与 TRAPS 计数）作为裁决。",
+      "程序使用 M 态 M=1/mstatus.MIE=1 替代 issue To Reproduce #1 的 S 态 s=1；截断机制与特权模式无关。"
+    ]
+  },
+  "deliver": true,
+  "deterministic_evidence": "selfcheck_uart_bug_reproduced: run/runs/repro_mcontrol6_width.bin-selfcheck/emu.log L1 = RESULT: T0=1 T1=1 T2=0 T3=1 TRAPS=0000000000000003 BUG_REPRODUCED; outcome=good_trap at pc=0x80000640, instrCnt=1067, cycleCnt=12096, IPC=0.088211.",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "L2: === config DefaultConfig",
+      "L489: make CONFIG=DefaultConfig emu NOOP_HOME=... NUM_CORES=1 EMU_TRACE=1 EMU_THREADS=16 WITH_CHISELDB=1 WITH_CONSTANTIN=0 USER_LDFLAGS=-static -j16",
+      "L493: --target-dir build/rtl --config DefaultConfig",
+      "L494: --num-cores 1 --with-chiseldb ... --enable-difftest --full-stacktrace",
+      "L2074-2075: [CommitIDModule] SHA=015cc225bb; dirty=0",
+      "L2973/L2978: make -C ./difftest emu-mk NUM_CORES=1 ... / make -C ./difftest emu NUM_CORES=1 ...",
+      "L2994-2995: ### exit=0 timeout=0 2026-12-20T17:45:32+08:00; === build_exit=0",
+      "EMU runtime marker: Core  0's Commit SHA is: 015cc225bb, dirty: 0 (run/runs/repro_mcontrol6_width.bin-selfcheck/emu.log L29896)"
+    ],
+    "build_status": "done",
+    "chiseldb": "1",
+    "commit_verified": true,
+    "config": "DefaultConfig",
+    "config_evidence_file": "artifacts/emulator/local_index.json",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_verified": true,
+    "cores": "1",
+    "difftest": "1",
+    "dirty": false,
+    "embedded_commit": "015cc225bb",
+    "log_config": "DefaultConfig",
+    "log_cores": "1",
+    "log_has_rc0": true,
+    "log_path": "artifacts/emulator/build.log",
+    "marker_expected": true,
+    "marker_status": "matched",
+    "note": "共享 artifacts/emu/index.tsv 的 verified 行给出 015cc225bb / DefaultConfig / 1 core / trace=vcd / difftest=1 / chiseldb=1；build.log 记录 --config DefaultConfig、--num-cores 1、[CommitIDModule] SHA=015cc225bb dirty=0、make complete 与 build_exit=0；运行内嵌 marker 匹配；二进制 SHA256 已校验。共享索引、输入目录和 legacy build 均未修改。",
+    "observed_commit": "015cc225bb",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-015cc225bb165353b4deab0673ba0fbfe4643587",
+    "required_commit": "015cc225bb165353b4deab0673ba0fbfe4643587",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "sha": "015cc225bb165353b4deab0673ba0fbfe4643587",
+    "sha256": "17f5d748fbce1776b2f74b4b676b28a2f4582c905c17c1cac41b587f2673f5b6",
+    "size_bytes": 286349024,
+    "source": "artifacts/emu/index.tsv verified row (artifact:015cc225bb16/DefaultConfig-c1-tvcd-th16-db1-ci0-d1); copied build binary and build log into package",
+    "status": "matched",
+    "target": "artifact:015cc225bb16/DefaultConfig-c1-tvcd-th16-db1-ci0-d1",
+    "threads": "16",
+    "trace": "vcd"
+  },
+  "evidence": "selfcheck",
+  "expected_behavior": "依据 RISC-V Debug Specification v1.0 §5.7.12（mcontrol6 select=0 的 XLEN 位地址比较值与 tdata2；match=0 equal、match=2 ge、match=3 lt 均对比较值和 tdata2 的低 XLEN=64 位做无符号比较），在 M 态 mcontrol6 M=1、LOAD=1、action=0 下，对 EA=0x80001000 的 probe load：T0（EQ, tdata2=0x80001000）应触发断点异常；T1（GE, tdata2=2^50）不应触发；T2（LT, tdata2=2^50）应触发；T3（EQ, tdata2=0x00f0000080001000）不应触发。期望结果 T0=1 T1=0 T2=1 T3=0，程序输出 SPEC_PASS。",
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 7137,
+  "issue_validity": "valid",
+  "program_reproduced": true,
+  "programs": [
+    {
+      "assembly": "case/programs/src/repro_mcontrol6_width.s",
+      "assembly_sha256": "258f95f05ab1d80902624c562ec4208dc12a0da2d21fcdb4109f37e64a116b7d",
+      "binary": "case/programs/bin/repro_mcontrol6_width.bin",
+      "binary_sha256": "72256a512e6ab7cb80d1fe09c9c8c7eeb227caa564e6932820ef941613666255",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "834969d1112cf9f09731941e3f1bb275c1ab282c00b336803a9e3fe9c1c3cfeb",
+      "disasm": "case/programs/disasm/repro_mcontrol6_width.disasm",
+      "disasm_sha256": "b6691a5418d1530677f045c86fb79dfb10c4727a4abf4767f8b7568072875e33",
+      "elf": "case/programs/elf/repro_mcontrol6_width.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from constructed case/programs/src/repro_mcontrol6_width.s using case/programs/src/build.sh (riscv64-unknown-elf-gcc -march=rv64gc -mabi=lp64d -nostdlib -nostartfiles -Wl,--no-relax -T case/programs/src/link.ld)",
+      "elf_sha256": "999c2f93480f8662bacb0f7c4f254bf47c1ed6000de28cd999de6289fefe08d2",
+      "key_addresses": {
+        "check_spec": "0x800005f8",
+        "entry": "0x80000000",
+        "halt": "0x80000640",
+        "mstatus_mie_setup": "0x80000014",
+        "mtrap": "0x80000680",
+        "mtvec_setup": "0x80000008",
+        "print_end": "0x80000634",
+        "probe_data": "0x80001000",
+        "probe_t0": "0x8000012c",
+        "probe_t1": "0x80000254",
+        "probe_t2": "0x8000037c",
+        "probe_t3": "0x800004b0",
+        "putc": "0x800006ac",
+        "puthex64": "0x800006e0",
+        "puts": "0x800006bc",
+        "t0_tdata1_write": "0x8000009c",
+        "t0_tdata2_write": "0x8000008c",
+        "t1_tdata1_write": "0x800001c4",
+        "t1_tdata2_write": "0x800001b4",
+        "t2_tdata1_write": "0x800002ec",
+        "t2_tdata2_write": "0x800002dc",
+        "t3_tdata1_write": "0x80000420",
+        "t3_tdata2_write": "0x80000410"
+      },
+      "kind": "raw",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "8def12709eb1ac7ef28cef8c8eb502fd1f6e53c2d978f9e7608fee658f731866",
+      "name": "repro_mcontrol6_width.bin",
+      "note": "根据 issue 描述与 RISC-V Debug Specification v1.0 构造标量 load mcontrol6 地址匹配宽度复现程序；四个 probe 覆盖 EQ 正常对照 (T0)、GE/LT 反相 (T1/T2)、EQ 50 位别名 (T3)。issue 的原始配置为 S 态 s=1；本程序使用 M 态 M=1 与 mstatus.MIE=1（triggerCanRaiseBpExp 在 M 态要求 MIE=1），因为程序直接在 M 态写 trigger CSR 并接收断点异常。四件套同 stem；隔离重建 BIN/ELF/disasm 与保留文件逐字节一致。",
+      "origin": "constructed:case/attachments/issue-7137/description.md (To Reproduce #1: mcontrol6 match=lt/ge with tdata2=1<<50 and ld at 0x80001000; expanded to T0-T3 bare-metal UART selfcheck reproducer)",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "bash case/programs/src/build.sh <output-dir>",
+        "elf_note": "issue 附件只提供 RTL 代码片段（code/program-01.scala、code/program-02.v），未提供 BIN/ELF；包内 repro_mcontrol6_width.elf 是由构造并验证的 repro_mcontrol6_width.s + link.ld 生成的 ELF，不声称与不存在的原始 ELF 逐字节一致。隔离重建的 BIN/ELF/disasm 均与保留文件逐字节一致。",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64d",
+        "march": "rv64gc",
+        "rebuilt_bin_sha256": "72256a512e6ab7cb80d1fe09c9c8c7eeb227caa564e6932820ef941613666255",
+        "source": "case/programs/src/repro_mcontrol6_width.s",
+        "toolchain": "riscv64-unknown-elf-gcc (g6afcc4f6da9) 16.1.0 + GNU objdump 2.47.20260726"
+      },
+      "selfcheck": {
+        "expected_outcomes": [
+          "good_trap"
+        ],
+        "issue_expected": "Per RISC-V Debug Specification v1.0 §5.7.12, mcontrol6 select=0 compares full XLEN=64-bit access address with full XLEN=64-bit tdata2. With EA=0x80001000, M-mode mcontrol6 M=1 LOAD=1 action=0: T0 (EQ, tdata2=0x80001000) must trap; T1 (GE, tdata2=2^50) must not trap; T2 (LT, tdata2=2^50) must trap; T3 (EQ, tdata2=0x00f0000080001000) must not trap. Expected T0=1 T1=0 T2=1 T3=0 -> SPEC_PASS.",
+        "issue_reported_signature": [
+          "To Reproduce #1: match=3 (LT), s=1, load=1, tdata2=1<<50, ld at 0x80001000 -> Spike raises mcause=3; XiangShan emu does not fire (low 50 bits of tdata2 truncate to 0).",
+          "To Reproduce #1 converse: match=2 (GE) spuriously fires on 0x80001000 with tdata2=1<<50 (0x80001000 >= 0 is true).",
+          "Consequences: EQ with non-canonical tdata2=0x00ffffff_80001000 spuriously fires on canonical Sv39 kernel VA 0xffffffff_80001000 due to bits[63:50] truncation; vector highBitsEq zero-extends 46b vs 60b."
+        ],
+        "mode": "uart_result_line_and_terminal_trap",
+        "note": "程序按 issue To Reproduce #1 与 Debug Spec §5.7.12 构造：M 态设置 mtvec、mie=0、satp=0、mstatus.MIE=1，用 s8=0x80001000 指向 .data probe_data。四个 probe 分别写 tselect=0/tdata1=0、tdata2 与 tdata1 后执行 ld t2,0(s8)，每段后以 16/32 个 nop 等待 trigger 更新；trap handler 仅做 CSR 读写（先 tselect=0、tdata1=0 禁用 trigger，再读 mcause/mepc、计数、mepc+=4、mret），不访问内存，避免触发递归。结果逐项分类：1=trap 且 mcause=3、mepc=probe 标签；0=无 trap；2=其他。全部 T0=1,T1=1,T2=0,T3=1 时输出 BUG_REPRODUCED；T0=1,T1=0,T2=1,T3=0 时输出 SPEC_PASS。UART TX 使用 0x40600004，结束用 .word 0x0005006b (a0=0) 进入 good trap。",
+        "regexes": [
+          "^RESULT: .* BUG_REPRODUCED$"
+        ]
+      },
+      "source": "case/attachments/issue-7137/description.md",
+      "source_sha256": "f49bdaba375791c3317ece74aeb502d33be246afee6ef34667a633c0d5431e3f",
+      "warnings": [
+        "issue 附件仅包含 RTL 代码片段（code/program-01.scala、code/program-02.v），没有可执行 BIN/ELF；本程序为按 issue 描述构造的复现程序，不是原始附件二进制。",
+        "issue 未说明具体 CONFIG/NUM_CORES；本次使用共享 verified 索引的 015cc225bb / DefaultConfig / 1-core trace-enabled EMU。",
+        "issue 未附带 Spike/NEMU 参考库或参考日志；采用 UART RESULT 自检（T0-T3 与 TRAPS 计数）作为裁决。",
+        "程序使用 M 态 M=1 替代 issue To Reproduce #1 的 S 态 s=1，以在 M 态直接配置 trigger 并接收断点异常；截断机制与特权模式无关。"
+      ]
+    }
+  ],
+  "reference": {
+    "model": "selfcheck",
+    "note": "当前打包 EMU 使用 --no-diff 与程序 UART RESULT 自检；issue 未附带可运行程序或参考模型日志，未在本次运行中调用 Spike/NEMU 库。"
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "在匹配 RTL 015cc225bb 的 DefaultConfig 1-core trace-enabled EMU 上，mcontrol6 地址匹配（M=1, LOAD=1, action=0）对 EA=0x80001000 的四个 probe 输出 T0=1 T1=1 T2=0 T3=1。根因位于 src/main/scala/xiangshan/backend/fu/util/Trigger.scala:239-249 @ 015cc225bb：TriggerCmp 仅比较 data(VAddrBits-1,0) 与 tdata(VAddrBits-1,0)（VAddrBits=50），对 EQ/GE/LT 均如此；同时 src/main/scala/xiangshan/backend/fu/NewCSR/Debug.scala 的 BaseTriggerIO.fromLoadStore.vaddr 与 toLoadStore.triggerVaddr 声明为 UInt(VAddrBits.W)，LoadUnit.scala:1158 把 TLB 的 64 位 triggerVa 送入 50 位端口，MemTrigger.getTriggerHitVec 把 tdata2 送入 TriggerCmp 时高 bits[63:50] 被丢弃，highBitsEq 与 DcacheLineBitsEq 也切片到 VAddrBits。于是 tdata2=2^50 低 50 位为 0：GE 时 0x80001000>=0 偷触发（T1）、LT 时 0x80001000<0 为假漏触发（T2）；tdata2=0x00f0000080001000 低 50 位恰为 0x80001000，EQ 时偷触发（T3）。T0 正常触发对照证明触发与断点异常路径本身有效。该行为违反 Debug Specification v1.0 §5.7.12 对低 XLEN 位（RV64 为 64 位）比较的要求。修复 PR #7138（v3）/#7139（v2）将 TriggerCmp/BaseTriggerIO/highBitsEq 等扩展到 XLEN 宽度。",
+  "run": "run",
+  "run_targets": {
+    "repro_mcontrol6_width.bin-selfcheck": "0x80000254"
+  },
+  "runs": [
+    {
+      "_run_dir": "repro_mcontrol6_width.bin-selfcheck",
+      "assertions": [],
+      "base_outcome": "good_trap",
+      "command": [
+        "artifacts/emulator/emu-015cc225bb165353b4deab0673ba0fbfe4643587",
+        "-i",
+        "case/programs/bin/repro_mcontrol6_width.bin",
+        "--no-diff",
+        "--ram-size=256MB",
+        "-I",
+        "100000",
+        "-C",
+        "60000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/repro_mcontrol6_width.bin-selfcheck.vcd"
+      ],
+      "command_record": "run/runs/repro_mcontrol6_width.bin-selfcheck/command.json",
+      "cycleCnt": 12096,
+      "diffs": [],
+      "difftest_enabled": false,
+      "duration_seconds": 39.754,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "015cc225bb",
+        "log_config": "DefaultConfig",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Shared index row is verified; build log records --config DefaultConfig, --num-cores 1, make complete and rc=0; embedded marker Core  0's Commit SHA is: 015cc225bb, dirty: 0; SHA256 verified.",
+        "observed_commit": "015cc225bb",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-015cc225bb165353b4deab0673ba0fbfe4643587",
+        "required_commit": "015cc225bb165353b4deab0673ba0fbfe4643587",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "015cc225bb165353b4deab0673ba0fbfe4643587",
+        "sha256": "17f5d748fbce1776b2f74b4b676b28a2f4582c905c17c1cac41b587f2673f5b6",
+        "size_bytes": 286349024,
+        "source": "artifacts/emu/index.tsv verified row (artifact:015cc225bb16/DefaultConfig-c1-tvcd-th16-db1-ci0-d1); copied build binary and build log",
+        "status": "matched",
+        "target": "artifact:015cc225bb16/DefaultConfig-c1-tvcd-th16-db1-ci0-d1",
+        "threads": "16",
+        "trace": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 1,
+          "text": "RESULT: T0=1 T1=1 T2=0 T3=1 TRAPS=0000000000000003 BUG_REPRODUCED"
+        },
+        {
+          "line": 1622,
+          "text": "[PERF ][time=               12101] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    5"
+        },
+        {
+          "line": 6194,
+          "text": "[PERF ][time=               12101] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 29896,
+          "text": "Core  0's Commit SHA is: 015cc225bb, dirty: 0"
+        },
+        {
+          "line": 29899,
+          "text": "Core 0: HIT GOOD TRAP at pc = 0x80000640"
+        },
+        {
+          "line": 29900,
+          "text": "Core-0 instrCnt = 1,067, cycleCnt = 12,096, IPC = 0.088211"
+        }
+      ],
+      "exit_code": 0,
+      "instrCnt": 1067,
+      "ipc": 0.088211,
+      "kind": "raw",
+      "log": "run/runs/repro_mcontrol6_width.bin-selfcheck/emu.log",
+      "metrics": {
+        "cycleCnt": 12096,
+        "instrCnt": 1067,
+        "pc": "0x80000640",
+        "terminal_event": "HIT GOOD TRAP"
+      },
+      "model": "selfcheck",
+      "origin": "constructed:case/attachments/issue-7137/description.md (To Reproduce #1: mcontrol6 match=lt/ge with tdata2=1<<50 and ld at 0x80001000; expanded to T0-T3 bare-metal UART selfcheck reproducer)",
+      "outcome": "good_trap",
+      "program": "case/programs/bin/repro_mcontrol6_width.bin",
+      "reference": null,
+      "run_id": null,
+      "seconds": 39.754,
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [],
+          "outcomes": [
+            "good_trap"
+          ],
+          "regexes": [
+            "^RESULT: .* BUG_REPRODUCED$"
+          ],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [
+            "^RESULT: .* BUG_REPRODUCED$"
+          ],
+          "missing_regexes": [],
+          "outcome": "good_trap"
+        }
+      },
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 3600.0,
+      "verified_embedded_commit": "015cc225bb",
+      "verified_sha256": "17f5d748fbce1776b2f74b4b676b28a2f4582c905c17c1cac41b587f2673f5b6",
+      "wave": {
+        "full": {
+          "bytes": 2442176373,
+          "capture_command": [
+            "artifacts/emulator/emu-015cc225bb165353b4deab0673ba0fbfe4643587",
+            "-i",
+            "case/programs/bin/repro_mcontrol6_width.bin",
+            "--no-diff",
+            "--ram-size=256MB",
+            "-I",
+            "100000",
+            "-C",
+            "60000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/repro_mcontrol6_width.bin-selfcheck.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/repro_mcontrol6_width.bin-selfcheck.vcd",
+          "path": "run/wave_full/repro_mcontrol6_width.bin-selfcheck.vcd",
+          "run_relative_path": "repro_mcontrol6_width.bin-selfcheck.vcd",
+          "sha256": "1739d29956724e7e96e53bbd62731de29334475ed385178bac8535d2015eea26",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-23T14:56:28+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-23T14:56:28+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "semantic_verdict": "matches_issue",
+  "short_commit": "015cc225bb",
+  "verdict": "reproduced",
+  "warnings": [
+    "repro_mcontrol6_width.s 为按 issue 描述与 Debug Spec v1.0 构造的 bare-metal 自检程序；原始 issue 只提供 RTL 代码片段，未提供可执行程序。",
+    "包内 BIN/ELF/disasm 由构造源码重建，隔离重建与保留文件逐字节一致。",
+    "issue 未声明 CONFIG/NUM_CORES 与参考模型；采用共享 verified 索引中 015cc225bb / DefaultConfig / 1-core trace-enabled EMU 与 UART 自检。",
+    "issue 未指定 CONFIG/NUM_CORES；使用共享 verified 索引中同 RTL commit 015cc225bb 的 DefaultConfig / 1-core trace-enabled EMU（threads=16，trace=vcd，difftest/chiseldb 编入但运行时 --no-diff）。",
+    "issue 未附带 Spike/NEMU 参考库；采用 UART RESULT 自检作为裁决，完整波形用于内部机制验证并会在分析后清理，不进入交付包。",
+    "程序使用 M 态 M=1/mstatus.MIE=1 替代 issue To Reproduce #1 的 S 态 s=1（triggerCanRaiseBpExp 在 M 态要求 MIE=1）；截断机制与特权模式无关。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 2442176373,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "17f5d748fbce1776b2f74b4b676b28a2f4582c905c17c1cac41b587f2673f5b6",
+        "format": "vcd",
+        "path": "run/wave_full/repro_mcontrol6_width.bin-selfcheck.vcd",
+        "program": "repro_mcontrol6_width.bin",
+        "purged": true,
+        "run": "repro_mcontrol6_width.bin-selfcheck",
+        "sha256": "1739d29956724e7e96e53bbd62731de29334475ed385178bac8535d2015eea26",
+        "source_run": "run/runs/repro_mcontrol6_width.bin-selfcheck/emu.log",
+        "purged_at": "2026-12-23T14:56:28+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "purged": true,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/repro_mcontrol6_width.bin-selfcheck_window.vcd",
+    "window_waveforms": [
+      "run/wave/repro_mcontrol6_width.bin-selfcheck_window.vcd"
+    ],
+    "purged_at": "2026-12-23T14:56:28+08:00",
+    "purge_reason": "analysis_and_report_complete",
+    "purged_full_waveforms": [
+      "run/wave_full/repro_mcontrol6_width.bin-selfcheck.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1
+}

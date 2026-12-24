@@ -1,0 +1,155 @@
+{
+  "exit_code": 0,
+  "timed_out": false,
+  "timeout_seconds": 3600.0,
+  "startup_error": false,
+  "duration_seconds": 53.968,
+  "outcome": "good_trap",
+  "base_outcome": "good_trap",
+  "events": [
+    {
+      "line": 4,
+      "text": "Core  0's Commit SHA is: ab5c6ce363, dirty: 0"
+    },
+    {
+      "line": 7,
+      "text": "RESULT: BUG_REPRODUCED mcause=0000000000000009 mepc=0000000040001000 mtval=0000000000000000"
+    },
+    {
+      "line": 2296,
+      "text": "[PERF ][time=               13100] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    4"
+    },
+    {
+      "line": 7532,
+      "text": "[PERF ][time=               13100] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+    },
+    {
+      "line": 31858,
+      "text": "[PERF ][time=               13100] SimTop.cpu.l_soc.l3cacheOpt.slices_0.mshrAlloc: mshr_latency_max,          Core 0: HIT GOOD TRAP at pc = 0x800002a0"
+    },
+    {
+      "line": 31859,
+      "text": "Core-0 instrCnt = 1,071, cycleCnt = 13,096, IPC = 0.081781"
+    }
+  ],
+  "diffs": [],
+  "assertions": [],
+  "metrics": {
+    "instrCnt": 1071,
+    "cycleCnt": 13096,
+    "terminal_event": "HIT GOOD TRAP",
+    "pc": "0x800002a0"
+  },
+  "selfcheck": {
+    "expected": {
+      "regexes": [
+        "^RESULT: BUG_REPRODUCED"
+      ],
+      "forbidden_regexes": [
+        "^RESULT: PASS"
+      ],
+      "outcomes": [
+        "good_trap"
+      ],
+      "selfcheck_mismatch": false
+    },
+    "observed": {
+      "matched_regexes": [
+        "^RESULT: BUG_REPRODUCED"
+      ],
+      "missing_regexes": [],
+      "forbidden_hits": [],
+      "outcome": "good_trap"
+    },
+    "expected_mismatch": false,
+    "matches_expected": true
+  },
+  "command": [
+    "artifacts/emulator/emu-ab5c6ce36326ff5a915808865f1fc52b5730cc94-DefaultConfig",
+    "-i",
+    "case/programs/bin/repro.bin",
+    "--no-diff",
+    "--ram-size=256MB",
+    "-I",
+    "10000",
+    "-C",
+    "20000",
+    "--dump-wave-full",
+    "--wave-path=run/wave_full/repro-selfcheck-2.vcd"
+  ],
+  "emu": {
+    "target": "emu-ab5c6ce36326ff5a915808865f1fc52b5730cc94-DefaultConfig",
+    "path": "artifacts/emulator/emu-ab5c6ce36326ff5a915808865f1fc52b5730cc94-DefaultConfig",
+    "sha": "ab5c6ce36326ff5a915808865f1fc52b5730cc94",
+    "sha256": "ae95ee59b3f466f12f1be58297fbc1685bf3fbdb54cd8cf092c19e68403ee819",
+    "config": "DefaultConfig",
+    "cores": "1",
+    "threads": "16",
+    "trace": "vcd",
+    "difftest": "1",
+    "chiseldb": "1",
+    "status": "matched",
+    "marker_status": "matched",
+    "build_status": "done",
+    "build_log": "artifacts/emulator/build.log",
+    "source": "isolated temporary build at exact RTL commit; see artifacts/emulator/build_provenance.json",
+    "embedded_commit": "ab5c6ce363",
+    "required_commit": "ab5c6ce36326ff5a915808865f1fc52b5730cc94",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "observed_commit": "ab5c6ce363",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "commit_verified": true,
+    "config_verified": true,
+    "config_match": true
+  },
+  "verified_sha256": "ae95ee59b3f466f12f1be58297fbc1685bf3fbdb54cd8cf092c19e68403ee819",
+  "verified_embedded_commit": "ab5c6ce363",
+  "reference": null,
+  "program": "case/programs/bin/repro.bin",
+  "log": "run/runs/repro-selfcheck/emu.log",
+  "env": {},
+  "wave_policy_version": 1,
+  "wave": {
+    "policy_version": 1,
+    "required": true,
+    "status": "captured",
+    "trace_supported": true,
+    "trace_info": {
+      "supported": true,
+      "format": "vcd",
+      "vcd": true,
+      "fst": false
+    },
+    "full": {
+      "path": "run/wave_full/repro-selfcheck-2.vcd",
+      "run_relative_path": "repro-selfcheck-2.vcd",
+      "package_path": "run/wave_full/repro-selfcheck-2.vcd",
+      "format": "vcd",
+      "capture_command": [
+        "artifacts/emulator/emu-ab5c6ce36326ff5a915808865f1fc52b5730cc94-DefaultConfig",
+        "-i",
+        "case/programs/bin/repro.bin",
+        "--no-diff",
+        "--ram-size=256MB",
+        "-I",
+        "10000",
+        "-C",
+        "20000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/repro-selfcheck-2.vcd"
+      ],
+      "bytes": 1907535434,
+      "sha256": "224b5c49e62d10a4e692a7589da0d34bd4c4d3c03c7650425e17624292c1a1cd",
+      "complete": true,
+      "truncated": false,
+      "purged": true,
+      "purged_at": "2026-12-23T18:31:23+08:00",
+      "purge_reason": "analysis_and_report_complete"
+    },
+    "purged": true,
+    "purged_at": "2026-12-23T18:31:23+08:00",
+    "purge_reason": "analysis_and_report_complete"
+  }
+}

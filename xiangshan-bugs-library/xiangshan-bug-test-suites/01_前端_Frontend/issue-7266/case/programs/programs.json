@@ -1,0 +1,43 @@
+{
+  "programs": [
+    {
+      "name": "repro.bin",
+      "kind": "raw",
+      "origin": "case/attachments/issue-7266/attachment/repro.bin",
+      "binary": "case/programs/bin/repro.bin",
+      "elf": "case/programs/elf/repro.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/repro.s with case/programs/src/build.sh and case/programs/src/link.ld; the original attachment ifu-nc-itlb-flush.tar.gz provided raw BIN repro.bin, assembly repro.S, link.ld, Makefile and README.md only, without a prebuilt ELF",
+      "disasm": "case/programs/disasm/repro.disasm",
+      "source": "case/attachments/issue-7266/attachment/repro.S",
+      "assembly": "case/programs/src/repro.s",
+      "note": "原始附件仅提供 raw repro.bin（142302 字节，加载地址 0x80000000）与 repro.S、link.ld、Makefile、README.md，无原始 ELF；repro.s 为原 repro.S 原样保留；.elf/.disasm 由该 .s 重建（elf_kind=reconstructed）。使用 Ubuntu binutils 2.42 汇编器 + xPack GCC 15.2.0 链接/objcopy 隔离重建的 repro.bin 与原始附件 repro.bin 逐字节一致（cmp -s 返回 0，SHA256 相同）。",
+      "binary_sha256": "2d408885333cf6334ef844b4fd5aa231e6aedad2885ff203a8c7180f1607e5bf",
+      "elf_sha256": "e5c9e4331ed60e46ee1b7b41b78c378d387d59c91cae5e1c038f6ebcded5ef82",
+      "disasm_sha256": "d0ef6c04ca2341d998bfc796725a0cedb94d256dd0230138ee3d86a332f65f6d",
+      "assembly_sha256": "57a84500c54cb285e7b0b5502029fef29825c651bf222ac6a0127f307ec4ecf8",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "8c38c51bf02e4e2ea00fdb6cb0fed7afe2cab5e695a30bc9a2313a217e117edc",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "6b9c6daf9be66e3e15bddb30cca66cdb6cb2dc5ad21c87d2084a711d037c9297",
+      "rebuild": {
+        "toolchain": "GNU assembler (GNU Binutils for Ubuntu) 2.42 (riscv64-unknown-linux-gnu-as) + xPack GNU RISC-V Embedded GCC 15.2.0 linker/objcopy",
+        "march": "rv64gc_zifencei_zicsr",
+        "mabi": "lp64d",
+        "source": "case/programs/src/repro.s",
+        "linker_script": "case/programs/src/link.ld",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh <output-dir>",
+        "rebuilt_bin_sha256": "2d408885333cf6334ef844b4fd5aa231e6aedad2885ff203a8c7180f1607e5bf",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true,
+        "elf_note": "原始附件未提供 ELF；包内 repro.elf 是由已验证 repro.s + link.ld 重建的 ELF（elf_kind=reconstructed），不声称与不存在的原始 ELF 逐字节一致。重建 repro.bin 与原始附件 repro.bin 逐字节一致。",
+        "toolchain_note": "必须用 binutils 2.42 的 riscv64-unknown-linux-gnu-as 汇编 repro.s，才能让 .nc_text 尾部对齐填充保持为原始镜像的零填充；xPack/Simular 的更新 binutils（2.45/2.47）会把尾部填充生成为 RVC NOP，导致末尾 198 字节不同。链接与 objcopy 可用 xPack GCC 15.2.0 或 Simular 工具链。"
+      }
+    }
+  ],
+  "warnings": [
+    "原始附件 ifu-nc-itlb-flush.tar.gz 只提供 raw BIN repro.bin、汇编源 repro.S、link.ld、Makefile 与 README.md，没有原始 ELF；包内 repro.elf/repro.disasm 是从已验证 repro.s 重建的产物（elf_kind=reconstructed），重建 repro.bin 与原始附件 repro.bin 逐字节一致（SHA256 2d408885333cf6334ef844b4fd5aa231e6aedad2885ff203a8c7180f1607e5bf）。",
+    "重建 BIN 对汇编器版本敏感：使用 Ubuntu binutils 2.42 的 riscv64-unknown-linux-gnu-as 时，.nc_text 尾部对齐填充为原始镜像的零填充；使用 xPack GCC 15.2.0 / Simular GCC 16.1.0 自带汇编器时尾部 198 字节变为 RVC NOP 填充，BIN 与原始不一致。build.sh 固定了可复现的汇编器/链接器组合。"
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "programs": [
+    {
+      "name": "mcontrol6_spurious_victim_ld.bin",
+      "kind": "built",
+      "origin": "case/attachments/issue-7252/source/program-03.S",
+      "binary": "case/programs/bin/mcontrol6_spurious_victim_ld.bin",
+      "elf": "case/programs/elf/mcontrol6_spurious_victim_ld.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/mcontrol6_spurious_victim_ld.s (exact copy of issue source program-03.S) with case/programs/src/build.sh and case/programs/src/link.ld (exact copy of issue program-02.txt); the issue provides assembly source and linker script only, without prebuilt ELF/BIN",
+      "disasm": "case/programs/disasm/mcontrol6_spurious_victim_ld.disasm",
+      "source": "case/attachments/issue-7252/source/program-03.S",
+      "assembly": "case/programs/src/mcontrol6_spurious_victim_ld.s",
+      "note": "issue 提供的主复现程序（program-03.S）：M-mode、satp=0、可缓存 RAM；mcontrol6 slot0 tdata1=0x6000000000000059、tdata2=0x80091000（match=EQ, load=1, action=0），在 victim_ld（0x800000a4，访问 0x80090000）处错误触发 Breakpoint 而非等到 younger_ld（0x800000a8，访问 0x80091000）。",
+      "binary_sha256": "1087af0398394856ca6ba4586e491d82968a1b7794a536001c40a286401e6936",
+      "elf_sha256": "8042ce5f858aa8bc2d851691910ba293ccd4f9a721b33b780755f15ade4adbef",
+      "disasm_sha256": "684b3031fd5c0e5646de33a1897707fc128885fb494ee2115eb1d82fcec1f49b",
+      "assembly_sha256": "11111a5c42438fff4715dba8f44f0f4235944a5db4e8e770971969d35bd69ddb",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "84fbd4b5bf6f8dc892295cf4deb84c330232bc178cc7833c38785bc929cb03be",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "8b993ba870daf8a1f8fa5a84745269a468bd8173bea5faef5f34e9cbce7c2516",
+      "rebuild": {
+        "toolchain": "riscv64-unknown-elf-gcc 15.2.0 (xPack) + objcopy/objdump",
+        "march": "rv64gcvh_zfh_zvfh_zba_zbb_zbc_zbs",
+        "mabi": "lp64d",
+        "source": "case/programs/src/mcontrol6_spurious_victim_ld.s",
+        "linker_script": "case/programs/src/link.ld",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh <output-dir>",
+        "rebuilt_bin_sha256": "1087af0398394856ca6ba4586e491d82968a1b7794a536001c40a286401e6936",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true,
+        "note": "原始 issue 未提供预编译 ELF/BIN，仅提供 .S 源与 link.ld；包内 ELF/BIN/disasm 均由该 .s 通过 build.sh 生成（ELF 标为 reconstructed）。在隔离临时目录用同一 build.sh 重建，BIN 与包内 BIN 逐字节一致；ELF 仅存在构建临时路径相关的字节差异，不声称 ELF 逐字节一致。"
+      }
+    },
+    {
+      "name": "ctrl_no_trigger_match.bin",
+      "kind": "built",
+      "origin": "constructed/issue-7252/ctrl_no_trigger_match.s",
+      "binary": "case/programs/bin/ctrl_no_trigger_match.bin",
+      "elf": "case/programs/elf/ctrl_no_trigger_match.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/ctrl_no_trigger_match.s with case/programs/src/build.sh and case/programs/src/link.ld; derived from issue program-03.S by changing only li a6, 0x80091000 to li a6, 0x80092000 (control described in issue description)",
+      "disasm": "case/programs/disasm/ctrl_no_trigger_match.disasm",
+      "source": "case/programs/src/ctrl_no_trigger_match.s",
+      "assembly": "case/programs/src/ctrl_no_trigger_match.s",
+      "note": "issue 描述中的控制程序：仅将 a6 从 0x80091000 改为 0x80092000（!= tdata2），因此 younger_ld 及其后四条 load 都不匹配 trigger，程序应 0 trap 并在 0x800000bc 正常结束。issue 未单独提供控制程序的 .S 文件，本包由 program-03.S 单点改动派生。",
+      "binary_sha256": "a3fb5dc97470ba4463cde2ed615511540564cbdcc3c929c1002504c5af3c75a6",
+      "elf_sha256": "37214bf7cace3ca92e4d926411568c80744e08f0686c5e1efcffa3d4844c160e",
+      "disasm_sha256": "37c0bef76ba9e461c59d18ee15e695f9004bbf8985abef5674ddb13702da16a4",
+      "assembly_sha256": "ed957dd05a6b3e08d57d037ae291ed2cb2268fccf3c625b8c8ed4b44a8044dae",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "84fbd4b5bf6f8dc892295cf4deb84c330232bc178cc7833c38785bc929cb03be",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "8b993ba870daf8a1f8fa5a84745269a468bd8173bea5faef5f34e9cbce7c2516",
+      "rebuild": {
+        "toolchain": "riscv64-unknown-elf-gcc 15.2.0 (xPack) + objcopy/objdump",
+        "march": "rv64gcvh_zfh_zvfh_zba_zbb_zbc_zbs",
+        "mabi": "lp64d",
+        "source": "case/programs/src/ctrl_no_trigger_match.s",
+        "linker_script": "case/programs/src/link.ld",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh <output-dir>",
+        "rebuilt_bin_sha256": "a3fb5dc97470ba4463cde2ed615511540564cbdcc3c929c1002504c5af3c75a6",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true,
+        "note": "原始 issue 未单独提供控制程序文件，仅描述将 a6 改为 0x80092000；本包由 program-03.S 单点改动派生并通过 build.sh 生成四件套（ELF 标为 reconstructed）。在隔离临时目录用同一 build.sh 重建，BIN 与包内 BIN 逐字节一致；ELF 仅存在构建临时路径相关的字节差异，不声称 ELF 逐字节一致。"
+      }
+    }
+  ],
+  "warnings": [
+    "原始 issue 仅提供汇编源（source/program-03.S）与 link.ld（source/program-02.txt），未提供预编译 ELF/BIN；包内两个程序均为从 .s 通过 case/programs/src/build.sh 编译生成的四件套（kind=built，ELF 标为 reconstructed）。",
+    "ctrl_no_trigger_match.s 为根据 description.md 中 Control 描述从 program-03.S 单点改动派生的控制程序（origin 以 constructed/ 开头）；issue source/ 目录未单独提供该 .S 文件。",
+    "两个程序在隔离临时目录重建后 BIN 与包内 BIN 逐字节一致；由于没有原始预编译二进制，不存在与原始 BIN 的比对；ELF 因构建临时路径字节差异不声称逐字节一致。"
+  ]
+}

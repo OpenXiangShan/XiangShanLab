@@ -1,0 +1,80 @@
+{
+  "programs": [
+    {
+      "assembly": "case/programs/src/repro_imsic_vstopei_claim_broadcast.s",
+      "assembly_sha256": "39c1107280a75b0dd9aa47cc874e56f946863b46a0692003a3013afe541ab4b7",
+      "binary": "case/programs/bin/repro_imsic_vstopei_claim_broadcast.bin",
+      "binary_sha256": "5fa79dd9a72f23f1f32b0f507ee2c07a69d0cab049c7c8baf7fdf7c9dfb476db",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "1327212c81f826c1501c0701d8b9830defcb07db7d60f5d6e95a833e062db525",
+      "disasm": "case/programs/disasm/repro_imsic_vstopei_claim_broadcast.disasm",
+      "disasm_sha256": "1ebf446ff1730e38410ef9e958160d3f7f27a20d66c24fddca25f5fc85285003",
+      "elf": "case/programs/elf/repro_imsic_vstopei_claim_broadcast.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "rebuilt from case/programs/src/repro_imsic_vstopei_claim_broadcast.s and case/programs/src/link.ld with the local riscv64-unknown-elf-gcc toolchain (xPack GNU RISC-V Embedded GCC 15.2.0); no original ELF was attached to issue #6276",
+      "elf_sha256": "f20d90d40e10814f8ecd52cccef74d985f5ad8bd406f5a501fadd9a424b22d9b",
+      "key_addresses": {
+        "entry": "0x80000000",
+        "g1_config": "0x80000020-0x80000050",
+        "g2_config": "0x80000058-0x80000088",
+        "poll_loop": "0x800000a8",
+        "pending_ok": "0x800000dc",
+        "vstopei_g1_read": "0x800000e8",
+        "vstopei_g2_read": "0x800000f4",
+        "target_claim_write": "0x80000100",
+        "post_claim_hgeip_read": "0x80000114",
+        "post_claim_vstopei_g2_read": "0x80000120",
+        "check_buggy": "0x8000016c",
+        "print_result": "0x80000178",
+        "good_trap": "0x8000025c",
+        "hang": "0x80000260",
+        "set_vgein": "0x80000264",
+        "mtrap": "0x800002c0"
+      },
+      "kind": "constructed-bin",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "8def12709eb1ac7ef28cef8c8eb502fd1f6e53c2d978f9e7608fee658f731866",
+      "name": "repro_imsic_vstopei_claim_broadcast.bin",
+      "note": "按 issue #6276 描述构造的最小裸机 RV64 自检程序（issue 无原始程序）：在 M 模式通过 vsiselect=0x250/vsireg=0x251 为 guest interrupt file G1（VGEIN=1）与 G2（VGEIN=2）配置 eidelivery=1、eies(0) bit5/bit6，并通过写 eip0 寄存器的间接 CSR 置 bit5/bit6 pending；读取 hgeip=0x6 与 VGEIN=1/2 的 vstopei=0x00050005/0x00060006 后，在 VGEIN=1 执行 csrrw x0,vstopei,x0 声明中断，再读 hgeip 与 VGEIN=2 的 vstopei 输出 RESULT 行，最后以平台 good trap 结束。ELF 是由同一源码与 link.ld 重建的 reconstructed ELF，不是原始附件 ELF。",
+      "origin": "constructed:case/programs/src/repro_imsic_vstopei_claim_broadcast.s",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "bash case/programs/src/build.sh <output-dir>",
+        "disasm_byte_identical": true,
+        "elf_byte_identical": true,
+        "elf_difference_note": "ELF was reconstructed from source (issue had no original ELF); repeated rebuild in a fresh temporary output directory produced byte-identical BIN, ELF and DISASM.",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64d",
+        "march": "rv64gcv",
+        "rebuilt_bin_sha256": "5fa79dd9a72f23f1f32b0f507ee2c07a69d0cab049c7c8baf7fdf7c9dfb476db",
+        "rebuilt_disasm_sha256": "1ebf446ff1730e38410ef9e958160d3f7f27a20d66c24fddca25f5fc85285003",
+        "rebuilt_elf_sha256": "f20d90d40e10814f8ecd52cccef74d985f5ad8bd406f5a501fadd9a424b22d9b",
+        "rebuilt_elf_size_bytes": 10376,
+        "source": "case/programs/src/repro_imsic_vstopei_claim_broadcast.s",
+        "toolchain": "xPack GNU RISC-V Embedded GCC 15.2.0 (riscv64-unknown-elf-gcc); build.sh locates objcopy/objdump under TOOL_DIR with fallbacks"
+      },
+      "selfcheck": {
+        "expected_outcomes": [
+          "good_trap"
+        ],
+        "forbidden_regexes": [
+          "CHECK_FAILED|TIMEOUT|NO_BROADCAST"
+        ],
+        "mode": "uart_markers",
+        "note": "UART at 0x40600004 prints RESULT line; good trap halts with a0=0 at 0x8000025c. Buggy RTL clears both G1 and G2, yielding HGEIP_AFTER=0 and VSTOPEI_G2_AFTER=0; architectural expected behavior would keep G2 pending (hgeip=0x4, VSTOPEI_G2_AFTER=0x00060006).",
+        "regexes": [
+          "^RESULT: HGEIP_BEFORE=0000000000000006 VSTOPEI_G1_BEFORE=0000000000050005 VSTOPEI_G2_BEFORE=0000000000060006 HGEIP_AFTER=0{16} VSTOPEI_G2_AFTER=0{16} TRAPS=0{16} STATUS=BROADCAST_REPRODUCED$"
+        ],
+        "result_line": "RESULT: HGEIP_BEFORE=0000000000000006 VSTOPEI_G1_BEFORE=0000000000050005 VSTOPEI_G2_BEFORE=0000000000060006 HGEIP_AFTER=0000000000000000 VSTOPEI_G2_AFTER=0000000000000000 TRAPS=0000000000000000 STATUS=BROADCAST_REPRODUCED"
+      },
+      "source": null
+    }
+  ],
+  "warnings": [
+    "issue #6276 无原始程序附件，仅有静态分析描述与 5 个源码片段；本程序为 constructed 最小自检复现（origin=constructed:...），非 issue 附带的原始程序。",
+    "case/programs/elf/repro_imsic_vstopei_claim_broadcast.elf 是由 case/programs/src/repro_imsic_vstopei_claim_broadcast.s 与 link.ld 重建的 reconstructed ELF（elf_kind=reconstructed），不是 issue 原始 ELF；重建 BIN/ELF/DISASM 与包内文件逐字节一致。",
+    "当前包使用 selfcheck 模式（--no-diff），未运行 Spike/NEMU 参考模型；判定依据为 UART RESULT 自检行与平台 good trap。"
+  ]
+}

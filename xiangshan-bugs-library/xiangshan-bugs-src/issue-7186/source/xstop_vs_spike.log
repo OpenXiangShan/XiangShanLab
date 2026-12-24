@@ -1,0 +1,52 @@
+=== 1. Spike Reference (repro_traptval.elf) ===
+# Symbols:
+#   00000000800001b4 t spec_jalr
+#   00000000800001b8 t case3_arch_jalr
+$ spike --isa=rv64gch_zicntr_zihpm_zicbom_zicboz_sstc +signature=spike.sig +signature-granularity=8 repro_traptval.elf
+SPIKE_EXIT=0 (PASS)
+# Signature (3 x [scause, sepc, stval] + irq_sepc_obs):
+000000000000000c
+cafebabe00002000
+cafebabe00002000
+000000000000000c
+cafebabe00002000
+cafebabe00002000
+000000000000000c
+cafebabe00002000
+cafebabe00002000
+00000000800001a0
+
+=== 2. Full-Core XSTop — Unmodified (orig, DefaultConfig @ 3c75c53c90) ===
+TB bin=repro_traptval.bin bytes=8272 tohost=80001000 max_cycles=60000 mem_lat=20 axi_err=off[1,0] resp=2
+Core  0's Commit SHA is: 3c75c53c90, dirty: 0
+# Case 1 (Control 1: clean JALR -> 0xCAFEBABE00002000):
+ST c=9226 a=80002000 d=000000000000000c h=0000000000000000 m=00ff
+ST c=9236 a=80002000 d=0000000000000000 h=cafebabe00002000 m=ff00
+ST c=9236 a=80002010 d=cafebabe00002000 h=0000000000000000 m=00ff
+# Case 2 (Control 2: speculative JALR 0xDEADBEEF00001000 flushed by older branch -> arch JALR 0xCAFEBABE00002000):
+ST c=9339 a=80002010 d=0000000000000000 h=000000000000000c m=ff00
+ST c=9342 a=80002020 d=cafebabe00002000 h=0000000000000000 m=00ff
+ST c=9347 a=80002020 d=0000000000000000 h=cafebabe00002000 m=ff00
+# Case 3 (Same-slot flushItself: STIP taken at spec_jalr = 0x800001b4, followed by arch JALR 0xCAFEBABE00002000):
+ST c=9764 a=80002040 d=0000000000000000 h=00000000800001b4 m=ff00
+ST c=9858 a=80002030 d=000000000000000c h=0000000000000000 m=00ff
+ST c=9867 a=80002030 d=0000000000000000 h=deadbeef00001000 m=ff00
+ST c=9869 a=80002040 d=deadbeef00001000 h=0000000000000000 m=00ff
+TOHOST c=9935 value=0x7 (via committed store addr=80001000 mask=ff)
+RESULT FAIL tohost=0x7 fail_code=3 cycles=9936 commits=177 ipc=0.018 mem_ar=58 mem_aw=3 mem_err_ar=0 periph_ar=0 periph_aw=0
+
+=== 3. Full-Core XSTop — With TrapTvalMod Fix (fix.diff applied) ===
+TB bin=repro_traptval.bin bytes=8272 tohost=80001000 max_cycles=60000 mem_lat=20 axi_err=off[1,0] resp=2
+Core  0's Commit SHA is: 3c75c53c90, dirty: 0
+ST c=9226 a=80002000 d=000000000000000c h=0000000000000000 m=00ff
+ST c=9236 a=80002000 d=0000000000000000 h=cafebabe00002000 m=ff00
+ST c=9236 a=80002010 d=cafebabe00002000 h=0000000000000000 m=00ff
+ST c=9339 a=80002010 d=0000000000000000 h=000000000000000c m=ff00
+ST c=9342 a=80002020 d=cafebabe00002000 h=0000000000000000 m=00ff
+ST c=9347 a=80002020 d=0000000000000000 h=cafebabe00002000 m=ff00
+ST c=9764 a=80002040 d=0000000000000000 h=00000000800001b4 m=ff00
+ST c=9858 a=80002030 d=000000000000000c h=0000000000000000 m=00ff
+ST c=9867 a=80002030 d=0000000000000000 h=cafebabe00002000 m=ff00
+ST c=9869 a=80002040 d=cafebabe00002000 h=0000000000000000 m=00ff
+TOHOST c=9915 value=0x1 (via committed store addr=80001000 mask=ff)
+RESULT PASS tohost=0x1 fail_code=0 cycles=9916 commits=189 ipc=0.019 mem_ar=56 mem_aw=3 mem_err_ar=0 periph_ar=0 periph_aw=0

@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "issue_id": 7226,
+  "manual": {
+    "title": "The RISC-V Debug Specification",
+    "edition": "v1.0",
+    "edition_status": "latest_verified",
+    "volume": "debug",
+    "url": "https://docs.riscv.org/reference/debug/v1.0/_attachments/riscv-debug-specification.pdf",
+    "verification": "2026-12-23 核对 https://docs.riscv.org/reference/debug/ 跳转到 v1.0/index.html，并从该页下载官方 PDF（119 页，标题 The RISC-V Debug Specification）；/xs-riscv-manual 已单独校验最新正式 RISC-V ISA Manual 为 v20260120（latest_verified），mcontrol6 不在 ISA Manual 中，故以独立官方 Debug Specification v1.0 为规范依据。"
+  },
+  "isa_manual_lookup": {
+    "title": "RISC-V ISA Manual",
+    "edition": "v20260120",
+    "edition_status": "latest_verified",
+    "note": "通过 /xs-riscv-manual scripts/lookup.py --check-update 校验；该手册不包含 mcontrol6 trigger 寄存器定义，本报告仅将其作为最新正式版 ISA 校验记录。"
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "debug",
+      "section": "5.7.12",
+      "title": "Match Control Type 6 (mcontrol6, at 0x7a1)",
+      "printed_page": 78,
+      "pdf_page": 83,
+      "requirement": "一条 trigger 链只有在同一条指令匹配链中每一个 trigger 时才允许触发。",
+      "quote": "A chain of triggers must only fire if every trigger in the chain was matched by the same instruction.",
+      "expected": "slot0 为 mcontrol6 execute=1、chain=1，tdata2=PC_other=0x80000408；slot1 为 mcontrol6 load=1、chain=0，tdata2=0x80001010。执行 PC=0x800000ec 的 ld 时，该指令不是 slot0 的 execute 匹配地址，因此链中并非每个 trigger 都被同一指令匹配，slot1 的 action=0 断点不得触发。",
+      "observed": "负向程序 chain-spurious 在执行 0x800000ec: ld t0,0(a0) 时进入 trap handler，架构记录 mcause=0x3、mepc=0x800000ec、mtval=0x80001010，并跳到 bug_triggered 标记 0x80000300（HIT GOOD TRAP）。正向程序 chain-positive 将 slot0 tdata2 改为 0x800000ec 后按预期触发并到达 spec_passed 0x80000200。",
+      "verdict": "violation",
+      "reasoning": "RTL commit f2145ad6dd8cd2568711123c28ea5859ef1a60f6 中，Debug.scala:80-133 的 memTriggerUpdate 仅在写入选择内存访问或旧选择为内存访问时驱动；直接写入 execute-only 的 slot0（tdata1=0x6000000000000844）不会更新 MemBlock 本地触发数据，MemBlock.scala:832-842 的本地 tdata0.chain 保持 reset 值 0。LoadUnit.scala 的 load 触发检查经 Trigger.scala:202-218 的 TriggerCheckCanFire 把 slot1 当作独立 load trigger，在其 load 地址命中时触发断点，违反同一指令必须匹配链中每个 trigger 的规范要求。",
+      "evidence_refs": [
+        "run/runs/chain-spurious-selfcheck/emu.log",
+        "run/runs/chain-spurious-selfcheck/result.json",
+        "run/runs/chain-positive-selfcheck/emu.log",
+        "case/programs/disasm/chain-spurious.disasm",
+        "case/programs/src/chain-spurious.s",
+        "report/wave_analysis.json",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/Debug.scala:80-133",
+        "src/main/scala/xiangshan/backend/debug/MemBlock.scala:832-842",
+        "src/main/scala/xiangshan/backend/debug/Trigger.scala:202-218",
+        "src/main/scala/xiangshan/mem/ls/load/LoadUnit.scala:1155-1173"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "debug",
+      "section": "5.7.12",
+      "title": "Match Control Type 6 (mcontrol6, at 0x7a1) - chain field",
+      "printed_page": 82,
+      "pdf_page": 87,
+      "requirement": "chain=1 时，当前 trigger 未匹配就阻止下一索引的 trigger 匹配；链末 trigger 的 action 仅当链中所有 trigger 同时匹配时才执行。",
+      "quote": "1 (enabled): While this trigger does not match, it prevents the trigger with the next index from matching. ... The action on that final trigger will be taken if and only if all the triggers in the chain match at the same time.",
+      "expected": "slot0 的 chain=1 且 execute 地址不匹配时，必须阻止 slot1 匹配；slot1 的断点 action 不应执行。",
+      "observed": "波形显示 CSR 写入 slot0 tdata1=0x6000000000000844 后，debugMod.io_out_memTrigger_tUpdate_valid 在窗口内只在 slot1 配置时（cycle 8526）有效一次，slot0 的 memTrigger 更新缺失；MemBlock 本地 inner_tdata_0_chain 与 LoadUnit_2 的 tdataVec_0_chain 恒为 0。load 访问 0x80001010 时 LoadUnit_2 的 tiggerVaddrHit_1、triggerCanFireVec_1、triggerFireVec_1、fireBreakpointExpVec_1 均置 1，breakPointExp 在 cycle 8570 触发，随后 cycle 8665 写入 mcause=0x3、mepc=0x800000ec、mtval=0x80001010。",
+      "verdict": "violation",
+      "reasoning": "链条件没有到达负责 load trigger 判定的本地触发状态，slot1 被错误视为 chain=0 的独立 trigger 而执行 action，直接违背 chain 字段语义。",
+      "evidence_refs": [
+        "report/wave_analysis.json",
+        "report/wave_analysis_report.md",
+        "run/runs/chain-spurious-selfcheck/emu.log",
+        "run/runs/chain-spurious-selfcheck/result.json",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/Debug.scala:80-133",
+        "src/main/scala/xiangshan/backend/debug/MemBlock.scala:832-842",
+        "src/main/scala/xiangshan/backend/debug/Trigger.scala:202-218"
+      ]
+    },
+    {
+      "id": "F3",
+      "volume": "debug",
+      "section": "5.2",
+      "title": "Actions (Table 12)",
+      "printed_page": 60,
+      "pdf_page": 65,
+      "requirement": "action=0 表示触发时产生 breakpoint exception；对于 load 触发，faulting virtual address 为被访问并导致 trigger 触发的地址。",
+      "quote": "0 Raise a breakpoint exception. (Used when software wants to use the trigger module without an external debugger attached.) xepc must contain the virtual address of the next instruction that must be executed to preserve the program flow.",
+      "expected": "只有在整个 trigger 链由同一条指令匹配后，才执行 slot1 的 action=0 并产生对应的 breakpoint exception；否则该 ld 必须正常完成并继续执行。",
+      "observed": "负向运行在实际未满足链条件时产生 mcause=0x3（breakpoint exception），mepc=0x800000ec 指向 ld，mtval=0x80001010 为该 load 访问的 cell 地址；程序因此跳到 bug_triggered 0x80000300 而不是正常执行到 spec_passed 0x80000200。",
+      "verdict": "violation",
+      "reasoning": "action=0 的异常类型与被访问地址字段本身符合描述（mcause=3、mtval=load 地址），但该异常是违反 chain 约束而多触发的，属于链语义缺陷的架构可见后果。另外 mcontrol6 load 字段说明见 5.7.12（手册第 84 页 / PDF 第 89 页）：\"load: When set, the trigger fires on the virtual address or data of any load.\"",
+      "evidence_refs": [
+        "run/runs/chain-spurious-selfcheck/emu.log",
+        "run/runs/chain-spurious-selfcheck/result.json",
+        "case/programs/disasm/chain-spurious.disasm",
+        "report/wave_analysis.json"
+      ]
+    },
+    {
+      "id": "F4",
+      "volume": "debug",
+      "section": "5.7.12",
+      "title": "Match Control Type 6 (mcontrol6, at 0x7a1) - trigger configuration",
+      "printed_page": 78,
+      "pdf_page": 83,
+      "requirement": "mcontrol6 的 type 为 6；execute/load/chain 分别控制虚地址/opcode 执行匹配、load 访问匹配和链行为。",
+      "quote": "5.7.12. Match Control Type 6 (mcontrol6, at 0x7a1) ... This register is accessible as tdata1 when type is 6. ... A chain of triggers must only fire if every trigger in the chain was matched by the same instruction.",
+      "expected": "程序写入 tdata1 type=6、M=1、slot0 execute/chain=1、slot1 load=1/chain=0，并通过 tdata1/tdata2 回读校验；这一合法配置应使两槽形成执行-访存链。",
+      "observed": "程序回读校验通过；波形在 cycle 8450 观察到 tdata1RegVec_0.w_wdata=0x6000000000000844（type=6、M=1、execute=1、chain=1），cycle 8524 观察到 tdata1RegVec_1.w_wdata=0x6000000000000041（type=6、M=1、load=1、chain=0），tdata2 写入分别为 0x80000408 与 0x80001010。",
+      "verdict": "compliant",
+      "reasoning": "触发器的编程配置与 mcontrol6 字段定义一致，缺陷不在程序配置或 CSR 编码，而在 RTL 未把 execute-only 槽的 chain 状态送入 load 触发判定。",
+      "evidence_refs": [
+        "case/programs/disasm/chain-spurious.disasm",
+        "case/programs/src/chain-spurious.s",
+        "report/wave_analysis.json"
+      ]
+    }
+  ],
+  "not_verified": [
+    "未运行官方 Sail/Spike 等触发器参考模型做交叉比对；判定依据为 Debug Specification v1.0 规范性条文与 RTL 波形/架构记录。",
+    "未覆盖其他 chain 长度、timing 组合、优先模式/虚拟化模式或数据匹配类型的 trigger 行为。",
+    "未运行修复版 RTL 做双向对照；正向对照仅验证同一链在 slot0 地址匹配时按预期触发。"
+  ],
+  "references": [
+    "https://docs.riscv.org/reference/debug/",
+    "https://docs.riscv.org/reference/debug/v1.0/",
+    "https://docs.riscv.org/reference/debug/v1.0/_attachments/riscv-debug-specification.pdf",
+    "report/run_report.md",
+    "report/wave_analysis_report.md",
+    "report/wave_analysis.json"
+  ]
+}

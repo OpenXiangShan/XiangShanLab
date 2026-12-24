@@ -1,0 +1,672 @@
+{
+  "bug_consistency": {
+    "checks": [
+      {
+        "detail": "reproduced=true 且 is_rtl_bug=true，触发强制波形分析",
+        "evidence": [],
+        "id": "C1",
+        "name": "reproduced_and_rtl_bug",
+        "status": "pass"
+      },
+      {
+        "detail": "目标 PC 0x80002204 来源：cli:--target-pc",
+        "evidence": [
+          "cli:--target-pc=0x80002204",
+          "run.events:mepc=0x80007a00",
+          "issue/result text=0x80000060"
+        ],
+        "id": "C2",
+        "name": "target_pc_resolved",
+        "status": "pass"
+      },
+      {
+        "detail": "反汇编 case/programs/disasm/cetrig_critical.disasm: 80002204:\t7b02b073          \tcsrrc\tzero,dcsr,t0",
+        "evidence": [
+          "case/programs/disasm/cetrig_critical.disasm"
+        ],
+        "id": "C3",
+        "name": "target_pc_in_disasm",
+        "status": "pass"
+      },
+      {
+        "detail": "在 8 个波形事件中观察到目标 PC",
+        "evidence": [
+          "rob_commit@41699",
+          "rob_commit@41700",
+          "rob_commit@41701",
+          "rob_commit@41702",
+          "rob_commit@41703",
+          "rob_commit@41704",
+          "rob_commit@41705",
+          "rob_commit@41706"
+        ],
+        "id": "C4",
+        "name": "target_pc_in_waveform",
+        "status": "pass"
+      },
+      {
+        "detail": "波形中存在 CSR 更新，但未证明这些 trap 对应目标 PC",
+        "evidence": [],
+        "id": "C5",
+        "name": "trap_mepc_matches_target",
+        "status": "unknown"
+      },
+      {
+        "detail": "issue/日志未给出可映射到 CSR 的 RTL 实际值；深层微架构行为需人工按 07 文档复核",
+        "evidence": [],
+        "id": "C6",
+        "name": "reported_actual_matches_waveform",
+        "status": "unknown"
+      },
+      {
+        "detail": "波形 UART 输出包含运行日志结果行 `RESULT: dcsr=00000000400801C3 dpc=0000000080000060 mstatus=0000040A00000000 mnstatus=0000000000001800 mepc=0000000080007A00 mcause=0000000000000005 mtval=0000000000000055 state=OK`",
+        "evidence": [
+          "uart output matches RESULT line"
+        ],
+        "id": "C7",
+        "name": "uart_matches_run_result",
+        "status": "pass"
+      },
+      {
+        "id": "C8",
+        "name": "manual_csr_clear_commit_block_chain",
+        "status": "pass",
+        "detail": "完整波形查询证明 0x80002204 的 CSRRC 写被 CSR 接受（41700 wen/addr，41701 dcsr.w_wen/w_wdata）、CETRIG 于 41702 清零，同周期 io_status_criticalErrorState=1 使 rob.blockCommit=1、io_commits_isCommit=0；与 NewCSR.scala:1516 -> Backend.scala:312/582 -> CtrlBlock.scala:801 -> Rob.scala:769-785 的 RTL 逻辑一致",
+        "evidence": [
+          "run/wave/cetrig_critical_window.vcd",
+          "run/wave/text/cetrig_critical_events.txt",
+          "src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala:297,1516-1521",
+          "src/main/scala/xiangshan/backend/rob/Rob.scala:769-785"
+        ]
+      },
+      {
+        "id": "C9",
+        "name": "no_forward_progress_after_clear",
+        "status": "pass",
+        "detail": "41702..50055 周期 rob.blockCommit=1、io_commits_isCommit=0、commitValid_0=1、队头 PC=0x80002204、io_in_bits_dret=0 冻结，UART 停在 BEFORE_CLEAR；与周期上限终止及 issue 描述一致",
+        "evidence": [
+          "run/wave/cetrig_critical_window.vcd",
+          "run/wave/text/cetrig_critical_events.txt",
+          "run/runs/cetrig_critical.bin-selfcheck/emu.log"
+        ]
+      },
+      {
+        "id": "C10",
+        "name": "frontend_redirect_flush_inactive",
+        "status": "pass",
+        "detail": "41400..42200 采样窗口内 inner_ctrlBlock.io_redirect_valid、rob.io_redirect_valid、rob.io_flushOut_valid、rob.redirectValidReg、rob.redirectAll、redirectGen.flushAfter_valid、csrMod.io_in_bits_redirectFlush 均为 0；未观察到重定向或 flush",
+        "evidence": [
+          "run/wave_full/cetrig_critical.bin-selfcheck.vcd"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "contradictions": [],
+    "unverified": [
+      "C5 trap_mepc_matches_target: 波形中 mepc=0x80007a00 来自进入 critical-error Debug Mode 之前的 M-mode trap 保存值，目标 PC 0x80002204 是 Debug Mode 中的 CSR 指令；critical-error Debug 入口不更新 trap CSR，本检查保持 unknown",
+      "C6 reported_actual_matches_waveform: 运行日志中的 RESULT 字段与波形 UART 一致（已由 C7/人工确认）；issue 文本没有独立的参考模型断言值可供逐字段 RTL 对照，保持 unknown",
+      "未读取整条流水线所有阶段握手、物理寄存器写回和向量状态；本报告没有把这些未观测项当作已验证事实"
+    ],
+    "verdict": "consistent"
+  },
+  "clock": "TOP.clock",
+  "covered": {
+    "programs": [
+      "cetrig_critical.bin"
+    ],
+    "signals": [
+      "TOP.clock",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.blockCommit",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_commitValid_0",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_commit_v",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_isCommit",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_csr_criticalErrorState",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.state",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.criticalErrorState",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.criticalErrorStateInCSR",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.dcsr.regOut_CAUSE",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.dcsr.regOut_CETRIG",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.dcsr.w_wdata",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.dcsr.w_wen",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.debugMod.io_out_criticalErrorStateEnterDebug",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.debugMode",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.io_in_bits_addr",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.io_in_bits_dret",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.io_in_bits_wen",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.io_status_criticalErrorState",
+      "TOP.SimTop.difftest_uart_out_ch[7:0]",
+      "TOP.SimTop.difftest_uart_out_valid",
+      "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_valid",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.io_redirect_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_redirect_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_flushOut_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.redirectValidReg",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.redirectAll",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.redirectGen.flushAfter_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.io_in_bits_redirectFlush"
+    ],
+    "time_windows": [
+      {
+        "end_cycle": 42100,
+        "end_time": 84200,
+        "start_cycle": 41500,
+        "start_time": 83000
+      }
+    ],
+    "additional_full_waveform_queries": [
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.io_redirect_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_redirect_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_flushOut_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.redirectValidReg",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.redirectAll",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.redirectGen.flushAfter_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.io_in_bits_dret",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.io_in_bits_redirectFlush"
+    ]
+  },
+  "disasm": "case/programs/disasm/cetrig_critical.disasm",
+  "findings": [
+    {
+      "claim": "目标 PC 0x80002204 在波形中被观察到",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 41699,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x80002204"
+        },
+        {
+          "cycle": 41700,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x80002204"
+        },
+        {
+          "cycle": 41701,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x80002204"
+        },
+        {
+          "cycle": 41702,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x80002204"
+        },
+        {
+          "cycle": 41703,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x80002204"
+        },
+        {
+          "cycle": 41704,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x80002204"
+        },
+        {
+          "cycle": 41705,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x80002204"
+        },
+        {
+          "cycle": 41706,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x80002204"
+        }
+      ],
+      "id": "W1"
+    },
+    {
+      "claim": "约在目标指令窗口内观察到 trap/CSR 状态更新",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 24881,
+          "signal": "csr.mcause",
+          "value": "hstatus=0x200000000, mcause=0x5, mepc=0x80007a00, mstatus=0xa00000000, mtvec=0x80000060, privilegeMode=0x3, sstatus=0x200000000, vsscratch=0xbe379150a9e1d836, vsstatus=0x200000000"
+        },
+        {
+          "cycle": 24898,
+          "signal": "csr.mtval",
+          "value": "hstatus=0x200000000, mcause=0x5, mepc=0x80007a00, mstatus=0xa00000000, mtval=0x55, mtvec=0x80000060, privilegeMode=0x3, sstatus=0x200000000, vsscratch=0xbe379150a9e1d836, vsstatus=0x200000000"
+        }
+      ],
+      "id": "W2"
+    },
+    {
+      "claim": "波形 UART 输出与运行日志结果行进行了一致性比对",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 50055,
+          "detail": "uart_matches_run_result",
+          "signal": "TOP.SimTop.difftest_uart_out",
+          "value": "RESULT: dcsr=00000000400801C3 dpc=0000000080000060 mstatus=0000040A00000000 mnstatus=0000000000001800 mepc=0000000080007A00 mcause=0000000000000005 mtval=0000000000000055 state=OK"
+        }
+      ],
+      "id": "W3"
+    },
+    {
+      "claim": "目标 PC 与反汇编指令对应",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 41699,
+          "detail": "csrrc\tzero,dcsr,t0",
+          "signal": "disasm",
+          "value": "7b02b073"
+        }
+      ],
+      "id": "W4"
+    },
+    {
+      "id": "W5",
+      "claim": "进入本次 critical-error Debug Mode 的上下文：前置调试会话写入 dcsr.CETRIG=1，critical-error 入口置 Debug Mode cause=7，随后 0x80002204 的 CSRRC 写值清除 CETRIG 位",
+      "confidence": "high",
+      "evidence": [
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.dcsr.regOut_CETRIG",
+          "cycle": 20922,
+          "value": "0x1",
+          "detail": "第一次 Debug 会话经 JTAG 写入 dcsr.CETRIG=1（session 1 设置后保留到 0x80002204 被清除前）"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.debugMode",
+          "cycle": 24958,
+          "value": "0x1",
+          "detail": "临界错误触发进入 Debug Mode（cause=7）；UART RESULT 自检为 dcsr=0x400801C3、dpc=0x80000060、state=OK，此后 debugMode 保持 1"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.dcsr.w_wdata[63:0]",
+          "cycle": 41701,
+          "value": "0x400001c3",
+          "detail": "CETRIG 位 19 由 1 变 0，写入值由 0x400801c3 变为 0x400001c3"
+        }
+      ]
+    },
+    {
+      "id": "W6",
+      "claim": "目标指令 0x80002204（csrrc zero,dcsr,t0）的 CSR 清除写被 CSR 模块接受，CETRIG 拉低",
+      "confidence": "high",
+      "evidence": [
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "cycle": 41699,
+          "value": "0x80002204",
+          "detail": "目标 PC 进入 ROB 提交通道，对应反汇编 7b02b073 csrrc zero,dcsr,t0"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.io_in_bits_wen",
+          "cycle": 41700,
+          "value": "0x1",
+          "detail": "CSR 指令输入写使能有效"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.io_in_bits_addr[11:0]",
+          "cycle": 41700,
+          "value": "0x7b0",
+          "detail": "CSR 地址为 dcsr（0x7b0）"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.dcsr.w_wen",
+          "cycle": 41701,
+          "value": "0x1",
+          "detail": "dcsr 模块写使能有效，握手接受写请求"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.dcsr.w_wdata[63:0]",
+          "cycle": 41701,
+          "value": "0x400001c3",
+          "detail": "写数据清除 CETRIG（bit19=0）"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.dcsr.regOut_CETRIG",
+          "cycle": 41702,
+          "value": "0x0",
+          "detail": "CETRIG 由 1 变 0，确认清除写入生效"
+        }
+      ]
+    },
+    {
+      "id": "W7",
+      "claim": "清除 CETRIG 后同一周期组合 criticalErrorState 立即重新拉高，经 ROB 的 blockCommit 阻断提交通道",
+      "confidence": "high",
+      "evidence": [
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.criticalErrorState",
+          "cycle": 41702,
+          "value": "0x1",
+          "detail": "粘滞 RegEnable 状态保持为 1"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.io_status_criticalErrorState",
+          "cycle": 41702,
+          "value": "0x1",
+          "detail": "NewCSR.scala:1516 criticalErrorState && !dcsr.regOut.CETRIG 在 CETRIG 变 0 后立即为 1"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_csr_criticalErrorState",
+          "cycle": 41702,
+          "value": "0x1",
+          "detail": "经 Backend.scala:312/582 与 CtrlBlock.scala:801 路由到 ROB"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.blockCommit",
+          "cycle": 41702,
+          "value": "0x1",
+          "detail": "Rob.scala:781-782 的 blockCommit 包含 criticalErrorState"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_isCommit",
+          "cycle": 41702,
+          "value": "0x0",
+          "detail": "Rob.scala:785 io.commits.isCommit := state===s_idle && !blockCommit"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.state",
+          "cycle": 41702,
+          "value": "0x0",
+          "detail": "ROB 状态保持 s_idle（Rob.scala:298 Enum(2) 的 0）"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.debugMod.io_out_criticalErrorStateEnterDebug",
+          "cycle": 41702,
+          "value": "0x0",
+          "detail": "Debug.scala:75 CETRIG=0，进入 Debug 的重入条件不再成立"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_commitValid_0",
+          "cycle": 41703,
+          "value": "0x1",
+          "detail": "提交有效位保持 1，但 isCommit=0 使实际提交被阻断"
+        }
+      ]
+    },
+    {
+      "id": "W8",
+      "claim": "41702 到采样结束 50055 周期所有相关状态冻结：无后续退休、无 CSR 回读、无 DRET，UART 停在 BEFORE_CLEAR",
+      "confidence": "high",
+      "evidence": [
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.blockCommit",
+          "cycle": 50055,
+          "value": "0x1",
+          "detail": "41702 起保持 1 直到结束"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_isCommit",
+          "cycle": 50055,
+          "value": "0x0",
+          "detail": "41702 起保持 0 直到结束"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_commitValid_0",
+          "cycle": 50055,
+          "value": "0x1",
+          "detail": "41703 起保持 1，等待提交但被 blockCommit 挡住"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "cycle": 50055,
+          "value": "0x80002204",
+          "detail": "队头 PC 冻结在清除 CETRIG 的目标指令，未推进到 readback_dcsr 0x80002208"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.io_in_bits_dret",
+          "cycle": 50055,
+          "value": "0x0",
+          "detail": "全程未发出 DRET 请求"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.io_in_bits_wen",
+          "cycle": 50055,
+          "value": "0x0",
+          "detail": "41700 之后无新的 CSR 写请求，后续 dcsr 回读/DRET 未到达 CSR 模块"
+        },
+        {
+          "signal": "TOP.SimTop.difftest_uart_out",
+          "cycle": 50055,
+          "value": "BEFORE_CLEAR",
+          "detail": "UART 输出在 BEFORE_CLEAR 后停止，无 AFTER_CLEAR/DRET_ATTEMPT/DRET_OK"
+        }
+      ]
+    },
+    {
+      "id": "W9",
+      "claim": "目标指令执行及清除后窗口内没有前端重定向或 flush 活动，也无 DRET 请求，且 debugMode 保持为 1",
+      "confidence": "high",
+      "evidence": [
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.io_redirect_valid",
+          "cycle": 41702,
+          "value": "0x0",
+          "detail": "41400..42200 采样窗口内恒 0，无重定向"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_redirect_valid",
+          "cycle": 41702,
+          "value": "0x0",
+          "detail": "ROB 重定向输入恒 0"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_flushOut_valid",
+          "cycle": 41702,
+          "value": "0x0",
+          "detail": "ROB flushOut 有效信号恒 0"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.redirectValidReg",
+          "cycle": 41702,
+          "value": "0x0",
+          "detail": "ROB 重定向流水寄存器恒 0"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.redirectAll",
+          "cycle": 41702,
+          "value": "0x0",
+          "detail": "41400..42200 恒 0"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.redirectGen.flushAfter_valid",
+          "cycle": 41702,
+          "value": "0x0",
+          "detail": "redirectGen 后续 flush 恒 0"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.io_in_bits_redirectFlush",
+          "cycle": 41702,
+          "value": "0x0",
+          "detail": "CSR 模块无 redirect flush 刷新"
+        },
+        {
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.debugMode",
+          "cycle": 50055,
+          "value": "0x1",
+          "detail": "debugMode 自 24958 起保持 1，未因清除 CETRIG 退出 Debug Mode"
+        }
+      ]
+    }
+  ],
+  "full_waveforms": [
+    {
+      "bytes": 9433747539,
+      "complete": true,
+      "delivery_included": false,
+      "emu_sha256": "8a1e9e10d79aa45270c852d5d6f9777ac1b9f83169599edd07fda40d634b19e0",
+      "format": "vcd",
+      "path": "run/wave_full/cetrig_critical.bin-selfcheck.vcd",
+      "program": "cetrig_critical.bin",
+      "purged": true,
+      "sha256": "1335ce72e42145d15294c6ac78d42ff3ab18a5cd148a4fa3afeef25b2366d8f0",
+      "source_run": "run/runs/cetrig_critical.bin-selfcheck/emu.log",
+      "purged_at": "2026-12-23T15:57:02+08:00",
+      "purge_reason": "finalize_after_analysis_report"
+    }
+  ],
+  "generated_at": "2026-12-23T15:46:45+08:00",
+  "issue_id": 6971,
+  "not_covered": [
+    "仅覆盖选中程序 cetrig_critical.bin 及匹配 EMU 的单次 50,000 周期上限运行；未覆盖其他程序或核数/配置",
+    "未使用外部参考模型（--no-diff），没有 fixed/修补 RTL 对照运行；不是参考模型差分比对",
+    "交付窗口 run/wave/cetrig_critical_window.vcd 只派生选定信号；redirect/flush/dret 的补充检查直接查询了完整波形，这些补查信号未全部放入交付窗口",
+    "未逐级读取前端取指/译码/重命名/发射/LSQ 的全部握手与 FSM 状态；目标指令是 CSR 操作，不涉及访存地址/数据与缓存路径，未做存储扩展分析",
+    "完整波形在最终收尾时清除；本报告保留的完整波形路径、字节数、SHA256 与周期值来自分析时对 run/wave_full/ 的实际读取",
+    "核心终端日志报告的上限 pc=0x800000b8 与波形中 ROB 队头冻结 PC=0x80002204 不同；本报告仅记录两处观测值，未进一步定位终端日志取该 pc 的具体来源"
+  ],
+  "notes": [
+    "完整波形由 trace-enabled EMU 采集（run/wave_full/cetrig_critical.bin-selfcheck.vcd，9,433,747,539 bytes，SHA256 1335ce72e42145d15294c6ac78d42ff3ab18a5cd148a4fa3afeef25b2366d8f0），在最终收尾时清理并保留元数据",
+    "本报告人工深度追踪使用 wavekit VcdReader 对完整 VCD 按 TOP.clock 上升沿采样查询；交付窗口 run/wave/cetrig_critical_window.vcd 是选定信号的派生 VCD，不是完整文件的二进制截断",
+    "RTL 引用均相对于 XiangShan 仓库路径 @ commit 1fd6f257469ba99a00004595c92a3e5d482e9619"
+  ],
+  "programs": [
+    "cetrig_critical.bin"
+  ],
+  "sampling_edge": "posedge",
+  "schema_version": 2,
+  "source_runs": [
+    "run/runs/cetrig_critical.bin-selfcheck/emu.log"
+  ],
+  "status": "pass",
+  "target_candidates": [
+    {
+      "source": "cli:--target-pc",
+      "value": "0x80002204"
+    },
+    {
+      "source": "run.events:mepc",
+      "value": "0x80007a00"
+    },
+    {
+      "source": "issue/result text",
+      "value": "0x80000060"
+    }
+  ],
+  "target_instruction": "csrrc\tzero,dcsr,t0",
+  "target_pc": "0x80002204",
+  "tool": {
+    "name": "wavekit",
+    "version": "0.8.3"
+  },
+  "wave_policy_version": 1,
+  "window_waveforms": [
+    {
+      "bytes": 19693,
+      "derived": true,
+      "format": "vcd",
+      "notes": "selected-signal window derived from full waveform using wavekit; not a binary truncation of the full file",
+      "path": "run/wave/cetrig_critical_window.vcd",
+      "sha256": "ce8807a01184afdb7f68dd4ddd0376c0dfa0a56c6ab863d88f1421b39c2be78b",
+      "signals": [
+        "TOP.clock",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.blockCommit",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_commitValid_0",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_commit_v",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_isCommit",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_csr_criticalErrorState",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.state",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.criticalErrorState",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.criticalErrorStateInCSR",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.dcsr.regOut_CAUSE",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.dcsr.regOut_CETRIG",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.dcsr.w_wdata",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.dcsr.w_wen",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.debugMod.io_out_criticalErrorStateEnterDebug",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.debugMode",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.io_in_bits_addr",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.io_in_bits_dret",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.io_in_bits_wen",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.io_status_criticalErrorState",
+        "TOP.SimTop.difftest_uart_out_ch[7:0]",
+        "TOP.SimTop.difftest_uart_out_valid",
+        "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_valid",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]"
+      ],
+      "source_full": "run/wave_full/cetrig_critical.bin-selfcheck.vcd",
+      "source_full_sha256": "1335ce72e42145d15294c6ac78d42ff3ab18a5cd148a4fa3afeef25b2366d8f0",
+      "window": {
+        "end_cycle": 42100,
+        "end_time": 84200,
+        "start_cycle": 41500,
+        "start_time": 83000
+      }
+    }
+  ]
+}

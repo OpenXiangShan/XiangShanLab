@@ -1,0 +1,168 @@
+{
+  "url": "https://api.github.com/gists/c9e91e6886f35e582ac932b5156ef849",
+  "forks_url": "https://api.github.com/gists/c9e91e6886f35e582ac932b5156ef849/forks",
+  "commits_url": "https://api.github.com/gists/c9e91e6886f35e582ac932b5156ef849/commits",
+  "id": "c9e91e6886f35e582ac932b5156ef849",
+  "node_id": "G_kwDOFQng8doAIGM5ZTkxZTY4ODZmMzVlNTgyYWM5MzJiNTE1NmVmODQ5",
+  "git_pull_url": "https://gist.github.com/c9e91e6886f35e582ac932b5156ef849.git",
+  "git_push_url": "https://gist.github.com/c9e91e6886f35e582ac932b5156ef849.git",
+  "html_url": "https://gist.github.com/ttkxclr/c9e91e6886f35e582ac932b5156ef849",
+  "files": {
+    "AuditCfg.scala": {
+      "filename": "AuditCfg.scala",
+      "type": "text/plain",
+      "language": "Scala",
+      "raw_url": "https://gist.githubusercontent.com/ttkxclr/c9e91e6886f35e582ac932b5156ef849/raw/bb24a9d896f877f31263287aec7df3334d0a07f7/AuditCfg.scala",
+      "size": 576,
+      "truncated": false,
+      "content": "package audit\nimport org.chipsalliance.cde.config.Parameters\nimport xiangshan._\nimport top.DefaultConfig\nimport utility._\n\nobject AuditCfg {\n  def apply(): Parameters = {\n    val dc = new DefaultConfig\n    dc.alter((site, here, up) => {\n      case XSCoreParamsKey => up(XSTileKey).head\n      case DFTOptionsKey => up(DFTOptionsKey).copy(EnableMbist = false, EnableSramCtl = false)\n      case LogUtilsOptionsKey => LogUtilsOptions(false, false, false, false)\n      case PerfCounterOptionsKey => PerfCounterOptions(false, false, XSPerfLevel.withName(\"VERBOSE\"), 0)\n    })\n  }\n}\n",
+      "encoding": "utf-8"
+    },
+    "F1Top.scala": {
+      "filename": "F1Top.scala",
+      "type": "text/plain",
+      "language": "Scala",
+      "raw_url": "https://gist.githubusercontent.com/ttkxclr/c9e91e6886f35e582ac932b5156ef849/raw/a75f89e312fe6b7727490f3c55a2f71c1f6e3d9b/F1Top.scala",
+      "size": 4536,
+      "truncated": false,
+      "content": "package audit\nimport chisel3._\nimport chisel3.util._\nimport org.chipsalliance.cde.config.Parameters\nimport xiangshan._\nimport xiangshan.frontend._\nimport xiangshan.frontend.icache._\n\nclass F1Top(implicit p: Parameters) extends ICacheModule with ICacheEccHelper with ICacheDataHelper {\n  val dut = Module(new ICacheMainPipe)\n  val io = IO(new Bundle {\n    val reqValid   = Input(Bool())\n    val reqReady   = Output(Bool())\n    val poisonData = Input(Bool())\n    val sramHit0   = Input(Bool())\n    val isCross    = Input(Bool())\n    val ifuReady   = Input(Bool())\n    val missValid  = Input(Bool())\n\n    val ifuFire    = Output(Bool())\n    val corrupt0   = Output(Bool())\n    val corrupt1   = Output(Bool())\n    val beuErr     = Output(Bool())\n  })\n\n  dut.io.hartId            := 0.U\n  dut.io.eccEnable         := true.B\n  dut.io.flush             := false.B\n  dut.io.flushFromBpu      := 0.U.asTypeOf(dut.io.flushFromBpu)\n  dut.io.pmp.resp          := 0.U.asTypeOf(dut.io.pmp.resp)\n  dut.io.topdownOverride   := 0.U.asTypeOf(dut.io.topdownOverride)\n  dut.io.perf_prefetch     := 0.U.asTypeOf(dut.io.perf_prefetch)\n  dut.io.perf_waylookup    := 0.U.asTypeOf(dut.io.perf_waylookup)\n  dut.io.fromFtq.bits      := 0.U.asTypeOf(dut.io.fromFtq.bits)\n  dut.io.fromWayLookup.bits := 0.U.asTypeOf(dut.io.fromWayLookup.bits)\n  dut.io.missResp.bits     := 0.U.asTypeOf(dut.io.missResp.bits)\n  dut.io.dataRead.req.ready := true.B\n  dut.io.missReq.ready     := true.B\n\n  val startPc = \"h80010038\".U(VAddrBits.W)\n  val nextPc  = \"h80010040\".U(VAddrBits.W)\n  val pTag    = get_phy_tag(\"h80010000\".U(PAddrBits.W))\n\n  // FTQ fetch request (slot 0)\n  dut.io.fromFtq.valid := io.reqValid\n  val r0 = dut.io.fromFtq.bits.req(0)\n  r0.valid       := true.B\n  r0.vAddr(0)    := startPc.asTypeOf(r0.vAddr(0))\n  r0.vAddr(1)    := nextPc.asTypeOf(r0.vAddr(1))\n  r0.endPosition := Mux(io.isCross, 20.U, 14.U) // 32B-aligned offset of 0x38 is 12: 14=single-line, 20=cross-line\n  r0.bankSel     := getBankSel(r0.startVAddr, r0.endPosition)\n  r0.vSetIdx(0)  := get_idx(startPc)\n  r0.vSetIdx(1)  := get_idx(nextPc)\n  io.reqReady    := dut.io.fromFtq.ready && dut.io.fromWayLookup.ready\n\n  // WayLookup entry with valid Meta ECC\n  dut.io.fromWayLookup.valid := io.reqValid\n  val wl0 = dut.io.fromWayLookup.bits.wayLookupInfo(0)\n  wl0.valid                 := true.B\n  wl0.bits.entry.vSetIdx(0) := get_idx(startPc)\n  wl0.bits.entry.vSetIdx(1) := get_idx(nextPc)\n  wl0.bits.entry.waymask(0) := Mux(io.sramHit0, 1.U, 0.U)\n  wl0.bits.entry.waymask(1) := Mux(io.isCross, 1.U, 0.U)\n  wl0.bits.entry.pTag       := pTag\n  wl0.bits.entry.debug_startVAddr.foreach(_ := startPc.asTypeOf(Pc()))\n  val validMeta = ICacheMetadata(pTag, 0.U)\n  val validMetaCode = encodeMetaEccByPort(validMeta, false.B)\n  wl0.bits.entry.metaCodes(0) := validMetaCode\n  wl0.bits.entry.metaCodes(1) := validMetaCode\n\n  // SRAM data response (valid 1 cycle after dataRead.req.fire, held only on read cycle — outputs driven from TB/reg)\n  val s0_readFire = RegNext(dut.io.dataRead.req.fire, false.B)\n  val s0_poison   = RegEnable(io.poisonData, false.B, dut.io.dataRead.req.fire)\n  val cleanWord   = \"h00150513_00150513\".U(ICacheDataBits.W)\n  for (port <- 0 until MaxFetchReqNum; b <- 0 until DataBanks) {\n    // Only drive valid/poisoned data on the SRAM response cycle; on later cycles drive 0 with clean code of 0,\n    // or hold SRAM output — even if SRAM holds its output, s1_bankSramValid in ORIG drops to 0!\n    val d = cleanWord\n    val poisonThis = s0_poison && Mux(io.isCross, b.U === 0.U, b.U === 7.U)\n    dut.io.dataRead.resp(port).datas(b) := d\n    dut.io.dataRead.resp(port).codes(b) := encodeDataEccByBank(d, Mux(s0_readFire, poisonThis, s0_poison && (b.U === 0.U || b.U === 7.U)))\n  }\n\n  // Miss refill for line 0 when sramHit0 == false\n  dut.io.missResp.valid       := io.missValid\n  dut.io.missResp.bits.vSetIdx := get_idx(startPc)\n  dut.io.missResp.bits.waymask := 1.U\n  dut.io.missResp.bits.blkPAddr := (\"h80010000\".U(PAddrBits.W) >> blockOffBits).asUInt\n  dut.io.missResp.bits.data    := Fill(DataBanks, cleanWord)\n\n  dut.io.toIfu.req.ready := io.ifuReady\n  io.ifuFire  := dut.io.toIfu.req.fire\n  io.corrupt0 := dut.io.toIfu.corrupt(0)(0)\n  io.corrupt1 := dut.io.toIfu.corrupt(0)(1)\n  io.beuErr   := dut.io.error.valid && dut.io.error.bits.report_to_beu\n}\n\nobject Main extends App {\n  implicit val p: Parameters = AuditCfg()\n  print(_root_.circt.stage.ChiselStage.emitSystemVerilog(\n    new F1Top,\n    firtoolOpts = Array(\"-disable-all-randomization\", \"-strip-debug-info\")\n  ))\n}\n",
+      "encoding": "utf-8"
+    },
+    "README.md": {
+      "filename": "README.md",
+      "type": "text/markdown",
+      "language": "Markdown",
+      "raw_url": "https://gist.githubusercontent.com/ttkxclr/c9e91e6886f35e582ac932b5156ef849/raw/9852d8c7840d2afe7b03c8666ba135719e51009e/README.md",
+      "size": 1275,
+      "truncated": false,
+      "content": "# XiangShan ICacheMainPipe: data-array ECC check skipped on s1 stall\n\nFiles for the issue report (`kunminghu-v3` `3c75c53c90d86bcff671db46bfe981d3d2845c6f`).\n\n- `f1.S`, `link.ld`: bare-metal full-core `XSTop` reproducer using `ICacheCtrlUnit` (`0x38022080` / `0x38022088`) and `BusErrorUnit` (`0x38010000`).\n  - `-DVAR=0`: both cache lines warm (`s1` does not stall) -> `mcause = 19` (`0x13`), `a0 = 0`, BEU `accrued = 1`\n  - `-DVAR=1`: line 0 cold, line 1 warm with `DataArray` ECC injected (`s1` stalls waiting for MSHR) -> `mcause = 0`, `a0 = 1`, BEU `accrued = 0`\n  - `-DVAR=2`: control (both lines warm, no ECC injection) -> `mcause = 0`, `a0 = 1`, BEU `accrued = 0`\n- `xstop_runs.log`: full-core `XSTop` simulation output for `VAR=0`, `1`, `2`.\n- `F1Top.scala`, `AuditCfg.scala`, `tb.cpp`: standalone Chisel/Verilator harness around `ICacheMainPipe` (`DefaultConfig`) testing `ifuReady` backpressure (`ifu_stall=0,1,3`) and cross-line miss+hit (`cross_miss_hit`) at `3c75c53c90d8`.\n- `icache_mainpipe_3c75c53c90.log`: `ORIG` vs `FIX` output of the standalone `ICacheMainPipe` run.\n- `icache-ecc-stall-fix.patch`: minimal fix tested in `FIX` (`ICacheMainPipe.scala`).\n\nTestbenches: our own Verilator harnesses around `XSTop` and `ICacheMainPipe` (not `emu`/`difftest`).\n",
+      "encoding": "utf-8"
+    },
+    "f1.S": {
+      "filename": "f1.S",
+      "type": "text/x-asm",
+      "language": "Unix Assembly",
+      "raw_url": "https://gist.githubusercontent.com/ttkxclr/c9e91e6886f35e582ac932b5156ef849/raw/8711df4205c47e2dfa12aaeffdb3c78af2cec3ba/f1.S",
+      "size": 3576,
+      "truncated": false,
+      "content": "/*\n * ICacheMainPipe skips checkDataEcc whenever s1 stalls for >= 1 cycle.\n *\n * Line 0 = 0x80010000..0x8001003f, Line 1 = 0x80010040..0x8001007f.\n * cross_entry is at 0x80010038 (last 8 bytes of line 0):\n *   0x80010038: addi a0, a0, 1\n *   0x8001003c: jr t6\n * Line 1 has line1_warm at 0x80010040:\n *   0x80010040: nop\n *   0x80010044: ret\n * Calling line1_warm brings line 1 into ICache AND trains BPU on 0x80010044 (ret),\n * so when cross_entry (0x80010038) is fetched, FTQ forms a single cross-line block\n * [0x80010038 .. 0x80010048) spanning line 0 and line 1, with NO speculative fall-through\n * to 0x80010060! Line 1's DataArray is then poisoned via ICacheCtrlUnit.\n *\n * VAR=0: line 0 is also warm in ICache -> s1 does NOT stall ->\n *        mcause=19 (HARDWARE_ERROR), a0=0, BEU accrued=1, BEU value=0x80010040\n * VAR=1: line 0 is cold (never fetched) -> line 0 misses while line 1 hits in s1 ->\n *        s1 stalls waiting for MSHR -> s2_bankSramValid=0 -> checkDataEcc skipped ->\n *        NO trap (mcause=0), a0=1 commits, BEU accrued=0, BEU value=0!\n * VAR=2: control (both lines warm, no ECC injection) -> mcause=0, a0=1, BEU accrued=0\n */\n#ifndef VAR\n#define VAR 0\n#endif\n\n#define TOHOST      0x80001000\n#define ECCCTRL     0x38022080\n#define ECCIADDR    0x38022088\n#define BEU_CAUSE   0x38010000\n\n  .section .text.init, \"ax\"\n  .option norvc\n  .option norelax\n  .globl _start\n_start:\n  la t0, m_trap\n  csrw mtvec, t0\n  csrsi 0x744, 8\n  li t0, 1\n  slli t0, t0, 42\n  csrc mstatus, t0\n  li t0, -1\n  csrw pmpaddr0, t0\n  li t0, 0x1f\n  csrw pmpcfg0, t0\n\n#if VAR == 0 || VAR == 2\n  call line0_warm                 /* warm line 0 (0x80010000) */\n#endif\n  call line1_warm                 /* warm line 1 (0x80010040) and train ret at 0x80010044 */\n\n#if VAR != 2\n  li t0, 0x80010040\n  li t1, ECCIADDR\n  sd t0, 0(t1)\n  li t0, 0xB                      /* enable=1 | inject=1 | iTarget=DataArray(2) */\n  li t1, ECCCTRL\n  sd t0, 0(t1)\n1:\n  ld t2, 0(t1)\n  srli t3, t2, 4\n  andi t3, t3, 7\n  li t4, 1\n  beq t3, t4, 1b\n  li t4, 2\n  beq t3, t4, 2f\n  li t0, 0xdead\n  slli t0, t0, 1\n  ori t0, t0, 1\n  li t1, TOHOST\n  sd t0, 0(t1)\n9:j 9b\n2:\n#endif\n\n  /* clear BEU accrued / value / cause before the test fetch */\n  li t1, BEU_CAUSE\n  sd zero, 0(t1)\n  sd zero, 8(t1)\n  li t2, 0xf\n  sd t2, 16(t1)\n  sd zero, 32(t1)\n  fence\n\n  li a0, 0\n  li s0, 0\n  li s1, 0\n  li s2, 0\n  la t6, after_f\n  la t5, cross_entry\n  jr t5\n\n  .balign 64\nafter_f:\n  li t0, 32\n3:addi t0, t0, -1\n  bnez t0, 3b\n  fence\n  li t1, BEU_CAUSE\n  ld s3, 32(t1)                   /* accrued (bit 0 = I_ECC) */\n  ld s4, 8(t1)                    /* value (physical address) */\n  li t1, 0x40600000\n  sd a0, 16(t1)                   /* PERIPH 40600010: a0 (0 if trapped, 1 if executed) */\n  sd s0, 24(t1)                   /* PERIPH 40600018: mcause (19 expected, 0 on bug) */\n  sd s1, 32(t1)                   /* PERIPH 40600020: mepc */\n  sd s2, 40(t1)                   /* PERIPH 40600028: mtval */\n  sd s3, 48(t1)                   /* PERIPH 40600030: BEU accrued (1 expected, 0 on bug) */\n  sd s4, 56(t1)                   /* PERIPH 40600038: BEU value */\n  fence\n  li t1, TOHOST\n  li t0, 1\n  sd t0, 0(t1)\n4:j 4b\n\n  .balign 64\nm_trap:\n  csrr s0, mcause\n  csrr s1, mepc\n  csrr s2, mtval\n  csrw mepc, t6\n  mret\n\n  .org TOHOST - 0x80000000\ntohost:   .dword 0\nfromhost: .dword 0\n\n  .org 0x10000\nline0_warm:\n  ret\n  .rept 13\n  nop\n  .endr\ncross_entry:                      /* 0x80010038 */\n  addi a0, a0, 1\n  jr t6\nline1_warm:                       /* 0x80010040: line 1 */\n  nop\n  ret\n  .rept 14\n  nop\n  .endr\n  .org 0x10100\n",
+      "encoding": "utf-8"
+    },
+    "icache-ecc-stall-fix.patch": {
+      "filename": "icache-ecc-stall-fix.patch",
+      "type": "text/plain",
+      "language": "Diff",
+      "raw_url": "https://gist.githubusercontent.com/ttkxclr/c9e91e6886f35e582ac932b5156ef849/raw/b28cbf9c68c6b63d01cbf6682470ab63c0373f7a/icache-ecc-stall-fix.patch",
+      "size": 1940,
+      "truncated": false,
+      "content": "diff --git a/src/main/scala/xiangshan/frontend/icache/ICacheMainPipe.scala b/src/main/scala/xiangshan/frontend/icache/ICacheMainPipe.scala\n--- a/src/main/scala/xiangshan/frontend/icache/ICacheMainPipe.scala\n+++ b/src/main/scala/xiangshan/frontend/icache/ICacheMainPipe.scala\n@@ -483,11 +483,24 @@ class ICacheMainPipe(implicit p: Parameters) extends ICacheModule\n   private val s2_reqValid       = RegEnable(VecInit(s1_req.map(_.valid)), s1_fire)\n   private val s2_wayMask        = RegEnable(s1_wayMask, s1_fire)\n   private val s2_vAddr          = RegEnable(VecInit(s1_req.map(_.vAddr)), s1_fire)\n-  private val s2_sramDatas      = RegEnable(s1_sramDatas, s1_fire)\n-  private val s2_sramCodes      = RegEnable(s1_sramCodes, s1_fire)\n+  private val s1_sramDatasHold     = DataHoldBypass(s1_sramDatas, s1_sramRespValid)\n+  private val s1_sramCodesHold     = DataHoldBypass(s1_sramCodes, s1_sramRespValid)\n+  private val s1_bankSramValidHold = VecInit((0 until MaxFetchReqNum).map { reqIdx =>\n+    VecInit((0 until DataBanks).map { bankIdx =>\n+      val held = RegInit(false.B)\n+      when(s1_sramRespValid) {\n+        held := s1_bankSramValid(reqIdx)(bankIdx)\n+      }.elsewhen(s1_bankMshrValidReg(reqIdx)(bankIdx)) {\n+        held := false.B\n+      }\n+      Mux(s1_sramRespValid, s1_bankSramValid(reqIdx)(bankIdx), held && !s1_bankMshrValidReg(reqIdx)(bankIdx))\n+    })\n+  })\n+  private val s2_sramDatas      = RegEnable(s1_sramDatasHold, s1_fire)\n+  private val s2_sramCodes      = RegEnable(s1_sramCodesHold, s1_fire)\n   private val s2_offset         = RegEnable(s1_offset, s1_fire)\n   private val s2_blkEndOffset   = RegEnable(s1_blkEndOffset, s1_fire)\n-  private val s2_bankSramValid  = RegEnable(s1_bankSramValid, s1_fire)\n+  private val s2_bankSramValid  = RegEnable(s1_bankSramValidHold, s1_fire)\n   private val s2_sramHits       = RegEnable(s1_sramHits, s1_fire)\n   private val s2_isCrossLine    = RegEnable(s1_isCrossLine, s1_fire)\n",
+      "encoding": "utf-8"
+    },
+    "icache_mainpipe_3c75c53c90.log": {
+      "filename": "icache_mainpipe_3c75c53c90.log",
+      "type": "text/plain",
+      "language": null,
+      "raw_url": "https://gist.githubusercontent.com/ttkxclr/c9e91e6886f35e582ac932b5156ef849/raw/0e9865c5001adb983b004fbf2481425b933378da/icache_mainpipe_3c75c53c90.log",
+      "size": 992,
+      "truncated": false,
+      "content": "[hsim] harness-compile.log\n[hsim] ORIG-emit.log\n[hsim] ORIG-split.log\n[hsim] ORIG-build.log\n===== ORIG run (exit 0) =====\nifu_stall=0 poison=0 : corrupt=0 beu=0 exp=0 [ok]\nifu_stall=0 poison=1 : corrupt=1 beu=1 exp=1 [ok]\nifu_stall=1 poison=1 : corrupt=0 beu=0 exp=1 [FAIL]\nifu_stall=3 poison=1 : corrupt=0 beu=0 exp=1 [FAIL]\nifu_stall=3 poison=0 : corrupt=0 beu=0 exp=0 [ok]\ncross_miss_hit poison=0 : corrupt=0 beu=0 exp=0 [ok]\ncross_miss_hit poison=1 : corrupt=0 beu=0 exp=1 [FAIL]\nerrors=3\n\n[hsim] FIX-patch-compile.log\n[hsim] FIX-emit.log\n[hsim] FIX-split.log\n[hsim] FIX-build.log\n===== FIX run (exit 0) =====\nifu_stall=0 poison=0 : corrupt=0 beu=0 exp=0 [ok]\nifu_stall=0 poison=1 : corrupt=1 beu=1 exp=1 [ok]\nifu_stall=1 poison=1 : corrupt=1 beu=1 exp=1 [ok]\nifu_stall=3 poison=1 : corrupt=1 beu=1 exp=1 [ok]\nifu_stall=3 poison=0 : corrupt=0 beu=0 exp=0 [ok]\ncross_miss_hit poison=0 : corrupt=0 beu=0 exp=0 [ok]\ncross_miss_hit poison=1 : corrupt=1 beu=1 exp=1 [ok]\nerrors=0\n\n[hsim] DONE\n",
+      "encoding": "utf-8"
+    },
+    "link.ld": {
+      "filename": "link.ld",
+      "type": "text/plain",
+      "language": "Linker Script",
+      "raw_url": "https://gist.githubusercontent.com/ttkxclr/c9e91e6886f35e582ac932b5156ef849/raw/aff70acb9038230890a5eaaa18bc611ad86cf83c/link.ld",
+      "size": 148,
+      "truncated": false,
+      "content": "OUTPUT_ARCH(riscv)\nENTRY(_start)\nSECTIONS\n{\n  . = 0x80000000;\n  .text.init : { *(.text.init) }\n  /DISCARD/ : { *(.riscv.attributes) *(.comment) }\n}\n",
+      "encoding": "utf-8"
+    },
+    "tb.cpp": {
+      "filename": "tb.cpp",
+      "type": "text/plain",
+      "language": "C++",
+      "raw_url": "https://gist.githubusercontent.com/ttkxclr/c9e91e6886f35e582ac932b5156ef849/raw/e40299995e188b231da3d11f169df07ce018982a/tb.cpp",
+      "size": 2875,
+      "truncated": false,
+      "content": "#include <cstdio>\n#include <cstdint>\n#include \"VF1Top.h\"\n#include \"verilated.h\"\n\nstruct Sim {\n  VF1Top* t;\n  Sim() : t(new VF1Top) {\n    t->reset = 1;\n    t->io_reqValid = 0; t->io_poisonData = 0; t->io_sramHit0 = 1;\n    t->io_isCross = 0; t->io_ifuReady = 1; t->io_missValid = 0;\n    for (int i = 0; i < 6; i++) step();\n    t->reset = 0;\n    for (int i = 0; i < 4; i++) step();\n  }\n  ~Sim() { delete t; }\n  void step() {\n    t->clock = 0; t->eval();\n    t->clock = 1; t->eval();\n  }\n};\n\n// Case A: single-line hit, poisoned data, ifuReady stalled for `stall` cycles\nstatic bool run_ifu_stall(int stall, bool poison, bool exp_err) {\n  Sim s;\n  s.t->io_reqValid = 1; s.t->io_poisonData = poison; s.t->io_sramHit0 = 1;\n  s.t->io_isCross = 0; s.t->io_ifuReady = (stall == 0);\n  s.step(); // s0 fires\n  s.t->io_reqValid = 0;\n  bool seen_corrupt = false, seen_beu = false;\n  for (int c = 0; c < stall; c++) {\n    s.step();\n    if (s.t->io_corrupt0 || s.t->io_corrupt1) seen_corrupt = true;\n    if (s.t->io_beuErr) seen_beu = true;\n  }\n  s.t->io_ifuReady = 1;\n  for (int c = 0; c < 6; c++) {\n    s.step();\n    if (s.t->io_corrupt0 || s.t->io_corrupt1) seen_corrupt = true;\n    if (s.t->io_beuErr) seen_beu = true;\n  }\n  bool ok = (seen_corrupt == exp_err) && (seen_beu == exp_err);\n  printf(\"ifu_stall=%d poison=%d : corrupt=%d beu=%d exp=%d [%s]\\n\",\n         stall, (int)poison, (int)seen_corrupt, (int)seen_beu, (int)exp_err, ok ? \"ok\" : \"FAIL\");\n  return ok;\n}\n\n// Case B: cross-line fetch where line 0 misses (refilled after 4 cycles) and line 1 hits with poisoned data\nstatic bool run_cross_miss_hit(bool poison, bool exp_err) {\n  Sim s;\n  s.t->io_reqValid = 1; s.t->io_poisonData = poison; s.t->io_sramHit0 = 0;\n  s.t->io_isCross = 1; s.t->io_ifuReady = 1;\n  s.step(); // s0 fires\n  s.t->io_reqValid = 0;\n  bool seen_corrupt = false, seen_beu = false;\n  for (int c = 0; c < 4; c++) {\n    s.step();\n    if (s.t->io_corrupt0 || s.t->io_corrupt1) seen_corrupt = true;\n    if (s.t->io_beuErr) seen_beu = true;\n  }\n  s.t->io_missValid = 1; s.step(); s.t->io_missValid = 0;\n  for (int c = 0; c < 6; c++) {\n    s.step();\n    if (s.t->io_corrupt0 || s.t->io_corrupt1) seen_corrupt = true;\n    if (s.t->io_beuErr) seen_beu = true;\n  }\n  bool ok = (seen_corrupt == exp_err) && (seen_beu == exp_err);\n  printf(\"cross_miss_hit poison=%d : corrupt=%d beu=%d exp=%d [%s]\\n\",\n         (int)poison, (int)seen_corrupt, (int)seen_beu, (int)exp_err, ok ? \"ok\" : \"FAIL\");\n  return ok;\n}\n\nint main() {\n  int errs = 0;\n  if (!run_ifu_stall(0, false, false)) errs++;\n  if (!run_ifu_stall(0, true,  true))  errs++;\n  if (!run_ifu_stall(1, true,  true))  errs++;\n  if (!run_ifu_stall(3, true,  true))  errs++;\n  if (!run_ifu_stall(3, false, false)) errs++;\n  if (!run_cross_miss_hit(false, false)) errs++;\n  if (!run_cross_miss_hit(true,  true))  errs++;\n  printf(\"errors=%d\\n\", errs);\n  return 0;\n}\n",
+      "encoding": "utf-8"
+    },
+    "xstop_runs.log": {
+      "filename": "xstop_runs.log",
+      "type": "text/plain",
+      "language": null,
+      "raw_url": "https://gist.githubusercontent.com/ttkxclr/c9e91e6886f35e582ac932b5156ef849/raw/a79b6881bb1a9f204b7dda03c92a2b5f60819038/xstop_runs.log",
+      "size": 2298,
+      "truncated": false,
+      "content": "=== VAR=0 ===\nTB bin=f1_v0.bin bytes=65792 tohost=80001000 max_cycles=60000 mem_lat=20 axi_err=off[1,0] resp=2\nCore  0's Commit SHA is: a253c11639, dirty: 0\nPERIPH WR c=9158 addr=40600010 data=0000000000000000 strb=ff\nPERIPH WR c=9226 addr=40600018 data=0000000000000013 strb=ff\nPERIPH WR c=9294 addr=40600020 data=0000000080010038 strb=ff\nPERIPH WR c=9362 addr=40600028 data=0000000000000000 strb=ff\nPERIPH WR c=9430 addr=40600030 data=0000000000000001 strb=ff\nPERIPH WR c=9498 addr=40600038 data=0000000080010078 strb=ff\nTOHOST c=9568 value=0x1 (via committed store addr=80001000 mask=ff)\nMSISTAT sent=0 bresp=0\nRESULT PASS tohost=0x1 fail_code=0 cycles=9569 commits=144 ipc=0.015 mem_ar=34 mem_aw=0 mem_err_ar=0 periph_ar=0 periph_aw=6 wall=64.4s speed=149 cyc/s\n=== VAR=1 ===\nTB bin=f1_v1.bin bytes=65792 tohost=80001000 max_cycles=60000 mem_lat=20 axi_err=off[1,0] resp=2\nCore  0's Commit SHA is: a253c11639, dirty: 0\nPERIPH WR c=9142 addr=40600010 data=0000000000000001 strb=ff\nPERIPH WR c=9210 addr=40600018 data=0000000000000000 strb=ff\nPERIPH WR c=9278 addr=40600020 data=0000000000000000 strb=ff\nPERIPH WR c=9346 addr=40600028 data=0000000000000000 strb=ff\nPERIPH WR c=9414 addr=40600030 data=0000000000000000 strb=ff\nPERIPH WR c=9482 addr=40600038 data=0000000000000000 strb=ff\nTOHOST c=9552 value=0x1 (via committed store addr=80001000 mask=ff)\nMSISTAT sent=0 bresp=0\nRESULT PASS tohost=0x1 fail_code=0 cycles=9553 commits=138 ipc=0.014 mem_ar=25 mem_aw=0 mem_err_ar=0 periph_ar=0 periph_aw=6 wall=64.3s speed=149 cyc/s\n=== VAR=2 ===\nTB bin=f1_v2.bin bytes=65792 tohost=80001000 max_cycles=60000 mem_lat=20 axi_err=off[1,0] resp=2\nCore  0's Commit SHA is: a253c11639, dirty: 0\nPERIPH WR c=8982 addr=40600010 data=0000000000000001 strb=ff\nPERIPH WR c=9050 addr=40600018 data=0000000000000000 strb=ff\nPERIPH WR c=9118 addr=40600020 data=0000000000000000 strb=ff\nPERIPH WR c=9186 addr=40600028 data=0000000000000000 strb=ff\nPERIPH WR c=9254 addr=40600030 data=0000000000000000 strb=ff\nPERIPH WR c=9322 addr=40600038 data=0000000000000000 strb=ff\nTOHOST c=9392 value=0x1 (via committed store addr=80001000 mask=ff)\nMSISTAT sent=0 bresp=0\nRESULT PASS tohost=0x1 fail_code=0 cycles=9393 commits=118 ipc=0.013 mem_ar=24 mem_aw=0 mem_err_ar=0 periph_ar=0 periph_aw=6 wall=64.5s speed=146 cyc/s\n",
+      "encoding": "utf-8"
+    }
+  },
+  "public": true,
+  "created_at": "2026-12-04T10:20:17Z",
+  "updated_at": "2026-12-04T10:20:19Z",
+  "description": "XiangShan ICacheMainPipe data-array ECC check skipped on s1 stall (3c75c53c90)",
+  "comments": 0,
+  "user": null,
+  "comments_enabled": true,
+  "comments_url": "https://api.github.com/gists/c9e91e6886f35e582ac932b5156ef849/comments",
+  "owner": {
+    "login": "ttkxclr",
+    "id": 352968945,
+    "node_id": "U_kgDOFQng8Q",
+    "avatar_url": "https://avatars.githubusercontent.com/u/352968945?v=4",
+    "gravatar_id": "",
+    "url": "https://api.github.com/users/ttkxclr",
+    "html_url": "https://github.com/ttkxclr",
+    "followers_url": "https://api.github.com/users/ttkxclr/followers",
+    "following_url": "https://api.github.com/users/ttkxclr/following{/other_user}",
+    "gists_url": "https://api.github.com/users/ttkxclr/gists{/gist_id}",
+    "starred_url": "https://api.github.com/users/ttkxclr/starred{/owner}{/repo}",
+    "subscriptions_url": "https://api.github.com/users/ttkxclr/subscriptions",
+    "organizations_url": "https://api.github.com/users/ttkxclr/orgs",
+    "repos_url": "https://api.github.com/users/ttkxclr/repos",
+    "events_url": "https://api.github.com/users/ttkxclr/events{/privacy}",
+    "received_events_url": "https://api.github.com/users/ttkxclr/received_events",
+    "type": "User",
+    "user_view_type": "public",
+    "site_admin": false
+  },
+  "forks": [
+
+  ],
+  "history": [
+    {
+      "user": {
+        "login": "ttkxclr",
+        "id": 352968945,
+        "node_id": "U_kgDOFQng8Q",
+        "avatar_url": "https://avatars.githubusercontent.com/u/352968945?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/ttkxclr",
+        "html_url": "https://github.com/ttkxclr",
+        "followers_url": "https://api.github.com/users/ttkxclr/followers",
+        "following_url": "https://api.github.com/users/ttkxclr/following{/other_user}",
+        "gists_url": "https://api.github.com/users/ttkxclr/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/ttkxclr/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/ttkxclr/subscriptions",
+        "organizations_url": "https://api.github.com/users/ttkxclr/orgs",
+        "repos_url": "https://api.github.com/users/ttkxclr/repos",
+        "events_url": "https://api.github.com/users/ttkxclr/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/ttkxclr/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "version": "00b4a14177147874ad068abf865640c38c82f008",
+      "committed_at": "2026-12-04T10:20:17Z",
+      "change_status": {
+        "total": 465,
+        "additions": 465,
+        "deletions": 0
+      },
+      "url": "https://api.github.com/gists/c9e91e6886f35e582ac932b5156ef849/00b4a14177147874ad068abf865640c38c82f008"
+    }
+  ],
+  "truncated": false
+}

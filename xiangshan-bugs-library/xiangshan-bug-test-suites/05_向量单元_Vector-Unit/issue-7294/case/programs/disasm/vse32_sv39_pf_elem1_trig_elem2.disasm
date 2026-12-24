@@ -1,0 +1,111 @@
+
+vse32_sv39_pf_elem1_trig_elem2.elf:     file format elf64-littleriscv
+
+
+Disassembly of section .text.init:
+
+0000000080000000 <_start>:
+    80000000:	fff00293          	li	t0,-1
+    80000004:	3b029073          	csrw	pmpaddr0,t0
+    80000008:	01f00293          	li	t0,31
+    8000000c:	3a029073          	csrw	pmpcfg0,t0
+    80000010:	000062b7          	lui	t0,0x6
+    80000014:	6002829b          	addiw	t0,t0,1536 # 6600 <_start-0x7fff9a00>
+    80000018:	30029073          	csrw	mstatus,t0
+    8000001c:	30201073          	csrw	medeleg,zero
+    80000020:	30401073          	csrw	mie,zero
+    80000024:	10401073          	csrw	sie,zero
+    80000028:	00000297          	auipc	t0,0x0
+    8000002c:	11028293          	addi	t0,t0,272 # 80000138 <trap_handler>
+    80000030:	30529073          	csrw	mtvec,t0
+    80000034:	000012b7          	lui	t0,0x1
+    80000038:	0012829b          	addiw	t0,t0,1 # 1001 <_start-0x7fffefff>
+    8000003c:	01329293          	slli	t0,t0,0x13
+    80000040:	20020337          	lui	t1,0x20020
+    80000044:	4013031b          	addiw	t1,t1,1025 # 20020401 <_start-0x5ffdfbff>
+    80000048:	0062b823          	sd	t1,16(t0)
+    8000004c:	000802b7          	lui	t0,0x80
+    80000050:	0812829b          	addiw	t0,t0,129 # 80081 <_start-0x7ff7ff7f>
+    80000054:	00c29293          	slli	t0,t0,0xc
+    80000058:	20000337          	lui	t1,0x20000
+    8000005c:	0cf3031b          	addiw	t1,t1,207 # 200000cf <_start-0x5fffff31>
+    80000060:	0062b023          	sd	t1,0(t0)
+    80000064:	20021337          	lui	t1,0x20021
+    80000068:	8013031b          	addiw	t1,t1,-2047 # 20020801 <_start-0x5ffdf7ff>
+    8000006c:	0062b423          	sd	t1,8(t0)
+    80000070:	000402b7          	lui	t0,0x40
+    80000074:	0412829b          	addiw	t0,t0,65 # 40041 <_start-0x7ffbffbf>
+    80000078:	00d29293          	slli	t0,t0,0xd
+    8000007c:	20080337          	lui	t1,0x20080
+    80000080:	0c73031b          	addiw	t1,t1,199 # 200800c7 <_start-0x5ff7ff39>
+    80000084:	0062b023          	sd	t1,0(t0)
+    80000088:	0002b423          	sd	zero,8(t0)
+    8000008c:	fff0029b          	addiw	t0,zero,-1
+    80000090:	02c29293          	slli	t0,t0,0x2c
+    80000094:	00128293          	addi	t0,t0,1
+    80000098:	01329293          	slli	t0,t0,0x13
+    8000009c:	08028293          	addi	t0,t0,128
+    800000a0:	18029073          	csrw	satp,t0
+    800000a4:	12000073          	sfence.vma
+    800000a8:	cd027057          	vsetivli	zero,4,e32,m1,ta,ma
+    800000ac:	00801073          	csrw	vstart,zero
+    800000b0:	7a001073          	csrw	tselect,zero
+    800000b4:	000802b7          	lui	t0,0x80
+    800000b8:	2012829b          	addiw	t0,t0,513 # 80201 <_start-0x7ff7fdff>
+    800000bc:	00c29293          	slli	t0,t0,0xc
+    800000c0:	00428293          	addi	t0,t0,4
+    800000c4:	7a229073          	csrw	tdata2,t0
+    800000c8:	0030029b          	addiw	t0,zero,3
+    800000cc:	03d29293          	slli	t0,t0,0x3d
+    800000d0:	05a28293          	addi	t0,t0,90
+    800000d4:	7a129073          	csrw	tdata1,t0
+    800000d8:	00000297          	auipc	t0,0x0
+    800000dc:	04028293          	addi	t0,t0,64 # 80000118 <s_payload>
+    800000e0:	34129073          	csrw	mepc,t0
+    800000e4:	300022f3          	csrr	t0,mstatus
+    800000e8:	ffffe337          	lui	t1,0xffffe
+    800000ec:	7ff3031b          	addiw	t1,t1,2047 # ffffffffffffe7ff <trap_handler+0xffffffff7fffe6c7>
+    800000f0:	0062f2b3          	and	t0,t0,t1
+    800000f4:	00001337          	lui	t1,0x1
+    800000f8:	88a3031b          	addiw	t1,t1,-1910 # 88a <_start-0x7ffff776>
+    800000fc:	0062e2b3          	or	t0,t0,t1
+    80000100:	30029073          	csrw	mstatus,t0
+    80000104:	00000013          	nop
+    80000108:	00000013          	nop
+    8000010c:	00000013          	nop
+    80000110:	00000013          	nop
+    80000114:	30200073          	mret
+
+0000000080000118 <s_payload>:
+    80000118:	00080437          	lui	s0,0x80
+    8000011c:	2014041b          	addiw	s0,s0,513 # 80201 <_start-0x7ff7fdff>
+    80000120:	00c41413          	slli	s0,s0,0xc
+    80000124:	ffc40413          	addi	s0,s0,-4
+
+0000000080000128 <test_insn>:
+    80000128:	02046427          	vse32.v	v8,(s0)
+
+000000008000012c <bad>:
+    8000012c:	00100513          	li	a0,1
+    80000130:	0005006b          	.word	0x0005006b
+    80000134:	0000006f          	j	80000134 <bad+0x8>
+
+0000000080000138 <trap_handler>:
+    80000138:	342022f3          	csrr	t0,mcause
+    8000013c:	00f00313          	li	t1,15
+    80000140:	fe6296e3          	bne	t0,t1,8000012c <bad>
+    80000144:	343022f3          	csrr	t0,mtval
+    80000148:	00080337          	lui	t1,0x80
+    8000014c:	2013031b          	addiw	t1,t1,513 # 80201 <_start-0x7ff7fdff>
+    80000150:	00c31313          	slli	t1,t1,0xc
+    80000154:	fc629ce3          	bne	t0,t1,8000012c <bad>
+    80000158:	008022f3          	csrr	t0,vstart
+    8000015c:	00100313          	li	t1,1
+    80000160:	fc6296e3          	bne	t0,t1,8000012c <bad>
+    80000164:	341022f3          	csrr	t0,mepc
+    80000168:	00000317          	auipc	t1,0x0
+    8000016c:	fc030313          	addi	t1,t1,-64 # 80000128 <test_insn>
+    80000170:	fa629ee3          	bne	t0,t1,8000012c <bad>
+    80000174:	00000513          	li	a0,0
+    80000178:	0005006b          	.word	0x0005006b
+    8000017c:	0000006f          	j	8000017c <trap_handler+0x44>

@@ -1,0 +1,433 @@
+{
+  "ai_triage": {
+    "alternate_explanation": "无。除原报告者工作树 dirty=1 与本次静态构建 dirty=0、EMU_THREADS 线程数不同外，同一 RTL commit、同一 MinimalConfig、同一原始 BIN 重现出相同的失败 PC、差异寄存器集合与 mtval 期望值。微架构实现本可在保留编码上做未定义行为，但 NEMU/difftest 平台约定与 XiangShan 自身 decode 检查意图均要求触发非法指令；issue 亦标记为 confirmed。",
+    "confidence": 0.99,
+    "evidence_lines": [
+      "L5: Core  0's Commit SHA is: fb0b7e3ea7, dirty: 0",
+      "L60: [30] commit pc 0000000080001064 inst 9f61b657 wen 1 dst 12 data 0000000080001064 idx 02e",
+      "L87: mcause: 0x0000000000000002      mepc: 0x0000000080001064     mtval: 0x000000009f61b657",
+      "L185:      a2 different at pc = 0x0080001064, right = 0x87eb36fffea73e95, wrong = 0x0000000000000002",
+      "L188:   mtval different at pc = 0x0080001064, right = 0x000000009f61b657, wrong = 0x00000000a6a12b77",
+      "L197: Core 0: ABORT at pc = 0x8000022c",
+      "L198: Core-0 instrCnt = 208, cycleCnt = 1,988, IPC = 0.104628"
+    ],
+    "issue_expected": "执行 vmv4r.v v12, v22（PC 0x80001064，编码 0x9f61b657）时，由于源寄存器 v22 不满足 NREG=4 的寄存器组对齐要求（22 mod 4 != 0），应触发非法指令异常（mcause=2，mepc=0x80001064，mtval=0x9f61b657），且不更新 v12–v15。",
+    "model": "nemu",
+    "observed": "匹配 commit fb0b7e3ea72c1882af20956686346f33374d81cd 的 MinimalConfig EMU 在 PC 0x80001064 提交 inst 9f61b657（vmv4r.v v12, v22，wen=1），difftest 在该 PC 报出 a2/mode/mstatus/mtval 及 v12–v15 共 12 项不同（mtval right=0x9f61b657 wrong=0xa6a12b77），随后 ABORT at pc=0x8000022c，instrCnt=208，cycleCnt=1988。",
+    "program": "vmv4r_illInstr",
+    "reason": "目标指令、PC、编码与 vd/vs2 均与 issue 完全一致；NEMU 对保留的错位编码按非法指令处理（mtval 记录该指令编码），而 DUT 将其提交为 v22–v25 到 v12–v15 的搬移，导致模式/CSR/向量寄存器分叉。RTL 源码确认 VecExceptionGen 的对齐检查逻辑被 FuType.vmove 排除在 isVArithMem 之外，导致检查失效。",
+    "status": "ok",
+    "verdict": "matches_issue"
+  },
+  "case": "case",
+  "commit": "fb0b7e3ea72c1882af20956686346f33374d81cd",
+  "commit_evidence": {
+    "reason": "Issue Environment gives XiangShan commit fb0b7e3ea7 and build command make DISABLE_PERF=1 emu CONFIG=MinimalConfig; reported log header states Core 0's Commit SHA is: fb0b7e3ea7.",
+    "sha": "fb0b7e3ea7",
+    "source": "description.md (Environment) and reported emu.log header"
+  },
+  "constructed": {
+    "sources": [],
+    "warnings": []
+  },
+  "deliver": true,
+  "deterministic_evidence": "diff_mismatch",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "available": true,
+    "build_status": "done",
+    "chiseldb": "1",
+    "commit_verified": true,
+    "config": "MinimalConfig",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_verified": true,
+    "cores": "1",
+    "difftest": "1",
+    "dirty": false,
+    "embedded_commit": "fb0b7e3ea7",
+    "hash_matches_recorded": true,
+    "issue_config": "MinimalConfig",
+    "log_config": "MinimalConfig",
+    "log_cores": "1",
+    "log_has_rc0": false,
+    "log_path": "artifacts/emulator/build.log",
+    "marker_expected": true,
+    "marker_status": "matched",
+    "note": "Package build.log records --config MinimalConfig, --num-cores 1, trace=1, difftest=1, chisel=1 and make rc=0; trace-enabled binary embedded commit marker fb0b7e3ea7 (dirty: 0) matched and SHA256 verified; VerilatedVcdC trace support verified in the binary. Build log thread count is 16 (issue did not specify EMU_THREADS).",
+    "observed_commit": "fb0b7e3ea7",
+    "observed_config": "MinimalConfig",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-fb0b7e3ea72c1882af20956686346f33374d81cd-MinimalConfig",
+    "required_commit": "fb0b7e3ea72c1882af20956686346f33374d81cd",
+    "required_config": "MinimalConfig",
+    "required_cores": "1",
+    "sha": "fb0b7e3ea72c1882af20956686346f33374d81cd",
+    "sha256": "e3bdcb90f810511abfc53dd1d926fac1bad8c08a54f986f83b2b9a56b549bf33",
+    "size_bytes": 193192864,
+    "source": "trace-enabled MinimalConfig static EMU verified by binary marker, SHA256 and VCD trace support",
+    "status": "matched",
+    "target": "emu-fb0b7e3ea72c1882af20956686346f33374d81cd-MinimalConfig",
+    "threads": "16",
+    "trace": "vcd"
+  },
+  "evidence": "diff_mismatch",
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 5772,
+  "program_reproduced": true,
+  "programs": [
+    {
+      "assembly": "case/programs/src/vmv4r_illInstr.s",
+      "assembly_sha256": "64d7888412350d22746a90474527e3c5eec58cc516fc7376c1e37eada6f1568a",
+      "binary": "case/programs/bin/vmv4r_illInstr.bin",
+      "binary_sha256": "2acb8356635666307bbf68f9000c8c95557ede39c1d4a3138a60b066ec81a58d",
+      "disasm": "case/programs/disasm/vmv4r_illInstr.disasm",
+      "disasm_sha256": "f0604e8683bebbcc3d67b413d279ea13eec24db68d2a610bfc97cf12511eef76",
+      "elf": "case/programs/elf/vmv4r_illInstr.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "case/programs/src/vmv4r_illInstr.s + case/programs/src/vmv4r_illInstr.ld + case/programs/src/build.sh（由 zip 内 vmv4r_illInstr.S 重建）",
+      "elf_sha256": "1fa94c417e62c61084328abdb803fd2d316637b1950a547053f575da08bf1f01",
+      "kind": "raw",
+      "name": "vmv4r_illInstr",
+      "note": "原始附件仅提供 raw 镜像 vmv4r_illInstr.img（16496 bytes），直接保留为 bin/vmv4r_illInstr.bin。case/programs/src/vmv4r_illInstr.s 取自 zip 内 vmv4r_illInstr.S，配合 vmv4r_illInstr.ld 与 build.sh 使用 RISC-V GNU 工具链重建的 BIN 与原始 BIN 逐字节一致（cmp -s 通过，SHA256 2acb8356635666307bbf68f9000c8c95557ede39c1d4a3138a60b066ec81a58d）；附件未提供原始 ELF，当前 elf/vmv4r_illInstr.elf 为从该 .s 重建的 ELF，并非由原始 .img 反推或原始附件 ELF。",
+      "origin": "source/vmv4r_illInstr_mismatch.zip:vmv4r_illInstr.img",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "bin_cmp": "cmp -s rebuilt/vmv4r_illInstr.bin case/programs/bin/vmv4r_illInstr.bin -> 0",
+        "command": "TOOLCHAIN_BIN=<riscv64-unknown-elf toolchain bin dir> bash case/programs/src/build.sh <isolated-output-dir>",
+        "note": "重建使用 -mabi=lp64d 与 build.sh 中完整 -march；链接脚本将 .text 定位到 0x80000000，ELF 入口 _start=0x80000000。",
+        "toolchain": "RISC-V GNU riscv64-unknown-elf toolchain"
+      },
+      "source": "case/attachments/program-01.S",
+      "warnings": [
+        "附件未提供原始 ELF；case/programs/elf/vmv4r_illInstr.elf 为 reconstructed，不是原始附件 ELF，重建 BIN 与原始 BIN 逐字节一致。",
+        "elf_sha256 与 disasm_sha256 对应重建后的 ELF 及其 objdump -d 输出。"
+      ]
+    }
+  ],
+  "reason": null,
+  "reference": {
+    "commit": "d046c0e9d6560f9c2f068e3973c9a7f904d6881c",
+    "commit_source": "description.md (Environment) and issue To Reproduce; built locally as riscv64-nemu-interpreter-so from exact commit d046c0e9d6560f9c2f068e3973c9a7f904d6881c with riscv64-xs-ref_defconfig",
+    "commit_verified": true,
+    "model": "nemu",
+    "nemu": {
+      "commit": "d046c0e9d6560f9c2f068e3973c9a7f904d6881c",
+      "model": "nemu",
+      "path": "artifacts/references/ready-nemu.so",
+      "sha256": "757eacd3a7143ec4b50349f4914ac5136af9075099d8b72c0c84dd36c610f3fd"
+    },
+    "path": "artifacts/references/ready-nemu.so",
+    "sha256": "757eacd3a7143ec4b50349f4914ac5136af9075099d8b72c0c84dd36c610f3fd",
+    "sha256_verified": true,
+    "size_bytes": 553888
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "执行 vmv4r.v v12, v22（PC 0x80001064，编码 0x9f61b657，vs2=v22 不满足 NREG=4 对齐）时，XiangShan 未触发非法指令异常而提交搬移，与 NEMU 参考模型（mcause=2/mepc=0x80001064/mtval=0x9f61b657）产生 difftest 分叉。根因是 VecExceptionGen.scala 中 regNumIllegal 被 isVArithMem 门控，而 FuType.isVArithMem 使用 vecArithOrMem（vecArith++vecMem）不包含 vmv4r.v 译码使用的独立 FuType.vmove，使已正确计算的寄存器组对齐检查对 vmv1r/2r/4r/8r 全部失效，保留的错位编码被当作正常搬移到 v12–v15；issue 标签 type: bug/confirmed，维护者评论确认 kmhv3 仍在重构且存在 bug。",
+  "run": "run",
+  "runs": [
+    {
+      "_run_dir": "vmv4r_illInstr-nemu",
+      "assertions": [],
+      "base_outcome": "diff_mismatch",
+      "command": [
+        "artifacts/emulator/emu-fb0b7e3ea72c1882af20956686346f33374d81cd-MinimalConfig",
+        "-i",
+        "case/programs/bin/vmv4r_illInstr.bin",
+        "--diff",
+        "artifacts/references/ready-nemu.so",
+        "-I",
+        "100000",
+        "-C",
+        "200000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/vmv4r_illInstr-nemu.vcd"
+      ],
+      "cycleCnt": 1988,
+      "diffs": [
+        {
+          "pc": "0x0080001064",
+          "register": "a2",
+          "right": "0x87eb36fffea73e95",
+          "wrong": "0x0000000000000002"
+        },
+        {
+          "pc": "0x0080001064",
+          "register": "mode",
+          "right": "0x0000000000000003",
+          "wrong": "0x0000000000000001"
+        },
+        {
+          "pc": "0x0080001064",
+          "register": "mstatus",
+          "right": "0x8000040a001c6ea0",
+          "wrong": "0x8000000a001c66a8"
+        },
+        {
+          "pc": "0x0080001064",
+          "register": "mtval",
+          "right": "0x000000009f61b657",
+          "wrong": "0x00000000a6a12b77"
+        },
+        {
+          "pc": "0x0080001064",
+          "register": "v12_low",
+          "right": "0x8964019d2bd1739b",
+          "wrong": "0xcfb2c6bd25abb156"
+        },
+        {
+          "pc": "0x0080001064",
+          "register": "v12_high",
+          "right": "0xa4e8f60740c944d8",
+          "wrong": "0x7a6fefe30792e1da"
+        },
+        {
+          "pc": "0x0080001064",
+          "register": "v13_low",
+          "right": "0x45b6583a816f7493",
+          "wrong": "0xf86e2090449e99c1"
+        },
+        {
+          "pc": "0x0080001064",
+          "register": "v13_high",
+          "right": "0x0c2a5659a00bb137",
+          "wrong": "0x6377277f0c551142"
+        },
+        {
+          "pc": "0x0080001064",
+          "register": "v14_low",
+          "right": "0x8cfe6c24a1f62611",
+          "wrong": "0xcca0b0563ab9386f"
+        },
+        {
+          "pc": "0x0080001064",
+          "register": "v14_high",
+          "right": "0x2035d6cc35bf796f",
+          "wrong": "0x194a85b869ac6cd8"
+        },
+        {
+          "pc": "0x0080001064",
+          "register": "v15_low",
+          "right": "0x401e96a4bb4814d3",
+          "wrong": "0xddc418b4b87caf18"
+        },
+        {
+          "pc": "0x0080001064",
+          "register": "v15_high",
+          "right": "0x2803a0f8890439c9",
+          "wrong": "0xd1aec8a056e89de2"
+        }
+      ],
+      "difftest_enabled": true,
+      "duration_seconds": 6.734,
+      "emu": {
+        "commit_verified": true,
+        "config": "MinimalConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "embedded_commit": "fb0b7e3ea7",
+        "marker_status": "matched",
+        "observed_commit": "fb0b7e3ea7",
+        "observed_config": "MinimalConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-fb0b7e3ea72c1882af20956686346f33374d81cd-MinimalConfig",
+        "required_commit": "fb0b7e3ea72c1882af20956686346f33374d81cd",
+        "required_config": "MinimalConfig",
+        "required_cores": "1",
+        "sha": "fb0b7e3ea72c1882af20956686346f33374d81cd",
+        "sha256": "e3bdcb90f810511abfc53dd1d926fac1bad8c08a54f986f83b2b9a56b549bf33",
+        "status": "matched",
+        "target": "emu-fb0b7e3ea72c1882af20956686346f33374d81cd-MinimalConfig"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 5,
+          "text": "Core  0's Commit SHA is: fb0b7e3ea7, dirty: 0"
+        },
+        {
+          "line": 185,
+          "text": "     a2 different at pc = 0x0080001064, right = 0x87eb36fffea73e95, wrong = 0x0000000000000002"
+        },
+        {
+          "line": 186,
+          "text": "   mode different at pc = 0x0080001064, right = 0x0000000000000003, wrong = 0x0000000000000001"
+        },
+        {
+          "line": 187,
+          "text": "mstatus different at pc = 0x0080001064, right = 0x8000040a001c6ea0, wrong = 0x8000000a001c66a8"
+        },
+        {
+          "line": 188,
+          "text": "  mtval different at pc = 0x0080001064, right = 0x000000009f61b657, wrong = 0x00000000a6a12b77"
+        },
+        {
+          "line": 189,
+          "text": "v12_low different at pc = 0x0080001064, right = 0x8964019d2bd1739b, wrong = 0xcfb2c6bd25abb156"
+        },
+        {
+          "line": 190,
+          "text": "v12_high different at pc = 0x0080001064, right = 0xa4e8f60740c944d8, wrong = 0x7a6fefe30792e1da"
+        },
+        {
+          "line": 191,
+          "text": "v13_low different at pc = 0x0080001064, right = 0x45b6583a816f7493, wrong = 0xf86e2090449e99c1"
+        },
+        {
+          "line": 192,
+          "text": "v13_high different at pc = 0x0080001064, right = 0x0c2a5659a00bb137, wrong = 0x6377277f0c551142"
+        },
+        {
+          "line": 193,
+          "text": "v14_low different at pc = 0x0080001064, right = 0x8cfe6c24a1f62611, wrong = 0xcca0b0563ab9386f"
+        },
+        {
+          "line": 194,
+          "text": "v14_high different at pc = 0x0080001064, right = 0x2035d6cc35bf796f, wrong = 0x194a85b869ac6cd8"
+        },
+        {
+          "line": 195,
+          "text": "v15_low different at pc = 0x0080001064, right = 0x401e96a4bb4814d3, wrong = 0xddc418b4b87caf18"
+        },
+        {
+          "line": 196,
+          "text": "v15_high different at pc = 0x0080001064, right = 0x2803a0f8890439c9, wrong = 0xd1aec8a056e89de2"
+        },
+        {
+          "line": 197,
+          "text": "Core 0: ABORT at pc = 0x8000022c"
+        },
+        {
+          "line": 198,
+          "text": "Core-0 instrCnt = 208, cycleCnt = 1,988, IPC = 0.104628"
+        }
+      ],
+      "exit_code": 1,
+      "instrCnt": 208,
+      "kind": "raw",
+      "log": "run/runs/vmv4r_illInstr-nemu/emu.log",
+      "metrics": {
+        "cycleCnt": 1988,
+        "instrCnt": 208,
+        "pc": "0x8000022c",
+        "terminal_event": "ABORT"
+      },
+      "model": "nemu",
+      "origin": "source/vmv4r_illInstr_mismatch.zip:vmv4r_illInstr.img",
+      "outcome": "diff_mismatch",
+      "program": "case/programs/bin/vmv4r_illInstr.bin",
+      "reference": {
+        "commit": "d046c0e9d6560f9c2f068e3973c9a7f904d6881c",
+        "commit_source": "user_supplied_unverified",
+        "commit_verified": false,
+        "model": "nemu",
+        "path": "artifacts/references/ready-nemu.so",
+        "sha256": "757eacd3a7143ec4b50349f4914ac5136af9075099d8b72c0c84dd36c610f3fd",
+        "sha256_verified": true,
+        "size_bytes": 553888
+      },
+      "seconds": 6.734,
+      "selfcheck": null,
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 3600.0,
+      "verified_embedded_commit": "fb0b7e3ea7",
+      "verified_sha256": "e3bdcb90f810511abfc53dd1d926fac1bad8c08a54f986f83b2b9a56b549bf33",
+      "wave": {
+        "full": {
+          "bytes": 373197908,
+          "capture_command": [
+            "artifacts/emulator/emu-fb0b7e3ea72c1882af20956686346f33374d81cd-MinimalConfig",
+            "-i",
+            "case/programs/bin/vmv4r_illInstr.bin",
+            "--diff",
+            "artifacts/references/ready-nemu.so",
+            "-I",
+            "100000",
+            "-C",
+            "200000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/vmv4r_illInstr-nemu.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/vmv4r_illInstr-nemu.vcd",
+          "path": "run/wave_full/vmv4r_illInstr-nemu.vcd",
+          "purged": true,
+          "run_relative_path": "vmv4r_illInstr-nemu.vcd",
+          "sha256": "1e67bef49fffde7c3537470164910b37c043d1277d88989580c10fa09ef52089",
+          "truncated": false,
+          "purged_at": "2026-12-23T17:36:32+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-23T17:36:32+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "seconds": 6.734,
+  "short_commit": "fb0b7e3ea7",
+  "verdict": "reproduced",
+  "warnings": [
+    "issue 附件仅提供预编译 raw 镜像 vmv4r_illInstr.img 与汇编 vmv4r_illInstr.S，未提供原始 ELF；case/programs/elf/vmv4r_illInstr.elf 为从该 .s 重建的 ELF（elf_kind=reconstructed），重建 BIN 与原始镜像逐字节一致（SHA256 2acb8356635666307bbf68f9000c8c95557ede39c1d4a3138a60b066ec81a58d）。",
+    "issue 报告日志显示 EMU 为 dirty: 1，本次打包的静态 EMU 内嵌标记为 fb0b7e3ea7, dirty: 0；两者 RTL commit 前缀一致，差异来自原报告者工作树状态。",
+    "issue 未指定 EMU_THREADS；本次打包 EMU 的 build.log 记录 threads=16。",
+    "emu 运行日志提示 ~/xs-env/XiangShan/build/constantin.txt 不存在，常量使用默认初始化值；不影响本次 difftest 差异。",
+    "参考 NEMU 由 issue 指定 commit d046c0e9 与 riscv64-xs-ref_defconfig 在隔离目录构建，run_emu 仅校验了参考库 SHA256，无法从 .so 本身验证 commit。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 373197908,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "e3bdcb90f810511abfc53dd1d926fac1bad8c08a54f986f83b2b9a56b549bf33",
+        "format": "vcd",
+        "path": "run/wave_full/vmv4r_illInstr-nemu.vcd",
+        "program": "vmv4r_illInstr.bin",
+        "purged": true,
+        "run": "vmv4r_illInstr-nemu",
+        "sha256": "1e67bef49fffde7c3537470164910b37c043d1277d88989580c10fa09ef52089",
+        "source_run": "run/runs/vmv4r_illInstr-nemu/emu.log",
+        "purged_at": "2026-12-23T17:36:32+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "purged": true,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/vmv4r_illInstr-nemu_window.vcd",
+    "window_waveforms": [
+      "run/wave/vmv4r_illInstr-nemu_window.vcd"
+    ],
+    "purged_at": "2026-12-23T17:36:32+08:00",
+    "purge_reason": "analysis_and_report_complete",
+    "purged_full_waveforms": [
+      "run/wave_full/vmv4r_illInstr-nemu.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1
+}

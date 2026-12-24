@@ -1,0 +1,124 @@
+{
+  "number": 5849,
+  "title": "[BUG] StoreQueue \"double deq!\" assertion triggered by cross-16B stores interleaved with loads",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/5849",
+  "state": "closed",
+  "labels": [
+    "module: memory",
+    "type: bug/fixed"
+  ],
+  "author": "mmxsrup",
+  "created_at": "2026-04-23T00:26:38Z",
+  "updated_at": "2026-05-07T03:01:41Z",
+  "branch": "kunminghu-v3",
+  "source_files": [
+    "issue-5849/source/cross16b_double_deq.zip",
+    "issue-5849/source/program-01.txt",
+    "issue-5849/source/program-02.txt",
+    "issue-5849/source/program-03.S"
+  ],
+  "archive_files": [
+    "issue-5849/source/cross16b_double_deq.zip"
+  ],
+  "metadata_source": "case/attachments/metadata.json and description.md",
+  "commit": "7a3e976da3c3a13fa612cea352b4a18750a50ce8",
+  "commit_candidates": [
+    {
+      "sha": "7a3e976da3c3a13fa612cea352b4a18750a50ce8",
+      "source": "description.md Branch kunminghu-v3 + Environment Repo XiangShan commit id 7a3e976da3c3 + 共享 legacy-build 精确匹配 EMU 内嵌 commit 标记",
+      "reason": "description.md 明确给出分支 kunminghu-v3 与 commit id 7a3e976da3c3；共享 artifacts/legacy-build 存在该 commit、TLMinimalConfig、NUM_CORES=1、trace=vcd、NO_DIFF(difftest=0)、WITH_CHISELDB=0 的已验证静态 EMU，内嵌标记 `Core  0's Commit SHA is: 7a3e976da3, dirty: 0`，构建日志记录 SHA=7a3e976da3 且 rc=0。运行 cross16b_double_deq.bin 在 Guest cycle spent 1346 触发与 issue 一致的 `double deq! index: 12` 断言。",
+      "role": "buggy_rtl_commit"
+    },
+    {
+      "sha": "a03ddb8a47cf6395b40b2d53c204a47bb3c13c28",
+      "source": "XiangShan 仓库后续提交历史（只读核对，不作为复现运行输入）",
+      "reason": "提交标题 fix(StoreQueue): fix cross16B handle of storeQueue (#5855)；issue 评论 weidingliu 指出 cross16b_double_deq.bin 已包含在 #5855 测试中并认为已修复；该提交移除 cross16BDeqReg、改用按请求 deqPtrMove 记账。作为缺陷机制与修复线索旁证，未用于本次 EMU 运行或交付判决。",
+      "role": "fix_commit"
+    }
+  ],
+  "expected_behavior": "跨 16 字节边界的未对齐存储（以及与后续 16B 块不重叠的加载交错执行）应正确完成 StoreQueue 拆分出队记账，每个存储只使 deqPtr 推进一次；deqPtr、rdataPtr 与 cmtPtr 保持合法顺序，不触发 `XSError(!ctrlEntries(i).allocated && deqCancel, s\"double deq! index: ${i}\\n\")` 或 NewStoreQueue 断言，程序可继续正常执行。",
+  "actual_behavior": "RTL EMU 以 --no-diff、-C 1500 运行 cross16b_double_deq.bin 时，在 Guest cycle spent 1346（[ERROR][time= 1345]）触发 Assertion failed at NewStoreQueue.sv:14106 并打印 `storeQueue: double deq! index: 12`，outcome=assertion、exit_code=1，与 description.md 给出的 1345 time / 1346 guest cycles 一致；该日志未打印 ABORT pc/instrCnt/cycleCnt 行。",
+  "assertion_text": "XSError(!ctrlEntries(i).allocated && deqCancel, s\"double deq! index: ${i}\\n\") at NewStoreQueue.scala:1781; Assertion failed at NewStoreQueue.sv:14106 / LogUtils.scala:132; [ERROR][time= 1345] ...storeQueue: double deq! index: 12",
+  "failing_pc": "0x8000105e",
+  "mismatch_pc": "",
+  "reference_command": "./build/emu -i cross16b_double_deq.bin --max-cycles=1500 --no-diff",
+  "reference": "selfcheck",
+  "reference_note": "issue run 命令显式使用 --no-diff，未使用 NEMU/Spike 参考模型；复现依赖程序确定性触发 RTL 内部 StoreQueue `double deq!` 断言这一显式失败签名（--expect-outcome assertion --expect-regex 'double deq'）。",
+  "required_config": "TLMinimalConfig",
+  "required_config_source": "explicit: description.md Build command 明确 `make emu NO_DIFF=1 CONFIG=TLMinimalConfig EMU_THREADS=2 WITH_CHISELDB=0 -j32`。",
+  "required_cores": 1,
+  "required_cores_source": "inferred_default: issue 未显式写 NUM_CORES；XiangShan emu 构建默认 --num-cores 1，共享精确匹配 EMU 构建日志记录 --num-cores 1 与 -DNUM_CORES=1。",
+  "reproduction_steps_in_issue": [
+    "解压 issue source/cross16b_double_deq.zip，得到加载地址 0x80000000 的 raw BIN：cross16b_double_deq.bin（4610 字节）。",
+    "使用 RTL commit 7a3e976da3c3、CONFIG=TLMinimalConfig、NO_DIFF=1、WITH_CHISELDB=0 的 trace-enabled EMU 运行 `./build/emu -i cross16b_double_deq.bin --max-cycles=1500 --no-diff`。",
+    "在 1346 guest cycles 观察到 `[ERROR][time= 1345] ...storeQueue: double deq! index: 12`（NewStoreQueue.scala:1781）与 NewStoreQueue 断言，仿真以 exit_code=1 结束。"
+  ],
+  "program_candidates": [
+    {
+      "path": "case/programs/bin/cross16b_double_deq.bin",
+      "kind": "provided_bin",
+      "origin": "source/cross16b_double_deq.zip:cross16b_double_deq.bin",
+      "note": "与附件 zip 内 BIN 逐字节一致；issue 主复现命令直接加载该 BIN。"
+    }
+  ],
+  "program_status": "provided raw BIN only (cross16b_double_deq.bin) retained byte-identical; reconstructed ELF/disasm/src generated from BIN via build.sh, rebuilt BIN/ELF/disasm byte-identical to retained files (see programs.json)",
+  "comments": [
+    {
+      "author": "weidingliu",
+      "date": "2026-04-23T09:41:15Z",
+      "text": "Thank you for your report!\n\nWe had tests `cross16b_double_deq.bin` in #5855 , and we didn't reproduce the issue. We believe the issue has been resolved.\n\nRun command: `./build/emu -i cross16b_double_deq.bin -C 50000 --diff ./ready-to-run/riscv64-nemu-interpreter-so`"
+    }
+  ],
+  "comments_source": "case/comments.json (GitHub issue comments API); case/comments.md",
+  "metadata": {
+    "number": 5849,
+    "title": "[BUG] StoreQueue \"double deq!\" assertion triggered by cross-16B stores interleaved with loads",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/5849",
+    "state": "closed",
+    "labels": [
+      "module: memory",
+      "type: bug/fixed"
+    ],
+    "author": "mmxsrup",
+    "created_at": "2026-04-23T00:26:38Z",
+    "updated_at": "2026-05-07T03:01:41Z",
+    "source_files": [
+      "issue-5849/source/cross16b_double_deq.zip",
+      "issue-5849/source/program-01.txt",
+      "issue-5849/source/program-02.txt",
+      "issue-5849/source/program-03.S"
+    ],
+    "archive_files": [
+      "issue-5849/source/cross16b_double_deq.zip"
+    ],
+    "has_comments": true,
+    "comments_file": "case/comments.md",
+    "comments_json": "case/comments.json",
+    "local_comment_count": 1,
+    "metadata_source": "case/attachments/metadata.json"
+  },
+  "notes": [
+    "issue 标题指出 StoreQueue `double deq!` 断言由与加载交错的 cross-16B 存储确定性触发；RTL commit 7a3e976da3c3 的 src/main/scala/xiangshan/mem/lsqueue/NewStoreQueue.scala L1781 为 `XSError(!ctrlEntries(i).allocated && deqCancel, s\"double deq! index: ${i}\\n\")`，修复提交为 #5855 (a03ddb8a47cf6395b40b2d53c204a47bb3c13c28)。",
+    "description.md 给出 `./build/emu -i cross16b_double_deq.bin --max-cycles=1500 --no-diff`；本包 run_emu.py 以包内精确匹配 EMU 执行同一参数语义（-C 1500、--no-diff），并强制 --dump-wave-full 采集完整波形。",
+    "本包在 cross16b_double_deq.bin 观测 Guest cycle spent 1346、time=1345、`double deq! index: 12` 与 NewStoreQueue.sv:14106 断言，与 description.md 的 1345/1346 一致；该断言路径无 ABORT pc/instrCnt/cycleCnt 输出，metrics 为空对象。failing_pc=0x8000105e 来自反汇编与完整波形追踪：PC 0x8000105e 的 `sd t0,12(s0)`（s0=0x80020000，vaddr 0x8002000c）是进入出队头部并拆分两个 Sbuffer 写请求的跨 16 字节存储（StoreQueue entry 6）。",
+    "issue 评论是修复提交 #5855 之后的测试说明（使用 --diff 与 NEMU 参考模型），不否定在 issue 声明 commit 7a3e976da3c3 上的可复现性；本次未在修复后 EMU 上对照复跑。",
+    "共享精确匹配 EMU 为 emu-7a3e976da3c3a13fa612cea352b4a18750a50ce8-tlmin（difftest=0、chiseldb=0、threads=0、trace=vcd），与 issue 的 NO_DIFF=1、WITH_CHISELDB=0 一致；查询同时返回 difftest=1 的 tlmindiff 变体，因 issue 显式 NO_DIFF=1 选用 tlmin。",
+    "共享精确匹配 EMU 以 EMU_THREADS=0（单线程）构建，issue 构建命令为 EMU_THREADS=2；两者均为相同 commit/config/cores 的 trace-enabled EMU，不改变复现结果。",
+    "issue 未显式给 NUM_CORES；按 XiangShan emu 默认与共享精确匹配 EMU 构建日志推断为 1 核，并已标明来源 inferred_default。"
+  ],
+  "trigger_conditions": [
+    "XiangShan kmhv3，RTL commit 7a3e976da3c3a13fa612cea352b4a18750a50ce8",
+    "TLMinimalConfig，NUM_CORES=1",
+    "M 模式直接访存，未启用地址翻译",
+    "执行 8 字节存储指令 sd t0,12(s0)，其 PC=0x8000105e",
+    "该跨 16 字节存储拆分出的两个写请求在同一周期完成",
+    "在该跨 16 字节存储的两个拆分写请求完成的同一周期，后继普通存储项经写端口 0 写入 Sbuffer",
+    "s0=0x80020000",
+    "该存储有效地址为 0x8002000c",
+    "该存储覆盖 0x8002000c..0x80020013，跨越 16 字节边界",
+    "执行前该跨 16 字节存储项已到达 StoreQueue 出队头部并拆分出两个待完成的 Sbuffer 写请求",
+    "执行前 StoreQueue 中该跨 16 字节存储项之后存在已分配且已提交的后继普通存储项",
+    "执行前 dataQueue 为空",
+    "执行前 Sbuffer 写端口不存在背压"
+  ]
+}

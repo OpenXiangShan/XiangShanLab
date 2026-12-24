@@ -9,6 +9,27 @@ RTL 提交 `ad21e8099ed6a16daa4858c29e300435abd56606` · EMU `matched` · `artif
 候选程序 1 个 · 实际运行 1 次
 - `aia-wfi-vstopi-poc.bin` 反汇编：`case/programs/disasm/aia-wfi-vstopi-poc.disasm`
 
+## 触发条件合取式
+
+(配置=KunminghuV2Config)
+∧ (核数=1)
+∧ (RTL 提交=ad21e8099ed6a16daa4858c29e300435abd56606)
+∧ (特权级=M)
+∧ (mstatus.MIE=0)
+∧ (执行 csrw hvictl,0x40100102)
+∧ (hvictl.VTI=1)
+∧ (hvictl.IID=16)
+∧ (hvictl.IPRIOM=1)
+∧ (hvictl.IPRIO=2)
+∧ (mie=0)
+∧ (mip=0)
+∧ (nmip=0)
+∧ (vstopi=0x00100002)
+∧ (在 PC=0x80000254 执行 wfi)
+
+完整规则：
+(配置=KunminghuV2Config) ∧ (核数=1) ∧ (RTL 提交=ad21e8099ed6a16daa4858c29e300435abd56606) ∧ (特权级=M) ∧ (mstatus.MIE=0) ∧ (执行 csrw hvictl,0x40100102) ∧ (hvictl.VTI=1) ∧ (hvictl.IID=16) ∧ (hvictl.IPRIOM=1) ∧ (hvictl.IPRIO=2) ∧ (mie=0) ∧ (mip=0) ∧ (nmip=0) ∧ (vstopi=0x00100002) ∧ (在 PC=0x80000254 执行 wfi) ⇒ WFI 立即恢复执行，不停顿至 wfi_timeout 的 2^20 cycles 硬件超时
+
 ## 运行结果
 
 - `aia-wfi-vstopi-poc.bin`（built，`source/wfi.gz.tar.gz:aia-wfi-vstopi-poc`）× selfcheck → `selfcheck_mismatch`（退出码 0，带完整波形耗时约 6073 s）

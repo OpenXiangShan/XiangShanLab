@@ -1,0 +1,1316 @@
+{
+  "actual_behavior": "Issue reports on 9c53db086a/KunminghuV2Config/1-core: repro_ld.bin --no-diff HIT BAD TRAP at pc=0x800002ac (code 1) after 7,017 cycles (load from S1 page 5 returned the word at PA 0x8030d000 without fault; store to S0 page 5 faulted); repro_st.bin --no-diff ABORT at pc=0x800002c8 (code 2) after 7,055 cycles with no assertion message (store to S0 page 5 completed without fault; load from S1 page 5 faulted); control.bin HIT GOOD TRAP at pc=0x8000029c (code 0) after 7,159 cycles. With MBMC-enabled NEMU difftest: repro_ld.bin reference reports `isa mbmc check failed, vaddr=0x000000008060d000, paddr=0x000000008030d000, len=0x8, type=0x1` and difftest stops after 6,935 cycles with `a3 different at pc = 0x0080000094, right = 0x0000000000000000, wrong = 0x5a5a00008030d000` followed by mode/mstatus/mepc differences; repro_st.bin reports `Mismatch for store commits` after 6,796 cycles (DUT commits the store to 0x80305000 at pc 0x80000240); control.bin has no mismatch and HIT GOOD TRAP at pc=0x8000029c.",
+  "ai_triage": {
+    "alternate_explanation": "已排除程序/参考模型/环境错误：同一程序在 control.bin 中因 pair 之间插入 fence 而正确触发两个 access fault；NEMU 参考在 repro_ld 报 isa mbmc check failed 并对 0x8030d000 抛 access fault，符合实现契约；repro_ld 中先发生的 store 访问 0x80305000 正确触发 mcause=7，证明 bitmap 检查本身与异常路径存在，只有跨请求 cf 串用导致另一个 lane 5 被错误放行；control.bin --diff/--no-diff 均 HIT GOOD TRAP。",
+    "confidence": 0.99,
+    "evidence_lines": [
+      "run/runs/repro_ld.bin-nemu/emu.log L5: Core  0's Commit SHA is: 9c53db086a, dirty: 0",
+      "run/runs/repro_ld.bin-nemu/emu.log L44: [14] exception pc 0000000080000238 inst 01d9b023 cause 0000000000000007",
+      "run/runs/repro_ld.bin-nemu/emu.log L64: [src/memory/paddr.c:322,check_paddr] isa mbmc check failed, vaddr=0x000000008060d000, paddr=0x000000008030d000, len=0x8, type=0x1, mode=0x1",
+      "run/runs/repro_ld.bin-nemu/emu.log L187-L192: a3/mode/mstatus/mepc/mtval/mcause different at pc = 0x0080000094",
+      "run/runs/repro_ld.bin-nemu/emu.log L193-L194: Core 0: ABORT at pc = 0x80000094; instrCnt = 6,438, cycleCnt = 6,935",
+      "run/runs/repro_ld.bin-nodiff/emu.log L27926-L27927: HIT BAD TRAP at pc = 0x800002ac; instrCnt = 6,457, cycleCnt = 7,017",
+      "run/runs/repro_st.bin-nemu/emu.log L12-L14: Mismatch for store commits; REF pc 0x80000234 vs DUT pc 0x80000240 addr 0x80305000",
+      "run/runs/repro_st.bin-nodiff/emu.log L8-L9: Core 0: ABORT at pc = 0x800002c8; instrCnt = 6,455, cycleCnt = 7,055",
+      "run/runs/control.bin-nemu/emu.log L27928-L27929: HIT GOOD TRAP at pc = 0x8000029c; instrCnt = 6,463, cycleCnt = 7,159",
+      "RTL 9c53db086a: src/main/scala/xiangshan/cache/mmu/PageTableCache.scala:528,553,566,605-610,692,696,739,829; L2TLB.scala:713-719,848,880-881; MMUBundle.scala:220; PageTableWalker.scala:166-167,1257-1259"
+    ],
+    "issue_expected": "mbmc.BME=1, CMODE=0 且 bitmap 拒绝两个 8-page sector 的 page 5 时，目标 store 与 load 均应触发 access fault，CODE=0 并 HIT GOOD TRAP；MBMC NEMU difftest 无差异。",
+    "issue_expected_summary": "PtwCache L0 hit 的 stage1 cf 应来自该响应自身锁存的 bitmap 检查结果，使被 bitmap 拒绝的 lane 5 不被标为有效；repro_ld/repro_st 应 HIT GOOD TRAP，control 应 HIT GOOD TRAP。",
+    "issue_validity": "valid",
+    "model": "nemu",
+    "observed": "repro_ld --no-diff HIT BAD TRAP pc=0x800002ac code=1 7017 cycles；repro_st --no-diff ABORT pc=0x800002c8 code=2 7055 cycles；control --no-diff HIT GOOD TRAP pc=0x8000029c code=0 7159 cycles。repro_ld --diff NEMU 报 isa mbmc check failed (vaddr=0x8060d000, paddr=0x8030d000)，difftest 报 a3 right=0x0 wrong=0x5a5a00008030d000、mode/mstatus/mepc/mtval/mcause 差异并 ABORT（6935 cycles）；repro_st --diff 报 Mismatch for store commits（REF pc=0x80000234, DUT pc=0x80000240, addr=0x80305000）并 ABORT（6796 cycles）；control --diff HIT GOOD TRAP pc=0x8000029c。",
+    "program": "repro_ld.bin, repro_st.bin, control.bin",
+    "reason": "与 issue 描述的失败签名逐项一致（两个 --no-diff 终端 PC/code/周期数、difftest a3 right/wrong 与 store commit mismatch）；control 对照正确；RTL 源码确认 PtwCache live l0cfs 跨请求串用导致 L2TLB cf_equal 将 lane 5 标为有效。",
+    "semantic_verdict": "matches_issue",
+    "status": "ok",
+    "verdict": "matches_issue"
+  },
+  "case": "case",
+  "commit": "9c53db086a3b5bfe7a95a57e18de0e9662d64a38",
+  "commit_evidence": {
+    "full_sha": "9c53db086a3b5bfe7a95a57e18de0e9662d64a38",
+    "reason": "description.md Environment 给出 XiangShan kunminghu-v2 9c53db086a、CONFIG=KunminghuV2Config、NUM_CORES=1；build.log 记录 checkout 9c53db086a、[CommitIDModule] SHA=9c53db086a、dirty=0 与 rc=0，六次运行日志均打印 Core  0's Commit SHA is: 9c53db086a, dirty: 0。",
+    "sha": "9c53db086a",
+    "source": "case/attachments/issue-7031/description.md (Environment: XiangShan 9c53db086a); artifacts/emulator/build.log; artifacts/emulator/local_index.json; runtime EMU marker"
+  },
+  "deliver": true,
+  "deterministic_evidence": "diff_mismatch",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "L1: === 2026-12-18T11:14:06+08:00 start emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config on bug-static-open15-w9 (config=KunminghuV2Config threads=16 trace=1 difftest=1 chisel=1)",
+      "L60: === 2026-12-18T11:14:06+08:00 checkout 9c53db086a3b5bfe7a95a57e18de0e9662d64a38",
+      "L692: === 2026-12-18T11:21:36+08:00 make config=KunminghuV2Config threads=16 trace=1 difftest=1 chisel=1 jobs=12 ldflags=-static",
+      "L697: --num-cores 1 --with-chiseldb ... --enable-difftest --full-stacktrace",
+      "L2261-2262: [860] [CommitIDModule] SHA=9c53db086a; dirty=0",
+      "L3170: === 2026-12-18T12:05:43+08:00 make complete",
+      "L3171: ### 2026-12-18T12:05:45+08:00 unshare/make rc=0 timeout=False",
+      "EMU runtime marker: Core  0's Commit SHA is: 9c53db086a, dirty: 0 (run/runs/repro_ld.bin-nemu/emu.log L5)"
+    ],
+    "build_status": "done",
+    "chiseldb": "1",
+    "commit_verified": true,
+    "config": "KunminghuV2Config",
+    "config_evidence_file": "artifacts/emulator/local_index.json",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_verified": true,
+    "cores": "1",
+    "difftest": "1",
+    "dirty": false,
+    "embedded_commit": "9c53db086a",
+    "log_config": "KunminghuV2Config",
+    "log_cores": "1",
+    "log_has_rc0": true,
+    "log_path": "artifacts/emulator/build.log",
+    "marker_expected": true,
+    "marker_status": "matched",
+    "note": "共享 verified legacy-build EMU 条目（artifacts/legacy-build 中同 commit/config/cores 的 trace-enabled difftest 构建）已复制二进制与 build.log 到包内，local_index.json 记录同一 verified 行；build.log 记录 config=KunminghuV2Config、threads=16、trace=1、difftest=1、chisel=1、--num-cores 1、--enable-difftest、make complete 与 rc=0，内嵌 marker 与运行期 marker 均为 SHA=9c53db086a、dirty: 0，SHA256 已核验。issue description 未指定 EMU_THREADS/EMU_TRACE；本包使用同 RTL commit/config/cores 的 trace-enabled VCD 变体（th16），属构建选项差异，不影响 RTL commit/config/core 数匹配。",
+    "observed_commit": "9c53db086a",
+    "observed_config": "KunminghuV2Config",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config-c1-tvcd-th16-db1",
+    "required_commit": "9c53db086a3b5bfe7a95a57e18de0e9662d64a38",
+    "required_config": "KunminghuV2Config",
+    "required_cores": "1",
+    "sha": "9c53db086a3b5bfe7a95a57e18de0e9662d64a38",
+    "sha256": "7ac5f2f8e34985e5d88b974c4660002f0750bfcc8add5b0fa1f6d406a7223e92",
+    "size_bytes": 296821848,
+    "source": "artifacts/legacy-build verified row (emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config); copied build binary and build log",
+    "status": "matched",
+    "target": "emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config-c1-tvcd-th16-db1",
+    "threads": "16",
+    "trace": "vcd"
+  },
+  "evidence": "diff_mismatch",
+  "expected_behavior": "With mbmc.BME=1 and CMODE=0 and the bitmap denying page 5 of both 8-page leaf sectors (PA 0x80305000 and 0x8030d000), the DTLB must receive only lanes whose bitmap check passed. Both target accesses (store to S0 page 5 and load from S1 page 5) must raise access faults, so CODE=2*st_ok+ld_ok=0 and the program exits with a0=0: repro_ld.bin HIT GOOD TRAP at pc=0x80000298, repro_st.bin HIT GOOD TRAP at pc=0x800002a0, control.bin HIT GOOD TRAP at pc=0x8000029c. With the MBMC-enabled NEMU difftest reference, no mismatch is reported and control.bin reaches HIT GOOD TRAP at pc=0x8000029c.",
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 7031,
+  "issue_validity": "valid",
+  "program_reproduced": true,
+  "programs": [
+    {
+      "assembly": "case/programs/src/repro_ld.s",
+      "assembly_sha256": "43b3d758a7769131e8b7ac20d1e71957f8307a063a9ebc52987d3f7b93cc35a6",
+      "binary": "case/programs/bin/repro_ld.bin",
+      "binary_sha256": "a3d93d670a917a192eddbce3be33c1b1b3740e63ad280ab2e81cce570517b756",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "0ac561e2a95633478d4cf23970e773731dcd28dd94577ae5b7fc62dcdba92e40",
+      "disasm": "case/programs/disasm/repro_ld.disasm",
+      "disasm_sha256": "bc7c2de4010533973714b3904e9135d7de6806539dc04bffee899c8c43576943",
+      "elf": "case/programs/elf/repro_ld.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/repro_ld.s with case/programs/src/build.sh; the original attachment ptwcache-l0-cf.zip provided raw BIN files and repro.S/build.sh only, without a prebuilt ELF",
+      "elf_sha256": "dfe7e0ac64fb0435acb706aa619531b525159e35d5298b2d77c5afc463cafad4",
+      "kind": "raw",
+      "name": "repro_ld.bin",
+      "note": "原始附件提供 raw repro_ld.bin 与共享 repro.S；repro_ld.s 为原 repro.S 原样复制（SKEW 默认 0，对应 repro.S -DSKEW=0）；repro_ld.elf/repro_ld.disasm 由该 .s 重建（elf_kind=reconstructed），隔离重建的 BIN 与原始附件 BIN 逐字节一致。",
+      "origin": "case/attachments/issue-7031/attachment/repro_ld.bin",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "elf_note": "原始附件未提供 ELF；包内 repro_ld.elf 是由已验证 repro_ld.s 生成的 ELF，不声称与不存在的原始 ELF 逐字节一致。",
+        "mabi": "lp64d",
+        "march": "rv64gc",
+        "rebuilt_bin_sha256": "a3d93d670a917a192eddbce3be33c1b1b3740e63ad280ab2e81cce570517b756",
+        "source": "case/programs/src/repro_ld.s",
+        "toolchain": "clang-19 + riscv64-linux-gnu-ld + llvm-objcopy-19"
+      },
+      "source": "case/attachments/issue-7031/attachment/repro.S"
+    },
+    {
+      "assembly": "case/programs/src/repro_st.s",
+      "assembly_sha256": "fae5b9ad8e630556b6bf0325988182a9a9f05549d5edf16722d1c7f0cc692f62",
+      "binary": "case/programs/bin/repro_st.bin",
+      "binary_sha256": "47d19bbe90f1f2e30630e7b802f3edb3ee56cbc188981c94579de9cc70ee5756",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "0ac561e2a95633478d4cf23970e773731dcd28dd94577ae5b7fc62dcdba92e40",
+      "disasm": "case/programs/disasm/repro_st.disasm",
+      "disasm_sha256": "b0417ffd245bc027f9a952924ae8c9d2b8540486df9eee0d1567efac7a4f1ac6",
+      "elf": "case/programs/elf/repro_st.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/repro_st.s with case/programs/src/build.sh; the original attachment ptwcache-l0-cf.zip provided raw BIN files and repro.S/build.sh only, without a prebuilt ELF",
+      "elf_sha256": "7f9e3592a48e059538fbf6214316f8b4d2e508adfc1d7e7a40638e5fc8f923d9",
+      "kind": "raw",
+      "name": "repro_st.bin",
+      "note": "原始附件提供 raw repro_st.bin 与共享 repro.S；repro_st.s 为原 repro.S 文件头追加 `#define SKEW 1`（等价原构建 -DSKEW=1）；repro_st.elf/repro_st.disasm 由该 .s 重建（elf_kind=reconstructed），隔离重建的 BIN 与原始附件 BIN 逐字节一致。",
+      "origin": "case/attachments/issue-7031/attachment/repro_st.bin",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "elf_note": "原始附件未提供 ELF；包内 repro_st.elf 是由已验证 repro_st.s 生成的 ELF，不声称与不存在的原始 ELF 逐字节一致。",
+        "mabi": "lp64d",
+        "march": "rv64gc",
+        "rebuilt_bin_sha256": "47d19bbe90f1f2e30630e7b802f3edb3ee56cbc188981c94579de9cc70ee5756",
+        "source": "case/programs/src/repro_st.s",
+        "toolchain": "clang-19 + riscv64-linux-gnu-ld + llvm-objcopy-19"
+      },
+      "source": "case/attachments/issue-7031/attachment/repro.S"
+    },
+    {
+      "assembly": "case/programs/src/control.s",
+      "assembly_sha256": "ba3e4e2a67c28c948b2c85dbaa5dc5137237b17a467df2d932aa2d68243b3281",
+      "binary": "case/programs/bin/control.bin",
+      "binary_sha256": "cfa6f0f95da5b1b5037576bad767d25957ae044932d8a775b16cb31b7ce39bfe",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "0ac561e2a95633478d4cf23970e773731dcd28dd94577ae5b7fc62dcdba92e40",
+      "disasm": "case/programs/disasm/control.disasm",
+      "disasm_sha256": "0095244b8c203c328fede1b33da84923d28344c00676bc7801c963aa714a9079",
+      "elf": "case/programs/elf/control.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/control.s with case/programs/src/build.sh; the original attachment ptwcache-l0-cf.zip provided raw BIN files and repro.S/build.sh only, without a prebuilt ELF",
+      "elf_sha256": "829294ace396ef2c90d746254980935fe1c3c28d2fccf98cf39af2874a83588c",
+      "kind": "raw",
+      "name": "control.bin",
+      "note": "原始附件提供 raw control.bin 与共享 repro.S；control.s 为原 repro.S 文件头追加 `#define CTL_SEP 1`（等价原构建 -DCTL_SEP）；control.elf/control.disasm 由该 .s 重建（elf_kind=reconstructed），隔离重建的 BIN 与原始附件 BIN 逐字节一致。",
+      "origin": "case/attachments/issue-7031/attachment/control.bin",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "elf_note": "原始附件未提供 ELF；包内 control.elf 是由已验证 control.s 生成的 ELF，不声称与不存在的原始 ELF 逐字节一致。",
+        "mabi": "lp64d",
+        "march": "rv64gc",
+        "rebuilt_bin_sha256": "cfa6f0f95da5b1b5037576bad767d25957ae044932d8a775b16cb31b7ce39bfe",
+        "source": "case/programs/src/control.s",
+        "toolchain": "clang-19 + riscv64-linux-gnu-ld + llvm-objcopy-19"
+      },
+      "source": "case/attachments/issue-7031/attachment/repro.S"
+    }
+  ],
+  "reason": "issue #7031 在精确匹配 RTL 提交 9c53db086a3b5bfe7a95a57e18de0e9662d64a38、KunminghuV2Config、1 core 的 trace-enabled difftest EMU 与按 NEMU de1cb67b + CONFIG_RV_MBMC=y 构建的参考模型上复现：repro_ld.bin --no-diff HIT BAD TRAP at pc=0x800002ac (code 1, 7,017 cycles)，repro_st.bin --no-diff ABORT at pc=0x800002c8 (code 2, 7,055 cycles)；difftest repro_ld 在 NEMU 报 isa mbmc check failed 后出现 a3/mode/mstatus/mepc/mtval/mcause 差异并 ABORT，repro_st 出现 Mismatch for store commits（DUT 在 pc=0x80000240 提交对 0x80305000 的 store）；control.bin 两种模式均 HIT GOOD TRAP at pc=0x8000029c。所有签名与 issue 描述逐项一致，RTL 源码确认 PageTableCache.scala:829 实时 l0cfs 串用根因。",
+  "reference": {
+    "build": {
+      "artifact": "build/riscv64-nemu-interpreter-so",
+      "binary_evidence": "strings artifacts/references/ready-nemu.so contains `isa mbmc check failed, vaddr=0x%016lx, paddr=0x%016lx, len=0x%x, type=0x%x, mode=0x%x`",
+      "build_log": "artifacts/references/build.log",
+      "built_at": "2026-12-22",
+      "command": "NEMU_HOME=<src> make riscv64-xs-ref-mbmc_defconfig && NEMU_HOME=<src> make -j16",
+      "config_file": "artifacts/references/nemu.config",
+      "initial_build_sha256": "36718522963e3b8380b1145e3f13834b218830313cd63ea318ceb8daa26ce61c",
+      "relink": {
+        "final_sha256": "c40a0452ede258017b61914f2de5a3de955cf8df2c9304096300410093a0d844",
+        "flag_added": "-Wl,-z,nodelete",
+        "log": "artifacts/references/relink.log",
+        "reason": "The initial link with host GCC 13.3.0 static libstdc++ crashed in std::ios_base::Init::~Init() during dlclose() in difftest_finish() after difftest ABORT (SIGSEGV exit 139). Relinking the identical NEMU objects with -Wl,-z,nodelete keeps the reference library mapped until process exit and removes the host-side destructor crash; NEMU emulation and config are unchanged.",
+        "verified": "control.bin --diff reaches HIT GOOD TRAP (exit 0); repro_ld.bin --diff prints a3 different ... and ABORT (exit 1); repro_st.bin --diff prints Mismatch for store commits and ABORT (exit 1)."
+      }
+    },
+    "commit": "de1cb67b1a1d1c946ac0e985b869e04470d1719e",
+    "commit_source": "Built in this audit from the exact NEMU git tree at commit de1cb67b1a1d1c946ac0e985b869e04470d1719e extracted with `git -C ~/xs-env/NEMU archive de1cb67b1a1d1c946ac0e985b869e04470d1719e` (git object store verified); the issue Environment specifies NEMU master de1cb67b with riscv64-xs-ref_defconfig plus CONFIG_RV_MBMC=y.",
+    "commit_verified": true,
+    "config": {
+      "defconfig": "configs/riscv64-xs-ref-mbmc_defconfig",
+      "key_options": [
+        "CONFIG_RV_MBMC=y",
+        "CONFIG_SHARE=y",
+        "CONFIG_SHARE_REF=y",
+        "CONFIG_RV_SV48=y"
+      ],
+      "layers": [
+        "riscv64/xs/base.config",
+        "riscv64/xs/kmh/v3/base.config",
+        "riscv64/xs/ref.config",
+        "riscv64/xs/kmh/v3/ref.config",
+        "fragments/ext/bitmap.config"
+      ],
+      "note": "riscv64-xs-ref_defconfig layers as of NEMU de1cb67b plus CONFIG_RV_MBMC=y (fragments/ext/bitmap.config), matching the issue's required MBMC bitmap-check reference."
+    },
+    "model": "nemu",
+    "nemu": {
+      "build": {
+        "artifact": "build/riscv64-nemu-interpreter-so",
+        "binary_evidence": "strings artifacts/references/ready-nemu.so contains `isa mbmc check failed, vaddr=0x%016lx, paddr=0x%016lx, len=0x%x, type=0x%x, mode=0x%x`",
+        "build_log": "artifacts/references/build.log",
+        "built_at": "2026-12-22",
+        "command": "NEMU_HOME=<src> make riscv64-xs-ref-mbmc_defconfig && NEMU_HOME=<src> make -j16",
+        "config_file": "artifacts/references/nemu.config",
+        "initial_build_sha256": "36718522963e3b8380b1145e3f13834b218830313cd63ea318ceb8daa26ce61c",
+        "relink": {
+          "final_sha256": "c40a0452ede258017b61914f2de5a3de955cf8df2c9304096300410093a0d844",
+          "flag_added": "-Wl,-z,nodelete",
+          "log": "artifacts/references/relink.log",
+          "reason": "The initial link with host GCC 13.3.0 static libstdc++ crashed in std::ios_base::Init::~Init() during dlclose() in difftest_finish() after difftest ABORT (SIGSEGV exit 139). Relinking the identical NEMU objects with -Wl,-z,nodelete keeps the reference library mapped until process exit and removes the host-side destructor crash; NEMU emulation and config are unchanged.",
+          "verified": "control.bin --diff reaches HIT GOOD TRAP (exit 0); repro_ld.bin --diff prints a3 different ... and ABORT (exit 1); repro_st.bin --diff prints Mismatch for store commits and ABORT (exit 1)."
+        }
+      },
+      "commit": "de1cb67b1a1d1c946ac0e985b869e04470d1719e",
+      "commit_source": "Built in this audit from the exact NEMU git tree at commit de1cb67b1a1d1c946ac0e985b869e04470d1719e extracted with `git -C ~/xs-env/NEMU archive de1cb67b1a1d1c946ac0e985b869e04470d1719e` (git object store verified); the issue Environment specifies NEMU master de1cb67b with riscv64-xs-ref_defconfig plus CONFIG_RV_MBMC=y.",
+      "commit_verified": true,
+      "config": {
+        "defconfig": "configs/riscv64-xs-ref-mbmc_defconfig",
+        "key_options": [
+          "CONFIG_RV_MBMC=y",
+          "CONFIG_SHARE=y",
+          "CONFIG_SHARE_REF=y",
+          "CONFIG_RV_SV48=y"
+        ],
+        "layers": [
+          "riscv64/xs/base.config",
+          "riscv64/xs/kmh/v3/base.config",
+          "riscv64/xs/ref.config",
+          "riscv64/xs/kmh/v3/ref.config",
+          "fragments/ext/bitmap.config"
+        ],
+        "note": "riscv64-xs-ref_defconfig layers as of NEMU de1cb67b plus CONFIG_RV_MBMC=y (fragments/ext/bitmap.config), matching the issue's required MBMC bitmap-check reference."
+      },
+      "model": "nemu",
+      "path": "artifacts/references/ready-nemu.so",
+      "provenance_verified": true,
+      "sha256": "c40a0452ede258017b61914f2de5a3de955cf8df2c9304096300410093a0d844",
+      "sha256_verified": true,
+      "size_bytes": 1532456
+    },
+    "path": "artifacts/references/ready-nemu.so",
+    "provenance_verified": true,
+    "sha256": "c40a0452ede258017b61914f2de5a3de955cf8df2c9304096300410093a0d844",
+    "sha256_verified": true,
+    "size_bytes": 1532456
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "PtwCache 对 L0 hit 的 stage1 响应直接使用当前 check 级请求的实时 l0cfs 而非随该响应锁存的 bitmap 检查结果：PageTableCache.scala:528 的 l0BitmapCheckResult/l0cfs（605-610）属于 check 级当前请求，:692 写入 check_res，:696 在 stageCheck(1).fire 锁存 resp_res，但 :829 的 io.resp.bits.stage1.entry(i).cf 用 Mux(resp_res.l0.hit, l0cfs(i), false.B) 取实时 l0cfs，而不是 resp_res.l0.bitmapCheck.get.cfs（:739 已把锁存值接到 toFsm）；:553 的 hitVec 与 :566 的 l0bitmapreg 虽被锁存，cf 却未随之锁存。当同一周期前后两个 L0 hit 请求进入 check/stage1 流水（repro_ld/repro_st 的 pair store+load）时，先发请求的 stage1 响应携带了后发请求的 cf 向量。MBMC bitmap check 开启时（mbmc.BME=1, CMODE=0），L2TLB.scala:713 的 bitmap_enable 生效，:719 把 L1 响应转为 sector 响应；L2TLB.scala:848/880 的 cf_equal 与 :881 的 valididx 用 cf 相等判定 sibling lane 有效（MMUBundle.scala:220 addr_low_hit=valididx(vpn(2,0))）。被 bitmap 拒绝的 lane 5（PA 0x80305000/0x8030d000）因 cf 被串用而被 L1 DTLB 当作有效，绕过 PageTableWalker.scala:166-167/1257-1259 将 bitmap_checkfailed 并入 access fault 的路径，使本应触发 access fault 的 store/load 正常完成。",
+  "run": "run",
+  "run_targets": [
+    {
+      "run": "repro_ld.bin-nemu",
+      "target_pc": "0x80000238"
+    },
+    {
+      "run": "repro_ld.bin-nodiff",
+      "target_pc": "0x80000238"
+    },
+    {
+      "run": "repro_st.bin-nemu",
+      "target_pc": "0x80000240"
+    },
+    {
+      "run": "repro_st.bin-nodiff",
+      "target_pc": "0x8000024c"
+    },
+    {
+      "run": "control.bin-nemu",
+      "target_pc": "0x80000248"
+    },
+    {
+      "run": "control.bin-nodiff",
+      "target_pc": "0x80000248"
+    }
+  ],
+  "runs": [
+    {
+      "_run_dir": "repro_ld.bin-nodiff",
+      "assertions": [],
+      "base_outcome": "bad_trap",
+      "command": [
+        "artifacts/emulator/emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config-c1-tvcd-th16-db1",
+        "-i",
+        "case/programs/bin/repro_ld.bin",
+        "--no-diff",
+        "-C",
+        "200000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/repro_ld.bin-nodiff.vcd"
+      ],
+      "diffs": [],
+      "difftest_enabled": false,
+      "duration_seconds": 56.924,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "KunminghuV2Config",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "9c53db086a",
+        "log_config": "KunminghuV2Config",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Shared index row is verified; build log records config=KunminghuV2Config threads=16 trace=1 difftest=1 chisel=1, --num-cores 1, --enable-difftest, make complete and rc=0; embedded marker Core 0's Commit SHA is: 9c53db086a, dirty: 0; SHA256 verified.",
+        "observed_commit": "9c53db086a",
+        "observed_config": "KunminghuV2Config",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config-c1-tvcd-th16-db1",
+        "required_commit": "9c53db086a3b5bfe7a95a57e18de0e9662d64a38",
+        "required_config": "KunminghuV2Config",
+        "required_cores": "1",
+        "sha": "9c53db086a3b5bfe7a95a57e18de0e9662d64a38",
+        "sha256": "7ac5f2f8e34985e5d88b974c4660002f0750bfcc8add5b0fa1f6d406a7223e92",
+        "size_bytes": 296821848,
+        "source": "artifacts/legacy-build verified row (emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config); copied build binary and build log",
+        "status": "matched",
+        "target": "emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config-c1-tvcd-th16-db1",
+        "threads": "16",
+        "trace": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 1488,
+          "text": "[PERF ][time=                7022] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    4"
+        },
+        {
+          "line": 6060,
+          "text": "[PERF ][time=                7022] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 27923,
+          "text": "Core  0's Commit SHA is: 9c53db086a, dirty: 0"
+        },
+        {
+          "line": 27926,
+          "text": "Core 0: HIT BAD TRAP at pc = 0x800002ac"
+        },
+        {
+          "line": 27927,
+          "text": "Core-0 instrCnt = 6,457, cycleCnt = 7,017, IPC = 0.920194"
+        }
+      ],
+      "exit_code": 1,
+      "kind": "raw",
+      "log": "run/runs/repro_ld.bin-nodiff/emu.log",
+      "metrics": {
+        "cycleCnt": 7017,
+        "instrCnt": 6457,
+        "pc": "0x800002ac",
+        "terminal_event": "HIT BAD TRAP"
+      },
+      "model": "selfcheck",
+      "origin": "case/attachments/issue-7031/attachment/repro_ld.bin",
+      "outcome": "bad_trap",
+      "program": "case/programs/bin/repro_ld.bin",
+      "reference": null,
+      "selfcheck": null,
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 1800.0,
+      "verified_embedded_commit": "9c53db086a",
+      "verified_sha256": "7ac5f2f8e34985e5d88b974c4660002f0750bfcc8add5b0fa1f6d406a7223e92",
+      "wave": {
+        "full": {
+          "bytes": 1584554670,
+          "capture_command": [
+            "artifacts/emulator/emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config-c1-tvcd-th16-db1",
+            "-i",
+            "case/programs/bin/repro_ld.bin",
+            "--no-diff",
+            "-C",
+            "200000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/repro_ld.bin-nodiff.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/repro_ld.bin-nodiff.vcd",
+          "path": "run/wave_full/repro_ld.bin-nodiff.vcd",
+          "run_relative_path": "repro_ld.bin-nodiff.vcd",
+          "sha256": "2baf33fc113853ea019e83634d15066b28013a51d68faf471c0913cfeba098e2",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-22T16:31:45+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-22T16:31:45+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    },
+    {
+      "_run_dir": "repro_st.bin-nodiff",
+      "assertions": [],
+      "base_outcome": "unknown_exit",
+      "command": [
+        "artifacts/emulator/emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config-c1-tvcd-th16-db1",
+        "-i",
+        "case/programs/bin/repro_st.bin",
+        "--no-diff",
+        "-C",
+        "200000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/repro_st.bin-nodiff.vcd"
+      ],
+      "diffs": [],
+      "difftest_enabled": false,
+      "duration_seconds": 72.488,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "KunminghuV2Config",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "9c53db086a",
+        "log_config": "KunminghuV2Config",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Shared index row is verified; build log records config=KunminghuV2Config threads=16 trace=1 difftest=1 chisel=1, --num-cores 1, --enable-difftest, make complete and rc=0; embedded marker Core 0's Commit SHA is: 9c53db086a, dirty: 0; SHA256 verified.",
+        "observed_commit": "9c53db086a",
+        "observed_config": "KunminghuV2Config",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config-c1-tvcd-th16-db1",
+        "required_commit": "9c53db086a3b5bfe7a95a57e18de0e9662d64a38",
+        "required_config": "KunminghuV2Config",
+        "required_cores": "1",
+        "sha": "9c53db086a3b5bfe7a95a57e18de0e9662d64a38",
+        "sha256": "7ac5f2f8e34985e5d88b974c4660002f0750bfcc8add5b0fa1f6d406a7223e92",
+        "size_bytes": 296821848,
+        "source": "artifacts/legacy-build verified row (emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config); copied build binary and build log",
+        "status": "matched",
+        "target": "emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config-c1-tvcd-th16-db1",
+        "threads": "16",
+        "trace": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 5,
+          "text": "Core  0's Commit SHA is: 9c53db086a, dirty: 0"
+        },
+        {
+          "line": 8,
+          "text": "Core 0: ABORT at pc = 0x800002c8"
+        },
+        {
+          "line": 9,
+          "text": "Core-0 instrCnt = 6,455, cycleCnt = 7,055, IPC = 0.914954"
+        }
+      ],
+      "exit_code": 1,
+      "kind": "raw",
+      "log": "run/runs/repro_st.bin-nodiff/emu.log",
+      "metrics": {
+        "cycleCnt": 7055,
+        "instrCnt": 6455,
+        "pc": "0x800002c8",
+        "terminal_event": "ABORT"
+      },
+      "model": "selfcheck",
+      "origin": "case/attachments/issue-7031/attachment/repro_st.bin",
+      "outcome": "unknown_exit",
+      "program": "case/programs/bin/repro_st.bin",
+      "reference": null,
+      "selfcheck": null,
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 1800.0,
+      "verified_embedded_commit": "9c53db086a",
+      "verified_sha256": "7ac5f2f8e34985e5d88b974c4660002f0750bfcc8add5b0fa1f6d406a7223e92",
+      "wave": {
+        "full": {
+          "bytes": 1592459276,
+          "capture_command": [
+            "artifacts/emulator/emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config-c1-tvcd-th16-db1",
+            "-i",
+            "case/programs/bin/repro_st.bin",
+            "--no-diff",
+            "-C",
+            "200000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/repro_st.bin-nodiff.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/repro_st.bin-nodiff.vcd",
+          "path": "run/wave_full/repro_st.bin-nodiff.vcd",
+          "run_relative_path": "repro_st.bin-nodiff.vcd",
+          "sha256": "9f0765a0b0448525b21408083647ebcf03a972f172122f487fe67ba2d763c1d0",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-22T16:31:45+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-22T16:31:45+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    },
+    {
+      "_run_dir": "control.bin-nodiff",
+      "assertions": [],
+      "base_outcome": "good_trap",
+      "command": [
+        "artifacts/emulator/emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config-c1-tvcd-th16-db1",
+        "-i",
+        "case/programs/bin/control.bin",
+        "--no-diff",
+        "-C",
+        "200000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/control.bin-nodiff.vcd"
+      ],
+      "diffs": [],
+      "difftest_enabled": false,
+      "duration_seconds": 72.932,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "KunminghuV2Config",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "9c53db086a",
+        "log_config": "KunminghuV2Config",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Shared index row is verified; build log records config=KunminghuV2Config threads=16 trace=1 difftest=1 chisel=1, --num-cores 1, --enable-difftest, make complete and rc=0; embedded marker Core 0's Commit SHA is: 9c53db086a, dirty: 0; SHA256 verified.",
+        "observed_commit": "9c53db086a",
+        "observed_config": "KunminghuV2Config",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config-c1-tvcd-th16-db1",
+        "required_commit": "9c53db086a3b5bfe7a95a57e18de0e9662d64a38",
+        "required_config": "KunminghuV2Config",
+        "required_cores": "1",
+        "sha": "9c53db086a3b5bfe7a95a57e18de0e9662d64a38",
+        "sha256": "7ac5f2f8e34985e5d88b974c4660002f0750bfcc8add5b0fa1f6d406a7223e92",
+        "size_bytes": 296821848,
+        "source": "artifacts/legacy-build verified row (emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config); copied build binary and build log",
+        "status": "matched",
+        "target": "emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config-c1-tvcd-th16-db1",
+        "threads": "16",
+        "trace": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 1488,
+          "text": "[PERF ][time=                7164] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    4"
+        },
+        {
+          "line": 6060,
+          "text": "[PERF ][time=                7164] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 27923,
+          "text": "Core  0's Commit SHA is: 9c53db086a, dirty: 0"
+        },
+        {
+          "line": 27926,
+          "text": "Core 0: HIT GOOD TRAP at pc = 0x8000029c"
+        },
+        {
+          "line": 27927,
+          "text": "Core-0 instrCnt = 6,463, cycleCnt = 7,159, IPC = 0.902780"
+        }
+      ],
+      "exit_code": 0,
+      "kind": "raw",
+      "log": "run/runs/control.bin-nodiff/emu.log",
+      "metrics": {
+        "cycleCnt": 7159,
+        "instrCnt": 6463,
+        "pc": "0x8000029c",
+        "terminal_event": "HIT GOOD TRAP"
+      },
+      "model": "selfcheck",
+      "origin": "case/attachments/issue-7031/attachment/control.bin",
+      "outcome": "good_trap",
+      "program": "case/programs/bin/control.bin",
+      "reference": null,
+      "selfcheck": null,
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 1800.0,
+      "verified_embedded_commit": "9c53db086a",
+      "verified_sha256": "7ac5f2f8e34985e5d88b974c4660002f0750bfcc8add5b0fa1f6d406a7223e92",
+      "wave": {
+        "full": {
+          "bytes": 1614434604,
+          "capture_command": [
+            "artifacts/emulator/emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config-c1-tvcd-th16-db1",
+            "-i",
+            "case/programs/bin/control.bin",
+            "--no-diff",
+            "-C",
+            "200000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/control.bin-nodiff.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/control.bin-nodiff.vcd",
+          "path": "run/wave_full/control.bin-nodiff.vcd",
+          "run_relative_path": "control.bin-nodiff.vcd",
+          "sha256": "216d078c6048c30968ea9a008a94044749a7621fdcc2fb4a5bfbf91c62b4b8f3",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-22T16:31:45+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-22T16:31:45+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    },
+    {
+      "_run_dir": "repro_ld.bin-nemu",
+      "assertions": [],
+      "base_outcome": "diff_mismatch",
+      "command": [
+        "artifacts/emulator/emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config-c1-tvcd-th16-db1",
+        "-i",
+        "case/programs/bin/repro_ld.bin",
+        "--diff",
+        "artifacts/references/ready-nemu.so",
+        "-C",
+        "400000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/repro_ld.bin-nemu.vcd"
+      ],
+      "diffs": [
+        {
+          "pc": "0x0080000094",
+          "register": "a3",
+          "right": "0x0000000000000000",
+          "wrong": "0x5a5a00008030d000"
+        },
+        {
+          "pc": "0x0080000094",
+          "register": "mode",
+          "right": "0x0000000000000003",
+          "wrong": "0x0000000000000001"
+        },
+        {
+          "pc": "0x0080000094",
+          "register": "mstatus",
+          "right": "0x0000040a00000800",
+          "wrong": "0x0000000a00000080"
+        },
+        {
+          "pc": "0x0080000094",
+          "register": "mepc",
+          "right": "0x0000000080000244",
+          "wrong": "0x000000008000023c"
+        },
+        {
+          "pc": "0x0080000094",
+          "register": "mtval",
+          "right": "0x000000008060d000",
+          "wrong": "0x0000000080605000"
+        },
+        {
+          "pc": "0x0080000094",
+          "register": "mcause",
+          "right": "0x0000000000000005",
+          "wrong": "0x0000000000000007"
+        }
+      ],
+      "difftest_enabled": true,
+      "duration_seconds": 69.885,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "KunminghuV2Config",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "9c53db086a",
+        "log_config": "KunminghuV2Config",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Shared index row is verified; build log records config=KunminghuV2Config threads=16 trace=1 difftest=1 chisel=1, --num-cores 1, --enable-difftest, make complete and rc=0; embedded marker Core 0's Commit SHA is: 9c53db086a, dirty: 0; SHA256 verified.",
+        "observed_commit": "9c53db086a",
+        "observed_config": "KunminghuV2Config",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config-c1-tvcd-th16-db1",
+        "required_commit": "9c53db086a3b5bfe7a95a57e18de0e9662d64a38",
+        "required_config": "KunminghuV2Config",
+        "required_cores": "1",
+        "sha": "9c53db086a3b5bfe7a95a57e18de0e9662d64a38",
+        "sha256": "7ac5f2f8e34985e5d88b974c4660002f0750bfcc8add5b0fa1f6d406a7223e92",
+        "size_bytes": 296821848,
+        "source": "artifacts/legacy-build verified row (emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config); copied build binary and build log",
+        "status": "matched",
+        "target": "emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config-c1-tvcd-th16-db1",
+        "threads": "16",
+        "trace": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 5,
+          "text": "Core  0's Commit SHA is: 9c53db086a, dirty: 0"
+        },
+        {
+          "line": 187,
+          "text": "     a3 different at pc = 0x0080000094, right = 0x0000000000000000, wrong = 0x5a5a00008030d000"
+        },
+        {
+          "line": 188,
+          "text": "   mode different at pc = 0x0080000094, right = 0x0000000000000003, wrong = 0x0000000000000001"
+        },
+        {
+          "line": 189,
+          "text": "mstatus different at pc = 0x0080000094, right = 0x0000040a00000800, wrong = 0x0000000a00000080"
+        },
+        {
+          "line": 190,
+          "text": "   mepc different at pc = 0x0080000094, right = 0x0000000080000244, wrong = 0x000000008000023c"
+        },
+        {
+          "line": 191,
+          "text": "  mtval different at pc = 0x0080000094, right = 0x000000008060d000, wrong = 0x0000000080605000"
+        },
+        {
+          "line": 192,
+          "text": " mcause different at pc = 0x0080000094, right = 0x0000000000000005, wrong = 0x0000000000000007"
+        },
+        {
+          "line": 193,
+          "text": "Core 0: ABORT at pc = 0x80000094"
+        },
+        {
+          "line": 194,
+          "text": "Core-0 instrCnt = 6,438, cycleCnt = 6,935, IPC = 0.928335"
+        }
+      ],
+      "exit_code": 1,
+      "kind": "raw",
+      "log": "run/runs/repro_ld.bin-nemu/emu.log",
+      "metrics": {
+        "cycleCnt": 6935,
+        "instrCnt": 6438,
+        "pc": "0x80000094",
+        "terminal_event": "ABORT"
+      },
+      "model": "nemu",
+      "origin": "case/attachments/issue-7031/attachment/repro_ld.bin",
+      "outcome": "diff_mismatch",
+      "program": "case/programs/bin/repro_ld.bin",
+      "reference": {
+        "commit": "de1cb67b1a1d1c946ac0e985b869e04470d1719e",
+        "commit_source": "user_supplied_unverified",
+        "commit_verified": false,
+        "model": "nemu",
+        "path": "artifacts/references/ready-nemu.so",
+        "sha256": "c40a0452ede258017b61914f2de5a3de955cf8df2c9304096300410093a0d844",
+        "sha256_verified": true,
+        "size_bytes": 1532456
+      },
+      "selfcheck": null,
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 3600.0,
+      "verified_embedded_commit": "9c53db086a",
+      "verified_sha256": "7ac5f2f8e34985e5d88b974c4660002f0750bfcc8add5b0fa1f6d406a7223e92",
+      "wave": {
+        "full": {
+          "bytes": 1566754025,
+          "capture_command": [
+            "artifacts/emulator/emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config-c1-tvcd-th16-db1",
+            "-i",
+            "case/programs/bin/repro_ld.bin",
+            "--diff",
+            "artifacts/references/ready-nemu.so",
+            "-C",
+            "400000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/repro_ld.bin-nemu.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/repro_ld.bin-nemu.vcd",
+          "path": "run/wave_full/repro_ld.bin-nemu.vcd",
+          "run_relative_path": "repro_ld.bin-nemu.vcd",
+          "sha256": "fce471dbe9e867fe41c0df323ed6cf36d554ce1ed51553fc8476af8734838641",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-22T16:31:45+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-22T16:31:45+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    },
+    {
+      "_run_dir": "repro_st.bin-nemu",
+      "assertions": [],
+      "base_outcome": "unknown_exit",
+      "command": [
+        "artifacts/emulator/emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config-c1-tvcd-th16-db1",
+        "-i",
+        "case/programs/bin/repro_st.bin",
+        "--diff",
+        "artifacts/references/ready-nemu.so",
+        "-C",
+        "400000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/repro_st.bin-nemu.vcd"
+      ],
+      "diffs": [],
+      "difftest_enabled": true,
+      "duration_seconds": 58.902,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "KunminghuV2Config",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "9c53db086a",
+        "log_config": "KunminghuV2Config",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Shared index row is verified; build log records config=KunminghuV2Config threads=16 trace=1 difftest=1 chisel=1, --num-cores 1, --enable-difftest, make complete and rc=0; embedded marker Core 0's Commit SHA is: 9c53db086a, dirty: 0; SHA256 verified.",
+        "observed_commit": "9c53db086a",
+        "observed_config": "KunminghuV2Config",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config-c1-tvcd-th16-db1",
+        "required_commit": "9c53db086a3b5bfe7a95a57e18de0e9662d64a38",
+        "required_config": "KunminghuV2Config",
+        "required_cores": "1",
+        "sha": "9c53db086a3b5bfe7a95a57e18de0e9662d64a38",
+        "sha256": "7ac5f2f8e34985e5d88b974c4660002f0750bfcc8add5b0fa1f6d406a7223e92",
+        "size_bytes": 296821848,
+        "source": "artifacts/legacy-build verified row (emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config); copied build binary and build log",
+        "status": "matched",
+        "target": "emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config-c1-tvcd-th16-db1",
+        "threads": "16",
+        "trace": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 5,
+          "text": "Core  0's Commit SHA is: 9c53db086a, dirty: 0"
+        },
+        {
+          "line": 16,
+          "text": "Core 0: ABORT at pc = 0x8000005c"
+        },
+        {
+          "line": 17,
+          "text": "Core-0 instrCnt = 6,424, cycleCnt = 6,796, IPC = 0.945262"
+        }
+      ],
+      "exit_code": 1,
+      "kind": "raw",
+      "log": "run/runs/repro_st.bin-nemu/emu.log",
+      "metrics": {
+        "cycleCnt": 6796,
+        "instrCnt": 6424,
+        "pc": "0x8000005c",
+        "terminal_event": "ABORT"
+      },
+      "model": "nemu",
+      "origin": "case/attachments/issue-7031/attachment/repro_st.bin",
+      "outcome": "unknown_exit",
+      "program": "case/programs/bin/repro_st.bin",
+      "reference": {
+        "commit": "de1cb67b1a1d1c946ac0e985b869e04470d1719e",
+        "commit_source": "user_supplied_unverified",
+        "commit_verified": false,
+        "model": "nemu",
+        "path": "artifacts/references/ready-nemu.so",
+        "sha256": "c40a0452ede258017b61914f2de5a3de955cf8df2c9304096300410093a0d844",
+        "sha256_verified": true,
+        "size_bytes": 1532456
+      },
+      "selfcheck": null,
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 3600.0,
+      "verified_embedded_commit": "9c53db086a",
+      "verified_sha256": "7ac5f2f8e34985e5d88b974c4660002f0750bfcc8add5b0fa1f6d406a7223e92",
+      "wave": {
+        "full": {
+          "bytes": 1537741718,
+          "capture_command": [
+            "artifacts/emulator/emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config-c1-tvcd-th16-db1",
+            "-i",
+            "case/programs/bin/repro_st.bin",
+            "--diff",
+            "artifacts/references/ready-nemu.so",
+            "-C",
+            "400000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/repro_st.bin-nemu.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/repro_st.bin-nemu.vcd",
+          "path": "run/wave_full/repro_st.bin-nemu.vcd",
+          "run_relative_path": "repro_st.bin-nemu.vcd",
+          "sha256": "08ffc8b77681def509242578b82f0500ad59997528095dc8e5f11c0d1d70b5cc",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-22T16:31:45+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-22T16:31:45+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    },
+    {
+      "_run_dir": "control.bin-nemu",
+      "assertions": [],
+      "base_outcome": "good_trap",
+      "command": [
+        "artifacts/emulator/emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config-c1-tvcd-th16-db1",
+        "-i",
+        "case/programs/bin/control.bin",
+        "--diff",
+        "artifacts/references/ready-nemu.so",
+        "-C",
+        "400000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/control.bin-nemu.vcd"
+      ],
+      "diffs": [],
+      "difftest_enabled": true,
+      "duration_seconds": 73.182,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "KunminghuV2Config",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "9c53db086a",
+        "log_config": "KunminghuV2Config",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Shared index row is verified; build log records config=KunminghuV2Config threads=16 trace=1 difftest=1 chisel=1, --num-cores 1, --enable-difftest, make complete and rc=0; embedded marker Core 0's Commit SHA is: 9c53db086a, dirty: 0; SHA256 verified.",
+        "observed_commit": "9c53db086a",
+        "observed_config": "KunminghuV2Config",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config-c1-tvcd-th16-db1",
+        "required_commit": "9c53db086a3b5bfe7a95a57e18de0e9662d64a38",
+        "required_config": "KunminghuV2Config",
+        "required_cores": "1",
+        "sha": "9c53db086a3b5bfe7a95a57e18de0e9662d64a38",
+        "sha256": "7ac5f2f8e34985e5d88b974c4660002f0750bfcc8add5b0fa1f6d406a7223e92",
+        "size_bytes": 296821848,
+        "source": "artifacts/legacy-build verified row (emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config); copied build binary and build log",
+        "status": "matched",
+        "target": "emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config-c1-tvcd-th16-db1",
+        "threads": "16",
+        "trace": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 1488,
+          "text": "[PERF ][time=                7164] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    4"
+        },
+        {
+          "line": 6060,
+          "text": "[PERF ][time=                7164] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 27923,
+          "text": "Core  0's Commit SHA is: 9c53db086a, dirty: 0"
+        },
+        {
+          "line": 27928,
+          "text": "Core 0: HIT GOOD TRAP at pc = 0x8000029c"
+        },
+        {
+          "line": 27929,
+          "text": "Core-0 instrCnt = 6,463, cycleCnt = 7,159, IPC = 0.902780"
+        }
+      ],
+      "exit_code": 0,
+      "kind": "raw",
+      "log": "run/runs/control.bin-nemu/emu.log",
+      "metrics": {
+        "cycleCnt": 7159,
+        "instrCnt": 6463,
+        "pc": "0x8000029c",
+        "terminal_event": "HIT GOOD TRAP"
+      },
+      "model": "nemu",
+      "origin": "case/attachments/issue-7031/attachment/control.bin",
+      "outcome": "good_trap",
+      "program": "case/programs/bin/control.bin",
+      "reference": {
+        "commit": "de1cb67b1a1d1c946ac0e985b869e04470d1719e",
+        "commit_source": "user_supplied_unverified",
+        "commit_verified": false,
+        "model": "nemu",
+        "path": "artifacts/references/ready-nemu.so",
+        "sha256": "c40a0452ede258017b61914f2de5a3de955cf8df2c9304096300410093a0d844",
+        "sha256_verified": true,
+        "size_bytes": 1532456
+      },
+      "selfcheck": null,
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 3600.0,
+      "verified_embedded_commit": "9c53db086a",
+      "verified_sha256": "7ac5f2f8e34985e5d88b974c4660002f0750bfcc8add5b0fa1f6d406a7223e92",
+      "wave": {
+        "full": {
+          "bytes": 1614428229,
+          "capture_command": [
+            "artifacts/emulator/emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config-c1-tvcd-th16-db1",
+            "-i",
+            "case/programs/bin/control.bin",
+            "--diff",
+            "artifacts/references/ready-nemu.so",
+            "-C",
+            "400000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/control.bin-nemu.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/control.bin-nemu.vcd",
+          "path": "run/wave_full/control.bin-nemu.vcd",
+          "run_relative_path": "control.bin-nemu.vcd",
+          "sha256": "be2e70d6988c569eeac786528d12a132216783fbc5a5984d7f5e922ee7110e65",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-22T16:31:45+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-22T16:31:45+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "seconds": 404.313,
+  "semantic_verdict": "matches_issue",
+  "short_commit": "9c53db086a",
+  "verdict": "reproduced",
+  "warnings": [
+    "原始附件 ptwcache-l0-cf.zip 仅提供 raw BIN 与共享汇编源 repro.S/build.sh，未提供 ELF；包内 ELF/disasm 由已验证 .s 重建（elf_kind=reconstructed），三个重建 BIN 均与原始附件 BIN 逐字节一致（cmp -s 与 SHA256 均通过）。",
+    "repro_st.s 与 control.s 正文与 repro_ld.s 相同，仅文件头分别追加 `#define SKEW 1` 与 `#define CTL_SEP 1`（原构建通过 -DSKEW=1 / -DCTL_SEP 选择变体）。",
+    "issue description 未指定 EMU_THREADS/EMU_TRACE；本次使用同 RTL commit 9c53db086a、CONFIG=KunminghuV2Config、NUM_CORES=1 的共享 verified legacy-build EMU（EMU_THREADS=16、EMU_TRACE=1 VCD、WITH_CHISELDB=1、difftest=1），属构建选项差异，不影响 RTL commit/config/core 数匹配。",
+    "NEMU 参考库按 issue Environment 从 NEMU de1cb67b1a1d1c946ac0e985b869e04470d1719e 的精确 git tree 构建，配置为 riscv64-xs-ref_defconfig 各层加 CONFIG_RV_MBMC=y；因宿主 GCC 13.3.0 静态 libstdc++ 在 difftest_finish() dlclose 时崩溃，使用相同 NEMU 对象以 -Wl,-z,nodelete 重链（emulation/config 未改变，详见 artifacts/references/provenance.json 与 relink.log）。",
+    "run_emu 的结果分类器未把 ABORT / store-commit mismatch 映射到 diff_mismatch，故 repro_st.bin-nemu 与 repro_st.bin-nodiff 的 outcome 记为 unknown_exit；对应 emu.log 中实际终端事件为 Mismatch for store commits + ABORT 与 ABORT at pc=0x800002c8，证据以日志为准。",
+    "RISC-V 标准手册未定义 mbmc/bitmap check（CSR 0xbc2 位于 custom read/write 段 0xBC0-0xBFF），规范分析 overall_verdict=not_covered；缺陷依据是实现自身契约（RTL/NEMU 均将 bitmap 失败映射为 access fault）。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 1584554670,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "7ac5f2f8e34985e5d88b974c4660002f0750bfcc8add5b0fa1f6d406a7223e92",
+        "format": "vcd",
+        "path": "run/wave_full/repro_ld.bin-nodiff.vcd",
+        "program": "repro_ld.bin",
+        "purged": true,
+        "run": "repro_ld.bin-nodiff",
+        "sha256": "2baf33fc113853ea019e83634d15066b28013a51d68faf471c0913cfeba098e2",
+        "source_run": "run/runs/repro_ld.bin-nodiff/emu.log",
+        "purged_at": "2026-12-22T16:31:45+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      {
+        "bytes": 1592459276,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "7ac5f2f8e34985e5d88b974c4660002f0750bfcc8add5b0fa1f6d406a7223e92",
+        "format": "vcd",
+        "path": "run/wave_full/repro_st.bin-nodiff.vcd",
+        "program": "repro_st.bin",
+        "purged": true,
+        "run": "repro_st.bin-nodiff",
+        "sha256": "9f0765a0b0448525b21408083647ebcf03a972f172122f487fe67ba2d763c1d0",
+        "source_run": "run/runs/repro_st.bin-nodiff/emu.log",
+        "purged_at": "2026-12-22T16:31:45+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      {
+        "bytes": 1614434604,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "7ac5f2f8e34985e5d88b974c4660002f0750bfcc8add5b0fa1f6d406a7223e92",
+        "format": "vcd",
+        "path": "run/wave_full/control.bin-nodiff.vcd",
+        "program": "control.bin",
+        "purged": true,
+        "run": "control.bin-nodiff",
+        "sha256": "216d078c6048c30968ea9a008a94044749a7621fdcc2fb4a5bfbf91c62b4b8f3",
+        "source_run": "run/runs/control.bin-nodiff/emu.log",
+        "purged_at": "2026-12-22T16:31:45+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      {
+        "bytes": 1566754025,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "7ac5f2f8e34985e5d88b974c4660002f0750bfcc8add5b0fa1f6d406a7223e92",
+        "format": "vcd",
+        "path": "run/wave_full/repro_ld.bin-nemu.vcd",
+        "program": "repro_ld.bin",
+        "purged": true,
+        "run": "repro_ld.bin-nemu",
+        "sha256": "fce471dbe9e867fe41c0df323ed6cf36d554ce1ed51553fc8476af8734838641",
+        "source_run": "run/runs/repro_ld.bin-nemu/emu.log",
+        "purged_at": "2026-12-22T16:31:45+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      {
+        "bytes": 1537741718,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "7ac5f2f8e34985e5d88b974c4660002f0750bfcc8add5b0fa1f6d406a7223e92",
+        "format": "vcd",
+        "path": "run/wave_full/repro_st.bin-nemu.vcd",
+        "program": "repro_st.bin",
+        "purged": true,
+        "run": "repro_st.bin-nemu",
+        "sha256": "08ffc8b77681def509242578b82f0500ad59997528095dc8e5f11c0d1d70b5cc",
+        "source_run": "run/runs/repro_st.bin-nemu/emu.log",
+        "purged_at": "2026-12-22T16:31:45+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      {
+        "bytes": 1614428229,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "7ac5f2f8e34985e5d88b974c4660002f0750bfcc8add5b0fa1f6d406a7223e92",
+        "format": "vcd",
+        "path": "run/wave_full/control.bin-nemu.vcd",
+        "program": "control.bin",
+        "purged": true,
+        "run": "control.bin-nemu",
+        "sha256": "be2e70d6988c569eeac786528d12a132216783fbc5a5984d7f5e922ee7110e65",
+        "source_run": "run/runs/control.bin-nemu/emu.log",
+        "purged_at": "2026-12-22T16:31:45+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "purged": true,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/repro_ld.bin-nodiff_window.vcd",
+    "window_waveforms": [
+      "run/wave/repro_ld.bin-nodiff_window.vcd",
+      "run/wave/repro_st.bin-nodiff_window.vcd",
+      "run/wave/control.bin-nodiff_window.vcd",
+      "run/wave/repro_ld.bin-nemu_window.vcd",
+      "run/wave/repro_st.bin-nemu_window.vcd",
+      "run/wave/control.bin-nemu_window.vcd"
+    ],
+    "purged_at": "2026-12-22T16:31:45+08:00",
+    "purge_reason": "analysis_and_report_complete",
+    "purged_full_waveforms": [
+      "run/wave_full/control.bin-nemu.vcd",
+      "run/wave_full/control.bin-nodiff.vcd",
+      "run/wave_full/repro_ld.bin-nemu.vcd",
+      "run/wave_full/repro_ld.bin-nodiff.vcd",
+      "run/wave_full/repro_st.bin-nemu.vcd",
+      "run/wave_full/repro_st.bin-nodiff.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1
+}

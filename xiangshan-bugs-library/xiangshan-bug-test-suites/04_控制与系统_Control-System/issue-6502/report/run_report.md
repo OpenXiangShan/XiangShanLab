@@ -1,5 +1,30 @@
 # #6502 NMIE=0 时 delegated S-mode 异常触发 critical error · reproduced
 
+## 触发条件合取式
+
+(DefaultConfig)
+∧ (NUM_CORES=1)
+∧ (RTL commit=2acbf327cf7fb514593acc00d4c41117ec499e08)
+∧ (medeleg[9]=1)
+∧ (stvec=0x80000170)
+∧ (mnstatus.NMIE=0)
+∧ (mnstatus.NMIE 由 M-mode 执行 csrc 0x744,8 清零)
+∧ (执行 ecall 时特权级=S)
+∧ (执行 PC 0x800000e4 的 ecall)
+∧ (ecall 产生 exception cause=9)
+∧ (trap 委托目标为 HS-mode)
+∧ (TrapHandleModule 判定 handleTrapUnderHS=1)
+∧ (TrapHandleModule 判定 trapToHS=1)
+∧ (trapEntryHSEvent.isModeHS=1)
+∧ (NewCSR 以 mnstatus.regOut.NMIE=0 门控 trapEntryHSEvent.valid)
+∧ (trapEntryHSEvent.valid=0)
+∧ (criticalErrors 条件 csr_dbltrp_inMN 因 !NMIE 且 hasTrap 成立)
+∧ (criticalErrorState=1)
+∧ (Rob blockCommit=1)
+
+完整规则：
+(DefaultConfig) ∧ (NUM_CORES=1) ∧ (RTL commit=2acbf327cf7fb514593acc00d4c41117ec499e08) ∧ (medeleg[9]=1) ∧ (stvec=0x80000170) ∧ (mnstatus.NMIE=0) ∧ (mnstatus.NMIE 由 M-mode 执行 csrc 0x744,8 清零) ∧ (执行 ecall 时特权级=S) ∧ (执行 PC 0x800000e4 的 ecall) ∧ (ecall 产生 exception cause=9) ∧ (trap 委托目标为 HS-mode) ∧ (TrapHandleModule 判定 handleTrapUnderHS=1) ∧ (TrapHandleModule 判定 trapToHS=1) ∧ (trapEntryHSEvent.isModeHS=1) ∧ (NewCSR 以 mnstatus.regOut.NMIE=0 门控 trapEntryHSEvent.valid) ∧ (trapEntryHSEvent.valid=0) ∧ (criticalErrors 条件 csr_dbltrp_inMN 因 !NMIE 且 hasTrap 成立) ∧ (criticalErrorState=1) ∧ (Rob blockCommit=1) ⇒ 应陷入 stvec=0x80000170 并更新 scause=0x9、sepc=0x800000e4，sret 后继续执行 S-mode 代码并输出 RESULT: OK
+
 ## 结论摘要
 
 - 判定：`reproduced`；`reproduced=true`；`program_reproduced=true`；`is_rtl_bug=true`；`deliver=true`

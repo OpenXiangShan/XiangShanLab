@@ -1,0 +1,6 @@
+- Removed unnecessary vector load/store counts and related logic from IssueBlockParams and SchdBlockParams.
+- Simplified memory queue handling by eliminating vector-specific checks in IssueQueue and OthersEntry.
+- Updated exception handling in Rob to remove vector-specific fields and ensure proper handling of vector exceptions.
+- Refactored Exu and VecFuConfig to streamline vector function type checks and removed deprecated configurations.
+- Cleaned up LSQWrapper and VirtualLoadQueue to remove vector-specific flags and conditions.
+- General code cleanup to improve readability and maintainability.

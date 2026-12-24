@@ -1,0 +1,43 @@
+Spike architectural control for the SAME ELF as EMU r01
+=======================================================
+Spike: /nfs/home/pangyeming/oracles/spike-02b1dc1/bin/spike
+Source commit: 02b1dc182164bb73b19b050676dd89f0834f8b2e
+ELF: /nfs/home/pangyeming/.xs-verify/evidence/v3-fault-pte-global-probe/v3-fault-pte-global-probe-r01/r01/probe.elf
+ELF SHA-256: 53f6afc210eafd48023e8e02dfb234bba5f164b5698626d7ed007a81f78f1c7b
+Image SHA-256: 2998cc50421613e6884ba24becfab2bc9a24fe98fd453a29bcd5ee76eef786b5
+hs_ld_leaf: 0x00000000800017bc (ld a0,0(a0), encoding 0x00053503)
+
+Successful invocation:
+/nfs/home/pangyeming/oracles/spike-02b1dc1/bin/spike \
+  --pc=0x80000000 --isa=rv64imah_zicntr_zihpm --priv=msu \
+  -m0x40600000:0x1000,0x80000000:0x1000000 \
+  -l --log=spike.log --instructions=3000000 probe.elf
+
+DTB must remain enabled: this Spike derives Sv39/MMU support from the DTB.
+--pc overrides the reset ROM to the ELF entry. The UARTLite address is mapped
+as a small ordinary RAM region because Spike has no Kunminghu UARTLite device.
+No custom CSR is accessed by the test. Platform-specific UART output is not
+used as the verdict; the instruction trace classifies each fixed-PC target load.
+The simulation reached the final Kunminghu-only halt instruction after main;
+this does not affect any of the 37 completed architectural observations below.
+
+Event order: identity control, then for A/B/C and G=1/G=0, xas(a,b,c), rev(a,b,c).
+a = ASID1 initial fault; b = measured second load; c = load after x0,x0 fence.
+
+Scenario                  a          b          c
+identity control          -          -          OK
+A xas G=1                 PF13       OK         OK
+A rev G=1                 PF13       OK         OK
+A xas G=0                 PF13       OK         OK
+A rev G=0                 PF13       OK         OK
+B xas G=1                 PF13       OK         OK
+B rev G=1                 PF13       OK         OK
+B xas G=0                 PF13       OK         OK
+B rev G=0                 PF13       OK         OK
+C xas G=1                 PF13       OK         OK
+C rev G=1                 PF13       OK         OK
+C xas G=0                 PF13       OK         OK
+C rev G=0                 PF13       OK         OK
+
+Trace totals: 37 target-load executions; 12 expected initial PF13; all 24 b/c
+loads per G=1/G=0 (and identity control) completed without load page fault.

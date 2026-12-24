@@ -1,0 +1,414 @@
+{
+  "actual_behavior": "On the exact matching kunminghu-v2 commit 3624cdcaa6e8db6f969120fb983d800a2d9005d7 / KunminghuV2Config / 1 core / trace-enabled EMU with --diff ready-nemu.so, case/programs/bin/raw-age-wrap.bin exits with code 1 and assertion outcome: emu.log prints Assertion failed at Ftq.sv:5753, Ftq.sv:5801 and Rob.sv:90008, then 'Core 0: ABORT at pc = 0x80000228', 'Core-0 instrCnt = 665, cycleCnt = 4,594, IPC = 0.144754'. At time 4598 the log prints the three issue assertion messages: 'Ftq received a redirect after its commit, check backend or replay', 'commPtr is before ifuWbPtr!' and 'deqPtr is older than enqPtr!'. This matches the issue's expected failure signature (assertions at time 4598, ABORT at pc 0x80000228, cycle 4594, 665 instructions).",
+  "ai_triage": {
+    "alternate_explanation": "已排除程序/工具链/参考模型问题：使用 issue 指定的精确 commit/config/cores trace-enabled EMU 和 issue 附件原始 BIN（逐字节一致重建验证），--diff ready-nemu.so 运行在 issue 报告的精确 cycle/pc/instruction count/time 触发同样的三条 FTQ 断言；RTL 源码与上游修复 050bbe89bf (Fixes #7094) 给出的机制与触发条件吻合。未单独运行 raw-control.bin，作为已知未验证项记录。",
+    "confidence": 0.99,
+    "evidence_lines": [
+      "run/runs/raw-age-wrap.bin-nemu/emu.log L5: Core  0's Commit SHA is: 3624cdcaa6, dirty: 0",
+      "run/runs/raw-age-wrap.bin-nemu/emu.log L10-L12: Assertion failed at Ftq.sv:5753, Ftq.sv:5801, Rob.sv:90008",
+      "run/runs/raw-age-wrap.bin-nemu/emu.log L14-L15: Core 0: ABORT at pc = 0x80000228; Core-0 instrCnt = 665, cycleCnt = 4,594, IPC = 0.144754",
+      "run/runs/raw-age-wrap.bin-nemu/emu.log L24-L27: time 4598 三条 Ftq 断言文本：Ftq received a redirect after its commit, check backend or replay; deqPtr is older than enqPtr!; commPtr is before ifuWbPtr!"
+    ],
+    "is_rtl_bug": true,
+    "issue_validity": "valid",
+    "matches_issue": true,
+    "semantic_verdict": "matches_issue"
+  },
+  "assertion_text": "Ftq received a redirect after its commit, check backend or replay; commPtr is before ifuWbPtr!; deqPtr is older than enqPtr! (Verilator assertions at Ftq.sv:5753, Ftq.sv:5801 and Rob.sv:90008).",
+  "case": "case",
+  "commit": "3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+  "commit_evidence": {
+    "reason": "Issue Environment gives kunminghu-v2 3624cdcaa6; local git repository resolves full SHA 3624cdcaa6e8db6f969120fb983d800a2d9005d7. Exact shared legacy-build EMU matches commit/config/cores/trace; build.log final trace=1 build records [CommitIDModule] SHA=3624cdcaa6 dirty=0, KunminghuV2Config, NUM_CORES=1, rc=0; runtime log records Core  0's Commit SHA is: 3624cdcaa6, dirty: 0. Binary SHA256 verified.",
+    "sha": "3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+    "source": "case/attachments/issue-7094/description.md (Environment: XiangShan kunminghu-v2 3624cdcaa6); artifacts/emulator/build.log; artifacts/emulator/local_index.json; runtime EMU markers"
+  },
+  "deliver": true,
+  "deterministic_evidence": "assertion",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "L3735: start emu-3624cdcaa6e8db6f969120fb983d800a2d9005d7 (config=KunminghuV2Config threads=0 trace=1 difftest=1 chisel=1)",
+      "L4413: make config=KunminghuV2Config threads=0 trace=1 difftest=1 chisel=1 jobs=16 ldflags=-static",
+      "L5979-5980: [CommitIDModule] SHA=3624cdcaa6; dirty=0",
+      "L6864: verilator ... -DNUM_CORES=1 ... -DENABLE_CHISEL_DB ... -DEMU_THREAD=0 ... --trace --threads 16 --threads-dpi all ... -o build/verilator-compile/emu",
+      "L6882-6883: make complete; unshare/make rc=0 timeout=False"
+    ],
+    "build_status": "done",
+    "chiseldb": "1",
+    "commit_verified": true,
+    "config": "KunminghuV2Config",
+    "config_evidence_file": "artifacts/emulator/local_index.json",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_verified": true,
+    "cores": "1",
+    "difftest": "1",
+    "dirty": "0",
+    "embedded_commit": "3624cdcaa6",
+    "log_config": "KunminghuV2Config",
+    "log_cores": "1",
+    "log_has_rc0": true,
+    "log_path": "artifacts/emulator/build.log",
+    "marker_expected": true,
+    "marker_status": "matched",
+    "note": "EMU from shared legacy-build directory, exact match on RTL commit 3624cdcaa6e8db6f969120fb983d800a2d9005d7, CONFIG=KunminghuV2Config, NUM_CORES=1, EMU_THREADS=0, EMU_TRACE=1 (VCD), WITH_CHISELDB=1, difftest enabled; build.log records [CommitIDModule] SHA=3624cdcaa6 dirty=0 and unshare/make rc=0 timeout=False. Runtime log records Core  0's Commit SHA is: 3624cdcaa6, dirty: 0.",
+    "observed_commit": "3624cdcaa6",
+    "observed_config": "KunminghuV2Config",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+    "required_commit": "3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+    "required_config": "KunminghuV2Config",
+    "required_cores": "1",
+    "sha": "3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+    "sha256": "87cef6a82b9c2fd27c0783272c51960ce2c8a5491a0150e0ed07b6f757c864b0",
+    "size_bytes": 296436240,
+    "source": "shared read-only artifacts/legacy-build directory; exact commit/config/cores match; binary and build.log copied into package",
+    "status": "matched",
+    "target": "emu-3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+    "threads": "0",
+    "trace": "1",
+    "trace_arg": 1,
+    "trace_format": "vcd",
+    "trace_kind": "vcd"
+  },
+  "evidence": "assertion",
+  "expected_behavior": "A load that has already committed must not be selected as a rollback target in LoadQueueRAW. In the attached program, load j at 0x80000080 commits while it is still allocated in LoadQueueRAW waiting for stAddrReadySqPtr to pass its sqIdx; when store S (160 ROB entries after j) sends its address, the wrapped ROB index must not make the committed j appear younger than S. raw-age-wrap.bin should therefore not trigger the FTQ/Rob assertions and should instead reach the program's normal control flow; the attached raw-control.bin (two vector stores instead of three) is expected to complete with HIT GOOD TRAP at pc = 0x80000308 (cycle 29254 per issue).",
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 7094,
+  "issue_validity": "valid",
+  "program_reproduced": true,
+  "programs": [
+    {
+      "assembly": "case/programs/src/raw-age-wrap.s",
+      "assembly_sha256": "bd244a4c48c759dd5b7e6d7546a899ab142526c84143ed4600b4bdecbab69b39",
+      "binary": "case/programs/bin/raw-age-wrap.bin",
+      "binary_sha256": "0b84f18dcd63c8c0557027ad8bd01c955917b8683a7e1d3431d7ea7b081b1ded",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "1215b55262a613b82c2cca25da27110537efbd86b5c4866253cebe181738a6a7",
+      "disasm": "case/programs/disasm/raw-age-wrap.disasm",
+      "disasm_sha256": "6fc4be524e76059aafc28ce51e1252a3e498147e6637ad2bd52146ff3a1c6da4",
+      "elf": "case/programs/elf/raw-age-wrap.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/raw-age-wrap.s with case/programs/src/build.sh and case/programs/src/link.ld; issue attachment provides raw BIN and assembly source but no original ELF",
+      "elf_sha256": "8f911c0548743476a5c18e741b094ce9ef33d9ad649bfccd7fbdcbae33bec9fd",
+      "kind": "raw",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "c872212bb87766981d36107378c524e2405e9efec64532ede9829ca91753beea",
+      "name": "raw-age-wrap.bin",
+      "note": "Issue attachment raw-age-wrap.zip supplies raw-age-wrap.S, raw-age-wrap.bin, raw-control.bin, build.sh, README and SHA256SUMS; original attachment provides BIN only, no ELF. Package uses the original raw BIN unchanged, rebuilds BIN byte-identically from the copied .s, and marks the reconstructed ELF as elf_kind=reconstructed. Default build (NVS=3 vector stores). Program structure: 300 iterations of four dependent div + mul/oldest store, vector stores, load j at 0x80000080, 159 never-taken branches and store S at 0x80000300.",
+      "origin": "original issue attachment case/attachments/issue-7094/source/raw-age-wrap.zip (raw-age-wrap.bin)",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "elf_byte_identical": true,
+        "elf_note": "Issue attachment provides raw BIN and assembly source but no original ELF; package ELF is a reconstructed ELF built from the verified .s + link.ld. Rebuilt BIN is byte-identical to the original attachment BIN (cmp -s and SHA256 match); repeated rebuilds of the reconstructed ELF are also byte-identical.",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64d",
+        "march": "rv64gcv",
+        "rebuilt_bin_sha256": "0b84f18dcd63c8c0557027ad8bd01c955917b8683a7e1d3431d7ea7b081b1ded",
+        "source": "case/programs/src/raw-age-wrap.s",
+        "toolchain": "Ubuntu clang version 19.1.1 (1ubuntu1~24.04.2) + GNU ld/objdump (GNU Binutils) 2.47.20260726 + llvm-objcopy 19"
+      },
+      "source": "case/programs/src/raw-age-wrap.s"
+    },
+    {
+      "assembly": "case/programs/src/raw-control.s",
+      "assembly_sha256": "bd244a4c48c759dd5b7e6d7546a899ab142526c84143ed4600b4bdecbab69b39",
+      "binary": "case/programs/bin/raw-control.bin",
+      "binary_sha256": "0be57ee4d5a00e0e44337cbcf79c0d30a65a988696396ce009f5294954eac4f8",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "1215b55262a613b82c2cca25da27110537efbd86b5c4866253cebe181738a6a7",
+      "disasm": "case/programs/disasm/raw-control.disasm",
+      "disasm_sha256": "9f988859c7ccdc3826190f3c4f26c8effd403bbbafdd556020319e091046eb56",
+      "elf": "case/programs/elf/raw-control.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/raw-control.s with case/programs/src/build.sh and case/programs/src/link.ld; issue attachment provides raw BIN and assembly source but no original ELF",
+      "elf_sha256": "e8262b73c8dfe06bdcf38602655518701e729eea55dd6707537700655303b57e",
+      "kind": "raw",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "c872212bb87766981d36107378c524e2405e9efec64532ede9829ca91753beea",
+      "name": "raw-control.bin",
+      "note": "Issue attachment raw-age-wrap.zip supplies raw-age-wrap.S, raw-age-wrap.bin, raw-control.bin, build.sh, README and SHA256SUMS; original attachment provides BIN only, no ELF. Package uses the original raw BIN unchanged, rebuilds BIN byte-identically from the copied .s, and marks the reconstructed ELF as elf_kind=reconstructed. Built with -DCONTROL (NVS=2 vector stores) from the same source file. Program structure: 300 iterations of four dependent div + mul/oldest store, vector stores, load j at 0x80000080, 159 never-taken branches and store S at 0x80000300.",
+      "origin": "original issue attachment case/attachments/issue-7094/source/raw-age-wrap.zip (raw-control.bin)",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "elf_byte_identical": true,
+        "elf_note": "Issue attachment provides raw BIN and assembly source but no original ELF; package ELF is a reconstructed ELF built from the verified .s + link.ld. Rebuilt BIN is byte-identical to the original attachment BIN (cmp -s and SHA256 match); repeated rebuilds of the reconstructed ELF are also byte-identical.",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64d",
+        "march": "rv64gcv",
+        "rebuilt_bin_sha256": "0be57ee4d5a00e0e44337cbcf79c0d30a65a988696396ce009f5294954eac4f8",
+        "source": "case/programs/src/raw-control.s",
+        "toolchain": "Ubuntu clang version 19.1.1 (1ubuntu1~24.04.2) + GNU ld/objdump (GNU Binutils) 2.47.20260726 + llvm-objcopy 19"
+      },
+      "source": "case/programs/src/raw-control.s"
+    }
+  ],
+  "programs_json": "case/programs/programs.json",
+  "reason": "issue #7094 在精确匹配 RTL 提交 3624cdcaa6e8db6f969120fb983d800a2d9005d7、KunminghuV2Config、1 core 的 trace-enabled EMU 上以 --diff ready-nemu.so 实际运行 raw-age-wrap.bin，精确复现 issue 所述签名：Ftq.sv:5753 / Ftq.sv:5801 / Rob.sv:90008 断言，time 4598 的三条 Ftq 断言文本，ABORT at pc = 0x80000228，instrCnt=665，cycleCnt=4594。RTL 机制与上游修复 050bbe89bf（Fixes #7094）一致，确认是运行时 RTL 缺陷。",
+  "reference": {
+    "commit": "de1cb67b1a1d1c946ac0e985b869e04470d1719e",
+    "commit_source": "XiangShan 3624cdcaa6e8db6f969120fb983d800a2d9005d7 的 ready-to-run 子模块 c5a45bc861b64db88e7048a62f6ed350c75639cf；该提交包含 riscv64-nemu-interpreter-so，其 git blob SHA256 与包内 ready-nemu.so 完全一致，提交说明记录 NEMU commit de1cb67b1a1d1c946ac0e985b869e04470d1719e。二进制内无独立可读 commit 字符串，故 commit_verified=false，但 ready-to-run blob 关联已核验。",
+    "commit_verified": false,
+    "model": "nemu",
+    "nemu": {
+      "commit": "de1cb67b1a1d1c946ac0e985b869e04470d1719e",
+      "commit_source": "XiangShan 3624cdcaa6e8db6f969120fb983d800a2d9005d7 的 ready-to-run 子模块 c5a45bc861b64db88e7048a62f6ed350c75639cf；该提交包含 riscv64-nemu-interpreter-so，其 git blob SHA256 与包内 ready-nemu.so 完全一致，提交说明记录 NEMU commit de1cb67b1a1d1c946ac0e985b869e04470d1719e。二进制内无独立可读 commit 字符串，故 commit_verified=false，但 ready-to-run blob 关联已核验。",
+      "commit_verified": false,
+      "model": "nemu",
+      "path": "artifacts/references/ready-nemu.so",
+      "provenance_verified": true,
+      "ready_to_run_blob_sha256": "f0c3361bb8f3e186ad55567918a7e8b93c28341366e02ba354229e825cfb8d0f",
+      "ready_to_run_commit": "c5a45bc861b64db88e7048a62f6ed350c75639cf",
+      "sha256": "f0c3361bb8f3e186ad55567918a7e8b93c28341366e02ba354229e825cfb8d0f",
+      "sha256_verified": true,
+      "size_bytes": 1502000
+    },
+    "path": "artifacts/references/ready-nemu.so",
+    "provenance_verified": true,
+    "ready_to_run_blob_sha256": "f0c3361bb8f3e186ad55567918a7e8b93c28341366e02ba354229e825cfb8d0f",
+    "ready_to_run_commit": "c5a45bc861b64db88e7048a62f6ed350c75639cf",
+    "sha256": "f0c3361bb8f3e186ad55567918a7e8b93c28341366e02ba354229e825cfb8d0f",
+    "sha256_verified": true,
+    "size_bytes": 1502000
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "LoadQueueRAW 仅在 stAddrReadySqPtr 越过 load 的 sqIdx 或 redirect cancel 时释放表项（LoadQueueRAW.scala:183-188），load 提交不释放；StoreQueue addrReadyPtrExt 每周期最多移动 4 项（StoreQueue.scala:430-438），三条 16 元素 vsse8.v 占 48 个 StoreQueue 表项需至少 12 周期通过，期间 load j 已提交但仍留在 LoadQueueRAW。Store S 位于 j 之后 160 条指令，RobSize=160（Parameters.scala:178）使 robIdx 同索引不同 flag，LoadQueueRAW.scala:297-299 的 isAfter(j, S) 误判已提交的 j 比 S 年轻，在 S 地址就绪时选中 j 作为回滚目标，导致 commit 后 redirect 触发 FTQ/Rob 断言。",
+  "run": "run",
+  "runs": [
+    {
+      "_run_dir": "raw-age-wrap.bin-nemu",
+      "assertions": [
+        "Assertion failed at Ftq.sv:5753.",
+        "Assertion failed at Ftq.sv:5801.",
+        "Assertion failed at Rob.sv:90008.",
+        "The simulation stopped. There might be some assertion failed.",
+        "Assertion failed",
+        "at LogUtils.scala:133 assert(false.B) //assert at current module for better error location",
+        "Assertion failed",
+        "at LogUtils.scala:133 assert(false.B) //assert at current module for better error location",
+        "Assertion failed",
+        "at LogUtils.scala:133 assert(false.B) //assert at current module for better error location"
+      ],
+      "base_outcome": "assertion",
+      "command": [
+        "artifacts/emulator/emu-3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+        "-i",
+        "case/programs/bin/raw-age-wrap.bin",
+        "--diff",
+        "artifacts/references/ready-nemu.so",
+        "-C",
+        "300000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/raw-age-wrap.bin-nemu.vcd"
+      ],
+      "diffs": [],
+      "duration_seconds": 277.216,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "KunminghuV2Config",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "dirty": "0",
+        "embedded_commit": "3624cdcaa6",
+        "log_config": "KunminghuV2Config",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Exact match on commit 3624cdcaa6e8db6f969120fb983d800a2d9005d7, CONFIG=KunminghuV2Config, NUM_CORES=1, trace-enabled (VCD, EMU_THREADS=0). Binary SHA256 verified; final trace=1 build.log records commit 3624cdcaa6 dirty=0 and rc=0.",
+        "observed_commit": "3624cdcaa6",
+        "observed_config": "KunminghuV2Config",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+        "required_commit": "3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+        "required_config": "KunminghuV2Config",
+        "required_cores": "1",
+        "sha": "3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+        "sha256": "87cef6a82b9c2fd27c0783272c51960ce2c8a5491a0150e0ed07b6f757c864b0",
+        "size_bytes": 296436240,
+        "source": "shared legacy-build directory (read-only); exact commit/config/cores match",
+        "status": "matched",
+        "target": "emu-3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+        "threads": "0",
+        "trace": "1",
+        "trace_kind": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 5,
+          "text": "Core  0's Commit SHA is: 3624cdcaa6, dirty: 0"
+        },
+        {
+          "line": 10,
+          "text": "Assertion failed at Ftq.sv:5753."
+        },
+        {
+          "line": 11,
+          "text": "Assertion failed at Ftq.sv:5801."
+        },
+        {
+          "line": 12,
+          "text": "Assertion failed at Rob.sv:90008."
+        },
+        {
+          "line": 13,
+          "text": "The simulation stopped. There might be some assertion failed."
+        },
+        {
+          "line": 14,
+          "text": "Core 0: ABORT at pc = 0x80000228"
+        },
+        {
+          "line": 15,
+          "text": "Core-0 instrCnt = 665, cycleCnt = 4,594, IPC = 0.144754"
+        },
+        {
+          "line": 18,
+          "text": "Assertion failed"
+        },
+        {
+          "line": 20,
+          "text": "Assertion failed"
+        },
+        {
+          "line": 22,
+          "text": "Assertion failed"
+        }
+      ],
+      "exit_code": 1,
+      "kind": "raw",
+      "log": "run/runs/raw-age-wrap.bin-nemu/emu.log",
+      "metrics": {
+        "cycleCnt": 4594,
+        "instrCnt": 665,
+        "pc": "0x80000228",
+        "terminal_event": "ABORT"
+      },
+      "model": "nemu",
+      "origin": "original issue attachment case/attachments/issue-7094/source/raw-age-wrap.zip (raw-age-wrap.bin)",
+      "outcome": "assertion",
+      "program": "case/programs/bin/raw-age-wrap.bin",
+      "reference": {
+        "commit": "de1cb67b1a1d1c946ac0e985b869e04470d1719e",
+        "commit_source": "user_supplied_unverified",
+        "commit_verified": false,
+        "model": "nemu",
+        "path": "artifacts/references/ready-nemu.so",
+        "sha256": "f0c3361bb8f3e186ad55567918a7e8b93c28341366e02ba354229e825cfb8d0f",
+        "sha256_verified": true,
+        "size_bytes": 1502000
+      },
+      "selfcheck": null,
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 3600.0,
+      "verified_embedded_commit": "3624cdcaa6",
+      "verified_sha256": "87cef6a82b9c2fd27c0783272c51960ce2c8a5491a0150e0ed07b6f757c864b0",
+      "wave": {
+        "full": {
+          "bytes": 929638716,
+          "capture_command": [
+            "artifacts/emulator/emu-3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+            "-i",
+            "case/programs/bin/raw-age-wrap.bin",
+            "--diff",
+            "artifacts/references/ready-nemu.so",
+            "-C",
+            "300000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/raw-age-wrap.bin-nemu.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/raw-age-wrap.bin-nemu.vcd",
+          "path": "run/wave_full/raw-age-wrap.bin-nemu.vcd",
+          "run_relative_path": "raw-age-wrap.bin-nemu.vcd",
+          "sha256": "d8f0bd7199ca36f314c88512244e3f114584dff62e8789fd055d576452628aff",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-23T11:50:51+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-23T11:50:51+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "seconds": 277.216,
+  "semantic_verdict": "matches_issue",
+  "short_commit": "3624cdcaa6",
+  "verdict": "reproduced",
+  "warnings": [
+    "原始 issue 仅提供 raw-age-wrap.S 与两个 raw BIN（raw-age-wrap.bin / raw-control.bin），没有原始 ELF；包内两个 ELF 均由原样复制的 .s 经 build.sh/link.ld 重建，显式标记 elf_kind=reconstructed，重建 BIN 与原始附件 BIN 逐字节一致。",
+    "raw-control.bin 为 issue 附件提供的对照程序，四件套完整保留；本包仅实际运行 raw-age-wrap.bin 主程序并验证其精确断言签名，未单独运行 raw-control.bin。",
+    "NEMU 参考库 commit de1cb67b1a1d1c946ac0e985b869e04470d1719e 来自 RTL 3624cdcaa6 的 ready-to-run 子模块 c5a45bc861b64db88e7048a62f6ed350c75639cf 提交说明；包内 ready-nemu.so 的 git blob SHA256 与该提交的 riscv64-nemu-interpreter-so 一致，二进制内无独立可读 commit 字符串，故 commit_verified=false、provenance_verified=true。",
+    "issue 附件原始 emu.log 级日志保留了构建环境中的绝对路径；包内 emu.log 保持原始输出不变，全部报告与 JSON 使用包内相对路径并将断言位置归一化为 <file>.sv:<line>（basename）。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 929638716,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "87cef6a82b9c2fd27c0783272c51960ce2c8a5491a0150e0ed07b6f757c864b0",
+        "format": "vcd",
+        "path": "run/wave_full/raw-age-wrap.bin-nemu.vcd",
+        "program": "raw-age-wrap.bin",
+        "purged": true,
+        "sha256": "d8f0bd7199ca36f314c88512244e3f114584dff62e8789fd055d576452628aff",
+        "source_run": "run/runs/raw-age-wrap.bin-nemu/emu.log",
+        "purged_at": "2026-12-23T11:50:51+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "purged": true,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/raw-age-wrap_window.vcd",
+    "window_waveforms": [
+      "run/wave/raw-age-wrap_window.vcd"
+    ],
+    "purged_at": "2026-12-23T11:50:51+08:00",
+    "purge_reason": "analysis_and_report_complete",
+    "purged_full_waveforms": [
+      "run/wave_full/raw-age-wrap.bin-nemu.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1
+}

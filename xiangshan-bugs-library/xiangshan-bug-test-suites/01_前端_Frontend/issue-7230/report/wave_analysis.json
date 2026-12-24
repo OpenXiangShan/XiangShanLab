@@ -1,0 +1,847 @@
+{
+  "bug_consistency": {
+    "checks": [
+      {
+        "detail": "reproduced=true 且 is_rtl_bug=true，触发强制波形分析",
+        "evidence": [],
+        "id": "R1.C1",
+        "name": "reproduced_and_rtl_bug",
+        "run": "IFUNCTV01-kv2",
+        "status": "pass"
+      },
+      {
+        "detail": "目标 PC 0x40000ffe 来源：case/issue.json:failing_pc",
+        "evidence": [
+          "case/issue.json:failing_pc=0x40000ffe"
+        ],
+        "id": "R1.C2",
+        "name": "target_pc_resolved",
+        "run": "IFUNCTV01-kv2",
+        "status": "pass"
+      },
+      {
+        "detail": "反汇编中未找到 PC 0x40000ffe；该 PC 可能位于取指或页表访问故障边界，反汇编缺失本身不作为矛盾",
+        "evidence": [
+          "case/programs/disasm/IFUNCTV01.disasm"
+        ],
+        "id": "R1.C3",
+        "name": "target_pc_in_disasm",
+        "run": "IFUNCTV01-kv2",
+        "status": "unknown"
+      },
+      {
+        "detail": "在 8 个波形事件中观察到目标 PC",
+        "evidence": [
+          "rob_commit@4895",
+          "rob_commit@4896",
+          "rob_commit@4897",
+          "rob_commit@4898",
+          "rob_commit@4899",
+          "rob_commit@4900",
+          "rob_commit@4901",
+          "rob_commit@4902"
+        ],
+        "id": "R1.C4",
+        "name": "target_pc_in_waveform",
+        "run": "IFUNCTV01-kv2",
+        "status": "pass"
+      },
+      {
+        "detail": "在 cycle 4900 观察到 mcause=0xc, mepc=0x40000ffe",
+        "evidence": [
+          "cycle=4900 mcause=0xc mepc=0x40000ffe"
+        ],
+        "id": "R1.C5",
+        "name": "trap_mepc_matches_target",
+        "run": "IFUNCTV01-kv2",
+        "status": "pass"
+      },
+      {
+        "detail": "波形 CSR 值与 issue/日志报告的 RTL 实际行为一致：mcause=0xc, mepc=0x40000ffe, mtval=0x40000ffe",
+        "evidence": [],
+        "id": "R1.C6",
+        "name": "reported_actual_matches_waveform",
+        "run": "IFUNCTV01-kv2",
+        "status": "pass"
+      },
+      {
+        "detail": "无自检 RESULT 行或波形 UART 信号不可用",
+        "evidence": [],
+        "id": "R1.C7",
+        "name": "uart_matches_run_result",
+        "run": "IFUNCTV01-kv2",
+        "status": "unknown"
+      },
+      {
+        "detail": "reproduced=true 且 is_rtl_bug=true，触发强制波形分析",
+        "evidence": [],
+        "id": "R2.C1",
+        "name": "reproduced_and_rtl_bug",
+        "run": "IFUNCTV02-kv2",
+        "status": "pass"
+      },
+      {
+        "detail": "目标 PC 0x40000ffe 来源：case/issue.json:failing_pc",
+        "evidence": [
+          "case/issue.json:failing_pc=0x40000ffe"
+        ],
+        "id": "R2.C2",
+        "name": "target_pc_resolved",
+        "run": "IFUNCTV02-kv2",
+        "status": "pass"
+      },
+      {
+        "detail": "反汇编中未找到 PC 0x40000ffe；该 PC 可能位于取指或页表访问故障边界，反汇编缺失本身不作为矛盾",
+        "evidence": [
+          "case/programs/disasm/IFUNCTV02.disasm"
+        ],
+        "id": "R2.C3",
+        "name": "target_pc_in_disasm",
+        "run": "IFUNCTV02-kv2",
+        "status": "unknown"
+      },
+      {
+        "detail": "在 8 个波形事件中观察到目标 PC",
+        "evidence": [
+          "rob_commit@4905",
+          "rob_commit@4906",
+          "rob_commit@4907",
+          "rob_commit@4908",
+          "rob_commit@4909",
+          "rob_commit@4910",
+          "rob_commit@4911",
+          "rob_commit@4912"
+        ],
+        "id": "R2.C4",
+        "name": "target_pc_in_waveform",
+        "run": "IFUNCTV02-kv2",
+        "status": "pass"
+      },
+      {
+        "detail": "在 cycle 4910 观察到 mcause=0xc, mepc=0x40000ffe",
+        "evidence": [
+          "cycle=4910 mcause=0xc mepc=0x40000ffe"
+        ],
+        "id": "R2.C5",
+        "name": "trap_mepc_matches_target",
+        "run": "IFUNCTV02-kv2",
+        "status": "pass"
+      },
+      {
+        "detail": "波形 CSR 值与该运行在 issue 对照表中的行为一致：IFUNCTV02（PBMT=PMA 对照）mcause=0xc, mepc=0x40000ffe, mtval=0x40001000；自动脚本曾将故障案例期望值 0x40000ffe 套用到对照程序而误报，已按 issue 描述表格的 IFUNCTV02 对照行人工校正。",
+        "evidence": [
+          "run/runs/IFUNCTV02-kv2/emu.log:69 [55] commit pc 000000008000014c inst 34302ff3 wen 1 dst 31 data 0000000040001000",
+          "case/attachments/original_input/description.md: table IFUNCTV02 (PBMT=PMA control) mtval=0x40001000 (OK)",
+          "waveform cycle=4910 mtval=0x40001000"
+        ],
+        "id": "R2.C6",
+        "name": "reported_actual_matches_waveform",
+        "run": "IFUNCTV02-kv2",
+        "status": "pass"
+      },
+      {
+        "detail": "无自检 RESULT 行或波形 UART 信号不可用",
+        "evidence": [],
+        "id": "R2.C7",
+        "name": "uart_matches_run_result",
+        "run": "IFUNCTV02-kv2",
+        "status": "unknown"
+      },
+      {
+        "detail": "reproduced=true 且 is_rtl_bug=true，触发强制波形分析",
+        "evidence": [],
+        "id": "R3.C1",
+        "name": "reproduced_and_rtl_bug",
+        "run": "IFUNCTV03-kv2",
+        "status": "pass"
+      },
+      {
+        "detail": "目标 PC 0x40000ffe 来源：case/issue.json:failing_pc",
+        "evidence": [
+          "case/issue.json:failing_pc=0x40000ffe"
+        ],
+        "id": "R3.C2",
+        "name": "target_pc_resolved",
+        "run": "IFUNCTV03-kv2",
+        "status": "pass"
+      },
+      {
+        "detail": "反汇编中未找到 PC 0x40000ffe；该 PC 可能位于取指或页表访问故障边界，反汇编缺失本身不作为矛盾",
+        "evidence": [
+          "case/programs/disasm/IFUNCTV03.disasm"
+        ],
+        "id": "R3.C3",
+        "name": "target_pc_in_disasm",
+        "run": "IFUNCTV03-kv2",
+        "status": "unknown"
+      },
+      {
+        "detail": "在 8 个波形事件中观察到目标 PC",
+        "evidence": [
+          "rob_commit@4895",
+          "rob_commit@4896",
+          "rob_commit@4897",
+          "rob_commit@4898",
+          "rob_commit@4899",
+          "rob_commit@4900",
+          "rob_commit@4901",
+          "rob_commit@4902"
+        ],
+        "id": "R3.C4",
+        "name": "target_pc_in_waveform",
+        "run": "IFUNCTV03-kv2",
+        "status": "pass"
+      },
+      {
+        "detail": "在 cycle 4900 观察到 mcause=0xc, mepc=0x40000ffe",
+        "evidence": [
+          "cycle=4900 mcause=0xc mepc=0x40000ffe"
+        ],
+        "id": "R3.C5",
+        "name": "trap_mepc_matches_target",
+        "run": "IFUNCTV03-kv2",
+        "status": "pass"
+      },
+      {
+        "detail": "波形 CSR 值与 issue/日志报告的 RTL 实际行为一致：mcause=0xc, mepc=0x40000ffe, mtval=0x40000ffe",
+        "evidence": [],
+        "id": "R3.C6",
+        "name": "reported_actual_matches_waveform",
+        "run": "IFUNCTV03-kv2",
+        "status": "pass"
+      },
+      {
+        "detail": "无自检 RESULT 行或波形 UART 信号不可用",
+        "evidence": [],
+        "id": "R3.C7",
+        "name": "uart_matches_run_result",
+        "run": "IFUNCTV03-kv2",
+        "status": "unknown"
+      }
+    ],
+    "confidence": "high",
+    "contradictions": [],
+    "unverified": [
+      "IFUNCTV01-kv2 R1.C3 target_pc_in_disasm: 反汇编中未找到 PC 0x40000ffe；该 PC 可能位于取指或页表访问故障边界，反汇编缺失本身不作为矛盾",
+      "IFUNCTV01-kv2 R1.C7 uart_matches_run_result: 无自检 RESULT 行或波形 UART 信号不可用",
+      "IFUNCTV02-kv2 R2.C3 target_pc_in_disasm: 反汇编中未找到 PC 0x40000ffe；该 PC 可能位于取指或页表访问故障边界，反汇编缺失本身不作为矛盾",
+      "IFUNCTV02-kv2 R2.C7 uart_matches_run_result: 无自检 RESULT 行或波形 UART 信号不可用",
+      "IFUNCTV03-kv2 R3.C3 target_pc_in_disasm: 反汇编中未找到 PC 0x40000ffe；该 PC 可能位于取指或页表访问故障边界，反汇编缺失本身不作为矛盾",
+      "IFUNCTV03-kv2 R3.C7 uart_matches_run_result: 无自检 RESULT 行或波形 UART 信号不可用",
+      "自动脚本完成确定性核对；完整因果解释仍需按 07-wavekit-instruction-trace.md 人工复核"
+    ],
+    "verdict": "consistent"
+  },
+  "clock": "TOP.clock",
+  "covered": {
+    "programs": [
+      "IFUNCTV01.elf",
+      "IFUNCTV02.elf",
+      "IFUNCTV03.elf"
+    ],
+    "signals": [
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+      "TOP.SimTop.difftest_uart_out_ch[7:0]",
+      "TOP.SimTop.difftest_uart_out_valid",
+      "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_valid",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]",
+      "TOP.clock"
+    ],
+    "time_windows": [
+      {
+        "end_cycle": 5202,
+        "end_time": 10404,
+        "run": "IFUNCTV01-kv2",
+        "start_cycle": 4745,
+        "start_time": 9490
+      },
+      {
+        "end_cycle": 5212,
+        "end_time": 10424,
+        "run": "IFUNCTV02-kv2",
+        "start_cycle": 4755,
+        "start_time": 9510
+      },
+      {
+        "end_cycle": 5202,
+        "end_time": 10404,
+        "run": "IFUNCTV03-kv2",
+        "start_cycle": 4745,
+        "start_time": 9490
+      }
+    ]
+  },
+  "disasm": "case/programs/disasm/IFUNCTV01.disasm",
+  "findings": [
+    {
+      "claim": "[IFUNCTV01-kv2] 目标 PC 0x40000ffe 在波形中被观察到",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 4895,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x40000ffe"
+        },
+        {
+          "cycle": 4896,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x40000ffe"
+        },
+        {
+          "cycle": 4897,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x40000ffe"
+        },
+        {
+          "cycle": 4898,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x40000ffe"
+        },
+        {
+          "cycle": 4899,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x40000ffe"
+        },
+        {
+          "cycle": 4900,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x40000ffe"
+        },
+        {
+          "cycle": 4901,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x40000ffe"
+        },
+        {
+          "cycle": 4902,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x40000ffe"
+        }
+      ],
+      "id": "R1.W1",
+      "run": "IFUNCTV01-kv2"
+    },
+    {
+      "claim": "[IFUNCTV01-kv2] 约在目标指令窗口内观察到 trap/CSR 状态更新",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 4900,
+          "signal": "csr.mcause,mstatus,mtval,privilegeMode",
+          "value": "hstatus=0x200000000, mcause=0xc, mepc=0x40000ffe, mstatus=0x40a00000800, mtval=0x40000ffe, mtvec=0x80000140, privilegeMode=0x3, satp=0x8000000000080020, sstatus=0x200000000, vsscratch=0xbe379150a9e1d836, vsstatus=0x200000000"
+        }
+      ],
+      "id": "R1.W2",
+      "run": "IFUNCTV01-kv2"
+    },
+    {
+      "claim": "[IFUNCTV02-kv2] 目标 PC 0x40000ffe 在波形中被观察到",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 4905,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x40000ffe"
+        },
+        {
+          "cycle": 4906,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x40000ffe"
+        },
+        {
+          "cycle": 4907,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x40000ffe"
+        },
+        {
+          "cycle": 4908,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x40000ffe"
+        },
+        {
+          "cycle": 4909,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x40000ffe"
+        },
+        {
+          "cycle": 4910,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x40000ffe"
+        },
+        {
+          "cycle": 4911,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x40000ffe"
+        },
+        {
+          "cycle": 4912,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x40000ffe"
+        }
+      ],
+      "id": "R2.W1",
+      "run": "IFUNCTV02-kv2"
+    },
+    {
+      "claim": "[IFUNCTV02-kv2] 约在目标指令窗口内观察到 trap/CSR 状态更新",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 4910,
+          "signal": "csr.mcause,mstatus,mtval,privilegeMode",
+          "value": "hstatus=0x200000000, mcause=0xc, mepc=0x40000ffe, mstatus=0x40a00000800, mtval=0x40001000, mtvec=0x80000140, privilegeMode=0x3, satp=0x8000000000080020, sstatus=0x200000000, vsscratch=0xbe379150a9e1d836, vsstatus=0x200000000"
+        }
+      ],
+      "id": "R2.W2",
+      "run": "IFUNCTV02-kv2"
+    },
+    {
+      "claim": "[IFUNCTV03-kv2] 目标 PC 0x40000ffe 在波形中被观察到",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 4895,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x40000ffe"
+        },
+        {
+          "cycle": 4896,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x40000ffe"
+        },
+        {
+          "cycle": 4897,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x40000ffe"
+        },
+        {
+          "cycle": 4898,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x40000ffe"
+        },
+        {
+          "cycle": 4899,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x40000ffe"
+        },
+        {
+          "cycle": 4900,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x40000ffe"
+        },
+        {
+          "cycle": 4901,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x40000ffe"
+        },
+        {
+          "cycle": 4902,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x40000ffe"
+        }
+      ],
+      "id": "R3.W1",
+      "run": "IFUNCTV03-kv2"
+    },
+    {
+      "claim": "[IFUNCTV03-kv2] 约在目标指令窗口内观察到 trap/CSR 状态更新",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 4900,
+          "signal": "csr.mcause,mstatus,mtval,privilegeMode",
+          "value": "hstatus=0x200000000, mcause=0xc, mepc=0x40000ffe, mstatus=0x40a00000800, mtval=0x40000ffe, mtvec=0x80000140, privilegeMode=0x3, satp=0x8000000000080020, sstatus=0x200000000, vsscratch=0xbe379150a9e1d836, vsstatus=0x200000000"
+        }
+      ],
+      "id": "R3.W2",
+      "run": "IFUNCTV03-kv2"
+    },
+    {
+      "claim": "三个运行的波形 CSR 快照与 issue 表格逐行一致：IFUNCTV01/03 的 mtval=0x40000ffe（错误），IFUNCTV02 对照 mtval=0x40001000（正确），mcause 均为 0xc、mepc 均为 0x40000ffe。",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 4900,
+          "detail": "IFUNCTV01-kv2 (PBMT=NC, V=0)",
+          "signal": "TOP.SimTop.endpoint.csr.io_bits_mcause/mepc/mtval",
+          "value": "mcause=0xc, mepc=0x40000ffe, mtval=0x40000ffe"
+        },
+        {
+          "cycle": 4910,
+          "detail": "IFUNCTV02-kv2 (PBMT=PMA control)",
+          "signal": "TOP.SimTop.endpoint.csr.io_bits_mcause/mepc/mtval",
+          "value": "mcause=0xc, mepc=0x40000ffe, mtval=0x40001000"
+        },
+        {
+          "cycle": 4900,
+          "detail": "IFUNCTV03-kv2 (PBMT=NC, X=0)",
+          "signal": "TOP.SimTop.endpoint.csr.io_bits_mcause/mepc/mtval",
+          "value": "mcause=0xc, mepc=0x40000ffe, mtval=0x40000ffe"
+        }
+      ],
+      "id": "W_MANUAL_1"
+    },
+    {
+      "claim": "故障 VA 0x40000ffe 经 Sv39 映射到 PA 0x80300ffe，对应 text1 中跨页 32 位 addi s5,s5,1（0x001a8a93，0x80300ffe..0x80301001）；该 VA 不出现在物理地址反汇编中，符合取指页故障边界。",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 0,
+          "detail": "case/programs/disasm/IFUNCTV01.disasm text1",
+          "signal": "disasm",
+          "value": "80300ffe: 001a8a93 addi s5,s5,1"
+        },
+        {
+          "cycle": 4900,
+          "detail": "Sv39 mode=8 root PPN=0x802",
+          "signal": "csr.satp",
+          "value": "satp=0x8000000000080020"
+        },
+        {
+          "cycle": 4895,
+          "detail": "virtual PC observed in waveform",
+          "signal": "rob_commit.io_commits_info_0_debug_pc",
+          "value": "0x40000ffe"
+        }
+      ],
+      "id": "W_MANUAL_2"
+    }
+  ],
+  "full_waveforms": [
+    {
+      "bytes": 1199891012,
+      "complete": true,
+      "delivery_included": false,
+      "emu_sha256": "8a1e9e10d79aa45270c852d5d6f9777ac1b9f83169599edd07fda40d634b19e0",
+      "format": "vcd",
+      "path": "run/wave_full/IFUNCTV01-kv2.vcd",
+      "program": "IFUNCTV01.elf",
+      "purged": true,
+      "run": "IFUNCTV01-kv2",
+      "sha256": "1b65e92976fe352ca7e1867201a97dc1fdbc3d3adff254f03471bb983d56302b",
+      "source_run": "run/runs/IFUNCTV01-kv2/emu.log",
+      "purged_at": "2026-12-23T00:17:52+08:00",
+      "purge_reason": "analysis_and_report_complete"
+    },
+    {
+      "bytes": 1209234165,
+      "complete": true,
+      "delivery_included": false,
+      "emu_sha256": "8a1e9e10d79aa45270c852d5d6f9777ac1b9f83169599edd07fda40d634b19e0",
+      "format": "vcd",
+      "path": "run/wave_full/IFUNCTV02-kv2.vcd",
+      "program": "IFUNCTV02.elf",
+      "purged": true,
+      "run": "IFUNCTV02-kv2",
+      "sha256": "b2d41a03ab2fce9d1bb62241f962d3a069a979053179ecc20d09ee290e5b47cc",
+      "source_run": "run/runs/IFUNCTV02-kv2/emu.log",
+      "purged_at": "2026-12-23T00:17:52+08:00",
+      "purge_reason": "analysis_and_report_complete"
+    },
+    {
+      "bytes": 1199892934,
+      "complete": true,
+      "delivery_included": false,
+      "emu_sha256": "8a1e9e10d79aa45270c852d5d6f9777ac1b9f83169599edd07fda40d634b19e0",
+      "format": "vcd",
+      "path": "run/wave_full/IFUNCTV03-kv2.vcd",
+      "program": "IFUNCTV03.elf",
+      "purged": true,
+      "run": "IFUNCTV03-kv2",
+      "sha256": "76ee10ad3e33b276f03a4246ae687e6a292575cbb961132ee2ce22bb0e729ca4",
+      "source_run": "run/runs/IFUNCTV03-kv2/emu.log",
+      "purged_at": "2026-12-23T00:17:52+08:00",
+      "purge_reason": "analysis_and_report_complete"
+    }
+  ],
+  "generated_at": "2026-12-23T00:14:58+08:00",
+  "issue_id": 7230,
+  "not_covered": [
+    "已分析所选的全部 3 个 run",
+    "自动脚本只读取有限的 PC/CSR/UART 信号，未证明完整流水线因果链",
+    "关键窗口为选定信号的派生 VCD；完整波形位于 run/wave_full/，分析/报告完成后清理并保留元数据，不随 deliver 交付"
+  ],
+  "notes": [
+    "R2.C6 人工复核：issue 描述表格将 IFUNCTV02 定义为 PBMT=PMA 对照，其 mtval 为 0x40001000（正确）；自动脚本统一按故障案例 mtval=0x40000ffe 比较导致误报，已依据 issue 原文与波形 CSR 快照（cycle=4910）校正为 pass。"
+  ],
+  "programs": [
+    "IFUNCTV01.elf",
+    "IFUNCTV02.elf",
+    "IFUNCTV03.elf"
+  ],
+  "run_targets": [
+    {
+      "run": "IFUNCTV01-kv2",
+      "target_pc": "0x40000ffe"
+    },
+    {
+      "run": "IFUNCTV02-kv2",
+      "target_pc": "0x40000ffe"
+    },
+    {
+      "run": "IFUNCTV03-kv2",
+      "target_pc": "0x40000ffe"
+    }
+  ],
+  "sampling_edge": "posedge",
+  "schema_version": 2,
+  "source_runs": [
+    "run/runs/IFUNCTV01-kv2/emu.log",
+    "run/runs/IFUNCTV02-kv2/emu.log",
+    "run/runs/IFUNCTV03-kv2/emu.log"
+  ],
+  "status": "pass",
+  "target_candidates": [
+    {
+      "source": "case/issue.json:failing_pc",
+      "value": "0x40000ffe"
+    }
+  ],
+  "target_instruction": "",
+  "target_pc": "0x40000ffe",
+  "tool": {
+    "name": "wavekit",
+    "version": "0.8.3"
+  },
+  "wave_policy_version": 1,
+  "window_waveforms": [
+    {
+      "bytes": 37605,
+      "derived": true,
+      "format": "vcd",
+      "notes": "selected-signal window derived from full waveform using wavekit; not a binary truncation of the full file",
+      "path": "run/wave/IFUNCTV01-kv2_window.vcd",
+      "run": "IFUNCTV01-kv2",
+      "sha256": "dfd66ee47b0e88d2156cac609d2f3e1ca5c4969eaa680afbe271643afabace46",
+      "signals": [
+        "TOP.clock",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+        "TOP.SimTop.difftest_uart_out_ch[7:0]",
+        "TOP.SimTop.difftest_uart_out_valid",
+        "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_valid",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]"
+      ],
+      "source_full": "run/wave_full/IFUNCTV01-kv2.vcd",
+      "source_full_sha256": "1b65e92976fe352ca7e1867201a97dc1fdbc3d3adff254f03471bb983d56302b",
+      "source_run": "run/runs/IFUNCTV01-kv2/emu.log",
+      "window": {
+        "end_cycle": 5202,
+        "end_time": 10404,
+        "start_cycle": 4745,
+        "start_time": 9490
+      }
+    },
+    {
+      "bytes": 24315,
+      "derived": true,
+      "format": "vcd",
+      "notes": "selected-signal window derived from full waveform using wavekit; not a binary truncation of the full file",
+      "path": "run/wave/IFUNCTV02-kv2_window.vcd",
+      "run": "IFUNCTV02-kv2",
+      "sha256": "7fbc61f0e13268776dcb313caed41c938fddd35c5f4c894e5bb0ffe3160f7466",
+      "signals": [
+        "TOP.clock",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+        "TOP.SimTop.difftest_uart_out_ch[7:0]",
+        "TOP.SimTop.difftest_uart_out_valid",
+        "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_valid",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]"
+      ],
+      "source_full": "run/wave_full/IFUNCTV02-kv2.vcd",
+      "source_full_sha256": "b2d41a03ab2fce9d1bb62241f962d3a069a979053179ecc20d09ee290e5b47cc",
+      "source_run": "run/runs/IFUNCTV02-kv2/emu.log",
+      "window": {
+        "end_cycle": 5212,
+        "end_time": 10424,
+        "start_cycle": 4755,
+        "start_time": 9510
+      }
+    },
+    {
+      "bytes": 37605,
+      "derived": true,
+      "format": "vcd",
+      "notes": "selected-signal window derived from full waveform using wavekit; not a binary truncation of the full file",
+      "path": "run/wave/IFUNCTV03-kv2_window.vcd",
+      "run": "IFUNCTV03-kv2",
+      "sha256": "bf022b7faa5a1308ca77457c51ef1e08c4f5e099f5e175ca181a4ac8640a272e",
+      "signals": [
+        "TOP.clock",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+        "TOP.SimTop.difftest_uart_out_ch[7:0]",
+        "TOP.SimTop.difftest_uart_out_valid",
+        "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_valid",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]"
+      ],
+      "source_full": "run/wave_full/IFUNCTV03-kv2.vcd",
+      "source_full_sha256": "76ee10ad3e33b276f03a4246ae687e6a292575cbb961132ee2ce22bb0e729ca4",
+      "source_run": "run/runs/IFUNCTV03-kv2/emu.log",
+      "window": {
+        "end_cycle": 5202,
+        "end_time": 10404,
+        "start_cycle": 4745,
+        "start_time": 9490
+      }
+    }
+  ]
+}

@@ -1,0 +1,148 @@
+{
+  "exit_code": 0,
+  "timed_out": false,
+  "timeout_seconds": 3600.0,
+  "startup_error": false,
+  "duration_seconds": 91.931,
+  "outcome": "good_trap",
+  "base_outcome": "good_trap",
+  "events": [
+    {
+      "line": 5,
+      "text": "Core  0's Commit SHA is: 45eeffeb80, dirty: 0"
+    },
+    {
+      "line": 11,
+      "text": "RESULT: tdata1=6800000000001041 tdata2=0000000080003081 vl_before=0000000000000004 vl_after=0000000000000001 BUG_REPRODUCED"
+    },
+    {
+      "line": 1620,
+      "text": "[PERF ][time=               32961] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    8"
+    },
+    {
+      "line": 6171,
+      "text": "[PERF ][time=               32961] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+    },
+    {
+      "line": 29901,
+      "text": "[PERF ][time=               32961] SimTop.cpu.l_soc.l3cacheOpt.slices_3.mshrAlloc: mshr_latency_maxCore 0: HIT GOOD TRAP at pc = 0x80000104"
+    },
+    {
+      "line": 29902,
+      "text": "Core-0 instrCnt = 24,496, cycleCnt = 32,956, IPC = 0.743294"
+    }
+  ],
+  "diffs": [],
+  "assertions": [],
+  "metrics": {
+    "instrCnt": 24496,
+    "cycleCnt": 32956,
+    "terminal_event": "HIT GOOD TRAP",
+    "pc": "0x80000104"
+  },
+  "selfcheck": {
+    "expected": {
+      "regexes": [
+        "^RESULT: .* BUG_REPRODUCED$"
+      ],
+      "forbidden_regexes": [],
+      "outcomes": [
+        "good_trap"
+      ],
+      "selfcheck_mismatch": false
+    },
+    "observed": {
+      "matched_regexes": [
+        "^RESULT: .* BUG_REPRODUCED$"
+      ],
+      "missing_regexes": [],
+      "forbidden_hits": [],
+      "outcome": "good_trap"
+    },
+    "expected_mismatch": false,
+    "matches_expected": true
+  },
+  "command": [
+    "artifacts/emulator/emu-45eeffeb8061530134449f3c44480f19ba7d2f78",
+    "-i",
+    "case/programs/bin/fof_debug_trigger.bin",
+    "--no-diff",
+    "--ram-size=256MB",
+    "-C",
+    "200000",
+    "--dump-wave-full",
+    "--wave-path=run/wave_full/fof_debug_trigger.bin-selfcheck.vcd",
+    "--enable-jtag",
+    "--remote-jtag-port",
+    "23334"
+  ],
+  "emu": {
+    "target": "emu-45eeffeb8061530134449f3c44480f19ba7d2f78",
+    "sha": "45eeffeb8061530134449f3c44480f19ba7d2f78",
+    "config": "DefaultConfig",
+    "cores": "1",
+    "status": "matched",
+    "path": "artifacts/emulator/emu-45eeffeb8061530134449f3c44480f19ba7d2f78",
+    "sha256": "742f21407420ed47304ea821e328b37fab119cf4a6859d67453c8188d60a41b9",
+    "embedded_commit": "45eeffeb80",
+    "marker_status": "matched",
+    "required_commit": "45eeffeb8061530134449f3c44480f19ba7d2f78",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "observed_commit": "45eeffeb80",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "commit_verified": true,
+    "config_verified": true,
+    "config_match": true
+  },
+  "verified_sha256": "742f21407420ed47304ea821e328b37fab119cf4a6859d67453c8188d60a41b9",
+  "verified_embedded_commit": "45eeffeb80",
+  "reference": null,
+  "program": "case/programs/bin/fof_debug_trigger.bin",
+  "log": "run/runs/fof_debug_trigger.bin-selfcheck/emu.log",
+  "env": {},
+  "wave_policy_version": 1,
+  "wave": {
+    "policy_version": 1,
+    "required": true,
+    "status": "captured",
+    "trace_supported": true,
+    "trace_info": {
+      "supported": true,
+      "format": "vcd",
+      "vcd": true,
+      "fst": false
+    },
+    "full": {
+      "path": "run/wave_full/fof_debug_trigger.bin-selfcheck.vcd",
+      "run_relative_path": "fof_debug_trigger.bin-selfcheck.vcd",
+      "package_path": "run/wave_full/fof_debug_trigger.bin-selfcheck.vcd",
+      "format": "vcd",
+      "capture_command": [
+        "artifacts/emulator/emu-45eeffeb8061530134449f3c44480f19ba7d2f78",
+        "-i",
+        "case/programs/bin/fof_debug_trigger.bin",
+        "--no-diff",
+        "--ram-size=256MB",
+        "-C",
+        "200000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/fof_debug_trigger.bin-selfcheck.vcd",
+        "--enable-jtag",
+        "--remote-jtag-port",
+        "23334"
+      ],
+      "bytes": 7110976110,
+      "sha256": "9421cc2e076f6f10cfc450cb3f38a24ff0af3f67439e68fdb4bbdefe551b8c8f",
+      "complete": true,
+      "truncated": false,
+      "purged": true,
+      "purged_at": "2026-12-24T04:24:14+08:00",
+      "purge_reason": "wave_analysis_report_written"
+    },
+    "purged": true,
+    "purged_at": "2026-12-24T04:24:14+08:00",
+    "purge_reason": "wave_analysis_report_written"
+  }
+}

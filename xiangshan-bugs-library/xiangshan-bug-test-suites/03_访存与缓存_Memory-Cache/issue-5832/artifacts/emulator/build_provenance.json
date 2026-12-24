@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "issue_id": 5832,
+  "build_kind": "shared_prebuilt_legacy_build",
+  "reason": "Issue 描述与归档 bug-report.tar.gz/repo 给出分支 kunminghu-v3 的 RTL commit 1e64239649566a1217ea26efad20ace05771cb11；共享 artifacts/legacy-build 中存在该 commit、DefaultConfig、NUM_CORES=1、EMU_TRACE=1(vcd)、EMU_DIFFTEST=1、WITH_CHISELDB=1 的已验证静态 EMU，标记为 dirty: 0 且构建日志最终 rc=0，因此按 xs-repro 规则只读复制复用，不触发 /xs-static-emu 共享构建，也不修改共享索引或构建目录。",
+  "shared_source": {
+    "emu_path": "artifacts/legacy-build/emu-1e64239649566a1217ea26efad20ace05771cb11",
+    "emu_sha256": "996f1d554500cb7a26adec9549ab9c2a8c99a56bea5e1c0e1053ddec1bec3073",
+    "build_log": "artifacts/legacy-build/logs/static-emu-1e64239649566a1217ea26efad20ace05771cb11.log",
+    "build_log_sha256": "d7a82a9c52326c6c937faf7a34cc35ef539425104c7e1c7f6e5f6cbf8cda476f",
+    "query": "python3 tools/query_emu/query_emu.py --sha 1e64239649566a1217ea26efad20ace05771cb11 --config DefaultConfig --cores 1 --trace vcd",
+    "query_result": "1 verified match: emu-1e64239649566a1217ea26efad20ace05771cb11 (config DefaultConfig, cores 1, trace 1(vcd), status verified, build_status done, sha256 996f1d554500cb7a26adec9549ab9c2a8c99a56bea5e1c0e1053ddec1bec3073)"
+  },
+  "rtl": {
+    "repository": "XiangShan",
+    "branch": "kunminghu-v3",
+    "commit": "1e64239649566a1217ea26efad20ace05771cb11",
+    "short_commit": "1e64239649",
+    "commit_date": "2026-04-14 17:07:02 +0800",
+    "commit_subject": "feat(sc): fix the bug in the bw table and open the bw table (#5796)"
+  },
+  "config": {
+    "required_config": "DefaultConfig",
+    "required_config_source": "inferred_default: issue description 只给出分支/复现命令而未显式给出 CONFIG；归档仓库构建环境与共享精确匹配 EMU 构建日志均为 DefaultConfig",
+    "required_cores": 1,
+    "required_cores_source": "inferred_default: issue 未显式给出 NUM_CORES；原始 diff.log 仅 Core 0，共享精确匹配 EMU 为 --num-cores 1",
+    "make_args": [
+      "CONFIG=DefaultConfig",
+      "emu",
+      "EMU_TRACE=1",
+      "EMU_THREADS=0",
+      "WITH_DIFFTEST=1",
+      "WITH_CHISELDB=1",
+      "NUM_CORES=1",
+      "NOOP_HOME=<build-workspace>",
+      "ldflags=-static"
+    ],
+    "generated_rtl": "--config DefaultConfig --num-cores 1 --with-chiseldb --enable-difftest --target systemverilog --split-verilog --dump-fir"
+  },
+  "emulator": {
+    "path": "artifacts/emulator/emu-1e64239649566a1217ea26efad20ace05771cb11",
+    "sha256": "996f1d554500cb7a26adec9549ab9c2a8c99a56bea5e1c0e1053ddec1bec3073",
+    "bytes": 317789648,
+    "file": "ELF 64-bit LSB executable, x86-64, version 1 (SYSV), statically linked, for GNU/Linux 3.2.0, BuildID[sha1]=b140c97752799616121ac69a65133e44e6a0a5c3, not stripped",
+    "embedded_commit": "1e64239649",
+    "embedded_marker": "Core  0's Commit SHA is: 1e64239649, dirty: 0",
+    "trace_format": "vcd",
+    "trace_symbols": [
+      "VerilatedVcd",
+      "VerilatedVcdC",
+      "VerilatedVcdFile"
+    ]
+  },
+  "build": {
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_sha256": "d7a82a9c52326c6c937faf7a34cc35ef539425104c7e1c7f6e5f6cbf8cda476f",
+    "exit_code": 0,
+    "evidence": [
+      "artifacts/emulator/build.log:15621 start emu-1e64239649566a1217ea26efad20ace05771cb11 on static-open11-w7 (config=DefaultConfig threads=0 trace=1 difftest=1 chisel=1)",
+      "artifacts/emulator/build.log:15990 make config=DefaultConfig threads=0 trace=1 difftest=1 chisel=1 jobs=8 ldflags=-static",
+      "artifacts/emulator/build.log:15995 mill ... top.XiangShanSim --target-dir build/rtl --config DefaultConfig --issue E.b --num-cores 1 --with-chiseldb --target systemverilog --enable-difftest ...",
+      "artifacts/emulator/build.log:22929 make complete",
+      "artifacts/emulator/build.log:22930 unshare/make rc=0 timeout=False"
+    ],
+    "notes": [
+      "build.log 记录同一 target 的多次尝试（含早期失败与后续成功）；最终成功段自 2026-12-18T08:35:05+08:00 开始，于 2026-12-18T09:26:03+08:00 记录 rc=0。",
+      "复制到工作区的 emu 二进制 SHA256 与共享 legacy-build 记录一致；build.log 亦原样复制进 artifacts/emulator/build.log。",
+      "未执行新的 EMU 构建、未修改共享索引与 artifacts/legacy-build；使用时将共享预构建 EMU 复制为包内相对路径 artifacts/emulator/emu-... 以便 isolated rerun。"
+    ]
+  },
+  "generated_at": "2026-12-24T16:16:07+08:00"
+}

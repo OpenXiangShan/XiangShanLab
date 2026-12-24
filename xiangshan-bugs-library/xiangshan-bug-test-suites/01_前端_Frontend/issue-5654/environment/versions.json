@@ -1,0 +1,136 @@
+{
+  "current_host": {
+    "hostname": "open15",
+    "kernel": "7.0.0-31-generic",
+    "machine": "x86_64",
+    "os": "Ubuntu 24.04.3 LTS",
+    "platform": "Linux-7.0.0-31-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "relevant_env": {
+      "NEMU_HOME": "/nfs/home/yaoliping/xs-env/NEMU",
+      "NOOP_HOME": "/nfs/home/yaoliping/xs-env/XiangShan"
+    },
+    "tools": {
+      "cmake": null,
+      "g++": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+      "gcc": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+      "git": "git version 2.43.0",
+      "make": "GNU Make 4.3",
+      "objdump": "GNU objdump (GNU Binutils for Ubuntu) 2.42",
+      "python3": "3.12.3",
+      "riscv64-unknown-elf-gcc": "riscv64-unknown-elf-gcc (xPack GNU RISC-V Embedded GCC x86_64) 15.2.0",
+      "riscv64-unknown-elf-objdump": "GNU objdump (xPack GNU RISC-V Embedded GCC x86_64) 2.45",
+      "spike": "/nfs/home/yaoliping/.local/share/riscv-arch-test/spike-master/bin/spike: unrecognized option --version",
+      "verilator": "Verilator 5.052 2026-09-05 rev v5.052"
+    },
+    "uid": 1725
+  },
+  "generated_at": "2026-12-23T18:34:15+08:00",
+  "issue_id": 5654,
+  "notes": [
+    "Run-time toolchain versions were not recorded in run/version.json; current_host reflects packaging-time tools only."
+  ],
+  "recorded_run": {
+    "build": {
+      "build_log": "artifacts/emulator/build.log"
+    },
+    "emulator": {
+      "build_log": "artifacts/emulator/build.log",
+      "build_status": "done",
+      "chiseldb": "1",
+      "commit_verified": true,
+      "config": "DefaultConfig",
+      "config_match": true,
+      "config_verified": true,
+      "cores": "1",
+      "difftest": "1",
+      "dirty": false,
+      "embedded_commit": "ab5c6ce363",
+      "log_config": "DefaultConfig",
+      "log_cores": "1",
+      "log_has_rc0": true,
+      "log_path": "artifacts/emulator/build.log",
+      "marker_status": "matched",
+      "note": "隔离临时构建的 trace-enabled DefaultConfig/1-core static EMU；内嵌 Commit SHA is: ab5c6ce363, dirty: 0；build.log 以 === worktree_head ab5c6ce... 和 === build_exit=0 结束。",
+      "observed_commit": "ab5c6ce363",
+      "observed_config": "DefaultConfig",
+      "observed_cores": "1",
+      "path": "artifacts/emulator/emu-ab5c6ce36326ff5a915808865f1fc52b5730cc94-DefaultConfig",
+      "required_commit": "ab5c6ce36326ff5a915808865f1fc52b5730cc94",
+      "required_config": "DefaultConfig",
+      "required_cores": "1",
+      "sha": "ab5c6ce36326ff5a915808865f1fc52b5730cc94",
+      "sha256": "ae95ee59b3f466f12f1be58297fbc1685bf3fbdb54cd8cf092c19e68403ee819",
+      "size_bytes": 311200008,
+      "source": "isolated temporary build at exact RTL commit (see artifacts/emulator/build_provenance.json)",
+      "status": "matched",
+      "target": "emu-ab5c6ce36326ff5a915808865f1fc52b5730cc94-DefaultConfig",
+      "threads": "16",
+      "trace": "vcd"
+    },
+    "recorded_toolchain": null,
+    "reference": {
+      "classification": "selfcheck",
+      "commit": null,
+      "model": "selfcheck",
+      "note": "issue 未指定 Spike/NEMU；构造程序以 UART RESULT 行和 trap CSR 值按 RISC-V Sv39 规范自检，运行使用 --no-diff，未使用外部参考库。",
+      "path": null,
+      "sha256": null
+    },
+    "result": {
+      "deliver": true,
+      "deterministic_verdict": "reproduced",
+      "evidence": "selfcheck",
+      "is_rtl_bug": true,
+      "reproduced": true,
+      "rtl_bug_reason": "在精确匹配 RTL commit ab5c6ce36326ff5a915808865f1fc52b5730cc94 的隔离构建 trace-enabled DefaultConfig/1-core EMU 上，构造的自检程序在 M-mode 安装 Sv39 页表并 mret 进入 S-mode，在 VA 0x40000200 执行 jr 跳转到非规范 Sv39 地址 0x0000010040001000；按 RISC-V Sv39 规范应触发 instruction page fault（mcause=12, mepc=mtval=0x0000010040001000）。实际程序输出 RESULT: BUG_REPRODUCED mcause=0000000000000009 mepc=0000000040001000 mtval=0000000000000000 并 HIT GOOD TRAP 于 0x800002a0：硬件把非规范目标截断/别名为低 39 位 VA 0x40001000，取指并执行了映射在其上的别名页 ecall（Environment call from S-mode, mcause=9）。根因位于 src/main/scala/xiangshan/frontend/ftq/Ftq.scala @ ab5c6ce：ifuWbPtr 在 line 88 用 RegInit(FtqPtrVec()) 初始化为 0 后从未被赋值，backendExceptionPtr（line 129）恒为 0；后端 JumpUnit/BranchUnit/CSR redirect 携带的 backendIAF/IPF/IGPF 未被标记到 redirect 的 newFtqIdx 条目，fetchReq 的 isBackendException（line 259）也因指针恒不等于 ifuPtr(0) 而不触发，于是后端注入的取指异常丢失，非规范地址被别名取指执行。维护者评论确认 bug 并于 #6235 给出修复提交 ec493a5f649b0c7b7789a76915b3d99a85c29dfc（移除 ifuWbPtr，改用 backendRedirect.bits.newFtqIdx 更新 backendExceptionPtr）。",
+      "verdict": "reproduced",
+      "warnings": [
+        "Issue #5654 原始输入只有 description.md 与 metadata.json，没有程序、附件或参考模型命令；复现程序为审计期间构造的最小自检汇编（case/programs/src/repro.s）。",
+        "Issue 未声明 CONFIG/NUM_CORES；按默认假设使用 DefaultConfig、NUM_CORES=1 构建并运行。",
+        "共享 EMU 索引中无 ab5c6ce 精确匹配 EMU；本包中的 EMU 为隔离临时目录构建（artifacts/emulator/build_provenance.json），未修改共享 artifacts/emu 或 artifacts/legacy-build。",
+        "Issue 未指定 Spike/NEMU；运行使用 --no-diff 与 UART RESULT 自检。程序通过判定要求 mcause=12 且 mepc=mtval=0x0000010040001000，其中 mtval 取值是依据 XiangShan 行为设定的严格判定；RISC-V §3.1.16 允许实现将 mtval 置零或写入触发地址，但本次缺陷运行的实际 mcause=9/mepc=0x40001000 已直接证明未触发指令页异常。",
+        "本机 2.0GB 完整波形在 run/wave_full/ 保留直至波形分析报告完成后按策略清理。"
+      ]
+    },
+    "rtl": {
+      "commit": "ab5c6ce36326ff5a915808865f1fc52b5730cc94",
+      "commit_evidence": {
+        "reason": "Issue Environment 给出 kunminghu-v3 commit ab5c6ce36326ff5a915808865f1fc52b5730cc94",
+        "sha": "ab5c6ce36326ff5a915808865f1fc52b5730cc94",
+        "source": "description.md"
+      },
+      "short_commit": "ab5c6ce363",
+      "source": {
+        "available": true,
+        "branch": "kunminghu-v3",
+        "branch_contains": true,
+        "commit_info": "kunminghu-v3 commit ab5c6ce36326ff5a915808865f1fc52b5730cc94; worktree HEAD verified",
+        "commit_verified": true,
+        "describe": "v3.2.2-alpha-1616-gab5c6ce363",
+        "repository": "XiangShan",
+        "submodules": {
+          "ChiselAIA": "53edde5226123e0ce9daa016b9f9b049866d3980",
+          "ChiselIOPMP": "435815008053614c2e338439a16b2a1359931c9e",
+          "coupledL2": "8795306349398ff7a9a99156d36cf39c1be4dab0",
+          "difftest": "7b5fc3bb296df9de5621a373304de963e15fe88b",
+          "huancun": "65ef077373ecf398b4cecdea06b65ef9b8d79044",
+          "openLLC": "ea9656a4e4cab88216c2ea762534aa29c46c7df4",
+          "ready-to-run": "af4f593700ed3b871e722d501d360ec55f412b3d",
+          "rocket-chip": "18f902dea0cc94f7a0ec623fce946ec87ded4344",
+          "utility": "1db5122533808bcde35c1f4c8bbc62c99777e292",
+          "yunsuan": "447cd17b1637f998daeb6be3efcd4890f48cb2b9"
+        }
+      }
+    }
+  },
+  "schema_version": 1,
+  "timeline": [
+    {
+      "at": "2026-12-23T18:34:15+08:00",
+      "event": "package_metadata_generated",
+      "source": "environment/versions.json"
+    }
+  ],
+  "title": "`ifuWbPtr` pointer not updated in FTQ"
+}

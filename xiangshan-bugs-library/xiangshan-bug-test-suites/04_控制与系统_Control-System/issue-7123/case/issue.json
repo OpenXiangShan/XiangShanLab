@@ -1,0 +1,93 @@
+{
+  "number": 7123,
+  "title": "[Bug] PLIC can assert mip.MEIP when machine-level eidelivery = 0",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/7123",
+  "branch": "kunminghu-v2",
+  "metadata": {
+    "number": 7123,
+    "title": "[Bug] PLIC can assert mip.MEIP when machine-level eidelivery = 0",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/7123",
+    "state": "open",
+    "labels": [
+      "type: bug/reported",
+      "module: backend",
+      "module: other",
+      "version: kunminghu-v2"
+    ],
+    "author": "maplejty814",
+    "created_at": "2026-12-02T15:47:44Z",
+    "updated_at": "2026-12-08T07:31:03Z",
+    "submitted_at": "2026-12-02",
+    "source_files": [
+      "issue-7123/source/program-01.scala"
+    ],
+    "archive_files": [],
+    "branch": "kunminghu-v2",
+    "rtl_commit": "",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": false,
+    "commit_log_files": [],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "commit_candidates": [
+    {
+      "sha": "3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+      "source": "case/attachments/issue-7123/description.md (Branch: kunminghu-v2; MachineLevel.scala line 302 on kunminghu-v2 (3624cdcaa)); artifacts/emulator/build.log; artifacts/emulator/local_index.json; artifacts/emulator/emu-3624cdcaa6e8db6f969120fb983d800a2d9005d7; run/runs/repro_plic_eidelivery.bin-selfcheck/emu.log",
+      "reason": "issue 指定 kunminghu-v2 并给出 3624cdcaa 与 MachineLevel.scala:302 的缺陷代码；在隔离 worktree 精确 checkout 该 commit（HEAD 3624cdcaa6e8db6f969120fb983d800a2d9005d7，ChiselAIA b24aa023aa44632dbfb12c46100b91dceb085b24，rocket-chip 46f1efefa1ff431bffe3262e4830bc50316842f4）并按 issue 环境构建 CONFIG=XSNoCTopConfig / NUM_CORES=1 / trace-enabled EMU。build.log 记录 --config XSNoCTopConfig、--num-cores 1、[CommitIDModule] SHA=3624cdcaa6 dirty=0、build_exit=0；运行内嵌 marker 为 Core  0's Commit SHA is: 3624cdcaa6, dirty: 0。"
+    }
+  ],
+  "expected_behavior": "按 RISC-V AIA v1.0 §3.8.1（printed page 27 / PDF page 28），machine-level IMSIC eidelivery=0 表示 Interrupt delivery is disabled，且 eidelivery 决定外部中断是否出现在 hart 的 *ip 寄存器（mip.MEIP/MEI 等）以及来源；本实现 eidelivery 仅接受 0/1（ChiselAIA IMSIC.scala fixEIDelivery(x)=x & 1.U），不支持可选的 0x40000000 PLIC/APLIC 直连模式。因此写入并读回 eidelivery=0 后，即使 PLIC source 1 处于 pending 且已使能给 context 0，mip.MEIP（bit 11）必须保持 0；构造的自检程序应输出 eidelivery=0000000000000000、pending=0000000000000002、mip 的 bit11=0 并分类 PASS。",
+  "actual_behavior": "在 3624cdcaa6 / XSNoCTopConfig / 1-core 隔离构建的 trace-enabled EMU 上运行构造自检程序，UART RESULT 行输出 eidelivery=0000000000000000 pending=0000000000000002 mip=0000000000000800 mie=0000000000000000 BUG_REPRODUCED；其中 mip=0x800 表示 MEIP（bit 11）为 1，而软件已将 eidelivery 写 0 并读回 0、mie=0、PLIC pending 显示 source 1（bit 1）为 1，且程序按 BUG_REPRODUCED 分支正常结束于 HIT GOOD TRAP at pc = 0x800001a0（instrCnt=1753, cycleCnt=13915）。",
+  "assertion_text": "程序自检签名（run/runs/repro_plic_eidelivery.bin-selfcheck/emu.log 的 UART RESULT 行）：RESULT:  eidelivery=0000000000000000 pending=0000000000000002 mip=0000000000000800 mie=0000000000000000 BUG_REPRODUCED；终态 Core 0: HIT GOOD TRAP at pc = 0x800001a0。",
+  "failing_pc": "0x800000c8",
+  "issue_reported_pc": "issue 为 static RTL inspection，无具体 PC；报告缺陷在 MachineLevel.scala:302 的 regOut.MEIP := platformIRP.MEIP || aiaToCSR.meip",
+  "mismatch_pc": "0x800000c8",
+  "target_pc": "0x800000c8",
+  "target_instruction": "csrrs x20,mip,x0",
+  "failing_instruction": "0x800000c8: csrrs x20,mip,x0（在 eidelivery=0、PLIC pending=0x2、mie=0 时读取 mip；实际返回 0x800，即 MEIP=1；期望 MEIP=0）",
+  "configuration": {
+    "issue": "issue 指定 Configuration: XSNoCTop with both PLIC and IMSIC connected，RTL branch kunminghu-v2 commit 3624cdcaa（kunminghu-v3 提及 fbd072c3a 仅作对照）；未明确写出 CONFIG 类名与 NUM_CORES，也未指定参考模型。",
+    "required_config": "XSNoCTopConfig",
+    "required_cores": 1,
+    "local_emu": "XSNoCTopConfig，1 core，trace=vcd，EMU_THREADS=16，difftest/chiseldb 编入但运行时 --no-diff，isolated exact-commit build",
+    "local_emu_path": "artifacts/emulator/emu-3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+    "local_emu_sha256": "2254b84322484c8f041d4f3289749c46a20583af353696ad9accd84192a96be7",
+    "local_emu_build_log": "artifacts/emulator/build.log",
+    "local_emu_config_evidence": "artifacts/emulator/local_index.json",
+    "config_verified": true,
+    "config_match": true,
+    "trace": "VCD",
+    "difftest": "disabled at runtime (--no-diff); program self-check via UART RESULT",
+    "run_command": [
+      "artifacts/emulator/emu-3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+      "-i",
+      "case/programs/bin/repro_plic_eidelivery.bin",
+      "--no-diff",
+      "-C",
+      "30000",
+      "--dump-wave-full",
+      "--wave-path=run/wave_full/repro_plic_eidelivery.bin-selfcheck.vcd"
+    ],
+    "note": "共享 EMU 索引在 3624cdcaa6 仅有 DefaultConfig 1-core 与 legacy KunminghuV2Config 候选，缺少 issue 要求的 XSNoCTop + PLIC + IMSIC 配置；按流程先做只读 /xs-static-emu --dry-run 规划（reused=1 DefaultConfig config_source=assumed），随后在共享索引/legacy 之外 /dev/shm 隔离 worktree 精确构建 CONFIG=XSNoCTopConfig / NUM_CORES=1 / EMU_TRACE=1 / EMU_THREADS=16 / WITH_CHISELDB=1 EMU。build.log 记录 `make -C ... CONFIG=XSNoCTopConfig emu ... NUM_CORES=1 EMU_TRACE=1 EMU_THREADS=16 WITH_CHISELDB=1 WITH_CONSTANTIN=0 USER_LDFLAGS=-static -j64`、`--config XSNoCTopConfig --num-cores 1 ... --trace --threads 16`、`[CommitIDModule] SHA=3624cdcaa6 dirty=0`、PLIC Interrupt map `[1, 64] => plicSource`、`[65, 65] => beu`、APLIC 参数与 `build_exit=0`；内嵌 marker 与 SHA256 已核验。注意：src/test/scala/top/SimTop.scala 中 XiangShanSim harness 始终构造 XSTop，而非 TopMain 按 UseXSNoCTop 选择 XSNoCTop；本次 elaboration config 为 UseXSNoCTop=true 的 XSNoCTopConfig 且 XSTop/MemMisc 同时连接 PLIC 与 IMSIC（build.log 确认）。共享 artifacts/emu/ 未被修改。"
+  },
+  "reference": {
+    "expected_model": "selfcheck",
+    "harness": "standard packaged --no-diff EMU + constructed UART RESULT self-check program",
+    "note": "issue 仅做 static RTL inspection，未附带可运行程序或参考模型日志；无法从 issue 得到参考库 commit，故不静默替换 Spike/NEMU，采用按 AIA §3.8.1 期望构造的 bare-metal 自检程序，通过 UART RESULT 行观测读回的 eidelivery、PLIC pending、mip、mie 作为裁决，并在报告/spec_analysis 中记录规范依据。"
+  },
+  "issue_validity": "valid",
+  "rtl_evidence": [
+    "src/main/scala/xiangshan/backend/fu/NewCSR/MachineLevel.scala:301-302 @ 3624cdcaa6: // MEIP can from PLIC and IMSIC; regOut.MEIP := platformIRP.MEIP || aiaToCSR.meip。直接用逻辑或将 PLIC MEIP 与 IMSIC pending meip 合并，没有用 eidelivery 是否正确投递来门控 PLIC 路径。",
+    "src/main/scala/xiangshan/backend/fu/wrapper/CSR.scala:170,218,231-239 @ 3624cdcaa6: csrMod.platformIRP.MEIP := csrIn.externalInterrupt.meip; val imsic = Module(new aia.IMSIC_WRAP(soc.IMSICParams)); csrMod.fromAIA.meip := imsic.toCSR.pendings(0)。PLIC externalInterrupt 与 IMSIC pendings(0) 分别进入 CSRModule 后再在 MachineLevel 相或。",
+    "ChiselAIA/src/main/scala/IMSIC.scala:258,262,324 @ b24aa023aa44632dbfb12c46100b91dceb085b24: def fixEIDelivery(x: UInt): UInt = x & 1.U; RegMapDV(0x70, eidelivery, fixEIDelivery); toCSR.pending := (eidelivery(params.xlen - 1, 1) === 0.U) && eidelivery(0) && (toCSR.topei =/= 0.U)。因此 eidelivery 写入被截断为 0/1，不支持 0x40000000 可选 PLIC 直连模式；eidelivery=0 时 IMSIC 路径 meip 应为 0，但 PLIC 路径未受门控。",
+    "rocket-chip/src/main/scala/devices/tilelink/Plic.scala @ exact worktree: PLICConsts priorityBase=0x0, pendingBase=0x1000, enableBase=0x2000, hartBase=0x200000；source 1 priority 在 0x3c000004，pending 在 0x3c001000 bit1，context 0 enable 在 0x3c002000 bit1，context 0 threshold 在 0x3c200000；enableVec(hart)&pendingUInt 与 priority>threshold 驱动 fanin，harts(context) 驱动外部 MEIP/SEIP。",
+    "src/test/scala/top/SimTop.scala @ 3624cdcaa6 与 build.log: SimTop XiangShanSim 构造 XSTop，extIntrs 经 SimMMIO AXI4IntrGenerator 0x40070000 bit0 输入；SoC PLIC 绑定 ext_intrs 64 位，build.log 确认 [1,64]=>plicSource；MemBlock.scala 将 plic context0 接 MEIP、context1 接 SEIP。"
+  ],
+  "bug_categories": [
+    "04_控制与系统_Control-System"
+  ]
+}

@@ -1,0 +1,74 @@
+
+/nfs/home/yaoliping/xs_workspace/TASK/XiangShan-bug-repro/2026_issue_kmhv2/workplace/issue-7222/case/programs/elf/repro_ld_cross16b_eq.elf:     file format elf64-littleriscv
+
+
+Disassembly of section .text.init:
+
+0000000080000000 <_start>:
+    80000000:	fff00293          	li	t0,-1
+    80000004:	3b029073          	csrw	pmpaddr0,t0
+    80000008:	01f00293          	li	t0,31
+    8000000c:	3a029073          	csrw	pmpcfg0,t0
+    80000010:	30201073          	csrw	medeleg,zero
+    80000014:	00000297          	auipc	t0,0x0
+    80000018:	06828293          	addi	t0,t0,104 # 8000007c <trap_handler>
+    8000001c:	30529073          	csrw	mtvec,t0
+    80000020:	30401073          	csrw	mie,zero
+    80000024:	10401073          	csrw	sie,zero
+    80000028:	7a001073          	csrw	tselect,zero
+    8000002c:	00001297          	auipc	t0,0x1
+    80000030:	fd428293          	addi	t0,t0,-44 # 80001000 <target_buf>
+    80000034:	01028293          	addi	t0,t0,16
+    80000038:	7a229073          	csrw	tdata2,t0
+    8000003c:	0030029b          	addiw	t0,zero,3
+    80000040:	03d29293          	slli	t0,t0,0x3d
+    80000044:	05928293          	addi	t0,t0,89
+    80000048:	7a129073          	csrw	tdata1,t0
+    8000004c:	00a00293          	li	t0,10
+    80000050:	3002a073          	csrs	mstatus,t0
+    80000054:	00000013          	nop
+    80000058:	00000013          	nop
+    8000005c:	00000013          	nop
+    80000060:	00000013          	nop
+    80000064:	00001797          	auipc	a5,0x1
+    80000068:	f9c78793          	addi	a5,a5,-100 # 80001000 <target_buf>
+    8000006c:	00c78793          	addi	a5,a5,12
+
+0000000080000070 <test_insn>:
+    80000070:	0007b283          	ld	t0,0(a5)
+
+0000000080000074 <fail_no_trap>:
+    80000074:	00300513          	li	a0,3
+    80000078:	0000006b          	.word	0x0000006b
+
+000000008000007c <trap_handler>:
+    8000007c:	7a101073          	csrw	tdata1,zero
+    80000080:	342022f3          	csrr	t0,mcause
+    80000084:	00300313          	li	t1,3
+    80000088:	02629e63          	bne	t0,t1,800000c4 <fail_bad_cause_or_epc>
+    8000008c:	341022f3          	csrr	t0,mepc
+    80000090:	00000317          	auipc	t1,0x0
+    80000094:	fe030313          	addi	t1,t1,-32 # 80000070 <test_insn>
+    80000098:	02629663          	bne	t0,t1,800000c4 <fail_bad_cause_or_epc>
+    8000009c:	343023f3          	csrr	t2,mtval
+    800000a0:	00001e17          	auipc	t3,0x1
+    800000a4:	f60e0e13          	addi	t3,t3,-160 # 80001000 <target_buf>
+    800000a8:	010e0e13          	addi	t3,t3,16
+    800000ac:	03c38063          	beq	t2,t3,800000cc <pass_trap>
+    800000b0:	00538663          	beq	t2,t0,800000bc <bug_mtval_is_pc>
+
+00000000800000b4 <fail_other_mtval>:
+    800000b4:	00200513          	li	a0,2
+    800000b8:	0000006b          	.word	0x0000006b
+
+00000000800000bc <bug_mtval_is_pc>:
+    800000bc:	00100513          	li	a0,1
+    800000c0:	0000006b          	.word	0x0000006b
+
+00000000800000c4 <fail_bad_cause_or_epc>:
+    800000c4:	00400513          	li	a0,4
+    800000c8:	0000006b          	.word	0x0000006b
+
+00000000800000cc <pass_trap>:
+    800000cc:	00000513          	li	a0,0
+    800000d0:	0000006b          	.word	0x0000006b

@@ -1,0 +1,73 @@
+{
+  "number": 7266,
+  "title": "IPrefetch s1 `itlbFlushPipe` is wired to the IFU blocking iTLB port; a legal PBMT=NC `jalr` commits `mcause=12`",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/7266",
+  "branch": "kunminghu-v2",
+  "metadata": {
+    "number": 7266,
+    "title": "IPrefetch s1 `itlbFlushPipe` is wired to the IFU blocking iTLB port; a legal PBMT=NC `jalr` commits `mcause=12`",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/7266",
+    "state": "open",
+    "labels": [
+      "type: bug/reported",
+      "module: frontend",
+      "version: kunminghu-v2"
+    ],
+    "author": "DFPMTS",
+    "created_at": "2026-12-17T08:02:29Z",
+    "updated_at": "2026-12-17T11:15:49Z",
+    "submitted_at": "2026-12-17",
+    "source_files": [
+      "issue-7266/source/ifu-nc-itlb-flush.tar.gz",
+      "issue-7266/source/program-01.scala",
+      "issue-7266/source/program-02.scala",
+      "issue-7266/source/program-03.scala",
+      "issue-7266/source/program-04.scala",
+      "issue-7266/source/program-05.scala",
+      "issue-7266/source/program-06.scala",
+      "issue-7266/source/program-07.txt",
+      "issue-7266/source/program-08.txt"
+    ],
+    "archive_files": [
+      "issue-7266/source/ifu-nc-itlb-flush.tar.gz"
+    ],
+    "branch": "kunminghu-v2",
+    "rtl_commit": "f2145ad6dd8cd2568711123c28ea5859ef1a60f6",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": false,
+    "commit_log_files": [],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "commit_candidates": [
+    {
+      "sha": "f2145ad6dd8cd2568711123c28ea5859ef1a60f6",
+      "source": "description.md (Environment); metadata.json rtl_commit",
+      "reason": "Issue Environment explicitly states XiangShan branch kunminghu-v2, commit f2145ad6dd8cd2568711123c28ea5859ef1a60f6, CONFIG=KunminghuV2Config. NUM_CORES is not stated in the issue text; the shared verified index rows for this exact commit/config are c1 (1 core, th0 and th16 variants). The packaged verified EMU has commit/config/cores 1/1/1, build.log records CONFIG=KunminghuV2Config NUM_CORES=1 EMU_TRACE=1 EMU_THREADS=0, and embedded/runtime markers show SHA=f2145ad6dd, dirty: 0."
+    }
+  ],
+  "expected_behavior": "The legal program should complete without any spurious trap: the hit and miss loops execute legal PBMT=NC instruction fetches (including 32-bit uncacheable instructions with PC[2:0]==6 such as ret/jalr zero,ra,0 at VA 0x10000041e), only the intended S-mode ecall (mcause=9) is taken, BUG_HITS=0 is printed, and the emu exits with HIT GOOD TRAP. Under NEMU and Spike difftest, both DUT and reference should remain in S-mode with matching mepc/mtval/mcause.",
+  "actual_behavior": "Issue reports on f2145ad6dd / KunminghuV2Config: with `--no-diff --force-dump-result -C 250000 -i repro.bin`, UART prints `SPURIOUS_TRAP=000000000000000c 000000010000041e 0000000100000420` and `BUG_HITS=0000000000000001`, then `HIT GOOD TRAP`; mcause=12 (instruction page fault), mepc=0x10000041e, mtval=0x100000420, cycleCnt=108303, instrCnt=5491, bpu_s1_flush=521. With NEMU (10424.0) and Spike (10425.0) difftest, both report cycleCnt=102154, instrCnt=4261, rc=1 and diffs at pc=0x010000040e: mode right=1/wrong=3, mepc right=0x80000144/wrong=0x10000041e, mtval right=0/wrong=0x100000420, mcause right=0/wrong=0xc.",
+  "assertion_text": "SPURIOUS_TRAP=000000000000000c 000000010000041e 0000000100000420; BUG_HITS=0000000000000001; difftest: mode/mepc/mtval/mcause different at pc = 0x010000040e (right mode=1, mepc=0x80000144, mtval=0, mcause=0; wrong mode=3, mepc=0x10000041e, mtval=0x100000420, mcause=0xc)",
+  "failing_pc": "0x10000041e",
+  "triggering_instruction_pc": "0x10000041e (ret/jalr zero,ra,0; 32-bit instruction with PC[2:0]==6 in PBMT=NC page); preceding jump targets 0x100000406 (also PC[2:0]==6)",
+  "failing_instruction": "ret (jalr zero, ra, 0) at VA 0x10000041e / PA 0x8002041e in PBMT=NC .nc_text; 32-bit uncacheable instruction with PC[2:0]==6 triggers needResend on the blocking iTLB port",
+  "mismatch_pc": "0x010000040e",
+  "reference_command": "artifacts/emulator/emu-f2145ad6dd8cd2568711123c28ea5859ef1a60f6-KunminghuV2Config-c1-tvcd-th0 -i case/programs/bin/repro.bin --diff artifacts/references/ready-nemu.so -C 250000 --dump-wave-full",
+  "configuration": {
+    "config": "KunminghuV2Config",
+    "cores": 1,
+    "cores_note": "Issue text does not state NUM_CORES; 1 core is inferred from the exact matching verified shared EMU rows (KunminghuV2Config-c1-tvcd-th0/th16) and confirmed by the packaged EMU build.log NUM_CORES=1.",
+    "reference_model": "both",
+    "flags": [
+      "--no-diff --force-dump-result (selfcheck)",
+      "--diff artifacts/references/ready-nemu.so (NEMU difftest)",
+      "--diff artifacts/references/ready-spike.so (Spike difftest)",
+      "-C 250000"
+    ],
+    "note": "Issue Environment states kunminghu-v2 commit f2145ad6dd8cd2568711123c28ea5859ef1a60f6 and CONFIG=KunminghuV2Config; issue does not state NUM_CORES or build flags. Packaged EMU is the shared verified build of the same RTL commit/config/1 core with EMU_TRACE=1 (VCD) and EMU_THREADS=0. NEMU reference is ready-nemu.so from ready-to-run submodule 05f8ea688bfae924d1189edd8aaec05b5e2f5ab8 pinned by the RTL commit (commit message records NEMU commit 75ef4aed42da43fe6da78e020398c072d3e4a3c5, riscv64-xs-kmhv2-ref_defconfig); Spike reference is ready-spike.so from the same ready-to-run commit (last bump commit 4869618365b3be663a2849e808de0d5f4954a854 records Spike commit 611a62b7cee89447ae722b1fb5e55bf9b9ff4297, config CPU=XIANGSHAN)."
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "issue_id": 6971,
+  "manual": {
+    "title": "RISC-V Debug Specification 1.0 (and RISC-V Privileged Architecture v20260120)",
+    "edition": "Debug Specification 1.0, Revised 2025-02-21 (Ratified); Privileged Architecture v20260120 Official Release",
+    "edition_status": "latest_verified",
+    "volume": "debug + privileged",
+    "url": "https://docs.riscv.org/reference/debug/v1.0/",
+    "additional_url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf",
+    "source_note": "Privileged Architecture edition verified via /xs-riscv-manual as latest official release v20260120. The /xs-riscv-manual lookup does not cover the separate RISC-V Debug Specification; Debug Specification 1.0 (Revised 2025-02-21, Ratified) was downloaded and page-verified directly from the official docs.riscv.org reference PDF (https://docs.riscv.org/reference/debug/v1.0/_attachments/riscv-debug-specification.pdf, 119 PDF pages)."
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "debug",
+      "section": "4.1",
+      "title": "Debug Mode",
+      "printed_page": 48,
+      "pdf_page": 53,
+      "requirement": "In Debug Mode all implemented instructions operate as in M-mode unless an exception is listed; forward progress is guaranteed, and traps do not take place (they end the program buffer and leave the hart in Debug Mode). In particular, a CSR instruction that clears dcsr.CETRIG must retire and the debugger must be able to continue execution.",
+      "quote": "All implemented instructions operate just as they do in M-mode, unless an exception is mentioned in this list. ... Traps don’t take place. Instead, they end execution of the program buffer and the hart remains in Debug Mode. ... Forward progress is guaranteed.",
+      "expected": "At 0x80002204 in critical-error Debug Mode, csrrc zero,dcsr,t0 clears dcsr.CETRIG and retires; subsequent instructions at 0x80002208 (dcsr readback), 0x8000222c (dpc setup) and 0x8000223c (dret) execute, and after clearing CETRIG the debugger can resume the hart or leave Debug Mode as intended by the cetrig description.",
+      "observed": "The CSR write is accepted at cycle 41701 (dcsr.w_wen=1, w_wdata=0x400001c3) and CETRIG clears at cycle 41702, but in the same cycle io.status.criticalErrorState becomes 1 again, ROB blockCommit stays 1 and io.commits.isCommit stays 0 through cycle 50055. The commit head remains at PC 0x80002204; no dcsr readback, dpc write or DRET occurs; UART output stops at BEFORE_CLEAR and the run terminates at the 50,000-cycle limit.",
+      "verdict": "violation",
+      "reasoning": "Debug Mode requires implemented instructions to retire and guarantees forward progress, and this CSR clear is a normal implemented instruction that the CSR file itself accepted. The RTL's combinational reassertion of criticalErrorState after CETRIG clears blocks retirement inside the ROB (Rob.scala:769-785), so the instruction never retires and the hart makes no forward progress, contradicting §4.1 items 1 and 4 and item 15.",
+      "evidence_refs": [
+        "run/runs/cetrig_critical.bin-selfcheck/emu.log",
+        "case/programs/disasm/cetrig_critical.disasm",
+        "report/wave_analysis_report.md",
+        "report/wave_analysis.json",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala:1516-1521@1fd6f257469ba99a00004595c92a3e5d482e9619",
+        "src/main/scala/xiangshan/backend/rob/Rob.scala:769-785@1fd6f257469ba99a00004595c92a3e5d482e9619"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "debug",
+      "section": "4.9.1",
+      "title": "Debug Control and Status (dcsr, at 0x7b0), cetrig field",
+      "printed_page": 53,
+      "pdf_page": 58,
+      "requirement": "dcsr.cetrig controls whether a hart in critical-error state enters Debug Mode; when it is 1 the hart enters Debug Mode, and the debugger may resume with cetrig set to 0 to allow platform-defined actions on the critical-error signal to occur instead of immediate re-entry into Debug Mode.",
+      "quote": "This bit is part of Smdbltrp and only exists when that extension is implemented. 0 (disabled): A hart in a critical error state does not enter Debug Mode but instead asserts the critical-error signal to the platform. 1 (enabled): A hart in a critical error state enters Debug Mode instead of asserting the critical-error signal to the platform. Upon such entry into Debug Mode, the cause field is set to 7, and the extcause field is set to 0, indicating a critical error triggered the Debug Mode entry. This cause has the highest priority among all reasons for entering Debug Mode. Resuming from Debug Mode following an entry from the critical error state returns the hart to the critical error state. When cetrig is 1, resuming from Debug Mode following an entry due to a critical error will result in an immediate re-entry into Debug Mode due to the critical error. The debugger may resume with cetrig set to 0 to allow the platform defined actions on critical-error signal to occur. Other possible actions include initiating a hart or platform reset using the Debug Module reset control.",
+      "expected": "The debugger writes dcsr.CETRIG=0 in Debug Mode (csrrc at 0x80002204), reads back dcsr to confirm the clear, sets dpc and executes dret so the hart resumes under CETRIG=0 semantics rather than immediately re-entering critical-error Debug Mode.",
+      "observed": "dcsr.CETRIG is observed changing 1->0 at cycle 41702 and dcsr.regOut_CETRIG reads 0, but the hart never reaches the readback at 0x80002208, the dpc setup at 0x8000222c or dret at 0x8000223c because retirement is already frozen at 0x80002204 by the reasserted criticalErrorState-driven ROB blockCommit. The debugger cannot proceed with 'resume with cetrig set to 0' in the intended way: the program buffer/Debug Mode execution stalls immediately after the clear instruction.",
+      "verdict": "violation",
+      "reasoning": "The specification explicitly assigns the debugger the ability to clear cetrig in Debug Mode and then resume/continue; the RTL accepts the register write (CETRIG becomes 0) but prevents the hart from executing the very next Debug-Mode instruction. Thus the software-visible sequence prescribed by §4.9.1 cannot complete on this RTL.",
+      "evidence_refs": [
+        "run/runs/cetrig_critical.bin-selfcheck/emu.log",
+        "case/programs/disasm/cetrig_critical.disasm",
+        "report/wave_analysis_report.md",
+        "report/wave_analysis.json",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala:297-302@1fd6f257469ba99a00004595c92a3e5d482e9619",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala:1516-1521@1fd6f257469ba99a00004595c92a3e5d482e9619",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/Debug.scala:75-77@1fd6f257469ba99a00004595c92a3e5d482e9619"
+      ]
+    },
+    {
+      "id": "F3",
+      "volume": "privileged",
+      "section": "3.1.6.2 + Chapter 10",
+      "title": "Double Trap Control in mstatus Register; Smdbltrp Double Trap Extension",
+      "printed_page": 34,
+      "pdf_page": 41,
+      "requirement": "With Smrnmi not implemented or mnstatus.NMIE=0, a double trap enters the critical-error state without updating architectural state including pc, ceases execution, disables all interrupts and asserts critical-error to the platform. Smdbltrp allows entering Debug Mode instead of asserting the critical-error signal when configured; the Debug Behavior is governed by the Debug Specification.",
+      "quote": "When the Smrnmi extension is not implemented, or if the Smrnmi extension is implemented and mnstatus.NMIE is 0, the hart enters a critical-error state without updating any architectural state, including the pc. This state involves ceasing execution, disabling all interrupts (including NMIs), and asserting a critical-error signal to the platform. Whether performance counters and timers are updated in the critical-error state is UNSPECIFIED. ... The extension introduces a mechanism to enter Debug Mode instead of asserting a critical-error signal to the platform when the hart is in a critical error state. See (The RISC-V Debug Specification, n.d.) for details.",
+      "expected": "The program intentionally sets up the double-trap/MDT condition so the hart enters critical-error state with CETRIG=1 and enters Debug Mode (cause=7); the expected architectural behavior is that execution in Debug Mode stays able to execute/retire Debug-Mode instructions, including clearing CETRIG and resuming per the Debug Spec. Entering Debug Mode is the Smdbltrp-provided alternative to the ceasing-execution critical-error state, not a state in which normal Debug Mode instruction retirement is permanently blocked.",
+      "observed": "The entry into critical-error Debug Mode works: UART reports dcsr=0x400801C3 (cause=7, CETRIG=1), dpc=0x80000060, mnstatus=0x1800 (NMIE=0), mstatus=0x40a00000000 (MDT=1). However, after the Debug-Mode CSR clear of CETRIG at 0x80002204, the RTL re-raises io.status.criticalErrorState combinationally and holds ROB blockCommit=1 with isCommit=0 through cycle 50055, ceasing retirement while still nominally in Debug Mode. No trap CSR is updated after entry and the terminal state never progresses to DRET.",
+      "verdict": "violation",
+      "reasoning": "Privileged Smdbltrp/Smdbltrp's critical-error state semantics, combined with the Debug Specification's Debug Mode guarantees, require that once Debug Mode is entered through the supported CETRIG mechanism the hart's Debug-Mode instruction stream can execute and retire until a deliberate exit. The implementation lets the sticky criticalErrorState leak back into the ROB commit-block path after CETRIG is cleared inside Debug Mode, producing a deadlock state that is neither the platform critical-error state (Debug Mode is still entered, interrupts/debug interactions are not the specified platform assertion path) nor functional Debug Mode.",
+      "evidence_refs": [
+        "run/runs/cetrig_critical.bin-selfcheck/emu.log",
+        "report/wave_analysis_report.md",
+        "report/wave_analysis.json",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala:1516-1521@1fd6f257469ba99a00004595c92a3e5d482e9619",
+        "src/main/scala/xiangshan/backend/Backend.scala:312-582@1fd6f257469ba99a00004595c92a3e5d482e9619",
+        "src/main/scala/xiangshan/backend/CtrlBlock.scala:801@1fd6f257469ba99a00004595c92a3e5d482e9619",
+        "src/main/scala/xiangshan/backend/rob/Rob.scala:769-785@1fd6f257469ba99a00004595c92a3e5d482e9619"
+      ]
+    }
+  ],
+  "not_verified": [
+    "未与修复版 RTL 或上游 patch 做对照验证，也未实现并测试 RTL 修复方案。",
+    "未使用 NEMU/Spike 或任何参考模型做差分（本次 --no-diff 程序内自检）；判据基于官方规范文本、程序自检 UART 输出和 RTL 波形证据。",
+    "运行受 50,000 周期上限限制，只能确认在达到上限前持续阻塞；未观察更长周期或其他 hart/配置。",
+    "未追踪平台端 critical-error 输出信号（Debug Spec 也允许平台定义在 CETRIG=0 时的动作）；本 issue 的缺陷在 Debug Mode 内指令无法退休这一可观测行为上成立。",
+    "RISC-V Debug Specification 不在 /xs-riscv-manual 覆盖范围内，使用官方 docs.riscv.org PDF 1.0（Revised 2025-02-21, Ratified）核验；Privileged Architecture 由 /xs-riscv-manual 验证为 v20260120 最新正式版。"
+  ],
+  "references": [
+    "https://docs.riscv.org/reference/debug/v1.0/",
+    "https://docs.riscv.org/reference/debug/v1.0/_attachments/riscv-debug-specification.pdf",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf"
+  ]
+}

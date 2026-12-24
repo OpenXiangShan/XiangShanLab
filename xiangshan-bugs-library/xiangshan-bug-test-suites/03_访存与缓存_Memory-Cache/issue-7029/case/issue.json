@@ -1,0 +1,146 @@
+{
+  "number": 7029,
+  "title": "VirtualLoadQueue: a late NC load writeback marks a reused slot as committed",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/7029",
+  "branch": "kunminghu-v2",
+  "metadata": {
+    "number": 7029,
+    "title": "VirtualLoadQueue: a late NC load writeback marks a reused slot as committed",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/7029",
+    "state": "open",
+    "labels": [
+      "type: bug/reported",
+      "module: memory",
+      "version: kunminghu-v2"
+    ],
+    "author": "DFPMTS",
+    "created_at": "2026-11-22T07:22:13Z",
+    "updated_at": "2026-11-22T07:43:40Z",
+    "submitted_at": "2026-11-22",
+    "source_files": [
+      "issue-7029/source/vlq-nc-stale-commit.zip",
+      "issue-7029/source/program-01.scala",
+      "issue-7029/source/program-02.scala",
+      "issue-7029/source/program-03.scala",
+      "issue-7029/source/program-04.scala",
+      "issue-7029/source/program-05.scala",
+      "issue-7029/source/program-06.scala",
+      "issue-7029/source/program-07.txt",
+      "issue-7029/source/program-08.txt"
+    ],
+    "archive_files": [
+      "issue-7029/source/vlq-nc-stale-commit.zip"
+    ],
+    "branch": "kunminghu-v2",
+    "rtl_commit": "",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": false,
+    "commit_log_files": [],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "commit_candidates": [
+    {
+      "sha": "9c53db086a3b5bfe7a95a57e18de0e9662d64a38",
+      "source": "case/attachments/issue-7029/description.md Environment (Single core: XiangShan kunminghu-v2 9c53db086a, KunminghuV2Config, 1 core, Verilator emu, difftest with NEMU); artifacts/emulator/build.log; run/runs/repro-fill71-nemu/emu.log runtime marker",
+      "reason": "单核复现环境明确给出 commit 9c53db086a、KunminghuV2Config、1 core 与 difftest with NEMU；包内 build.log 记录 [CommitIDModule] SHA=9c53db086a dirty=0，local_index.json 记录该 commit/KunminghuV2Config/1 core/trace=vcd/difftest=1 的 verified EMU。"
+    },
+    {
+      "sha": "f7e05ec27c6b9df47cb4cec69ab5149f5fb10858",
+      "source": "case/attachments/issue-7029/description.md Environment (Dual core: XiangShan kunminghu-v2 f7e05ec27c, KunminghuV2Config, NUM_CORES=2, Verilator emu, no difftest)",
+      "reason": "双核环境（NUM_CORES=2、no difftest）使用另一 commit f7e05ec27c。本次因完整波形体积超出可用磁盘空间未执行双核镜像，仅保留该 commit 的候选与匹配 EMU 索引信息。"
+    }
+  ],
+  "expected_behavior": "单核：repro-fill71.bin 应持续触发 LoadQueueRAR ld-ld violation（issue 报告 control-fill70.bin 为 171 次），而 repro-fill71.bin 因 NC load A 的迟到数据回发按旧 lqIdx 仅凭值把复用同一槽位的新 load B 标记为 committed，使 ldWbPtr 越过 B，LoadQueueRAR 提前释放 B 之后的同地址 younger load C，故 repro-fill71.bin 的 ld_ld_violation 为 0。双核：hart0 应能观察到 younger load C 读到比 older load B 更旧的值（read-read coherence violation），而 control 为 0。程序最后打印迭代计数并以陷阱指令正常退出。",
+  "actual_behavior": "issue 报告单核 repro-fill71.bin 在 0x80000338 HIT GOOD TRAP、26857 cycles，[PERF] loadQueueRAR ld_ld_violation=0；control-fill70.bin 在 0x80000334 HIT GOOD TRAP、30526 cycles，ld_ld_violation=171。issue 报告双核 repro-2core-fill71.bin 两核 HIT GOOD TRAP、227828 cycles，hart0 打印 v=0xcd (205 violations)、d=0xcd、z=0xd8，core0 ld_ld_violation=0；control-2core-fill70.bin 打印 v=0、d=0、z=0xd8，ld_ld_violation=211。本包实际运行结果见 run/result.json。",
+  "assertion_text": null,
+  "failing_pc": "0x800002f0",
+  "issue_reported_pc": null,
+  "mismatch_pc": "0x800002f0",
+  "target_pc": "0x800002f0",
+  "target_instruction": "ld a2, 0(t0)  // B: same-line load reusing A's VirtualLoadQueue slot when FILL=71",
+  "failing_instruction": "B at 0x800002f0 (repro-fill71) / 0x800002ec (control-fill70); the reused slot is marked committed by A's late NC data writeback before B receives data; C at 0x800002f4 / 0x800002f0 is the younger same-line load.",
+  "configuration": {
+    "issue": "单核：kunminghu-v2 9c53db086a, KunminghuV2Config, 1 core, Verilator emu, difftest with NEMU；双核：kunminghu-v2 f7e05ec27c, KunminghuV2Config, NUM_CORES=2, Verilator emu, no difftest。",
+    "required_config": "KunminghuV2Config",
+    "required_cores": 1,
+    "local_emu": "KunminghuV2Config, 1 core, trace=vcd, difftest enabled (--diff artifacts/references/ready-nemu.so)",
+    "local_emu_path": "artifacts/emulator/emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config",
+    "local_emu_build_log": "artifacts/emulator/build.log",
+    "local_emu_config_evidence": "artifacts/emulator/local_index.json",
+    "config_verified": true,
+    "config_match": true,
+    "trace": "VCD",
+    "difftest": "enabled: --diff artifacts/references/ready-nemu.so",
+    "ram_size": "emulator default（command 未显式传入 --ram-size）",
+    "run_command": [
+      "artifacts/emulator/emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config",
+      "-i",
+      "case/programs/bin/repro-fill71.bin",
+      "--diff",
+      "artifacts/references/ready-nemu.so",
+      "-C",
+      "400000"
+    ],
+    "note": "单核使用 issue Environment 指定的 9c53db086a 与 KunminghuV2Config/1 core；包内 legacy EMU build.log 记录 --config KunminghuV2Config、--num-cores 1、--enable-difftest、[CommitIDModule] SHA=9c53db086a dirty=0。共享索引与 legacy build 均未修改。双核镜像与 f7e05ec27c 候选保留在包内，但因完整波形体积限制未运行，详见 README 已知限制。"
+  },
+  "reference": {
+    "expected_model": "nemu",
+    "harness": "standard packaged trace-enabled EMU (difftest=1) + ready-to-run single-core NEMU reference ready-nemu.so",
+    "path": "artifacts/references/ready-nemu.so",
+    "sha256": "f0c3361bb8f3e186ad55567918a7e8b93c28341366e02ba354229e825cfb8d0f",
+    "size_bytes": 1502000,
+    "commit": "de1cb67b1a1d1c946ac0e985b869e04470d1719e",
+    "commit_verified": false,
+    "commit_source": "ready-to-run commit c5a45bc861b64db88e7048a62f6ed350c75639cf message records NEMU commit de1cb67b1a1d1c946ac0e985b869e04470d1719e; binary has no independently readable commit string",
+    "provenance_verified": true,
+    "ready_to_run_commit": "c5a45bc861b64db88e7048a62f6ed350c75639cf",
+    "ready_to_run_blob_sha256": "f0c3361bb8f3e186ad55567918a7e8b93c28341366e02ba354229e825cfb8d0f",
+    "note": "XiangShan commit 9c53db086a 与 f7e05ec27c 的 ready-to-run 子模块指针均为 c5a45bc861b64db88e7048a62f6ed350c75639cf；该子模块的 riscv64-nemu-interpreter-so git blob SHA256 与包内 ready-nemu.so 完全一致（f0c336...，1,502,000 bytes）。commit message 记录 NEMU commit de1cb67b1a1d1c946ac0e985b869e04470d1719e 及 riscv64-xs-kmhv2-ref 等配置；二进制内无可独立读取的 commit 字符串，故 commit_verified=false 但 blob provenance 已核验。issue Environment 注明 difftest with NEMU。"
+  },
+  "issue_validity": "valid",
+  "rtl_evidence": [
+    "src/main/scala/xiangshan/mem/lsqueue/LoadQueueUncache.scala:364 @ 9c53db086a: s2_enqueue(w) := s2_valid(w) && !s2_has_exception(w) && !s2_need_replay(w) && (s2_req(w).mmio || s2_req(w).nc) —— NC load 第一遍无数据时也会进入 LoadQueueUncache。",
+    "src/main/scala/xiangshan/mem/pipeline/LoadUnit.scala:1617 @ 9c53db086a: io.lsq.ldin.bits.updateAddrValid := !s3_mis_align && (!s3_frm_mabuf || s3_in.isFinalSplit) || s3_exception —— NC 第一遍也向 VirtualLoadQueue 写 updateAddrValid。",
+    "src/main/scala/xiangshan/mem/lsqueue/VirtualLoadQueue.scala:251-258 @ 9c53db086a: loadWbIndex = io.ldin(i).bits.uop.lqIdx.value；when (io.ldin(i).valid) ... when (!need_rep && need_valid && !io.ldin(i).bits.isvec) committed(loadWbIndex) := true.B —— 仅按 lqIdx.value 值写入 committed，不检查槽位仍属于当前 load；NC 第一遍即置位。",
+    "src/main/scala/xiangshan/mem/lsqueue/VirtualLoadQueue.scala:138,155 @ 9c53db086a: deqLookup 条件含 allocated(ptr.value) && committed(ptr.value)；io.ldWbPtr := deqPtr —— committed entry 可提前离队，ldWbPtr 前进。",
+    "src/main/scala/xiangshan/mem/lsqueue/LoadQueueUncache.scala:206-209 @ 9c53db086a: io.ncOut.bits.uop := req.uop；io.ncOut.bits.uop.lqIdx := req.uop.lqIdx —— NC 数据返回时携带旧 uop/旧 lqIdx 回发数据 pass，再次走同一 committed 写入。",
+    "src/main/scala/xiangshan/mem/lsqueue/LoadQueueRAR.scala:142,200-205 @ 9c53db086a: hasNotWritebackedLoad 通过 isAfter(lqIdx, io.ldWbPtr) 判断；deqNotBlock = !isBefore(io.ldWbPtr, uop(i).lqIdx)；when (allocated(i) && (deqNotBlock || needFlush)) allocated(i) := false.B —— B 的 committed/ldWbPtr 越过后，younger same-address load C 被提前释放，不再触发 ld-ld violation/rollback。",
+    "官方 issue 描述的架构影响：双核 hart1 更新同地址时，hart0 的 younger load C 可比 older load B 读到更旧值，构成 read-read coherence violation。"
+  ],
+  "maintainer_comment": null,
+  "comments": {
+    "found_locally": false,
+    "fetched": false,
+    "count": 0,
+    "files": [],
+    "note": "metadata.json 标明 has_comments=false；未抓取 GitHub 评论，也未伪造评论内容。"
+  },
+  "bug_categories": [
+    "03_访存与缓存_Memory-cache"
+  ],
+  "trigger_conditions": [
+    "KunminghuV2Config",
+    "RTL commit=9c53db086a",
+    "NUM_CORES=1",
+    "S 模式执行且 satp 启用 Sv39 分页",
+    "menvcfg.PBMTE=1",
+    "Sv39 将 VA 0xC0300000 映射为 PA 0x80300000 且 PBMT=NC",
+    "执行 NC load A（ld a1,0(s1) @ 0x800001c8，VA 0xC0300000）",
+    "执行 A 之后的 71 条独立 load（ld t6,0(s2)）",
+    "执行 older load B（ld a2,0(t0) @ 0x800002f0，PA 0x80600000）",
+    "执行较年轻 load C（ld a3,0(s3) @ 0x800002f4，PA 0x80600000）",
+    "执行 8 条同 cache set 的 evict load",
+    "FILL=71",
+    "B 与 C 访问相同物理地址 0x80600000",
+    "C 先于 B 执行完成",
+    "程序循环执行 100 次迭代",
+    "执行前 A 的 NC 读请求尚未返回数据",
+    "执行前 B 依赖 A 的返回数据且尚未写回",
+    "执行前 B 分配到的 VirtualLoadQueue 槽位索引为 3，与 A 先前使用的槽位相同",
+    "执行前 C 已进入 LoadQueueRAR 且 8 条 evict load 已使 C 可被释放"
+  ]
+}

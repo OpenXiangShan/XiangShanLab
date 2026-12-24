@@ -1,5 +1,34 @@
 # #6540 stval mismatch on a scalar store page fault after a vector store page fault (S-mode) — kunminghu-v2 · reproduced
 
+## 触发条件合取式
+
+(DefaultConfig)
+∧ (NUM_CORES=1)
+∧ (RTL commit=5d393413277b3fab3043be145a1d48710586babf)
+∧ (difftest 参考模型为 NEMU)
+∧ (privilege mode=S)
+∧ (satp=0x8000000000080006)
+∧ (执行 0x800026d8 的 vse32.v v26,(t1))
+∧ (t1=0x10020)
+∧ (首次 vse32.v store 触发 Store page fault)
+∧ (首次 fault 的 scause=0xf)
+∧ (首次 fault 的 sepc=0x26d8)
+∧ (首次 fault 的 stval=0x10020)
+∧ (首次 fault 记录 robIdx=34 进入 StoreExceptionBuffer)
+∧ (首次 fault 记录的 fullva=0x10020 停留在 StoreExceptionBuffer)
+∧ (VLS exception redirect 的 level 被 MemBlock 改写为 flushAfter)
+∧ (flushAfter 下 needFlush 不清理同一 robIdx 的旧记录)
+∧ (执行 0x800026f6 的 fsd fs10,-24(t3))
+∧ (t3=0x60112)
+∧ (fsd 有效地址 t3-24=0x600fa)
+∧ (第二次 fsd store 触发 Store page fault)
+∧ (第二次 fault 记录 robIdx=157 进入 StoreExceptionBuffer)
+∧ (第二次 fault 记录的 fullva=0x600fa)
+∧ (selectOldest 仍选中更旧的 robIdx=34)
+
+完整规则：
+(DefaultConfig) ∧ (NUM_CORES=1) ∧ (RTL commit=5d393413277b3fab3043be145a1d48710586babf) ∧ (difftest 参考模型为 NEMU) ∧ (privilege mode=S) ∧ (satp=0x8000000000080006) ∧ (执行 0x800026d8 的 vse32.v v26,(t1)) ∧ (t1=0x10020) ∧ (首次 vse32.v store 触发 Store page fault) ∧ (首次 fault 的 scause=0xf) ∧ (首次 fault 的 sepc=0x26d8) ∧ (首次 fault 的 stval=0x10020) ∧ (首次 fault 记录 robIdx=34 进入 StoreExceptionBuffer) ∧ (首次 fault 记录的 fullva=0x10020 停留在 StoreExceptionBuffer) ∧ (VLS exception redirect 的 level 被 MemBlock 改写为 flushAfter) ∧ (flushAfter 下 needFlush 不清理同一 robIdx 的旧记录) ∧ (执行 0x800026f6 的 fsd fs10,-24(t3)) ∧ (t3=0x60112) ∧ (fsd 有效地址 t3-24=0x600fa) ∧ (第二次 fsd store 触发 Store page fault) ∧ (第二次 fault 记录 robIdx=157 进入 StoreExceptionBuffer) ∧ (第二次 fault 记录的 fullva=0x600fa) ∧ (selectOldest 仍选中更旧的 robIdx=34) ⇒ 第二次 trap 更新 scause=0xf、sepc=0x26f6、stval=0x600fa（当前 faulting VA）
+
 ## 结论摘要
 
 - 判定：`reproduced`；`reproduced=true`；`program_reproduced=true`；`is_rtl_bug=true`；`deliver=true`

@@ -1,0 +1,131 @@
+diff --git a/.github/workflows/emu.yml b/.github/workflows/emu.yml
+index 9f84a3913f8..20f0d924521 100644
+--- a/.github/workflows/emu.yml
++++ b/.github/workflows/emu.yml
+@@ -289,6 +289,46 @@ jobs:
+       - name: SMP Linux
+         run: |
+           python3 $GITHUB_WORKSPACE/scripts/xiangshan.py --wave-dump $WAVE_HOME --threads 16 --numa --diff ./ready-to-run/riscv64-nemu-interpreter-dual-so --ci linux-hello-smp-new 2> /dev/null
++  noc-mc:
++    runs-on: ubuntu-latest
++    needs: changes
++    if: ${{ needs.changes.outputs.core == 'true' }}
++    continue-on-error: false
++    timeout-minutes: 900
++    name: RTL - Check
++    steps:
++      - uses: actions/checkout@v4
++      - name: set env
++        run: |
++          export HEAD_SHA=${{ github.run_number }}
++          echo "XS_HOME=$GITHUB_WORKSPACE" >> $GITHUB_ENV
++          echo "XS_DIFF_HOME=$GITHUB_WORKSPACE/difftest" >> $GITHUB_ENV
++          echo "XS_DIFF_RTL=$GITHUB_WORKSPACE/difftest/build/rtl" >> $GITHUB_ENV
++      - name: init
++        run: make init
++      - name: install verilator
++        run: |
++          sudo apt-get update
++          sudo apt-get install -y verilator
++      - name: clean up
++        run: |
++          python3 $GITHUB_WORKSPACE/scripts/xiangshan.py --clean
++      - name: Build XiangShan
++        run: |
++          echo "NOOP_HOME=$XS_HOME" >> $GITHUB_ENV
++          make verilog GOALS="diff" RELEASE_EXTRA_ARGS="--enable-difftest --difftest-config ZESNH" WITH_CHISELDB=0 WITH_CONSTANTIN=0 PLDM=1 CONFIG=XSNoCTopConfig JVM_XMX=10G
++      - name: Build Difftest
++        run: |
++          cd difftest
++          echo "NOOP_HOME=$XS_DIFF_HOME >> $GITHUB_ENV
++          make difftest_verilog PROFILE=../build/generated-src/difftest_profile.json NUM_CORES=2 CONFIG=ZESNH
++      - name: MC Interface Build Test
++        run: |
++          cd $GITHUB_ENV
++          python3 $XS_DIFF_HOME/scripts/st_tools/interface.py $XS_HOME/build/rtl/GatewayEndpoint.sv --filelist $XS_DIFF_RTL/filelist.f --simtop $XS_DIFF_RTL/simtop.sv
++          python3 $XS_DIFF_HOME/scripts/st_tools/interface.py $XS_DIFF_RTL/XSDiffTop.sv --core
++          cp -r $XS_DIFF_RTL $XS_HOME/build/rtl
++          verilator --lint-only -Wno-fatal --top-module XSTop_wrapper build/rtl/*sv build/rtl/*v -Ibuild/generated-src/ -LDFLAGS -"lreadline"
+   simv-basics:
+     runs-on: eda
+     needs: changes
+diff --git a/difftest b/difftest
+index 82e96e3e3f0..b1b14fc9628 160000
+--- a/difftest
++++ b/difftest
+@@ -1 +1 @@
+-Subproject commit 82e96e3e3f08f3d2c66f95e8658652999cb24458
++Subproject commit b1b14fc9628f7499ba1ef70978398442e95ba3ba
+diff --git a/src/main/scala/top/XSNoCTop.scala b/src/main/scala/top/XSNoCTop.scala
+index 298f024b128..d39fdaa4749 100644
+--- a/src/main/scala/top/XSNoCTop.scala
++++ b/src/main/scala/top/XSNoCTop.scala
+@@ -23,6 +23,7 @@ import utils._
+ import utility._
+ import system._
+ import device._
++import java.io._
+ import org.chipsalliance.cde.config._
+ import freechips.rocketchip.amba.axi4._
+ import freechips.rocketchip.diplomacy._
+@@ -245,5 +246,60 @@ class XSNoCDiffTop(implicit p: Parameters) extends Module {
+ 
+   DifftestWiring.createAndConnectExtraIOs()
+   Profile.generateJson("XiangShan")
++  XSTop_wrapperGenerator.generateCIVerilog()
+ }
+ 
++object XSTop_wrapperGenerator {
++  def generateCIVerilog(): Unit = {
++    val verilogContent =
++      """
++        |`define CONFIG_XSCORE_NR 1
++        |`include "gateway_interface.svh"
++        |module XSTop_wrapper(
++        | input                                 cpu_clk,
++        | input                                 cpu_rstn,
++        | input                                 sys_clk,
++        | input                                 sys_rstn
++        |);
++        |gateway_if gateway_if_i();
++        |core_if core_if_o[`CONFIG_XSCORE_NR]();
++        |generate
++        |    genvar i;
++        |    for (i = 0; i < `CONFIG_XSCORE_NR; i = i+1)
++        |    begin: u_CPU_TOP
++        |    XSDiffTop u_XSTop (
++        |        .clint_0_0               (),
++        |        .clint_0_1               (),
++        |        .debug_0_0               (),
++        |        .io_hartIsInReset        (),
++        |        .plic_1_0                (1'b0),
++        |        .plic_0_0                (1'b0),
++        |        .nmi_0_0                 (1'b0),
++        |        .nmi_0_1                 (1'b0),
++        |        .clock                   (cpu_clk),
++        |        .noc_clock               (sys_clk),
++        |        .soc_clock               (sys_clk),
++        |        .io_hartId               (64'h0 + i),
++        |        .gateway_out             (core_if_o[i])
++        |    );
++        |    end
++        |endgenerate
++        |    CoreToGateway u_CoreToGateway(
++        |    .gateway_out (gateway_if_i.out),
++        |    .core_in (core_if_o)
++        |    );
++        |    GatewayEndpoint u_GatewayEndpoint(
++        |    .clock (sys_clk),
++        |    .reset (sys_rstn),
++        |    .gateway_in (gateway_if_i.in),
++        |    .step ()
++        |    );
++        |
++        |endmodule
++      """.stripMargin
++    val file = new File("build/rtl/XSTop_wrapper.sv")
++    val bw = new BufferedWriter(new FileWriter(file))
++    bw.write(verilogContent)
++    bw.close()
++  }
++}

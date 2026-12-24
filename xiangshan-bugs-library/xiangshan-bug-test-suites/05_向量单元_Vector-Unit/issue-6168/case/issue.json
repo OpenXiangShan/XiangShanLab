@@ -1,0 +1,109 @@
+{
+  "number": 6168,
+  "title": "[Bug] debug watchpoint trigger lost on FOF non-first element",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/6168",
+  "branch": "kunminghu-v2",
+  "metadata": {
+    "number": 6168,
+    "title": "[Bug] debug watchpoint trigger lost on FOF non-first element",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/6168",
+    "state": "open",
+    "labels": [
+      "type: bug/reported",
+      "module: unknown"
+    ],
+    "author": "maplejty814",
+    "created_at": "2026-06-29T08:26:31Z",
+    "updated_at": "2026-07-08T10:16:14Z",
+    "submitted_at": "2026-06-29",
+    "source_files": [
+      "issue-6168/source/program-01.txt"
+    ],
+    "archive_files": [],
+    "branch": "master (kunminghu-v2)",
+    "rtl_commit": "45eeffe",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": false,
+    "commit_log_files": [],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "commit_candidates": [
+    {
+      "sha": "45eeffeb8061530134449f3c44480f19ba7d2f78",
+      "source": "metadata.json:rtl_commit",
+      "reason": "metadata.rtl_commit 给出短提交 45eeffe，仓库 /nfs/home/yaoliping/xs-env/XiangShan 中唯一解析为完整提交 45eeffeb8061530134449f3c44480f19ba7d2f78（2026-06-10 submodule(CoupledL2): bump CoupledL2 (#6069)）；匹配 EMU 日志打印 `Core  0's Commit SHA is: 45eeffeb80, dirty: 0`。"
+    }
+  ],
+  "configuration": {
+    "branch": "kunminghu-v2",
+    "rtl_commit": "45eeffeb8061530134449f3c44480f19ba7d2f78",
+    "rtl_commit_source": "explicit: metadata.json rtl_commit",
+    "emu_config": "DefaultConfig",
+    "emu_config_source": "issue 未显式指定 CONFIG/NUM_CORES；45eeffe 的 Makefile 默认 CONFIG=DefaultConfig、NUM_CORES=1；verified EMU 索引仅有 DefaultConfig/1 core 的 45eeffe trace-enabled EMU；build.log 记录 --config DefaultConfig、--num-cores 1、rc=0。",
+    "cores": 1,
+    "ram_size": "256MB",
+    "difftest": false,
+    "debug_mode": {
+      "required": true,
+      "mechanism": "JTAG remote bitbang (--enable-jtag --remote-jtag-port 23334) + case/programs/src/jtag_driver.py",
+      "driver": "case/programs/src/jtag_driver.py",
+      "note": "issue 的缺陷只在 Debug Mode 中配置 trigger[0]（dmode=1、action=1、M=1、LOAD=1）后由 M-mode 执行 vle8ff.v 触发；驱动通过 JTAG haltreq 进入 Debug Mode，写入 PROGBUF 跳转指令并执行 debug_routine 配置 trigger。"
+    },
+    "run_command": [
+      "artifacts/emulator/emu-45eeffeb8061530134449f3c44480f19ba7d2f78",
+      "-i",
+      "case/programs/bin/fof_debug_trigger.bin",
+      "--no-diff",
+      "--ram-size=256MB",
+      "-C",
+      "200000",
+      "--enable-jtag",
+      "--remote-jtag-port",
+      "23334"
+    ],
+    "jtag_driver_command": [
+      "python3",
+      "case/programs/src/jtag_driver.py",
+      "--port",
+      "23334",
+      "--emu-log",
+      "run/runs/fof_debug_trigger.bin-selfcheck/emu.log"
+    ]
+  },
+  "reference": "selfcheck",
+  "selfcheck": true,
+  "expected_behavior": "当 fault-only-first 加载指令（vle8ff.v）在首元素之后的元素上命中 debug data-watchpoint（action=1，进入 Debug Mode）时，实现不应缩减 vl，而应触发 Debug Mode trap；其他元素引发的普通异常按规范仍将 vl 缩减到该元素索引。",
+  "actual_behavior": "在 RTL 45eeffeb8 上，经 JTAG 在 Debug Mode 中写入 trigger[0] tdata1=0x6800000000001041（type=Mcontrol6、dmode=1、action=1、m=1、load=1）、tdata2=0x80003081 后，M-mode 以 e8/m1、vl=4 执行 16 字节对齐的 vle8ff.v v1,(0x80003080)。第 1 号元素地址 0x80003081 命中 load watchpoint，但处理器没有进入 Debug Mode：vl 从 4 被错误缩减为 1，程序继续执行并读到 vl_after=1，输出 `RESULT: tdata1=6800000000001041 tdata2=0000000080003081 vl_before=0000000000000004 vl_after=0000000000000001 BUG_REPRODUCED`。",
+  "target_pc": "0x80000068",
+  "target_instruction": "80000068: 030a0087 vle8ff.v v1,(s4)（fof_buf=0x80003080 16 字节对齐，vl=4，e8/m1）",
+  "failing_pc": "0x80000068",
+  "halt_pc": "0x80000104",
+  "halt_instruction": "80000104: 0005006b .word 0x0005006b（AM _halt(0)，自检确认 BUG_REPRODUCED 后触发 HIT GOOD TRAP）",
+  "comments_count": 0,
+  "comments_note": "metadata.json 标明 has_comments=false；issue 输入目录没有评论文件，未抓取 GitHub 评论。",
+  "trigger_conditions": [
+    "RTL 提交 45eeffeb8061530134449f3c44480f19ba7d2f78",
+    "DefaultConfig",
+    "NUM_CORES=1",
+    "核经 JTAG haltreq 进入 Debug Mode",
+    "Debug Mode 中执行 csrw tselect,t0 选择 trigger[0]",
+    "Debug Mode 中写 trigger[0] tdata2=fof_buf+1",
+    "Debug Mode 中写 trigger[0] tdata1=0x6800000000001041",
+    "trigger[0] 的 type 字段为 Mcontrol6",
+    "trigger[0] 的 dmode 位为 1",
+    "trigger[0] 的 action 字段为 1",
+    "trigger[0] 的 m 位为 1",
+    "trigger[0] 的 load 位为 1",
+    "trigger[0] 的 match 字段为 0",
+    "退出 Debug Mode 后 M-mode 执行 csrs mstatus 启用 FS 与 VS",
+    "M-mode 执行 vsetvli e8,m1",
+    "执行 vsetvli e8,m1 后 vl=4",
+    "M-mode 执行 vle8ff.v v1,(fof_buf)",
+    "fof_buf 为 16 字节对齐",
+    "vle8ff.v 的第 1 个元素有效地址为 fof_buf+1"
+  ]
+}

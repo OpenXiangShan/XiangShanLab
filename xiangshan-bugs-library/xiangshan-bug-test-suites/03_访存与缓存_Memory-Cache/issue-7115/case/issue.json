@@ -1,0 +1,124 @@
+{
+  "number": 7115,
+  "title": "LLPTW does not range-check a cached VS-stage pointer (l1Hit): GPA 2^41 + x is walked as GPA x, no guest-page fault",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/7115",
+  "branch": "kunminghu-v3",
+  "metadata": {
+    "number": 7115,
+    "title": "LLPTW does not range-check a cached VS-stage pointer (l1Hit): GPA 2^41 + x is walked as GPA x, no guest-page fault",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/7115",
+    "state": "open",
+    "labels": [
+      "type: bug/reported",
+      "module: memory"
+    ],
+    "author": "CacheGuruinthemaking",
+    "created_at": "2026-12-02T04:12:15Z",
+    "updated_at": "2026-12-05T03:11:32Z",
+    "submitted_at": "2026-12-02",
+    "source_files": [
+      "issue-7115/source/LLPTW_OUT_OF_RANGE_GPA_WRAPS_bug.zip",
+      "issue-7115/source/program-01.scala",
+      "issue-7115/source/program-02.txt",
+      "issue-7115/source/program-03.txt"
+    ],
+    "archive_files": [
+      "issue-7115/source/LLPTW_OUT_OF_RANGE_GPA_WRAPS_bug.zip"
+    ],
+    "branch": "kunminghu-v3",
+    "rtl_commit": "",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": false,
+    "commit_log_files": [],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "commit_candidates": [
+    {
+      "sha": "0485f906d9441563db81a77dd4cfcefdedcd3636",
+      "source": "case/attachments/issue-7115/description.md Reproduced/Environment (kunminghu-v3 0485f906d, MinimalConfig, difftest emulator against NEMU; line numbers are for 0485f906d); artifacts/emulator/build.log; artifacts/emulator/local_index.json; run/runs/h5_0-nemu/emu.log runtime marker",
+      "reason": "issue 明确 kunminghu-v3 tip 0485f906d 与 MinimalConfig、difftest against NEMU；包内 verified EMU 的 build.log 记录 --config MinimalConfig、--num-cores 1、--enable-difftest、[CommitIDModule] SHA=0485f906d9 dirty=0；运行内嵌 marker 匹配，SHA256 已验证。"
+    },
+    {
+      "sha": "45f62db40d035b86349be1a5cacc8ef16d4c3ae4",
+      "source": "case/attachments/issue-7115/description.md Reproduced/Environment（first found at kunminghu-v3 45f62db40；issue 所附波形来自该 commit）",
+      "reason": "issue 说明缺陷首次发现于 kunminghu-v3 45f62db40 且附件波形来自该 commit；本包未找到该 commit 的 MinimalConfig/1 core/精确匹配 trace-enabled EMU，未在本次运行。"
+    },
+    {
+      "sha": "3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+      "source": "case/attachments/issue-7115/description.md Reproduced/Environment（kunminghu-v2 3624cdcaa，same program and result）",
+      "reason": "issue 同时报告 kunminghu-v2 3624cdcaa 得到相同三组结果；issue metadata branch 为 kunminghu-v3，本包未找到 v2 该 commit 的精确匹配 MinimalConfig/1 core EMU，未在本次运行。"
+    }
+  ],
+  "expected_behavior": "hgatp.MODE 从 Bare 改为 Sv39x4（VMID 0）、vsatp=Sv39 不变。第一次 HLV.D（VA 0x40100000，hgatp=Bare）应取 load page fault（cause 13）并把 VS-stage level-1 pointer（GPA 2^41）缓存于 page cache。第二次 HLV.D 在同一 VA：当 G-stage 对缓存指针 GPA 2^41 做翻译时，Sv39x4 要求地址位 63:41 全 0，否则报 guest-page fault（cause 21，mtval2=0x8000000200），与 NEMU 一致；h5_0（仅对无关 guest page 执行 hfence.gvma，序列 under-fenced）仍不应产生既非旧 Bare 翻译也非合法 Sv39x4 翻译的第三种结果；h5_1（hfence.gvma x0,x0）与 h5_2（hfence.gvma x0,t0，VMID 0）作为完整 fence 对照应同样得到两次 trap（cause 13、21），最终 a0=0 HIT GOOD TRAP。",
+  "actual_behavior": "issue 报告：h5_0 在 kunminghu-v3 0485f906d 上第二次 HLV.D 无 trap，返回 0x5a5a5a5a5a5a5a5a（difftest 报 a1 DUT 0x5a5a... vs NEMU 0；mcause DUT 0xd vs NEMU 0x15），而 h5_1/h5_2 对照均为 GOOD_TRAP、a0=0（causes 13 和 21）。本包在精确匹配 EMU 上实际运行得到相同结果：h5_0 diff_mismatch（a1/mstatus/mepc/mcause/mtval2/mtinst 差异，75 instr / 2716 cycles，ABORT）；h5_1 GOOD_TRAP at 0x800008f6（91 instr / 2949 cycles）；h5_2 GOOD_TRAP at 0x800008f8（92 instr / 2954 cycles）；详见 run/result.json。",
+  "assertion_text": "h5_0 expected: load guest-page fault cause 21 (mcause=0x15, mtval2=0x8000000200) as NEMU; observed: no trap, HLV.D returns 0x5a5a5a5a5a5a5a5a; difftest a1 NEMU 0x0 vs DUT 0x5a5a5a5a5a5a5a5a, mcause NEMU 0x15 vs DUT 0xd. Controls h5_1/h5_2: good trap a0=0, two traps causes 13 and 21.",
+  "failing_pc": "0x800008ce",
+  "issue_reported_pc": null,
+  "mismatch_pc": "0x800008ce",
+  "target_pc": "0x800008ce",
+  "target_instruction": "HLV.D second access at VA 0x40100000 (h5_0 PC 0x800008ce: .word 0x6c0645f3); DUT returns 0x5a5a5a5a5a5a5a5a instead of trapping with load guest-page fault (cause 21). difftest 日志打印的比较 pc 0x2138a2d3e96b 为 difftest 伪 pc，不是实际指令 PC。",
+  "failing_instruction": "h5_0 second HLV.D at 0x800008ce (h5_1 0x800008ca, h5_2 0x800008cc) under Sv39x4 with cached VS-stage L1 pointer GPA 2^41; expected guest-page fault, observed data read from wrapped GPA 0x800 leaf PTE.",
+  "configuration": {
+    "issue": "kunminghu-v3 0485f906d, MinimalConfig, difftest emulator against NEMU, run as build/emu -i <image> --diff ready-to-run/riscv64-nemu-interpreter-so -C 300000 --dump-commit-trace; Verilator, 8 threads (issue environment); same program/result reported on kunminghu-v2 3624cdcaa.",
+    "required_config": "MinimalConfig",
+    "required_cores": 1,
+    "local_emu": "MinimalConfig, 1 core, trace=vcd, difftest enabled (--diff artifacts/references/ready-nemu.so)",
+    "local_emu_path": "artifacts/emulator/emu-0485f906d9441563db81a77dd4cfcefdedcd3636-MinimalConfig",
+    "local_emu_build_log": "artifacts/emulator/build.log",
+    "local_emu_config_evidence": "artifacts/emulator/local_index.json",
+    "config_verified": true,
+    "config_match": true,
+    "trace": "VCD",
+    "difftest": "enabled: --diff artifacts/references/ready-nemu.so",
+    "ram_size": "emulator default（command 未显式传入 --ram-size）",
+    "run_command": [
+      "artifacts/emulator/emu-0485f906d9441563db81a77dd4cfcefdedcd3636-MinimalConfig",
+      "-i",
+      "case/programs/bin/h5_0.bin",
+      "--diff",
+      "artifacts/references/ready-nemu.so",
+      "-C",
+      "300000"
+    ],
+    "note": "使用 issue 明确 kunminghu-v3 0485f906d 的 verified MinimalConfig/1 core/trace=vcd/difftest=1 EMU；包内 build.log 记录 --config MinimalConfig、--num-cores 1、--enable-difftest、[CommitIDModule] SHA=0485f906d9 dirty=0；运行内嵌 marker 匹配。共享索引、输入与 legacy build 目录未修改。"
+  },
+  "reference": {
+    "expected_model": "nemu",
+    "harness": "standard packaged trace-enabled EMU (difftest=1) + ready-to-run NEMU reference ready-nemu.so",
+    "path": "artifacts/references/ready-nemu.so",
+    "sha256": "9188e7dda30709962f0bfbc1dd87cea73d88a18c92c30892f93ed529c22def43",
+    "size_bytes": 1497032,
+    "commit": "513786c4c597dd628c6126144937372d6f7fc92e",
+    "commit_verified": false,
+    "commit_source": "ready-to-run commit 4cf9983569432035d41956c65e6a58724b5954be (matching issue Environment ready-to-run 4cf99835) commit message records NEMU commit 513786c4c597dd628c6126144937372d6f7fc92e; binary has no independently readable commit string",
+    "provenance_verified": true,
+    "ready_to_run_commit": "4cf9983569432035d41956c65e6a58724b5954be",
+    "ready_to_run_blob_sha256": "9188e7dda30709962f0bfbc1dd87cea73d88a18c92c30892f93ed529c22def43",
+    "note": "issue Environment 指定 difftest 使用的 ready-to-run 为 4cf99835；该 ready-to-run commit 的 riscv64-nemu-interpreter-so blob SHA256 与包内 ready-nemu.so 完全一致（9188e7...，1,497,032 bytes）。commit message 记录 NEMU commit 513786c4...；二进制无可独立读取 commit 字符串，故 commit_verified=false 但 blob provenance 已核验。"
+  },
+  "issue_validity": "valid",
+  "rtl_evidence": [
+    "src/main/scala/xiangshan/cache/mmu/PageTableCache.scala:709-710 @ 0485f906d9441563db81a77dd4cfcefdedcd3636: io.resp.bits.toFsm.l1Hit := resp_res.l1.hit && !stage1Hit && !isOnlyStage2 && !stageResp.bits.isHptwReq；toFsm.ppn 在 l1.hit 时选择 resp_res.l1.ppn —— 缓存的 VS-stage L1 pointer 作为 toFsm.ppn 返回。",
+    "src/main/scala/xiangshan/cache/mmu/L2TLB.scala:348-357 @ 0485f906d9441563db81a77dd4cfcefdedcd3636: llptw.io.in.valid := cache.io.resp.valid && !cache.io.resp.bits.hit && (toFsm_toLLPTW || (cache.io.resp.bits.toFsm.l1Hit && !toFsm_toPTW)) && !bypassed && !isHptwReq；llptw.io.in.bits.ppn := cache.io.resp.bits.toFsm.ppn —— l1Hit 路径把缓存的 VS-stage L1 pointer GPA 送入 LLPTW。",
+    "src/main/scala/xiangshan/cache/mmu/PageTableWalker.scala:403-406,414-417 @ 0485f906d9441563db81a77dd4cfcefdedcd3636: PTW 对 onlyStage2 与 allStage 请求分别计算 check_gpa_high_fail（Sv39x4 检查 GPAddrBitsSv39x4 以上高位）并置 first_gvpn_check_fail；该高层范围检查只在 PTW 的 io.req.bits.req_info 路径。",
+    "src/main/scala/xiangshan/cache/mmu/PageTableWalker.scala:973,1249,1260 @ 0485f906d9441563db81a77dd4cfcefdedcd3636: entries(enq_ptr).ppn := Mux(to_bitmap_req || to_last_hptw_req || last_hptw_excp, last_hptw_req_ppn, io.in.bits.ppn)；hptw_req_arb.io.in(0).bits.ppn := hyper_arb1.io.out.bits.ppn；io.hptw.req.bits.gvpn := hptw_req_arb.io.out.bits.ppn —— LLPTW 将缓存的 L1 pointer GPA 直接送给 HPTW，未做 Sv39x4 高位范围检查。",
+    "src/main/scala/xiangshan/cache/mmu/PageTableWalker.scala:234-244,920,926 @ 0485f906d9441563db81a77dd4cfcefdedcd3636: gvpn_gpf 仅用于 PTW/HPTW 翻译流程；LLPTW 仅在读取叶 PTE 后用 last_hptw_req_pte.isStage1Gpf(hgatp.mode) 计算 last_hptw_gStagePf / mem_resp_gStagePf，无法检测其发出的 G-stage 请求本身的高位越界。",
+    "src/main/scala/xiangshan/cache/mmu/PageTableWalker.scala:1432,1437 @ 0485f906d9441563db81a77dd4cfcefdedcd3636: HPTW 在 Sv39x4 下用 MakeGPAddr(hgatp.ppn, getGVpnn(vpn, 2.U, mode = Sv39)) 构造根表地址，索引只用 gvpn[28:18] 并忽略高位，故 gvpn=2^41+x 被当作 gvpn=x（GPA x）遍历。",
+    "RTL 机制结论：l1Hit 缓存的 VS-stage L1 pointer GPA 2^41 + 0x0 被 LLPTW 未经 G-stage 范围检查送给 HPTW；HPTW 忽略高位，按 GPA 0x800 读取镜像中预置的合法叶 PTE（指向 GPA 0x80200000），最终返回 0x5a5a5a5a5a5a5a5a 而不产生 guest-page fault。"
+  ],
+  "maintainer_comment": null,
+  "comments": {
+    "found_locally": false,
+    "fetched": false,
+    "count": 0,
+    "files": [],
+    "note": "metadata.json 标明 has_comments=false；未抓取 GitHub 评论，也未伪造评论内容。"
+  },
+  "bug_categories": [
+    "03_访存与缓存_Memory-cache"
+  ]
+}

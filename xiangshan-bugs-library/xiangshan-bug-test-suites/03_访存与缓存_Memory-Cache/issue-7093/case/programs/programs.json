@@ -1,0 +1,80 @@
+{
+  "programs": [
+    {
+      "assembly": "case/programs/src/amo-refill-replay.s",
+      "assembly_sha256": "6dd9f861dec0e07c724d344ec643670304398c90571d22d0a939a9a46a2f2306",
+      "binary": "case/programs/bin/amo-refill-replay.bin",
+      "binary_sha256": "6ef068f3113cfb4c99d96d7d7a6cf10bb071569db55fe319f17e2c54cd69a1c6",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "f83c32e7bbff783a8e5833718e2daa1fad612e96abc925926715b2941c8998be",
+      "disasm": "case/programs/disasm/amo-refill-replay.disasm",
+      "disasm_sha256": "c5da203a255bab4c45ddd190a9be173c2e0e1b1154fcd908bd9996e23683adb8",
+      "elf": "case/programs/elf/amo-refill-replay.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/amo-refill-replay.s with case/programs/src/build.sh and case/programs/src/link.ld; issue attachment provides raw BIN and assembly source but no original ELF",
+      "elf_sha256": "c7c95d4aa3756ed99c131b4918ba22055284584915d45ff3cd92f37882401477",
+      "kind": "raw",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "c872212bb87766981d36107378c524e2405e9efec64532ede9829ca91753beea",
+      "name": "amo-refill-replay.bin",
+      "note": "Issue 附件 amo-refill-replay.zip 提供的裸机 M 态最小复现程序；原始 BIN 保留自附件，原始附件仅提供 .S、.bin、build.sh、README 和 SHA256SUMS，没有原始 ELF。本包用原样复制的 .s（case/programs/src/amo-refill-replay.s）经 build.sh/link.ld 重建 ELF，标记 elf_kind=reconstructed；重建 BIN 与附件原始 BIN 逐字节一致，重建 ELF 在相同工具链下也逐字节一致。 Default build (prefetch.w for B and C).程序在 64 个 L1D set 上构造 A/B/C 同 set、B/C 为 Branch 且 L2 set 已由 D1..D8 填满的状态，对 A+8 执行 amoadd.d 1；BUG 版 B/C 用 prefetch.w 产生 BtoT miss，CONTROL 版用 prefetch.r。",
+      "origin": "original issue attachment case/attachments/issue-7093/source/amo-refill-replay.zip (amo-refill-replay.bin)",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "elf_byte_identical": true,
+        "elf_note": "Issue 附件无原始 ELF；包内 ELF 是由已验证 .s + link.ld 生成的 reconstructed ELF。重建后的 BIN 与保留的附件原始 BIN 逐字节一致（cmp -s 与 SHA256 相同），重建 ELF 也与包内 ELF 逐字节一致。",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64d",
+        "march": "rv64gc",
+        "rebuilt_bin_sha256": "6ef068f3113cfb4c99d96d7d7a6cf10bb071569db55fe319f17e2c54cd69a1c6",
+        "source": "case/programs/src/amo-refill-replay.s",
+        "toolchain": "Ubuntu clang version 19.1.1 (1ubuntu1~24.04.2) + GNU ld/objdump (GNU Binutils) 2.47.20260726 + llvm-objcopy 19"
+      },
+      "source": "case/programs/src/amo-refill-replay.s"
+    },
+    {
+      "assembly": "case/programs/src/amo-control.s",
+      "assembly_sha256": "6dd9f861dec0e07c724d344ec643670304398c90571d22d0a939a9a46a2f2306",
+      "binary": "case/programs/bin/amo-control.bin",
+      "binary_sha256": "dec806804b7f9d4aa3e69e1727395647ea92c7d261f9c70377ac89d53e4b5395",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "f83c32e7bbff783a8e5833718e2daa1fad612e96abc925926715b2941c8998be",
+      "disasm": "case/programs/disasm/amo-control.disasm",
+      "disasm_sha256": "42332d455ddda64353cf6901e9c66986d8d5be1bcbb74f273043db9fa5a38d63",
+      "elf": "case/programs/elf/amo-control.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/amo-control.s with case/programs/src/build.sh and case/programs/src/link.ld; issue attachment provides raw BIN and assembly source but no original ELF",
+      "elf_sha256": "1e40ac75b0ad7d6a6ee433581aa3f996ff134e7cb4e9474b36f7cabbab6e79eb",
+      "kind": "raw",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "c872212bb87766981d36107378c524e2405e9efec64532ede9829ca91753beea",
+      "name": "amo-control.bin",
+      "note": "Issue 附件 amo-refill-replay.zip 提供的裸机 M 态最小复现程序；原始 BIN 保留自附件，原始附件仅提供 .S、.bin、build.sh、README 和 SHA256SUMS，没有原始 ELF。本包用原样复制的 .s（case/programs/src/amo-control.s）经 build.sh/link.ld 重建 ELF，标记 elf_kind=reconstructed；重建 BIN 与附件原始 BIN 逐字节一致，重建 ELF 在相同工具链下也逐字节一致。 Built with -DCONTROL (prefetch.r for B and C) from the same source file.程序在 64 个 L1D set 上构造 A/B/C 同 set、B/C 为 Branch 且 L2 set 已由 D1..D8 填满的状态，对 A+8 执行 amoadd.d 1；BUG 版 B/C 用 prefetch.w 产生 BtoT miss，CONTROL 版用 prefetch.r。",
+      "origin": "original issue attachment case/attachments/issue-7093/source/amo-refill-replay.zip (amo-control.bin)",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "elf_byte_identical": true,
+        "elf_note": "Issue 附件无原始 ELF；包内 ELF 是由已验证 .s + link.ld 生成的 reconstructed ELF。重建后的 BIN 与保留的附件原始 BIN 逐字节一致（cmp -s 与 SHA256 相同），重建 ELF 也与包内 ELF 逐字节一致。",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64d",
+        "march": "rv64gc",
+        "rebuilt_bin_sha256": "dec806804b7f9d4aa3e69e1727395647ea92c7d261f9c70377ac89d53e4b5395",
+        "source": "case/programs/src/amo-control.s",
+        "toolchain": "Ubuntu clang version 19.1.1 (1ubuntu1~24.04.2) + GNU ld/objdump (GNU Binutils) 2.47.20260726 + llvm-objcopy 19"
+      },
+      "source": "case/programs/src/amo-control.s"
+    }
+  ],
+  "warnings": [
+    "原始 issue 附件只提供 amo-refill-replay.S 与两个 raw BIN（amo-refill-replay.bin / amo-control.bin），没有原始 ELF；包内两个 ELF 均由原样复制的 .s 经 build.sh/link.ld 重建，显式标记 elf_kind=reconstructed。重建 BIN 与附件原始 BIN 逐字节一致（SHA256 相同），不得将重建 ELF 描述为原始附件 ELF。",
+    "两个程序均为 --no-diff 独立 selfcheck 程序，不依赖 Spike/NEMU 参考库；结果由程序末端的 .word 0x0005006b 触发 XiangShan 仿真器 trap，a0=s8 为失败检查次数，emulator 输出 HIT BAD TRAP 或 HIT GOOD TRAP（终端 PC 均为 0x800001b0）。",
+    "amo-refill-replay.s 与 amo-control.s 内容相同，仅编译宏不同：amo-control 使用 -DCONTROL，把 B/C 的或指令从 prefetch.w (ori x0,a2/a3,3) 改为 prefetch.r (ori x0,a2/a3,1)，其余指令与地址完全一致。",
+    "issue Environment 只给出短 commit 3624cdcaa6；本包在本地 XiangShan 仓库解析到完整 SHA 3624cdcaa6e8db6f969120fb983d800a2d9005d7，并与该 commit 的 trace-enabled legacy-build EMU 及 build.log 的 [CommitIDModule] SHA=3624cdcaa6 核对一致。"
+  ]
+}

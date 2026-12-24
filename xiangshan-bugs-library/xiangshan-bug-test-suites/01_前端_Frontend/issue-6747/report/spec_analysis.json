@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "issue_id": 6747,
+  "manual": {
+    "title": "The RISC-V Debug Specification",
+    "edition": "Version 1.0, Revised 2025-02-21: Ratified",
+    "edition_status": "latest_verified",
+    "volume": "debug",
+    "url": "https://docs.riscv.org/reference/debug/_attachments/riscv-debug-specification.pdf#page=67"
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "debug",
+      "section": "5.4",
+      "title": "Native Triggers",
+      "printed_page": 62,
+      "pdf_page": 67,
+      "requirement": "Harts that support triggers with action=0 must implement scheme 1: hardware prevents triggers with action=0 from matching or firing while in M-mode and mstatus.MIE is 0; if medeleg[3]=1, also while in S-mode and sstatus.SIE is 0; if medeleg[3]=1 and hedeleg[3]=1, also while in VS-mode and vsstatus.SIE is 0.",
+      "quote": "Harts that support triggers with action=0 should implement one of the following two solutions to solve the problem of reentrancy: 1. The hardware prevents triggers with action=0 from matching or firing while in M-mode and while MIE in mstatus is 0. If medeleg [3]=1 then it prevents triggers with action=0 from matching or firing while in S-mode and while SIE in sstatus is 0. If medeleg [3]=1 and hedeleg [3]=1 then it prevents triggers with action=0 from matching or firing while in VS-mode and while SIE in vstatus is 0. 2. mte and mpte in tcontrol is implemented. medeleg [3] is hard-wired to 0.",
+      "expected": "An action=0 execute trigger must be suppressed when MIE/SIE is 0 at the target instruction and must fire when MIE/SIE is 1, following the immediately preceding csrs/csrc MIE/SIE update.",
+      "observed": "A-n0 (MIE 0->1) and SA-n0 (SIE 0->1) miss the breakpoint (mcause/scause=0, target commits); B-n0 (MIE 1->0) and SB-n0 (SIE 1->0) spuriously raise a breakpoint (mcause/scause=3, mepc/sepc=target, MPIE/SPIE=0).",
+      "verdict": "violation",
+      "reasoning": "The implementation selects scheme 1 (no tcontrol mte/mpte, medeleg[3] programmable). Frontend PreDecode/F3 computes the trigger action using combinational triggerCanRaiseBpExp from current mstatus.MIE/sstatus.SIE, but MIE/SIE-only CSR writes are not included in NewCSR.flushPipe, so an already prefetched target keeps a stale trigger tag, violating the required gating at the target instruction.",
+      "evidence_refs": [
+        "run/runs/A-n0-spike/emu.log",
+        "run/runs/B-n0-spike/emu.log",
+        "run/runs/SA-n0-spike/emu.log",
+        "run/runs/SB-n0-spike/emu.log",
+        "case/programs/src/A-n0.s",
+        "case/programs/src/B-n0.s",
+        "case/programs/src/SA-n0.s",
+        "case/programs/src/SB-n0.s",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala:1181-1183",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala:997-999",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala:1247-1249",
+        "src/main/scala/xiangshan/backend/decode/Debug.scala:118-122",
+        "src/main/scala/xiangshan/backend/decode/PreDecode.scala:449-501",
+        "src/main/scala/xiangshan/backend/debug/DebugLevel.scala:406-417",
+        "src/main/scala/xiangshan/frontend/IFU.scala:946-983"
+      ]
+    }
+  ],
+  "not_verified": [
+    "VS-mode gating with hedeleg[3]=1 was not separately executed; issue attachment covers M-mode and medeleg[3]=1 S-mode only.",
+    "kunminghu-v3 commit 96c3f568f9 was not rebuilt or rerun in this audit."
+  ],
+  "references": [
+    "https://docs.riscv.org/reference/debug/_attachments/riscv-debug-specification.pdf#page=67",
+    "The RISC-V Debug Specification, Version 1.0, Revised 2025-02-21: Ratified, section 5.4 Native Triggers, printed pages 61-62, PDF pages 66-67"
+  ],
+  "scope_note": "/xs-riscv-manual covers RISC-V ISA volumes (unprivileged/privileged), not the Debug Specification; the controlling Debug Specification 1.0 was verified directly from the official docs.riscv.org PDF."
+}

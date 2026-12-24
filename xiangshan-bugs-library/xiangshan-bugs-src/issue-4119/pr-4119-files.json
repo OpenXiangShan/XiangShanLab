@@ -1,0 +1,14 @@
+[
+  {
+    "sha": "465edd33bfc7987c686a164d9c7364a5015bb478",
+    "filename": "src/main/scala/xiangshan/backend/fu/wrapper/CSR.scala",
+    "status": "modified",
+    "additions": 6,
+    "deletions": 3,
+    "changes": 9,
+    "blob_url": "https://github.com/OpenXiangShan/XiangShan/blob/5f52779232630eaf128b54bb9865269d980e8bce/src%2Fmain%2Fscala%2Fxiangshan%2Fbackend%2Ffu%2Fwrapper%2FCSR.scala",
+    "raw_url": "https://github.com/OpenXiangShan/XiangShan/raw/5f52779232630eaf128b54bb9865269d980e8bce/src%2Fmain%2Fscala%2Fxiangshan%2Fbackend%2Ffu%2Fwrapper%2FCSR.scala",
+    "contents_url": "https://api.github.com/repos/OpenXiangShan/XiangShan/contents/src%2Fmain%2Fscala%2Fxiangshan%2Fbackend%2Ffu%2Fwrapper%2FCSR.scala?ref=5f52779232630eaf128b54bb9865269d980e8bce",
+    "patch": "@@ -90,6 +90,9 @@ class CSR(cfg: FuConfig)(implicit p: Parameters) extends FuncUnit(cfg)\n     CSROpType.isCSRRSorRC(func)\n   )\n \n+  private val waddrReg = RegEnable(addr, 0.U(12.W), io.in.fire)\n+  private val wdataReg = RegEnable(wdata, 0.U(64.W), io.in.fire)\n+  \n   private val robIdxReg = RegEnable(io.in.bits.ctrl.robIdx, io.in.fire)\n   private val thisRobIdx = Wire(new RobPtr)\n   when (io.in.valid) {\n@@ -107,7 +110,7 @@ class CSR(cfg: FuConfig)(implicit p: Parameters) extends FuncUnit(cfg)\n       in.bits.op  := CSROpType.getCSROp(func)\n       in.bits.addr := addr\n       in.bits.src := src\n-      in.bits.wdata := wdata\n+      in.bits.wdata := wdataReg\n       in.bits.mret := isMret\n       in.bits.mnret := isMNret\n       in.bits.sret := isSret\n@@ -352,8 +355,8 @@ class CSR(cfg: FuConfig)(implicit p: Parameters) extends FuncUnit(cfg)\n       // distribute csr write signal\n       // write to frontend and memory\n       custom.distribute_csr.w.valid := csrMod.io.distributedWenLegal\n-      custom.distribute_csr.w.bits.addr := addr\n-      custom.distribute_csr.w.bits.data := wdata\n+      custom.distribute_csr.w.bits.addr := waddrReg\n+      custom.distribute_csr.w.bits.data := wdataReg\n       // rename single step\n       custom.singlestep := csrMod.io.status.singleStepFlag\n       // trigger"
+  }
+]

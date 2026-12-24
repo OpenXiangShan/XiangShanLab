@@ -89,5 +89,19 @@
   "halt_pc": "0x80000174",
   "halt_instruction": "80000174: 0005006b .word 0x0005006b（自检确认 mcycle/minstret 在 Debug Mode 下继续增长且 cycle/instret 冻结后执行 AM _halt(1)，触发 HIT BAD TRAP）",
   "comments_count": 0,
-  "comments_note": "metadata.json 标明 has_comments=false；issue 输入目录没有评论文件，未抓取 GitHub 评论。"
+  "comments_note": "metadata.json 标明 has_comments=false；issue 输入目录没有评论文件，未抓取 GitHub 评论。",
+  "trigger_conditions": [
+    "RTL 提交 e12436c7cba86b195deec24981976d78bc263661",
+    "DefaultConfig",
+    "NUM_CORES=1",
+    "核经 JTAG haltreq 进入 Debug Mode",
+    "Debug Mode 中执行 csrw dcsr,t0 将 dcsr.stopcount 置 1",
+    "dcsr.stopcount 读回 1",
+    "debugModeStopCount=1",
+    "mcountinhibit.CY=0",
+    "mcountinhibit.IR=0",
+    "Debug Mode 下时钟持续走拍",
+    "Debug Mode 下 ROB 持续退休指令",
+    "Debug Mode 内先后两次读取 mcycle、minstret、cycle、instret"
+  ]
 }

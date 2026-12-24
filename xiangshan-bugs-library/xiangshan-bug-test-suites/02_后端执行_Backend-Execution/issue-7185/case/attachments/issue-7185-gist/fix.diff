@@ -1,0 +1,26 @@
+diff --git a/src/main/scala/xiangshan/backend/fu/wrapper/BranchUnit.scala b/src/main/scala/xiangshan/backend/fu/wrapper/BranchUnit.scala
+index 8e14c892a1..d4f7b1a93c 100644
+--- a/src/main/scala/xiangshan/backend/fu/wrapper/BranchUnit.scala
++++ b/src/main/scala/xiangshan/backend/fu/wrapper/BranchUnit.scala
+@@ -54,7 +54,7 @@ class BranchUnit(cfg: FuConfig)(implicit p: Parameters) extends FuncUnit(cfg) {
+   io.out.bits.res.data := 0.U
+   io.out.bits.res.redirect.get match {
+     case redirect =>
+-      redirect.valid := io.out.valid && isMisPred
++      redirect.valid := io.out.valid && (isMisPred || redirect.bits.hasBackendFault)
+       redirect.bits := 0.U.asTypeOf(io.out.bits.res.redirect.get.bits)
+       redirect.bits.level := RedirectLevel.flushAfter
+       redirect.bits.robIdx := io.in.bits.ctrl.robIdx
+@@ -65,9 +65,9 @@ class BranchUnit(cfg: FuConfig)(implicit p: Parameters) extends FuncUnit(cfg) {
+       redirect.bits.taken := dataModule.io.taken
+       redirect.bits.target := addModule.io.target
+       redirect.bits.pc := pcExtend(VAddrBits, 0)
+-      redirect.bits.backendIAF := false.B
+-      redirect.bits.backendIPF := false.B
+-      redirect.bits.backendIGPF := false.B
++      redirect.bits.backendIAF := io.instrAddrTransType.get.checkAccessFault(addModule.io.target)
++      redirect.bits.backendIPF := io.instrAddrTransType.get.checkPageFault(addModule.io.target)
++      redirect.bits.backendIGPF := io.instrAddrTransType.get.checkGuestPageFault(addModule.io.target)
+       redirect.bits.attribute := io.toFrontendBJUResolve.get.bits.attribute
+   }
+   io.toFrontendBJUResolve.get.valid := io.out.valid

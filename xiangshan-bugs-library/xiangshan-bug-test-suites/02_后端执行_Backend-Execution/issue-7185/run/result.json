@@ -1,0 +1,354 @@
+{
+  "actual_behavior": "本包在精确匹配 kunminghu-v2 commit be04022a013780b1c6d81b6dfff0cc9804aa7dd2 / DefaultConfig / 1 core / trace-enabled EMU 上以 --no-diff 实际运行 branchunit_fault_selfcheck.bin：退出码 1，emu.log 输出 HIT BAD TRAP at pc = 0x80000320（instrCnt=306, cycleCnt=10,959），程序自检失败掩码 s2=2（仅 Case 2 失败），a0=s2+8=10。完整波形观察到的 CSR 实际值：Case 2（Sv39x4 warm BPU，目标应 0xfffffffffffffc00）实际 scause=0x14、sepc=0x3fffffffc00、stval=0x3fffffffc00、htval=0x1ffffffffff00，与 issue 报告的 kmhv2/v3 缺陷值一致；Case 1/3/4 在该 kmhv2 commit 本次实测为正确全 64 位值（issue 表格称 kmhv2 Case 1/3 也失败，差异来自本 commit RedirectGenerator.scala:36-44 对 EXU redirect 按 fullTarget 重算 backend{IAF,IPF,IGPF}，错误预测的 Case 1/3 被该路径修正；Case 2 BPU 预测命中使 BranchUnit redirect.valid=false、不产生 redirect，缺陷暴露；v3 266718 的 RedirectGenerator 无此重算块，与 issue 的 v3 表格一致）；Case 5 对照实际 scause=0xa、sepc=0x404、stval=0、htval=0，正确。核心缺陷仍为 BranchUnit 将 backendIAF/backendIPF/backendIGPF 硬编码为 false.B 且 redirect.valid := io.out.valid && isMisPred，未按 fullTarget 检查指令地址错误并在 hasBackendFault 时强制 redirect，使 truncated PC 进入 TrapTvalMod/CSREvent，out-of-range 目标的高位被零扩展截断。",
+  "ai_triage": {
+    "actual": "本包在精确匹配 kunminghu-v2 commit be04022a013780b1c6d81b6dfff0cc9804aa7dd2 / DefaultConfig / 1 core / trace-enabled EMU 上以 --no-diff 实际运行 branchunit_fault_selfcheck.bin：退出码 1，emu.log 输出 HIT BAD TRAP at pc = 0x80000320（instrCnt=306, cycleCnt=10,959），程序自检失败掩码 s2=2（仅 Case 2 失败），a0=s2+8=10。完整波形观察到的 CSR 实际值：Case 2（Sv39x4 warm BPU，目标应 0xfffffffffffffc00）实际 scause=0x14、sepc=0x3fffffffc00、stval=0x3fffffffc00、htval=0x1ffffffffff00，与 issue 报告的 kmhv2/v3 缺陷值一致；Case 1/3/4 在该 kmhv2 commit 本次实测为正确全 64 位值（issue 表格称 kmhv2 Case 1/3 也失败，差异来自本 commit RedirectGenerator.scala:36-44 对 EXU redirect 按 fullTarget 重算 backend{IAF,IPF,IGPF}，错误预测的 Case 1/3 被该路径修正；Case 2 BPU 预测命中使 BranchUnit redirect.valid=false、不产生 redirect，缺陷暴露；v3 266718 的 RedirectGenerator 无此重算块，与 issue 的 v3 表格一致）；Case 5 对照实际 scause=0xa、sepc=0x404、stval=0、htval=0，正确。核心缺陷仍为 BranchUnit 将 backendIAF/backendIPF/backendIGPF 硬编码为 false.B 且 redirect.valid := io.out.valid && isMisPred，未按 fullTarget 检查指令地址错误并在 hasBackendFault 时强制 redirect，使 truncated PC 进入 TrapTvalMod/CSREvent，out-of-range 目标的高位被零扩展截断。",
+    "alternatives_ruled_out": [
+      "程序/工具链错误：排除。自检五组寄存器值逐项比较，Case 5 与 Case 4（JumpUnit）均通过，仅 warm-BPU Case 2 失败，且失败值与 issue 报告缺陷值逐位一致；重编源码/反汇编/ELF/BIN 与哈希完整记录。",
+      "参考模型或配置不匹配：排除。使用精确匹配 commit/DefaultConfig/1 core 的 trace-enabled verified EMU；--no-diff 自检不依赖外部 NEMU/Spike，不存在参考模型差异。",
+      "issue 表格 kmhv2 Case1/3 与本次差异：已由 RTL 核对解释。kmhv2 RedirectGenerator.scala:36-44 在 EXU redirect 时按 fullTarget 重算 backend flags，修正 mispredict Case1/3；v3 266718 无该块；Case2 warm BPU 不产生 redirect，直接暴露 BranchUnit hardcoded flags/missing hasBackendFault gate。"
+    ],
+    "conclusion": "matches_issue",
+    "confidence": "high",
+    "deliver": true,
+    "expected": "RISC-V 规范要求条件分支/跳转目标为完整 64 位虚拟地址：out-of-range 目标发生指令 guest-page fault 时，sepc 与 stval 必须保存完整 64 位 guest virtual address（不得被 0 扩展截断），htval 保存该完整 GPA 右移 2 位值。按 issue 及 gist 自检：Case 1/2（Sv39x4，beq x0,x0,-2048 @GPA 0x0400）期望 scause=20、sepc=stval=0xfffffffffffffc00、htval=0x3fffffffffffff00；Case 3（Sv48x4，blt t0,x0,-16 @GPA 0x0004）期望 scause=20、sepc=stval=0xfffffffffffffff4、htval=0x3ffffffffffffffd；Case 4（JumpUnit jal x0,-2048 @GPA 0x0400）与 Case 5（not-taken bne + ecall，scause=10、sepc=0x404、stval=0、htval=0）应作为正确对照。BranchUnit 应在目标 out-of-range 时置位 backend IAF/IPF/IGPF 并通过 hasBackendFault 生成 redirect，使 TrapTvalMod/Ftq 保存完整 fullTarget 并传给异常 CSR；warm-BPU 预测命中及 not-taken fall-through 也不能抑制该 backend fault redirect。",
+    "is_rtl_bug": true,
+    "reason": "在精确匹配 RTL EMU 上实际运行自检程序，Case 2 触发与 issue 相同的 BranchUnit missing redirect gate 缺陷：warm-BPU 预测命中使 redirect.valid=false，完整 64 位目标 0xfffffffffffffc00 未被正常送到 TrapTvalMod，最终 EX_IGPF CSR 被零扩展截断为 scause=0x14、sepc=stval=0x3fffffffc00、htval=0x1ffffffffff00。自检退出码 1、BAD TRAP 和失败掩码均与 issue 期望一致。Case 1/3 在公里 v2 精确 commit 上被 RedirectGenerator 的 fullTarget 重算修正，不否定 BranchUnit 本身缺陷，且 issue v3 表格与无该重算块的 v3 commit 266718 一致。"
+  },
+  "assertion_text": "自检程序对 5 个 case 的 (scause,sepc,stval,htval) 记录逐项与期望比较，任一不符则在 s2 置对应位（bit0..bit4 = case1..5）；全部通过时 s2=0 → a0=0，在 0x80000328 执行 .word 0x0005006b 输出 HIT GOOD TRAP；若有失败则 s2>0 → a0=s2+8>=9，在 0x80000320 执行 .word 0x0005006b 输出 HIT BAD TRAP。本包实际 s2=2（bit1 即 Case 2 失败）、a0=10，端点 HIT BAD TRAP at pc=0x80000320。",
+  "branch": "kunminghu-v2",
+  "case": "case",
+  "commit": "be04022a013780b1c6d81b6dfff0cc9804aa7dd2",
+  "commit_evidence": {
+    "embedded_marker": "Core  0's Commit SHA is: be04022a01, dirty: 0",
+    "full_sha": "be04022a013780b1c6d81b6dfff0cc9804aa7dd2",
+    "reason": "Issue Additional context explicitly states kunminghu-v2 be04022a0137 has same BranchUnit defect. Local XiangShan repo resolves short to full BE040...; exact shared read-only EMU matches commit/config/cores/trace, build.log records [CommitIDModule] SHA=be04022a01 dirty=0 and build_exit=0, runtime marker agrees.",
+    "sha": "be04022a01",
+    "source": "issue description Additional context (kunminghu-v2 be04022a0137); artifacts/emulator/build.log; artifacts/emulator/local_index.json; runtime EMU markers"
+  },
+  "config": "DefaultConfig",
+  "deliver": true,
+  "deterministic_evidence": "branchunit_fault_selfcheck.bin exits 1 with HIT BAD TRAP at pc=0x80000320, instrCnt=306, cycleCnt=10,959; selfcheck failure mask s2=2 (only Case 2) and waveform trap CSR values Case2 scause=0x14 sepc=0x3fffffffc00 stval=0x3fffffffc00 htval=0x1ffffffffff00 match issue buggy values; Case5 control ecall scause=0xa sepc=0x404 stval=0 htval=0 correct.",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "L489: make CONFIG=DefaultConfig emu NOOP_HOME=/dev/shm/xs-static-emu/mount/ws NUM_CORES=1 EMU_TRACE=1 EMU_THREADS=8 WITH_CHISELDB=1 WITH_CONSTANTIN=0 USER_LDFLAGS=-static -j16",
+      "L493: mill top.XiangShanSim --target-dir build/rtl --config DefaultConfig --issue E.b --num-cores 1 --with-chiseldb --target systemverilog --enable-difftest",
+      "L2074-2075: [CommitIDModule] SHA=be04022a01; dirty=0",
+      "L2976: verilator ... -DNUM_CORES=1 ... -DENABLE_CHISEL_DB ... -DEMU_THREAD=8 ... --trace --threads 8 --threads-dpi all ... -o build/verilator-compile/emu",
+      "L3001-3002: ### exit=0 timeout=0 2026-12-21T18:38:23+08:00; === build_exit=0 2026-12-21T18:38:23+08:00"
+    ],
+    "build_status": "done",
+    "chiseldb": "1",
+    "commit_verified": true,
+    "config": "DefaultConfig",
+    "config_evidence_file": "artifacts/emulator/local_index.json",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_verified": true,
+    "cores": "1",
+    "difftest": "1",
+    "dirty": "0",
+    "embedded_commit": "be04022a01",
+    "log_config": "DefaultConfig",
+    "log_cores": "1",
+    "log_has_rc0": true,
+    "log_path": "artifacts/emulator/build.log",
+    "marker_expected": true,
+    "marker_status": "matched",
+    "note": "EMU from shared read-only artifacts/emu, exact match on RTL commit be04022a013780b1c6d81b6dfff0cc9804aa7dd2, CONFIG=DefaultConfig, NUM_CORES=1, EMU_THREADS=8, EMU_TRACE=1 (VCD), WITH_CHISELDB=1, difftest enabled; build.log records [CommitIDModule] SHA=be04022a01 dirty=0 and build_exit=0. Binary SHA256 verified.",
+    "observed_commit": "be04022a01",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-be04022a013780b1c6d81b6dfff0cc9804aa7dd2",
+    "required_commit": "be04022a013780b1c6d81b6dfff0cc9804aa7dd2",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "sha": "be04022a013780b1c6d81b6dfff0cc9804aa7dd2",
+    "sha256": "f7578535876053c16bd40845202d3e8b1682c3186907096193c2a32c4b5515b0",
+    "size_bytes": 286004632,
+    "source": "shared read-only artifacts/emu index/binary; exact commit/config/cores/trace match; binary and build evidence copied into package",
+    "status": "matched",
+    "target": "emu-be04022a013780b1c6d81b6dfff0cc9804aa7dd2",
+    "threads": "8",
+    "trace": "1",
+    "trace_arg": 1,
+    "trace_format": "vcd",
+    "trace_kind": "vcd",
+    "trace_kind_evidence": "EMU_TRACE=1, --trace, VCD waveform captured"
+  },
+  "evidence": "run/runs/branchunit_fault_selfcheck-selfcheck/emu.log HIT BAD TRAP pc=0x80000320 instrCnt=306 cycleCnt=10,959; full waveform run/wave_full/branchunit_fault_selfcheck-selfcheck.vcd captured complete (bytes 2209385821, sha256 c7fa988d3a9fef325d31050958c311192c3aa119c203faed72705932051aa983); issue.json/result behavior records Case2 truncated CSR values and case5 control.",
+  "expected_behavior": "RISC-V 规范要求条件分支/跳转目标为完整 64 位虚拟地址：out-of-range 目标发生指令 guest-page fault 时，sepc 与 stval 必须保存完整 64 位 guest virtual address（不得被 0 扩展截断），htval 保存该完整 GPA 右移 2 位值。按 issue 及 gist 自检：Case 1/2（Sv39x4，beq x0,x0,-2048 @GPA 0x0400）期望 scause=20、sepc=stval=0xfffffffffffffc00、htval=0x3fffffffffffff00；Case 3（Sv48x4，blt t0,x0,-16 @GPA 0x0004）期望 scause=20、sepc=stval=0xfffffffffffffff4、htval=0x3ffffffffffffffd；Case 4（JumpUnit jal x0,-2048 @GPA 0x0400）与 Case 5（not-taken bne + ecall，scause=10、sepc=0x404、stval=0、htval=0）应作为正确对照。BranchUnit 应在目标 out-of-range 时置位 backend IAF/IPF/IGPF 并通过 hasBackendFault 生成 redirect，使 TrapTvalMod/Ftq 保存完整 fullTarget 并传给异常 CSR；warm-BPU 预测命中及 not-taken fall-through 也不能抑制该 backend fault redirect。",
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 7185,
+  "issue_validity": "valid",
+  "num_cores": 1,
+  "program_reproduced": true,
+  "programs": [
+    {
+      "assembly": "case/programs/src/branchunit_fault_selfcheck.s",
+      "assembly_sha256": "c1c7428a4940a602bf64839dd1a71c55f464b654160bce0f1082d15daa3829b5",
+      "binary": "case/programs/bin/branchunit_fault_selfcheck.bin",
+      "binary_sha256": "561be972b6926f2d2b72895684c921d4dedb6f18fd133dc58540613ae1e23b5e",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "c3971ff9c716cbab37de6d1f703db402ded0cc3a7f2ad4e042c86863adae0cef",
+      "disasm": "case/programs/disasm/branchunit_fault_selfcheck.disasm",
+      "disasm_sha256": "fe6606475881d25178c9f98768ceaf760232c084081b4854e03ad721a7a4b7dc",
+      "elf": "case/programs/elf/branchunit_fault_selfcheck.elf",
+      "elf_kind": "constructed",
+      "elf_origin": "assembled and linked from case/programs/src/branchunit_fault_selfcheck.s with case/programs/src/build.sh and case/programs/src/link.ld; no original BIN or ELF was provided by the issue",
+      "elf_sha256": "b6dcd76121db4f9794d02ddb618edaf07c5f23a9b1f98de0d57a355e2886deef",
+      "kind": "constructed",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "5448a5ceb83148fdccbdd60be5ee7667a30f7aa4946583c6fd87cbefbd9ab82a",
+      "name": "branchunit_fault_selfcheck.bin",
+      "note": "Adapted from the issue gist repro_branchunit.S: runs 5 VS-mode branch/jump/ecall cases under vsatp=Bare with hgatp Sv39x4/Sv48x4, records (scause,sepc,stval,htval) into sig_buf, self-checks all tuples against RISC-V expectations, and sets failure mask bits in s2. On failure a0=s2+8 (>=9) selects difftest BAD TRAP; on success a0=0 selects GOOD TRAP, both via XiangShan decode TRAP .word 0x0005006b. The issue supplied only .S source, not an original BIN/ELF.",
+      "origin": "constructed from issue attachment case/attachments/issue-7185-gist/repro_branchunit.S (gist repro_branchunit.S); adapted self-check to accumulate 5-bit failure mask in s2 and terminate via a0=s2+8 TRAP instead of tohost",
+      "rebuild": {
+        "build_script": "case/programs/src/build.sh",
+        "command": "RISCV_TOOLCHAIN=<riscv-toolchain-dir> case/programs/src/build.sh <output-dir>",
+        "elf_note": "Issue provides no original BIN or ELF; package BIN/ELF/disasm are freshly built from the adapted source and are not claimed to match any unavailable original artifact.",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64d",
+        "march": "rv64gc",
+        "original_binary_available": false,
+        "source": "case/programs/src/branchunit_fault_selfcheck.s",
+        "toolchain": "Ubuntu clang version 19.1.1 (1ubuntu1~24.04.2) + GNU ld (GNU Binutils) 2.47.20260726 + GNU objdump (GNU Binutils) 2.47.20260726 + llvm-objcopy 19"
+      },
+      "source": "case/programs/src/branchunit_fault_selfcheck.s"
+    }
+  ],
+  "reason": "精确匹配 kunminghu-v2 commit be04022a013780b1c6d81b6dfff0cc9804aa7dd2 / DefaultConfig / 1 core 的 trace-enabled EMU 上以 --no-diff 运行自检程序 branchunit_fault_selfcheck.bin：退出码 1，HIT BAD TRAP at pc = 0x80000320（instrCnt=306, cycleCnt=10,959），自检失败掩码 s2=2（仅 Case 2）。完整波形确认 Case 2（Sv39x4 warm BPU，beq x0,x0,-2048 @GPA 0x400，完整目标 0xfffffffffffffc00）在 BPU 预测命中时 BranchUnit redirect.valid=false，backend fault flags 被硬编码为 false，未产生 fullTarget redirect 到 TrapTvalMod/Ftq；截断目标 0x3fffffffc00 触发 EX_IGPF，CSREvent.genTrapVA 对 Sv39x4 零扩展后记录 scause=0x14、sepc=0x3fffffffc00、stval=0x3fffffffc00、htval=0x1ffffffffff00（期望完整 sepc=stval=0xfffffffffffffc00、htval=0x3fffffffffffff00）。Case 1/3/4/Case5 本次在 kmhv2 实测为正确值（Case1/3 经 RedirectGenerator.scala:36-44 的 EXU redirect fullTarget 重算修正；v3 266718 缺该重算块，与 issue v3 表格一致）。核心缺陷为 BranchUnit 未检查 fullTarget backend 指令地址错误且未以 hasBackendFault 门控 redirect.valid。",
+  "reference": {
+    "classification": "selfcheck",
+    "commit": null,
+    "expectation": {
+      "expected_bug_csr": "Case 2: scause=0x14, sepc=0x3fffffffc00, stval=0x3fffffffc00, htval=0x1ffffffffff00",
+      "failure_mask": "s2 bit1 (Case 2) = 2 -> a0=10",
+      "pass_terminal_pc": "0x80000328",
+      "program_expected_outcome": "bad_trap",
+      "success_expected_outcome": "good_trap",
+      "terminal_pc": "0x80000320"
+    },
+    "model": "selfcheck",
+    "note": "Issue provides no prebuilt binary; issue gist repro_branchunit.S was adapted into a --no-diff selfcheck program. Program records 5 cases, checks tuples against expected values, sets failure-mask s2, and terminates via .word 0x0005006b with a0=0 for GOOD TRAP or a0=s2+8>=9 for BAD TRAP. No external Spike/NEMU library used.",
+    "path": null,
+    "sha256": null
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "report_path": "report/run_report.md",
+  "reproduced": true,
+  "rtl_bug_reason": "kunminghu-v2 commit be04022a013780b1c6d81b6dfff0cc9804aa7dd2 的 BranchUnit（src/main/scala/xiangshan/backend/fu/wrapper/BranchUnit.scala）在分支目标出现越界/非规范指令地址故障时未置位 backend 指令地址错误标志并抑制 redirect：BranchUnit.scala:53 将 redirect.valid 仅门控为 io.out.valid && dataModule.io.mispredict，:65-67 将 redirect.bits.backendIAF/IPF/IGPF 硬编码为 false.B（对比 JumpUnit.scala:35-49 在 jumpTarget 上调用 checkAccessFault/checkPageFault/checkGuestPageFault 并以 (needRedirect || hasBackendFault) 门控 redirect）。虽然 :59 将完整 64 位 addModule.io.target 写入 redirect.bits.fullTarget，但 BPU 已预测命中低 target 时 isMisPred=false，BranchUnit 不发出 redirect，TrapTvalMod.scala:27-48 因 cfiUpdate.hasBackendFault=false 不更新 tval，Ftq 也不置 backendException，前端只把 BranchUnit :37-45/:64 产生的截断 42/50 位 PC 送入 IFU/ITLB；CSREvent.scala:76-116 的 genTrapVA 对 Sv39x4/Sv48x4 做 ZeroExt(addr.take(42),64)/ZeroExt(addr.take(51),64)，最终架构异常 CSR 的 sepc/stval/htval 高位被零截断。kmhv2 的 RedirectGenerator.scala:36-44 仅在 EXU 产生 redirect 时按 fullTarget 重算 backend flags，因而修正 mispredict 的 Case1/3，但 BranchUnit 自身对 warm-BPU Case2/not-taken fall-through 的 missing gate 仍导致缺陷。修复 diff 将 BranchUnit.scala:57 改为 redirect.valid := io.out.valid && (isMisPred || redirect.bits.hasBackendFault)，:68-70 改为对 addModule.io.target 调用三项 check*Fault。",
+  "run": "run",
+  "runs": [
+    {
+      "assertions": [],
+      "base_outcome": "bad_trap",
+      "command": [
+        "artifacts/emulator/emu-be04022a013780b1c6d81b6dfff0cc9804aa7dd2",
+        "-i",
+        "case/programs/bin/branchunit_fault_selfcheck.bin",
+        "--no-diff",
+        "-C",
+        "200000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/branchunit_fault_selfcheck-selfcheck.vcd"
+      ],
+      "diffs": [],
+      "duration_seconds": 32.55,
+      "emu": {
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "embedded_commit": "be04022a01",
+        "marker_status": "matched",
+        "observed_commit": "be04022a01",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-be04022a013780b1c6d81b6dfff0cc9804aa7dd2",
+        "required_commit": "be04022a013780b1c6d81b6dfff0cc9804aa7dd2",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "be04022a013780b1c6d81b6dfff0cc9804aa7dd2",
+        "sha256": "f7578535876053c16bd40845202d3e8b1682c3186907096193c2a32c4b5515b0",
+        "status": "matched",
+        "target": "emu-be04022a013780b1c6d81b6dfff0cc9804aa7dd2"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 1621,
+          "text": "[PERF ][time=               10964] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    5"
+        },
+        {
+          "line": 6193,
+          "text": "[PERF ][time=               10964] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 29895,
+          "text": "Core  0's Commit SHA is: be04022a01, dirty: 0"
+        },
+        {
+          "line": 29898,
+          "text": "Core 0: HIT BAD TRAP at pc = 0x80000320"
+        },
+        {
+          "line": 29899,
+          "text": "Core-0 instrCnt = 306, cycleCnt = 10,959, IPC = 0.027922"
+        }
+      ],
+      "exit_code": 1,
+      "log": "run/runs/branchunit_fault_selfcheck-selfcheck/emu.log",
+      "metrics": {
+        "cycleCnt": 10959,
+        "instrCnt": 306,
+        "pc": "0x80000320",
+        "terminal_event": "HIT BAD TRAP"
+      },
+      "outcome": "bad_trap",
+      "program": "case/programs/bin/branchunit_fault_selfcheck.bin",
+      "reference": null,
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [],
+          "outcomes": [
+            "bad_trap"
+          ],
+          "regexes": [],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [],
+          "missing_regexes": [],
+          "outcome": "bad_trap"
+        }
+      },
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 3600.0,
+      "verified_embedded_commit": "be04022a01",
+      "verified_sha256": "f7578535876053c16bd40845202d3e8b1682c3186907096193c2a32c4b5515b0",
+      "wave": {
+        "full": {
+          "bytes": 2209385821,
+          "capture_command": [
+            "artifacts/emulator/emu-be04022a013780b1c6d81b6dfff0cc9804aa7dd2",
+            "-i",
+            "case/programs/bin/branchunit_fault_selfcheck.bin",
+            "--no-diff",
+            "-C",
+            "200000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/branchunit_fault_selfcheck-selfcheck.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/branchunit_fault_selfcheck-selfcheck.vcd",
+          "path": "run/wave_full/branchunit_fault_selfcheck-selfcheck.vcd",
+          "run_relative_path": "branchunit_fault_selfcheck-selfcheck.vcd",
+          "sha256": "c7fa988d3a9fef325d31050958c311192c3aa119c203faed72705932051aa983",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-23T13:19:31+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-23T13:19:31+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1,
+      "_run_dir": "branchunit_fault_selfcheck-selfcheck",
+      "kind": "constructed",
+      "model": "selfcheck",
+      "original_program": false,
+      "origin": "constructed from issue gist case/attachments/issue-7185-gist/repro_branchunit.S; adapted selfcheck (.word 0x0005006b TRAP termination, s2 failure mask) built into case/programs/{bin,elf,disasm,src}/branchunit_fault_selfcheck.*",
+      "target_pc": "0x80000320",
+      "expected": {
+        "terminal_event": "HIT BAD TRAP at pc = 0x80000320 (Case 2 defect)",
+        "outcome": "bad_trap",
+        "failure_mask": "s2=2 (bit1 Case 2)",
+        "buggy_case2_csr": "scause=0x14 sepc=0x3fffffffc00 stval=0x3fffffffc00 htval=0x1ffffffffff00"
+      },
+      "observed": {
+        "terminal_event": "HIT BAD TRAP at pc = 0x80000320",
+        "pc": "0x80000320",
+        "exit_code": 1,
+        "instrCnt": 306,
+        "cycleCnt": 10959,
+        "failure_mask": "s2=2 (bit1 Case 2)",
+        "case2_csr": "scause=0x14 sepc=0x3fffffffc00 stval=0x3fffffffc00 htval=0x1ffffffffff00",
+        "case5_control_csr": "scause=0xa sepc=0x404 stval=0 htval=0"
+      }
+    }
+  ],
+  "seconds": 32.55,
+  "semantic_verdict": "matches_issue",
+  "short_commit": "be04022a0137",
+  "title": "[BUG] BranchUnit: hardcoded backend{IAF,IPF,IGPF}=false and missing hasBackendFault redirect gate zero-truncate upper bits of epc/tval/htval/mtval2 on out-of-range branch targets",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/7185",
+  "verdict": "reproduced",
+  "warnings": [
+    "Issue provided only source repro_branchunit.S/link.ld from the gist (and a Verilator log); it provided no original BIN or ELF. The package program branchunit_fault_selfcheck.bin/.elf/.disasm was constructed by adapting and building case/programs/src/branchunit_fault_selfcheck.s; it is not a byte-match of an unavailable original binary.",
+    "Adaptation changes the gist self-check termination from tohost to XiangShan TRAP instruction .word 0x0005006b: s2 holds a 5-bit failure mask (bit0..bit4 for cases 1..5), pass selects a0=0 (HIT GOOD TRAP) and failure selects a0=s2+8 (>=9, HIT BAD TRAP at pc=0x80000320); semantic checks of the 5 cases are unchanged.",
+    "Exact kmhv2 run observed only Case 2 failing (s2=2, scause=0x14 sepc=0x3fffffffc00 stval=0x3fffffffc00 htval=0x1ffffffffff00), while issue table reports Case 1/3 also failing on kmhv2. At target commit be04022a0137, RedirectGenerator.scala:36-44 recomputes backend fault flags from fullTarget on EXU redirects, so mispredicted Case 1/3 are corrected there; Case 2 with BPU predicting the low target has BranchUnit redirect.valid=false and no redirect to repair, exposing the same BranchUnit defect. Kunminghu-v3 commit 266718 lacks that RedirectGenerator recomputation block.",
+    "Program uses --no-diff selfcheck only; no external Spike/NEMU reference library is used. TRAP terminal exit code is 1 for BAD TRAP and 0 for GOOD TRAP.",
+    "Issue metadata branch is kunminghu-v3 and rtl_commit is empty; issue Additional context explicitly states kunminghu-v2 be04022a0137 has the same bug at BranchUnit.scala#L53,#L65-L67. This audit uses the exact kmhv2 commit because the input is under global_issue/kmhv2 and a verified exact-match trace-enabled EMU exists."
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 2209385821,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "f7578535876053c16bd40845202d3e8b1682c3186907096193c2a32c4b5515b0",
+        "format": "vcd",
+        "path": "run/wave_full/branchunit_fault_selfcheck-selfcheck.vcd",
+        "program": "branchunit_fault_selfcheck.bin",
+        "purged": true,
+        "run": "branchunit_fault_selfcheck-selfcheck",
+        "sha256": "c7fa988d3a9fef325d31050958c311192c3aa119c203faed72705932051aa983",
+        "source_run": "run/runs/branchunit_fault_selfcheck-selfcheck/emu.log",
+        "purged_at": "2026-12-23T13:19:31+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "purged": true,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/branchunit_fault_selfcheck-selfcheck_window.vcd",
+    "window_waveforms": [
+      "run/wave/branchunit_fault_selfcheck-selfcheck_window.vcd"
+    ],
+    "purged_at": "2026-12-23T13:19:31+08:00",
+    "purge_reason": "analysis_and_report_complete",
+    "purged_full_waveforms": [
+      "run/wave_full/branchunit_fault_selfcheck-selfcheck.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1
+}

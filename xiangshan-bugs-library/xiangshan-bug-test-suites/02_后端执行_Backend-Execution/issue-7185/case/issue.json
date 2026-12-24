@@ -1,0 +1,113 @@
+{
+  "number": 7185,
+  "title": "[BUG] BranchUnit: hardcoded backend{IAF,IPF,IGPF}=false and missing hasBackendFault redirect gate zero-truncate upper bits of epc/tval/htval/mtval2 on out-of-range branch targets",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/7185",
+  "branch": "kunminghu-v2",
+  "metadata": {
+    "number": 7185,
+    "title": "[BUG] BranchUnit: hardcoded backend{IAF,IPF,IGPF}=false and missing hasBackendFault redirect gate zero-truncate upper bits of epc/tval/htval/mtval2 on out-of-range branch targets",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/7185",
+    "state": "open",
+    "labels": [
+      "type: bug/reported",
+      "module: frontend",
+      "module: backend",
+      "version: kunminghu-v2",
+      "version: kunminghu-v3"
+    ],
+    "author": "ttkxclr",
+    "created_at": "2026-12-09T15:56:02Z",
+    "updated_at": "2026-12-10T09:51:30Z",
+    "submitted_at": "2026-12-09",
+    "source_files": [
+      "issue-7185/source/program-01.scala",
+      "issue-7185/source/program-02.txt"
+    ],
+    "archive_files": [],
+    "branch": "kunminghu-v3",
+    "rtl_commit": "",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": false,
+    "commit_log_files": [],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "issue_api_snapshot": {
+    "number": 7185,
+    "state": "open",
+    "title": "[BUG] BranchUnit: hardcoded backend{IAF,IPF,IGPF}=false and missing hasBackendFault redirect gate zero-truncate upper bits of epc/tval/htval/mtval2 on out-of-range branch targets",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/7185",
+    "created_at": "2026-12-09T15:56:02Z",
+    "updated_at": "2026-12-10T09:51:30Z",
+    "author": "ttkxclr",
+    "labels": [
+      "type: bug/reported",
+      "module: frontend",
+      "module: backend",
+      "version: kunminghu-v2",
+      "version: kunminghu-v3"
+    ],
+    "note": "Input metadata has has_comments=false and rtl_commit empty. The issue description explicitly points to kunminghu-v2 be04022a0137 BranchUnit.scala#L53,#L65-L67 as having the same hardcoded fault flags and mispredict-only redirect gate."
+  },
+  "configuration": {
+    "config": "DefaultConfig",
+    "cores": 1,
+    "flags": [
+      "--no-diff",
+      "-C",
+      "200000"
+    ],
+    "reference_model": "selfcheck",
+    "note": "Issue uses full-core XSTop DefaultConfig 1 core and standalone Verilator tests; no rtl_commit in metadata. This package uses the exact trace-enabled kunminghu-v2 EMU be04022a0137 / DefaultConfig / 1 core with --no-diff selfcheck program and cycle limit 200000."
+  },
+  "commit_candidates": [
+    {
+      "sha": "be04022a013780b1c6d81b6dfff0cc9804aa7dd2",
+      "source": "case/attachments/issue-7185-gist/../description.md Additional context (kunminghu-v2 be04022a0137, BranchUnit.scala#L53,#L65-L67); local XiangShan git repository; exact-match EMU query artifacts/emulator",
+      "reason": "Exact kunminghu-v2 full SHA resolved from short be04022a0137. Shared read-only artifacts/emu has a verified trace-enabled EMU matching full commit, DefaultConfig, NUM_CORES=1, EMU_THREADS=8 (EMU SHA256 f757...); build.log records [CommitIDModule] SHA=be04022a01 dirty=0 and [CommitIDModule] dirty=0 with build_exit=0. Used for the runtime reproduction."
+    },
+    {
+      "sha": "266718a739ffcc3472c3ecf0d9852ec35aa636aa",
+      "source": "issue description Branch kunminghu-v3 and Environment (HEAD 266718a739ffcc3472c3ecf0d9852ec35aa636aa, DefaultConfig)",
+      "reason": "Kunminghu-v3 commit cited by issue for standalone/full-core checks; not run in this kmhv2 audit because input is under global_issue/kmhv2 and no exact trace-enabled verified v3 EMU was selected/used. RedirectGenerator at this commit lacks the kmhv2 fullTarget fault recomputation block."
+    },
+    {
+      "sha": "3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+      "source": "issue Environment full-core XSTop runs 3c75c53c90 (BranchUnit/JumpUnit/TrapTvalMod/CSREvent byte-identical through 266718)",
+      "reason": "Issue author full-core reference commit; not used for runtime reproduction in this package."
+    }
+  ],
+  "expected_behavior": "RISC-V 规范要求条件分支/跳转目标为完整 64 位虚拟地址：out-of-range 目标发生指令 guest-page fault 时，sepc 与 stval 必须保存完整 64 位 guest virtual address（不得被 0 扩展截断），htval 保存该完整 GPA 右移 2 位值。按 issue 及 gist 自检：Case 1/2（Sv39x4，beq x0,x0,-2048 @GPA 0x0400）期望 scause=20、sepc=stval=0xfffffffffffffc00、htval=0x3fffffffffffff00；Case 3（Sv48x4，blt t0,x0,-16 @GPA 0x0004）期望 scause=20、sepc=stval=0xfffffffffffffff4、htval=0x3ffffffffffffffd；Case 4（JumpUnit jal x0,-2048 @GPA 0x0400）与 Case 5（not-taken bne + ecall，scause=10、sepc=0x404、stval=0、htval=0）应作为正确对照。BranchUnit 应在目标 out-of-range 时置位 backend IAF/IPF/IGPF 并通过 hasBackendFault 生成 redirect，使 TrapTvalMod/Ftq 保存完整 fullTarget 并传给异常 CSR；warm-BPU 预测命中及 not-taken fall-through 也不能抑制该 backend fault redirect。",
+  "actual_behavior": "本包在精确匹配 kunminghu-v2 commit be04022a013780b1c6d81b6dfff0cc9804aa7dd2 / DefaultConfig / 1 core / trace-enabled EMU 上以 --no-diff 实际运行 branchunit_fault_selfcheck.bin：退出码 1，emu.log 输出 HIT BAD TRAP at pc = 0x80000320（instrCnt=306, cycleCnt=10,959），程序自检失败掩码 s2=2（仅 Case 2 失败），a0=s2+8=10。完整波形观察到的 CSR 实际值：Case 2（Sv39x4 warm BPU，目标应 0xfffffffffffffc00）实际 scause=0x14、sepc=0x3fffffffc00、stval=0x3fffffffc00、htval=0x1ffffffffff00，与 issue 报告的 kmhv2/v3 缺陷值一致；Case 1/3/4 在该 kmhv2 commit 本次实测为正确全 64 位值（issue 表格称 kmhv2 Case 1/3 也失败，差异来自本 commit RedirectGenerator.scala:36-44 对 EXU redirect 按 fullTarget 重算 backend{IAF,IPF,IGPF}，错误预测的 Case 1/3 被该路径修正；Case 2 BPU 预测命中使 BranchUnit redirect.valid=false、不产生 redirect，缺陷暴露；v3 266718 的 RedirectGenerator 无此重算块，与 issue 的 v3 表格一致）；Case 5 对照实际 scause=0xa、sepc=0x404、stval=0、htval=0，正确。核心缺陷仍为 BranchUnit 将 backendIAF/backendIPF/backendIGPF 硬编码为 false.B 且 redirect.valid := io.out.valid && isMisPred，未按 fullTarget 检查指令地址错误并在 hasBackendFault 时强制 redirect，使 truncated PC 进入 TrapTvalMod/CSREvent，out-of-range 目标的高位被零扩展截断。",
+  "assertion_text": "自检程序对 5 个 case 的 (scause,sepc,stval,htval) 记录逐项与期望比较，任一不符则在 s2 置对应位（bit0..bit4 = case1..5）；全部通过时 s2=0 → a0=0，在 0x80000328 执行 .word 0x0005006b 输出 HIT GOOD TRAP；若有失败则 s2>0 → a0=s2+8>=9，在 0x80000320 执行 .word 0x0005006b 输出 HIT BAD TRAP。本包实际 s2=2（bit1 即 Case 2 失败）、a0=10，端点 HIT BAD TRAP at pc=0x80000320。",
+  "failing_instruction": "Case 2: VS-mode 下 GPA 0x0000000000000400 的 beq x0, x0, -2048（template tpl_beq_m2048: 8000038c: 800000e3 beqz zero, 7ffffb8c）经 G-stage 映射到 HPA 0x0000000080020400，完整 branch target 0xfffffffffffffc00；BPU 预测命中低目标时 BranchUnit redirect.valid=false，frontend/TrapTvalMod 只见截断目标 0x0000003fffffffc00。终端自检失败 trap 位于 0x80000320 的 .word 0x0005006b（a0=10）。",
+  "failing_pc": "0x0000003fffffffc00",
+  "mismatch_pc": "0x0000003fffffffc00",
+  "triggering_instruction_pc": "0x0000000000000400",
+  "reference_command": "artifacts/emulator/emu-be04022a013780b1c6d81b6dfff0cc9804aa7dd2 -i case/programs/bin/branchunit_fault_selfcheck.bin --no-diff -C 200000 --dump-wave-full --wave-path=run/wave_full/branchunit_fault_selfcheck-selfcheck.vcd",
+  "trigger_conditions": [
+    "XiangShan kunminghu-v2 commit be04022a013780b1c6d81b6dfff0cc9804aa7dd2, DefaultConfig, NUM_CORES=1, trace-enabled VCD EMU, --no-diff selfcheck",
+    "VS-mode with vsatp=Bare and hgatp=Sv39x4 or Sv48x4, hstatus.HU=1, guest VS-stage disabled; G-stage maps GPA 0x0000..0x0FFF -> HPA 0x80020000 and identity maps 0x80000000..0xBFFFFFFF",
+    "Case 2 takes beq x0,x0,-2048 at guest VA 0x0400 (HPA 0x80020400): full 64-bit target 0xfffffffffffffc00 is canonical under Sv39x4 G-stage and out of bounds/non-canonical for instruction fetch",
+    "BPU predicts the taken branch / low target (warm BPU hit), so BranchUnit dataModule.io.mispredict=0; BranchUnit hardcodes backendIAF/IPF/IGPF=false and redirect.valid=io.out.valid && isMisPred, thus no backend fault redirect reaches TrapTvalMod/Ftq",
+    "Only the zero/truncated 42-bit/50-bit frontend PC reaches IFU/ITLB and traps with EX_IGPF (cause=20); CSREvent.genTrapVA zero-extends Sv39x4/Sv48x4 addresses, producing sepc=stval=0x000003fffffffc00 and htval=0x0001ffffffffff00 instead of full 0xfffffffffffffc00 and 0x3fffffffffffff00"
+  ],
+  "rtl_analysis": {
+    "rtl_commit": "be04022a013780b1c6d81b6dfff0cc9804aa7dd2",
+    "files": [
+      "src/main/scala/xiangshan/backend/fu/wrapper/BranchUnit.scala",
+      "src/main/scala/xiangshan/backend/fu/wrapper/JumpUnit.scala",
+      "src/main/scala/xiangshan/backend/fu/wrapper/RedirectGenerator.scala",
+      "src/main/scala/xiangshan/backend/fu/NewCSR/CSREvents/CSREvent.scala",
+      "src/main/scala/xiangshan/backend/ctrlpath/TrapTvalMod.scala",
+      "src/main/scala/xiangshan/frontend/ftq/Ftq.scala",
+      "src/main/scala/xiangshan/backend/exu/Bundle.scala"
+    ],
+    "summary": "At kmhv2 commit be04022a0137, BranchUnit.scala:37-45 computes pcExtend with Mux(shouldBeSext, SignExt(pc), ZeroExt(pc)); BranchUnit.scala:53 gates redirect.valid only on dataModule.io.mispredict; :59 assigns redirect.bits.fullTarget := addModule.io.target; :64 truncates redirect.bits.pc := pcExtend(VAddrBits,0); :65-67 hardcode backendIAF/IPF/IGPF := false.B. Bundle.scala:700-708 defines checkAccessFault/checkPageFault/checkGuestPageFault and shouldBeSext; JumpUnit.scala:35-49 performs these checks on jumpTarget and gates redirect on (isMisPred || hasBackendFault), giving control Case 4. CSREvent.scala:76-116 genTrapVA zero-extends Bare/Sv39x4/Sv48x4 addresses (ZeroExt(addr.take(42),64) / ZeroExt(addr.take(51),64)) while TrapTvalMod.scala:27-48 updates tval from flush.fullTarget only when cfiUpdate.hasBackendFault. RedirectGenerator.scala:36-44 at kmhv2 recomputes backendIAF/IPF/IGPF from oldestExuRedirect.fullTarget when !oldestExuRedirectIsCSR, which explains why mispredicted Case 1/3 are corrected on this commit while warm-BPU Case 2 has redirect.valid=false and cannot be repaired; v3 commit 266718 lacks this block. Fix (issue gist fix.diff, not run) changes BranchUnit.scala:57 to redirect.valid := io.out.valid && (isMisPred || redirect.bits.hasBackendFault) and :68-70 to checkAccessFault/checkPageFault/checkGuestPageFault(addModule.io.target)."
+  },
+  "category": "backend",
+  "category_reason": "按目标库 README 的跨模块优先级：最早出错点及修复主模块均为 backend BranchUnit（BranchUnit.scala:53,65-67 缺少 fullTarget 指令地址 fault 检查与 hasBackendFault redirect 门控），下游 CSREvent/TrapTvalMod 仅保存被截断地址；issue 标签含 module: backend 与 module: frontend，根因/修复主模块为 backend 执行单元。"
+}

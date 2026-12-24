@@ -1,0 +1,72 @@
+{
+  "issue_id": 7059,
+  "programs": [
+    {
+      "name": "store_misalign_trigger",
+      "kind": "raw-bin-standalone-rv64-assembly",
+      "origin": "issue-7059/source/trigger-misalign-repro.zip (original issue attachment; prebuilt raw BIN tested unchanged)",
+      "binary": "case/programs/bin/store_misalign_trigger.bin",
+      "elf": "case/programs/elf/store_misalign_trigger.elf",
+      "disasm": "case/programs/disasm/store_misalign_trigger.disasm",
+      "source": "case/programs/src/store_misalign_trigger.s",
+      "assembly": "case/programs/src/store_misalign_trigger.s",
+      "binary_sha256": "6f0341b5ec512f455cdbfa6b0e4d18988fbd6c687e20027fe828beba282ee005",
+      "elf_sha256": "12f675a420d836c7fb0ac228835f3de989515b5651ecf4843bf6c57b8dab1e2b",
+      "disasm_sha256": "31e4414ab5ede57728b423ce11452a36ba6df7de7a529888ccbe3d7a39bea1c3",
+      "assembly_sha256": "99c6c581e909c117faef1f57cb093a32f7149f0827ae7d35a00186106264d890",
+      "note": "Standalone RV64 raw image linked at 0x80000000: sets mcontrol6 store trigger with tdata2=buf+8 (EA-5), executes misaligned sd zero,13(s0) at PC 0x80000188 (EA=buf+13), then prints UART counters/trap CSRs and halts via platform.halt. Original BIN is retained unchanged. ELF is reconstructed from the verified .s and is NOT the unavailable original ELF; rebuilt BIN matches the retained original BIN byte-for-byte.",
+      "elf_kind": "reconstructed",
+      "elf_origin": "Reconstructed from case/programs/src/store_misalign_trigger.s and case/programs/src/link.ld with xPack GNU RISC-V Embedded GCC 15.2.0 (riscv64-unknown-elf-gcc -march=rv64imafdcv_zicsr -mabi=lp64d -nostdlib -static -Wl,--no-relax -T link.ld) and GNU ld; disassembly generated with llvm-objdump.",
+      "warnings": [
+        "Original ELF was not provided in the issue attachment; retained ELF is a reconstructed container from the verified .s and does not claim to match an unavailable original ELF.",
+        "Upstream attachment Makefile used clang and ld.lld-17; this host rebuild used xPack riscv64-unknown-elf-gcc 15.2.0 with GNU ld because ld.lld is unavailable, then llvm-objcopy/llvm-objdump. GNU ld warns about an RWX LOAD segment, benign for this bare-metal linker script.",
+        "Rebuilt BIN matches the retained original BIN byte-for-byte (same SHA256 6f0341b5ec512f455cdbfa6b0e4d18988fbd6c687e20027fe828beba282ee005) and rebuilt disasm matches the retained disasm; ELF container bytes are not required to be identical to the unavailable original ELF."
+      ],
+      "rebuild": {
+        "command": "riscv64-unknown-elf-gcc -march=rv64imafdcv_zicsr -mabi=lp64d -nostdlib -static -Wl,--no-relax -T link.ld store_misalign_trigger.s -o build/store_misalign_trigger.elf && llvm-objcopy -O binary build/store_misalign_trigger.elf build/store_misalign_trigger.bin && llvm-objdump -d build/store_misalign_trigger.elf > build/store_misalign_trigger.disasm",
+        "workdir": "case/programs/src",
+        "toolchain": "xPack GNU RISC-V Embedded GCC 15.2.0 (riscv64-unknown-elf-gcc / riscv-none-elf-gcc 15.2.0) + GNU ld; LLVM llvm-objcopy/llvm-objdump",
+        "bin_match": true,
+        "bin_sha256": "6f0341b5ec512f455cdbfa6b0e4d18988fbd6c687e20027fe828beba282ee005",
+        "disasm_match": true,
+        "notes": "Verified with cmp -s that the rebuilt BIN equals the retained original BIN. The rebuilt ELF is functionally identical (same .text/.data and identical disassembly) but container metadata in .strtab may differ from the retained reconstructed ELF; it is not claimed to equal an unavailable original ELF."
+      }
+    },
+    {
+      "name": "vector_misalign_trigger",
+      "kind": "raw-bin-standalone-rv64-assembly",
+      "origin": "issue-7059/source/trigger-misalign-repro.zip (original issue attachment; prebuilt raw BIN tested unchanged)",
+      "binary": "case/programs/bin/vector_misalign_trigger.bin",
+      "elf": "case/programs/elf/vector_misalign_trigger.elf",
+      "disasm": "case/programs/disasm/vector_misalign_trigger.disasm",
+      "source": "case/programs/src/vector_misalign_trigger.s",
+      "assembly": "case/programs/src/vector_misalign_trigger.s",
+      "binary_sha256": "3e994078c82053dbcc3ce2170f026c3f89c91b267abbef74bff4c939b61c6a9e",
+      "elf_sha256": "cbf1dfd0f5d836203b553920c27629159905d175ea0b44cca067dd5731ce18c0",
+      "disasm_sha256": "78bc954df054f2d48a751b4a7242b1f9d332282f6807a58259506976bb5ba6b8",
+      "assembly_sha256": "6c330c6d1e66fead543392921b706e6cbe36191250cd01f462850ad29ad0ce7b",
+      "note": "Standalone RV64 raw image linked at 0x80000000: sets mcontrol6 load trigger with tdata2=buf+8 (EA-5), configures vl=1, EEW=32, LMUL=1, nf=2 at EA=buf+13, executes misaligned vlseg2e32.v v2,(s0) at PC 0x80000198, then prints UART counters/trap CSRs and halts via platform.halt. Original BIN is retained unchanged. ELF is reconstructed from the verified .s and is NOT the unavailable original ELF; rebuilt BIN matches the retained original BIN byte-for-byte.",
+      "elf_kind": "reconstructed",
+      "elf_origin": "Reconstructed from case/programs/src/vector_misalign_trigger.s and case/programs/src/link.ld with xPack GNU RISC-V Embedded GCC 15.2.0 (riscv64-unknown-elf-gcc -march=rv64imafdcv_zicsr -mabi=lp64d -nostdlib -static -Wl,--no-relax -T link.ld) and GNU ld; disassembly generated with llvm-objdump.",
+      "warnings": [
+        "Original ELF was not provided in the issue attachment; retained ELF is a reconstructed container from the verified .s and does not claim to match an unavailable original ELF.",
+        "Upstream attachment Makefile used clang and ld.lld-17; this host rebuild used xPack riscv64-unknown-elf-gcc 15.2.0 with GNU ld because ld.lld is unavailable, then llvm-objcopy/llvm-objdump. GNU ld warns about an RWX LOAD segment, benign for this bare-metal linker script.",
+        "Rebuilt BIN matches the retained original BIN byte-for-byte (same SHA256 3e994078c82053dbcc3ce2170f026c3f89c91b267abbef74bff4c939b61c6a9e) and rebuilt disasm matches the retained disasm; ELF container bytes are not required to be identical to the unavailable original ELF."
+      ],
+      "rebuild": {
+        "command": "riscv64-unknown-elf-gcc -march=rv64imafdcv_zicsr -mabi=lp64d -nostdlib -static -Wl,--no-relax -T link.ld vector_misalign_trigger.s -o build/vector_misalign_trigger.elf && llvm-objcopy -O binary build/vector_misalign_trigger.elf build/vector_misalign_trigger.bin && llvm-objdump -d build/vector_misalign_trigger.elf > build/vector_misalign_trigger.disasm",
+        "workdir": "case/programs/src",
+        "toolchain": "xPack GNU RISC-V Embedded GCC 15.2.0 (riscv64-unknown-elf-gcc / riscv-none-elf-gcc 15.2.0) + GNU ld; LLVM llvm-objcopy/llvm-objdump",
+        "bin_match": true,
+        "bin_sha256": "3e994078c82053dbcc3ce2170f026c3f89c91b267abbef74bff4c939b61c6a9e",
+        "disasm_match": true,
+        "notes": "Verified with cmp -s that the rebuilt BIN equals the retained original BIN. The rebuilt ELF is functionally identical (same .text/.data and identical disassembly) but container metadata in .strtab may differ from the retained reconstructed ELF; it is not claimed to equal an unavailable original ELF."
+      }
+    }
+  ],
+  "warnings": [
+    "Both ELFs are reconstructed from verified .s sources and link.ld because the issue attachment supplied only raw BIN images; they are explicitly marked elf_kind=reconstructed and are not claimed to match unavailable original ELFs.",
+    "Rebuilt BINs were verified byte-for-byte equal to the retained original attachment BINs (cmp -s and equal SHA256); rebuilt disassembly matches the retained attachment disassembly.",
+    "The upstream attachment Makefile used clang + ld.lld-17; host rebuild used xPack riscv64-unknown-elf-gcc 15.2.0 + GNU ld + LLVM objcopy/objdump because ld.lld is not installed."
+  ]
+}

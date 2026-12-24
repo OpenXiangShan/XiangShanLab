@@ -1,0 +1,133 @@
+{
+  "actual_behavior": "在 RTL commit 2acbf327cf7fb514593acc00d4c41117ec499e08、DefaultConfig、1 core 的 verified EMU 上，程序向 mhpmevent27..31 写入 EVENT0 selector 14,142,100,0,196，读回值一致（READBACK_OK=1）；相同 16 次 stride-256 冷读负载后 mhpmcounter27=20、mhpmcounter28=20、mhpmcounter29=0、mhpmcounter30=0、mhpmcounter31=0，ALIAS=1、NOEVENT_ZERO=1、TRAP=0、TRAPCNT=0、STATUS=ALIAS_REPRODUCED。10-bit selector 被当作动态索引进入 68 项 Vec，CIRCT 截断为低 7 位并对越界槽补 0：142(0x08e = 128 + 14) 静默别名到槽 14（Slice0 l2_cache_access_rd），100(0x064) 落在 68..127 区间被补零，196(0x0c4 = 128 + 68) 低 7 位再落到 68 被补零，两者均等价 noEvent。程序以平台 good trap 在 pc=0x80000294 结束，instrCnt=4062、cycleCnt=23714。",
+  "assertion_text": "UART RESULT: RB27=0x0e RB28=0x8e RB29=0x64 RB30=0x00 RB31=0xc4 C27=0x14 C28=0x14 C29=0x00 C30=0x00 C31=0x00 ALIAS=1 NOEVENT_ZERO=1 READBACK_OK=1 TRAP=0 TRAPCNT=0 STATUS=ALIAS_REPRODUCED; terminal event HIT GOOD TRAP at pc = 0x80000294",
+  "branch": "master (kunminghu-v2)",
+  "comments_count": 0,
+  "comments_note": "metadata.json 标明 has_comments=false；issue 目录无 comments.md/comments.json，未抓取或伪造 GitHub 评论。",
+  "commit_candidates": [
+    {
+      "reason": "issue metadata 的 rtl_commit 为空，branch 为 master (kunminghu-v2)，创建时间 2026-06-24T08:26:30Z，描述为 static analysis 自动检测。按 /xs-static-emu 只读规划 exact_verified_reuse，复用共享 verified EMU emu-2acbf327cf7fb514593acc00d4c41117ec499e08（内嵌 marker 2acbf327cf, dirty: 0，DefaultConfig/1 core/trace vcd）。该提交位于 kunminghu-v2，日期 2026-06-24 14:24:27 +0800，与 issue 创建同日，且其 RTL 中 utility HardwarePerfMonitor.scala:46-55、NewCSR.scala:1286-1297、MachineLevel.scala:775-789 与 issue 描述的文件/行为一致。",
+      "sha": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+      "source": "date-inferred via /xs-static-emu exact_verified_reuse; shared verified EMU index row (emu-2acbf327cf7fb514593acc00d4c41117ec499e08); XiangShan kunminghu-v2 history"
+    }
+  ],
+  "configuration": {
+    "branch": "master (kunminghu-v2)",
+    "cores": 1,
+    "cores_source": "inferred: issue gives no NUM_CORES; artifacts/emulator/build.log records --num-cores 1 and run log reports Core 0",
+    "difftest": false,
+    "emu_config": "DefaultConfig",
+    "emu_config_source": "inferred: issue gives no CONFIG; shared verified exact-match EMU index row and artifacts/emulator/build.log record config=DefaultConfig/--config DefaultConfig",
+    "issue_reported_run_command": "not provided by issue (static analysis report only)",
+    "ram_size": "256MB (run command --ram-size=256MB; emu.log L6 reports Using simulated 256MB RAM)",
+    "rtl_commit": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+    "rtl_commit_source": "date-inferred via /xs-static-emu exact_verified_reuse (issue rtl_commit empty; shared verified EMU embedded marker 2acbf327cf, dirty: 0)",
+    "run_command": [
+      "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08",
+      "-i",
+      "case/programs/bin/repro_hperf_oob_selector.bin",
+      "--no-diff",
+      "--ram-size=256MB",
+      "-I",
+      "100000",
+      "-C",
+      "60000",
+      "--dump-wave-full",
+      "--wave-path=run/wave_full/repro_hperf_oob_selector.bin-selfcheck.vcd"
+    ]
+  },
+  "difftest": false,
+  "evidence": {
+    "constructed_source": "case/programs/src/repro_hperf_oob_selector.s",
+    "constructed_source_sha256": "49d66e388da7de1b9c66cb64f88e83b8e313a605967d77c0a47e49609b2d035e",
+    "issue_description": "case/attachments/original_input/description.md",
+    "issue_metadata": "case/attachments/original_input/metadata.json",
+    "metrics": {
+      "cycleCnt": 23714,
+      "instrCnt": 4062,
+      "pc": "0x80000294",
+      "terminal_event": "HIT GOOD TRAP"
+    },
+    "observed_result_line": "RESULT: RB27=000000000000000e RB28=000000000000008e RB29=0000000000000064 RB30=0000000000000000 RB31=00000000000000c4 C27=0000000000000014 C28=0000000000000014 C29=0000000000000000 C30=0000000000000000 C31=0000000000000000 ALIAS=1 NOEVENT_ZERO=1 READBACK_OK=1 TRAP=0000000000000000 TRAPCNT=0000000000000000 STATUS=ALIAS_REPRODUCED",
+    "program": "case/programs/bin/repro_hperf_oob_selector.bin",
+    "program_sha256": "a4268921dfc647734b0a02cb9fbf3237708e9954ecc2e0d9f044066e23d6d401",
+    "rtl_references": [
+      "utility@fcb82239ad34510a22de26452a872ad7779fdcb4 src/main/scala/utility/HardwarePerfMonitor.scala:46-55 (dynamic index io.events_sets(io.hpm_event(9,0)/bits(19,10)/bits(29,20)/bits(39,30)))",
+      "src/main/scala/xiangshan/backend/fu/NewCSR/MachineLevel.scala:775-789 @ 2acbf327cf7fb514593acc00d4c41117ec499e08 (MhpmeventBundle EVENT0..3 plain RW, no WARL/legalValues)",
+      "src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala:1286-1297 @ 2acbf327cf7fb514593acc00d4c41117ec499e08 (mhpmevents.slice(24,29), hcEvents length numPCntHc*L2NBanks, HPerfMonitor)",
+      "src/main/scala/top/Configs.scala:460-465 @ 2acbf327cf7fb514593acc00d4c41117ec499e08 (DefaultConfig uses L2CacheConfig banks=4)",
+      "src/main/scala/xiangshan/Parameters.scala:892 @ 2acbf327cf7fb514593acc00d4c41117ec499e08 (numPCntHc = 17)",
+      "coupledL2@b2b1701aa83959d94043e2d05a5fae512e388f5a src/main/scala/coupledL2/tl2tl/MainPipe.scala:762-777 (l2_cache_access_rd is slice-local event index 13; global slot 1 + 17*0 + 13 = 14)"
+    ],
+    "run_log": "run/runs/repro_hperf_oob_selector.bin-selfcheck/emu.log",
+    "run_result": "run/runs/repro_hperf_oob_selector.bin-selfcheck/result.json",
+    "terminal_event": "HIT GOOD TRAP at pc = 0x80000294"
+  },
+  "expected_behavior": "issue 期望当软件向 mhpmevent EVENT 字段写入超出硬件支持事件范围的 selector（DefaultConfig 1 core 下 hcEvents 容量为 numPCntHc * L2NBanks = 17 * 4 = 68，即越界 selector >= 68）时，硬件以明确、文档化的方式处理，而不是静默别名到无关事件槽位；合法 selector 14 对应 Slice0 l2_cache_access_rd，应仅由 mhpmevent27/mhpmcounter27 统计，越界 selector 142/100/196 不应使 mhpmcounter28 与 mhpmcounter27 计数相同。",
+  "failing_pc": null,
+  "metadata": {
+    "archive_files": [],
+    "author": "LeeHaofeng",
+    "branch": "master (kunminghu-v2)",
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified",
+    "commit_log_files": [],
+    "created_at": "2026-06-24T08:26:30Z",
+    "has_comments": false,
+    "has_commit_log": false,
+    "is_pull_request": false,
+    "labels": [
+      "type: bug/reported",
+      "module: unknown"
+    ],
+    "number": 6127,
+    "rtl_commit": "",
+    "source_files": [],
+    "state": "open",
+    "submitted_at": "2026-06-24",
+    "title": "```HPerfCounter``` out-of-bounds dynamic index: CSR-writable event selector beyond range counts the wrong event",
+    "updated_at": "2026-06-26T13:20:05Z",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/6127"
+  },
+  "mismatch_pc": null,
+  "number": 6127,
+  "reference": "selfcheck",
+  "reference_command": "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08 -i case/programs/bin/repro_hperf_oob_selector.bin --no-diff --ram-size=256MB -I 100000 -C 60000",
+  "references": {
+    "emu_config": "DefaultConfig",
+    "emu_config_inferred": true,
+    "num_cores_inferred": true,
+    "rtl_commit_inferred": true
+  },
+  "selfcheck": true,
+  "target_instruction": "800000d8:\tb1c02773          \tcsrrs\tx14,mhpmcounter28,x0",
+  "target_pc": "0x800000d8",
+  "title": "```HPerfCounter``` out-of-bounds dynamic index: CSR-writable event selector beyond range counts the wrong event",
+  "trigger_conditions": [
+    "RTL 提交 2acbf327cf7fb514593acc00d4c41117ec499e08",
+    "DefaultConfig",
+    "NUM_CORES=1",
+    "执行于 M 模式",
+    "numPCntHc=17",
+    "L2NBanks=4",
+    "HPerfMonitor 的 hcEvents 事件表长度=68",
+    "MhpmeventBundle 的 EVENT0 字段为无 WARL 约束的 10-bit RW 字段",
+    "HPerfCounter 以 10-bit EVENT0 字段直接动态索引 68 项 PerfEvent Vec",
+    "mcountinhibit=0",
+    "执行 csrw mhpmevent27,14",
+    "执行 csrw mhpmevent28,142",
+    "执行 csrw mhpmevent29,100",
+    "执行 csrw mhpmevent30,0",
+    "执行 csrw mhpmevent31,196",
+    "mhpmevent27..31 的 EVENT1..3 字段为 0",
+    "将 mhpmcounter27..31 清零",
+    "执行 16 次 stride-256 冷缓存行读负载",
+    "负载访问地址的地址位[7:6]均为 00",
+    "全部负载访问映射到 L2 bank 0 的 slice 0",
+    "CoupledL2 事件槽 14 对应 Slice0 l2_cache_access_rd",
+    "CIRCT 将 10-bit 动态索引截断为低 7 位并对越界索引槽补零"
+  ],
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/6127"
+}

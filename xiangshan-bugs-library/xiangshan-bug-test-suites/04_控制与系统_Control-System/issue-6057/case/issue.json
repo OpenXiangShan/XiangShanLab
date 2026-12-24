@@ -94,5 +94,20 @@
     "reference_commit_reported": "40a76fd18e7bea5b8a29b4f12b195f14ec7c4958",
     "reference_commit_used": "611a62b7cee89447ae722b1fb5e55bf9b9ff4297",
     "host_shim": "artifacts/references/host-shim/libstdc++.so.6"
-  }
+  },
+  "trigger_conditions": [
+    "RTL 提交 b381818d9242cd587d9e9ebf8567ad62bfd1d15b",
+    "DefaultConfig",
+    "NUM_CORES=1",
+    "执行于 M 模式（privilegeMode=3）",
+    "此前 PC=0x80001010 的 fmv.x.d s2, fs7 非法指令异常已由 mtvec=0x80001000 的 handler 按 mepc+4 跳过并 mret 返回 0x80001014",
+    "执行到 PC=0x8000101c 的 csrrs a3, frm, zero（编码 0x002026f3）",
+    "csrrs a3, frm, zero 在 CSR 执行级触发非法指令异常 EX_II（mcause=2）",
+    "更年轻指令 fcvt.l.s a1, fs9, dyn 位于 PC=0x80001024",
+    "fcvt.l.s a1, fs9, dyn 编码为 0xc02cf5d3",
+    "fcvt.l.s a1, fs9, dyn 在 decode 阶段被判定为非法指令并进入 TrapInstMod 暂存路径",
+    "同周期发生更年轻指令的 flush",
+    "该 flush 未清除已暂存的年轻 trap 信息",
+    "TrapInstMod 在 flush.valid && valid 分支未将更老 CSR trap 的指令信息写入 trapInstInfo"
+  ]
 }

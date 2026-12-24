@@ -1,0 +1,110 @@
+[
+  {
+    "sha": "923fe741de1de1e15218c00b803b581091d6060c",
+    "filename": "src/main/scala/xiangshan/Bundle.scala",
+    "status": "modified",
+    "additions": 1,
+    "deletions": 0,
+    "changes": 1,
+    "blob_url": "https://github.com/OpenXiangShan/XiangShan/blob/f26efc9f46bdeb35ba408c09026ebe805f5904b3/src%2Fmain%2Fscala%2Fxiangshan%2FBundle.scala",
+    "raw_url": "https://github.com/OpenXiangShan/XiangShan/raw/f26efc9f46bdeb35ba408c09026ebe805f5904b3/src%2Fmain%2Fscala%2Fxiangshan%2FBundle.scala",
+    "contents_url": "https://api.github.com/repos/OpenXiangShan/XiangShan/contents/src%2Fmain%2Fscala%2Fxiangshan%2FBundle.scala?ref=f26efc9f46bdeb35ba408c09026ebe805f5904b3",
+    "patch": "@@ -796,6 +796,7 @@ class FrontendTdataDistributeIO(implicit p: Parameters) extends XSBundle {\n   val tEnableVec: Vec[Bool] = Output(Vec(TriggerNum, Bool()))\n   val debugMode = Output(Bool())\n   val triggerCanRaiseBpExp = Output(Bool())\n+  val instrAddrTransType = Output(new AddrTransType)\n }\n \n class MemTdataDistributeIO(implicit p: Parameters) extends XSBundle {"
+  },
+  {
+    "sha": "5f72531a089cd8ebac1a86d0165f54037dd986bb",
+    "filename": "src/main/scala/xiangshan/backend/fu/NewCSR/Debug.scala",
+    "status": "modified",
+    "additions": 7,
+    "deletions": 6,
+    "changes": 13,
+    "blob_url": "https://github.com/OpenXiangShan/XiangShan/blob/f26efc9f46bdeb35ba408c09026ebe805f5904b3/src%2Fmain%2Fscala%2Fxiangshan%2Fbackend%2Ffu%2FNewCSR%2FDebug.scala",
+    "raw_url": "https://github.com/OpenXiangShan/XiangShan/raw/f26efc9f46bdeb35ba408c09026ebe805f5904b3/src%2Fmain%2Fscala%2Fxiangshan%2Fbackend%2Ffu%2FNewCSR%2FDebug.scala",
+    "contents_url": "https://api.github.com/repos/OpenXiangShan/XiangShan/contents/src%2Fmain%2Fscala%2Fxiangshan%2Fbackend%2Ffu%2FNewCSR%2FDebug.scala?ref=f26efc9f46bdeb35ba408c09026ebe805f5904b3",
+    "patch": "@@ -136,6 +136,7 @@ class Debug(implicit val p: Parameters) extends Module with HasXSParameter {\n   io.out.frontendTrigger.tEnableVec           := fetchTriggerEnableVec\n   io.out.frontendTrigger.triggerCanRaiseBpExp := triggerCanRaiseBpExp\n   io.out.frontendTrigger.debugMode            := debugMode\n+  io.out.frontendTrigger.instrAddrTransType   := DontCare\n \n   io.out.memTrigger.tUpdate.valid            := RegNext(RegNext(memTriggerUpdate))\n   io.out.memTrigger.tUpdate.bits.addr        := tselect.asUInt\n@@ -226,7 +227,7 @@ class BaseTriggerIO(implicit p: Parameters) extends XSBundle{\n   val fromCsrTrigger = Input(new CsrTriggerBundle)\n \n   val fromLoadStore = Input(new Bundle {\n-    val vaddr = UInt(VAddrBits.W)\n+    val vaddr = UInt(XLEN.W)\n     val isVectorUnitStride = Bool()\n     val mask = UInt((VLEN/8).W)\n   })\n@@ -290,7 +291,7 @@ abstract class BaseTrigger()(implicit val p: Parameters) extends Module with Has\n     breakPointExp -> fireBreakpointExpVec,\n   ))\n   val triggerFireOH = PriorityEncoderOH(triggerFireVec)\n-  val triggerVaddr  = Mux(triggerFireVec.asUInt.orR, PriorityMux(triggerFireOH, VecInit(tdataVec.map(_.tdata2))).asUInt, 0.U(VAddrBits.W))\n+  val triggerVaddr  = Mux(triggerFireVec.asUInt.orR, PriorityMux(triggerFireOH, VecInit(tdataVec.map(_.tdata2(VAddrBits - 1, 0)))).asUInt, 0.U(VAddrBits.W))\n   val triggerMask   = Mux(triggerFireVec.asUInt.orR, PriorityMux(triggerFireOH, VecInit(tdataVec.map(x => UIntToOH(x.tdata2(lowBitWidth-1, 0))))).asUInt, 0.U((VLEN/8).W))\n \n   io.toLoadStore.triggerAction := triggerAction\n@@ -331,14 +332,14 @@ class MemTrigger(memType: Boolean = MemType.LOAD)(override implicit val p: Param\n   }\n \n   def DcacheLineBitsEq(): (Bool, Vec[Bool])= {\n-    val cacheLineBase = Cat(vaddr(VAddrBits - 1, DCacheLineOffset), 0.U(DCacheLineOffset.W))\n-    val cacheLineLast = Cat(vaddr(VAddrBits - 1, DCacheLineOffset), Fill(DCacheLineOffset, 1.U(1.W)))\n+    val cacheLineBase = Cat(vaddr(XLEN - 1, DCacheLineOffset), 0.U(DCacheLineOffset.W))\n+    val cacheLineLast = Cat(vaddr(XLEN - 1, DCacheLineOffset), Fill(DCacheLineOffset, 1.U(1.W)))\n     (\n     io.isCbo.getOrElse(false.B),\n     VecInit(tdataVec.zip(tEnableVec).map{ case(tdata, en) =>\n-      val tdata2 = tdata.tdata2(VAddrBits - 1, 0)\n+      val tdata2 = tdata.tdata2\n       val cacheLineMatch = MuxLookup(tdata.matchType, false.B)(Seq(\n-        TrigMatchEnum.EQ -> (vaddr(VAddrBits - 1, DCacheLineOffset) === tdata2(VAddrBits - 1, DCacheLineOffset)),\n+        TrigMatchEnum.EQ -> (vaddr(XLEN - 1, DCacheLineOffset) === tdata2(XLEN - 1, DCacheLineOffset)),\n         TrigMatchEnum.GE -> (cacheLineLast >= tdata2),\n         TrigMatchEnum.LT -> (cacheLineBase < tdata2)\n       ))"
+  },
+  {
+    "sha": "207070a3668a37f14867a62861a658e4ff47af15",
+    "filename": "src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala",
+    "status": "modified",
+    "additions": 1,
+    "deletions": 0,
+    "changes": 1,
+    "blob_url": "https://github.com/OpenXiangShan/XiangShan/blob/f26efc9f46bdeb35ba408c09026ebe805f5904b3/src%2Fmain%2Fscala%2Fxiangshan%2Fbackend%2Ffu%2FNewCSR%2FNewCSR.scala",
+    "raw_url": "https://github.com/OpenXiangShan/XiangShan/raw/f26efc9f46bdeb35ba408c09026ebe805f5904b3/src%2Fmain%2Fscala%2Fxiangshan%2Fbackend%2Ffu%2FNewCSR%2FNewCSR.scala",
+    "contents_url": "https://api.github.com/repos/OpenXiangShan/XiangShan/contents/src%2Fmain%2Fscala%2Fxiangshan%2Fbackend%2Ffu%2FNewCSR%2FNewCSR.scala?ref=f26efc9f46bdeb35ba408c09026ebe805f5904b3",
+    "patch": "@@ -1414,6 +1414,7 @@ class NewCSR(implicit val p: Parameters) extends Module\n   )\n \n   io.status.frontendTrigger := debugMod.io.out.frontendTrigger\n+  io.status.frontendTrigger.instrAddrTransType := io.status.instrAddrTransType\n   io.status.memTrigger      := debugMod.io.out.memTrigger\n \n   mcontext.fromHcontext <> hcontext.toMcontext"
+  },
+  {
+    "sha": "bb318d7b66321b1fcb89d1e17166dc3948d4edbc",
+    "filename": "src/main/scala/xiangshan/backend/fu/util/Trigger.scala",
+    "status": "modified",
+    "additions": 6,
+    "deletions": 6,
+    "changes": 12,
+    "blob_url": "https://github.com/OpenXiangShan/XiangShan/blob/f26efc9f46bdeb35ba408c09026ebe805f5904b3/src%2Fmain%2Fscala%2Fxiangshan%2Fbackend%2Ffu%2Futil%2FTrigger.scala",
+    "raw_url": "https://github.com/OpenXiangShan/XiangShan/raw/f26efc9f46bdeb35ba408c09026ebe805f5904b3/src%2Fmain%2Fscala%2Fxiangshan%2Fbackend%2Ffu%2Futil%2FTrigger.scala",
+    "contents_url": "https://api.github.com/repos/OpenXiangShan/XiangShan/contents/src%2Fmain%2Fscala%2Fxiangshan%2Fbackend%2Ffu%2Futil%2FTrigger.scala?ref=f26efc9f46bdeb35ba408c09026ebe805f5904b3",
+    "patch": "@@ -237,9 +237,9 @@ trait SdtrigExt extends HasXSParameter{\n    * @return true.B if data meet the trigger match condition\n    */\n   def TriggerCmp(data: UInt, tdata: UInt, matchType: UInt, enable: Bool): Bool = {\n-    val eq = data(VAddrBits - 1, 0) === tdata(VAddrBits - 1, 0)\n-    val ge = data(VAddrBits - 1, 0) >= tdata(VAddrBits - 1, 0)\n-    val lt = data(VAddrBits - 1, 0) < tdata(VAddrBits - 1, 0)\n+    val eq = data(XLEN - 1, 0) === tdata(XLEN - 1, 0)\n+    val ge = data(XLEN - 1, 0) >= tdata(XLEN - 1, 0)\n+    val lt = data(XLEN - 1, 0) < tdata(XLEN - 1, 0)\n     val res = MuxLookup(matchType, false.B)(Seq(\n       TrigMatchEnum.EQ -> eq,\n       TrigMatchEnum.GE -> ge,\n@@ -260,11 +260,11 @@ trait SdtrigExt extends HasXSParameter{\n \n     val lowPCVec = Wire(Vec(pcVecWidth, UInt(highPos.W)))\n     lowPCVec.zipWithIndex.map{case (h, i) => h := pcVec(i)(highPos - 1, 0)}\n-    val highPC = pcVec(0)(VAddrBits - 1, highPos)\n-    val highPC1 = pcVec(0)(VAddrBits - 1, highPos) + 1.U\n+    val highPC = pcVec(0)(XLEN - 1, highPos)\n+    val highPC1 = pcVec(0)(XLEN - 1, highPos) + 1.U\n \n     val lowTdata = tdata(highPos - 1, 0)\n-    val highTdata = tdata(VAddrBits - 1, highPos)\n+    val highTdata = tdata(XLEN - 1, highPos)\n \n     val highPCEqual = highPC === highTdata\n     val highPC1Equal = highPC1 === highTdata"
+  },
+  {
+    "sha": "d461b8a4b41eef34db2d13a89f1f5e14e18fb09a",
+    "filename": "src/main/scala/xiangshan/frontend/ifu/FrontendTrigger.scala",
+    "status": "modified",
+    "additions": 3,
+    "deletions": 3,
+    "changes": 6,
+    "blob_url": "https://github.com/OpenXiangShan/XiangShan/blob/f26efc9f46bdeb35ba408c09026ebe805f5904b3/src%2Fmain%2Fscala%2Fxiangshan%2Ffrontend%2Fifu%2FFrontendTrigger.scala",
+    "raw_url": "https://github.com/OpenXiangShan/XiangShan/raw/f26efc9f46bdeb35ba408c09026ebe805f5904b3/src%2Fmain%2Fscala%2Fxiangshan%2Ffrontend%2Fifu%2FFrontendTrigger.scala",
+    "contents_url": "https://api.github.com/repos/OpenXiangShan/XiangShan/contents/src%2Fmain%2Fscala%2Fxiangshan%2Ffrontend%2Fifu%2FFrontendTrigger.scala?ref=f26efc9f46bdeb35ba408c09026ebe805f5904b3",
+    "patch": "@@ -25,7 +25,7 @@ import xiangshan.MatchTriggerIO\n import xiangshan.TriggerAction\n import xiangshan.backend.fu.NewCSR.TriggerUtil\n import xiangshan.backend.fu.util.SdtrigExt\n-import xiangshan.frontend.Pc\n+import xiangshan.frontend.GuardedPc\n import xiangshan.frontend.PreDecodeInfo\n \n // IFU trigger pre-marks instructions that may be executed.\n@@ -36,7 +36,7 @@ class FrontendTrigger(implicit p: Parameters) extends IfuModule with SdtrigExt {\n     val triggered:       Vec[UInt]                 = Output(Vec(IBufferEnqueueWidth, TriggerAction()))\n \n     val pds: Vec[PreDecodeInfo] = Input(Vec(IBufferEnqueueWidth, new PreDecodeInfo))\n-    val pc:  Vec[Pc]            = Input(Vec(IBufferEnqueueWidth, Pc()))\n+    val pc:  Vec[GuardedPc]     = Input(Vec(IBufferEnqueueWidth, GuardedPc()))\n     val data: Vec[UInt] =\n       if (HasCExtension) Input(Vec(IBufferEnqueueWidth + 1, UInt(16.W)))\n       else Input(Vec(IBufferEnqueueWidth, UInt(32.W)))\n@@ -68,7 +68,7 @@ class FrontendTrigger(implicit p: Parameters) extends IfuModule with SdtrigExt {\n   // val triggerHitVec = Wire(Vec(FetchBlockInstNum, Vec(TriggerNum, Bool())))\n   private val triggerHitVec = (0 until TriggerNum).map { j =>\n     TriggerCmpConsecutive(\n-      VecInit(io.pc.map(_.toUInt)),\n+      VecInit(io.pc.map(pc => io.frontendTrigger.instrAddrTransType.extend(pc.toUInt, XLEN))),\n       tdataVec(j).tdata2,\n       tdataVec(j).matchType,\n       triggerEnableVec(j)"
+  },
+  {
+    "sha": "45facc4b00f7269a48912edc573ed435afc04ae5",
+    "filename": "src/main/scala/xiangshan/frontend/ifu/Ifu.scala",
+    "status": "modified",
+    "additions": 2,
+    "deletions": 4,
+    "changes": 6,
+    "blob_url": "https://github.com/OpenXiangShan/XiangShan/blob/f26efc9f46bdeb35ba408c09026ebe805f5904b3/src%2Fmain%2Fscala%2Fxiangshan%2Ffrontend%2Fifu%2FIfu.scala",
+    "raw_url": "https://github.com/OpenXiangShan/XiangShan/raw/f26efc9f46bdeb35ba408c09026ebe805f5904b3/src%2Fmain%2Fscala%2Fxiangshan%2Ffrontend%2Fifu%2FIfu.scala",
+    "contents_url": "https://api.github.com/repos/OpenXiangShan/XiangShan/contents/src%2Fmain%2Fscala%2Fxiangshan%2Ffrontend%2Fifu%2FIfu.scala?ref=f26efc9f46bdeb35ba408c09026ebe805f5904b3",
+    "patch": "@@ -520,10 +520,8 @@ class Ifu(implicit p: Parameters) extends IfuModule\n   dontTouch(s2_fixedInstrValid)\n \n   /* ** frontend Trigger  ** */\n-  frontendTrigger.io.pds := s2_alignedPdInfoVec\n-  frontendTrigger.io.pc := VecInit(\n-    s2_alignedInstrPcVec.map(_.unGuard)\n-  )\n+  frontendTrigger.io.pds             := s2_alignedPdInfoVec\n+  frontendTrigger.io.pc              := s2_alignedInstrPcVec\n   frontendTrigger.io.data            := 0.U.asTypeOf(Vec(IBufferEnqueueWidth + 1, UInt(16.W)))\n   frontendTrigger.io.frontendTrigger := io.frontendTrigger\n   private val s2_alignTriggered = frontendTrigger.io.triggered"
+  },
+  {
+    "sha": "74d885bc54286a81b5db0f7dbdba8c7b48734364",
+    "filename": "src/main/scala/xiangshan/mem/pipeline/NewLoadUnit.scala",
+    "status": "modified",
+    "additions": 1,
+    "deletions": 1,
+    "changes": 2,
+    "blob_url": "https://github.com/OpenXiangShan/XiangShan/blob/f26efc9f46bdeb35ba408c09026ebe805f5904b3/src%2Fmain%2Fscala%2Fxiangshan%2Fmem%2Fpipeline%2FNewLoadUnit.scala",
+    "raw_url": "https://github.com/OpenXiangShan/XiangShan/raw/f26efc9f46bdeb35ba408c09026ebe805f5904b3/src%2Fmain%2Fscala%2Fxiangshan%2Fmem%2Fpipeline%2FNewLoadUnit.scala",
+    "contents_url": "https://api.github.com/repos/OpenXiangShan/XiangShan/contents/src%2Fmain%2Fscala%2Fxiangshan%2Fmem%2Fpipeline%2FNewLoadUnit.scala?ref=f26efc9f46bdeb35ba408c09026ebe805f5904b3",
+    "patch": "@@ -631,7 +631,7 @@ class LoadUnitS1(param: ExeUnitParams)(\n   loadTrigger.io.fromCsrTrigger.tEnableVec := io.csrTrigger.tEnableVec\n   loadTrigger.io.fromCsrTrigger.triggerCanRaiseBpExp := io.csrTrigger.triggerCanRaiseBpExp\n   loadTrigger.io.fromCsrTrigger.debugMode := io.csrTrigger.debugMode\n-  loadTrigger.io.fromLoadStore.vaddr := vaddr\n+  loadTrigger.io.fromLoadStore.vaddr := Mux(noQuery, in.fullva, fullva)\n   loadTrigger.io.fromLoadStore.isVectorUnitStride := accessType.isVector() && VlduType.isUnitStride(fuOpType)\n   loadTrigger.io.fromLoadStore.mask := mask\n   loadTrigger.io.isPrf.get := accessType.isPrefetch()"
+  },
+  {
+    "sha": "b7fc5819af450f0061a96d012f883bfb2b2c9d09",
+    "filename": "src/main/scala/xiangshan/mem/pipeline/NewStoreUnit.scala",
+    "status": "modified",
+    "additions": 1,
+    "deletions": 1,
+    "changes": 2,
+    "blob_url": "https://github.com/OpenXiangShan/XiangShan/blob/f26efc9f46bdeb35ba408c09026ebe805f5904b3/src%2Fmain%2Fscala%2Fxiangshan%2Fmem%2Fpipeline%2FNewStoreUnit.scala",
+    "raw_url": "https://github.com/OpenXiangShan/XiangShan/raw/f26efc9f46bdeb35ba408c09026ebe805f5904b3/src%2Fmain%2Fscala%2Fxiangshan%2Fmem%2Fpipeline%2FNewStoreUnit.scala",
+    "contents_url": "https://api.github.com/repos/OpenXiangShan/XiangShan/contents/src%2Fmain%2Fscala%2Fxiangshan%2Fmem%2Fpipeline%2FNewStoreUnit.scala?ref=f26efc9f46bdeb35ba408c09026ebe805f5904b3",
+    "patch": "@@ -358,7 +358,7 @@ class StoreUnitS1(param: ExeUnitParams)(\n   storeTrigger.io.fromCsrTrigger.tEnableVec := io.csrTrigger.tEnableVec\n   storeTrigger.io.fromCsrTrigger.triggerCanRaiseBpExp := io.csrTrigger.triggerCanRaiseBpExp\n   storeTrigger.io.fromCsrTrigger.debugMode := io.csrTrigger.debugMode\n-  storeTrigger.io.fromLoadStore.vaddr := vaddr\n+  storeTrigger.io.fromLoadStore.vaddr := fullva\n   storeTrigger.io.fromLoadStore.mask := mask\n   storeTrigger.io.fromLoadStore.isVectorUnitStride := isVectorUnitStride\n   storeTrigger.io.isCbo.get := isCbo"
+  },
+  {
+    "sha": "61dd1fbffe374ff9eff720b305a30f3d6e4d4497",
+    "filename": "src/test/scala/xiangshan/frontend/FrontendTrigger.scala",
+    "status": "modified",
+    "additions": 7,
+    "deletions": 2,
+    "changes": 9,
+    "blob_url": "https://github.com/OpenXiangShan/XiangShan/blob/f26efc9f46bdeb35ba408c09026ebe805f5904b3/src%2Ftest%2Fscala%2Fxiangshan%2Ffrontend%2FFrontendTrigger.scala",
+    "raw_url": "https://github.com/OpenXiangShan/XiangShan/raw/f26efc9f46bdeb35ba408c09026ebe805f5904b3/src%2Ftest%2Fscala%2Fxiangshan%2Ffrontend%2FFrontendTrigger.scala",
+    "contents_url": "https://api.github.com/repos/OpenXiangShan/XiangShan/contents/src%2Ftest%2Fscala%2Fxiangshan%2Ffrontend%2FFrontendTrigger.scala?ref=f26efc9f46bdeb35ba408c09026ebe805f5904b3",
+    "patch": "@@ -7,7 +7,7 @@ import org.scalatest.matchers.must.Matchers\n import top.DefaultConfig\n import utility.{LogUtilsOptions, LogUtilsOptionsKey}\n import xiangshan.{DebugOptionsKey, XSCoreParameters, XSCoreParamsKey}\n-import xiangshan.frontend.PcInit\n+import xiangshan.frontend.GuardedPcInit\n \n \n class FrontendTriggerTest extends AnyFlatSpec with Matchers with ChiselSim {\n@@ -30,6 +30,11 @@ class FrontendTriggerTest extends AnyFlatSpec with Matchers with ChiselSim {\n     simulate(new FrontendTrigger()(defaultConfig)) {\n       m: FrontendTrigger =>\n         m.io.frontendTrigger.debugMode.poke(false.B)\n+        m.io.frontendTrigger.instrAddrTransType.bare.poke(true.B)\n+        m.io.frontendTrigger.instrAddrTransType.sv39.poke(false.B)\n+        m.io.frontendTrigger.instrAddrTransType.sv39x4.poke(false.B)\n+        m.io.frontendTrigger.instrAddrTransType.sv48.poke(false.B)\n+        m.io.frontendTrigger.instrAddrTransType.sv48x4.poke(false.B)\n         m.io.frontendTrigger.tEnableVec.map(_.poke(false.B))\n         m.io.frontendTrigger.tEnableVec(1).poke(true.B)\n         m.io.frontendTrigger.triggerCanRaiseBpExp.poke(true.B)\n@@ -38,7 +43,7 @@ class FrontendTriggerTest extends AnyFlatSpec with Matchers with ChiselSim {\n         m.io.frontendTrigger.tUpdate.bits.tdata.matchType.poke(3.U)\n         m.io.frontendTrigger.tUpdate.bits.tdata.tdata2.poke(\"h1234_567f\".U)\n         m.io.pc.zipWithIndex.map { case (pc, i) =>\n-          pc.poke(PcInit((0x1234_5676 + 2 * i).U(pc.length.W)))\n+          pc.poke(GuardedPcInit((0x1234_5676 + 2 * i).U(pc.length.W)))\n         }\n         for (_ <- 0 until 4) { m.clock.step() }\n         m.io.triggered.zipWithIndex.map { case (action, i) =>"
+  }
+]

@@ -1,0 +1,85 @@
+{
+  "number": 7059,
+  "title": "[Bug] Misaligned scalar stores and vector segment loads compare internal split addresses against mcontrol6",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/7059",
+  "branch": "kunminghu-v2",
+  "metadata": {
+    "number": 7059,
+    "title": "[Bug] Misaligned scalar stores and vector segment loads compare internal split addresses against mcontrol6",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/7059",
+    "state": "open",
+    "labels": [
+      "type: bug/reported",
+      "module: memory",
+      "version: kunminghu-v2"
+    ],
+    "author": "Sipym",
+    "created_at": "2026-11-25T07:52:52Z",
+    "updated_at": "2026-12-12T15:33:11Z",
+    "submitted_at": "2026-11-25",
+    "has_comments": false,
+    "is_pull_request": false,
+    "source_files": [
+      "issue-7059/source/trigger-misalign-repro.zip",
+      "issue-7059/source/program-01.txt"
+    ],
+    "archive_files": [
+      "issue-7059/source/trigger-misalign-repro.zip"
+    ],
+    "has_commit_log": false,
+    "commit_log_files": [],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "commit_candidates": [
+    {
+      "commit": "5c94a1cc1074dfcde70c24bc5af746c9e7623d8b",
+      "source": "issue description (kunminghu-v2 target commit)",
+      "role": "target",
+      "reason": "Reporter's kunminghu-v2 commit at which both reproducers were observed; matched exactly (commit + CONFIG + NUM_CORES + trace) by the packaged EMU used for the runs."
+    },
+    {
+      "commit": "120f25407b34454154b8ef8a5605784ceac908b0",
+      "source": "issue description (kunminghu-v3 comparison commit)",
+      "role": "comparison",
+      "reason": "Reporter reports the scalar-store probe does not false-hit here and did not test the vector probe; not used for this reproduction."
+    }
+  ],
+  "configuration": {
+    "branch": "kunminghu-v2",
+    "config": "KunminghuV2Config",
+    "num_cores": 1,
+    "emu_trace": 1,
+    "emu_threads": 8,
+    "build_command": "make emu NO_XSDEV_IMAGE=1 CONFIG=KunminghuV2Config EMU_TRACE=1 EMU_THREADS=8 -j$(nproc)",
+    "issue_run_commands": [
+      "./emu --no-diff --ram-size=128MB --max-cycles=1000000 --image=store_misalign_trigger.bin",
+      "./emu --no-diff --ram-size=128MB --max-cycles=1000000 --image=vector_misalign_trigger.bin"
+    ],
+    "note": "Issue build command does not pass --num-cores, so default NUM_CORES=1 applies; the matched EMU in artifacts/emulator was built with config KunminghuV2Config, 1 core, EMU_THREADS=8, EMU_TRACE=1 and verified against its build.log and embedded commit marker. The issue run commands used --image/--max-cycles long forms; the packaged runs use the equivalent -i/-C long forms plus --dump-wave-full/--wave-path."
+  },
+  "expected_behavior": "mcontrol6.select=0 requires tdata2 to contain the lowest virtual address of the architecturally accessed bytes (Additional compare values for other accessed addresses are recommended; vector combined accesses are matched as individual SEW-sized accesses). Both probes set tdata2=buf+8=EA-5, which is below and outside the accessed bytes ([EA, EA+8) for the scalar sd at EA=buf+13; 4 bytes at EA and 4 bytes at EA+4 for vlseg2e32 with vl=1, EEW=32, nf=2). Both probes must therefore report FALSE_HIT_COUNT=0 and take no breakpoint. The issue also states a positive control with tdata2=EA fires and a disabled trigger (tdata1=0) does not.",
+  "actual_behavior": "Both probes execute to their HIT GOOD TRAP halt terminator without hang. On the matched v2 EMU the scalar store probe reports STORE_FALSE_HIT_COUNT=0000000000000001, TRAP_MCAUSE=0000000000000003, TRAP_MEPC=0000000080000188, TRAP_MTVAL=00000000800003B8, TDATA2_READ=00000000800003B8 (mcause=0x3). The vector segment probe reports VECTOR_FALSE_HIT_COUNT=0000000000000001, TRAP_MCAUSE=0000000000000003, TRAP_MEPC=0000000080000198, TRAP_MTVAL=00000000800003C8, TDATA2_READ=00000000800003C8 (mcause=0x3). In both cases the reported breakpoint exception PC is the probe instruction and the trap mtval equals tdata2 rather than the architectural expected address.",
+  "assertion_text": "Reporter's probes assert FALSE_HIT_COUNT=0 when tdata2 is outside the accessed byte set; observed counter is 1 with a breakpoint trap (mcause=0x3) at the probe instruction and mtval equal to tdata2 for both scalar misaligned store and misaligned vector segment load. See run/runs/*/emu.log for UART evidence.",
+  "run_targets": {
+    "store_misalign_trigger-selfcheck": "0x80000188",
+    "vector_misalign_trigger-selfcheck": "0x80000198"
+  },
+  "reference": {
+    "model": "selfcheck",
+    "note": "--no-diff; the issue states NEMU and Spike were not used. Programs self-report via raw UART and terminate via platform.halt (GOOD TRAP)."
+  },
+  "spec_references": [
+    {
+      "document": "RISC-V Debug Specification (Sdtrig)",
+      "source": "https://github.com/riscv/riscv-debug-spec",
+      "commit": "40e5c3546638279f6b7ca189b0bdcc0dcfe1c8b3",
+      "anchors": [
+        "xml/hwbp_registers.xml mcontrol6 select field (bits 21), lines 799-809",
+        "Sdtrig.adoc section 'Combined Accesses', lines 238-246"
+      ]
+    }
+  ]
+}

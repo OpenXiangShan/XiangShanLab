@@ -1,0 +1,92 @@
+{
+  "actual_behavior": "本包在精确匹配 kunminghu-v2 commit 3624cdcaa6e8db6f969120fb983d800a2d9005d7 / KunminghuV2Config / 1 core / trace-enabled 的 EMU 上以 --no-diff 实际运行两个程序：amo-refill-replay.bin 退出码 1，emu.log 输出 HIT BAD TRAP at pc = 0x800001b0（instrCnt=12,951, cycleCnt=29,823），完整波形确认 pc=0x80000174 的 64 次动态 amoadd.d 中有 28 次返回 t0=1（首个异常组 cycle 15308..15407：AU 输入地址 0x808000c8，MainPipe s2_grow_perm_fail=1 同时给出 atomic_replay_resp 与放行 s3，15328 第一次写 0→1，AU 重试后 15402 第二次执行写并返回 data=1，15405 AU_OUT data=1）；amo-control.bin 退出码 0，emu.log 输出 HIT GOOD TRAP at pc = 0x800001b0（instrCnt=12,895, cycleCnt=27,858），完整波形确认全部 64 次动态 amoadd.d 均返回 t0=0 且未出现 s2_grow_perm_fail。issue 报告的带 difftest mismatch（atomic instr mismatch goldenMem, mem: 0x0, t: 0x1, op: 0xf, addr: 0x808000c8，cycle 15352）与本包波形观测的 AU 返回 t0=1/地址 0x808000c8 一致；详细证据见 run/result.json、report/run_report.md 与 report/wave_analysis_report.md。",
+  "assertion_text": "自检程序对每个 set 检查 amoadd.d 1 的返回值 t0 必须为 0 且随后内存值必须为 1，否则 s8 加一；64 个 set 全部通过时 s8=0，程序在 0x800001b0 执行 .word 0x0005006b，emu 输出 HIT GOOD TRAP at pc = 0x800001b0；若 AMO 被执行两次，则第二次返回第一次写入的 1，检查失败使 s8>0，emu 输出 HIT BAD TRAP at pc = 0x800001b0。",
+  "branch": "kunminghu-v2",
+  "commit_candidates": [
+    {
+      "reason": "Issue Environment explicitly states kunminghu-v2 3624cdcaa6, KunminghuV2Config, 1 core, Verilator emu, difftest with NEMU. The shared read-only legacy-build index has an exact trace-enabled EMU match for this full commit (KunminghuV2Config, 1 core, EMU_THREADS=0, EMU_TRACE=1 VCD, difftest=1, WITH_CHISELDB=1); build.log records [CommitIDModule] SHA=3624cdcaa6 dirty=0 and rc=0. This exact commit is used for the runtime reproduction.",
+      "sha": "3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+      "source": "case/attachments/issue-7093/description.md (Environment: XiangShan kunminghu-v2 3624cdcaa6); local XiangShan repository resolves short SHA 3624cdcaa6 to this full SHA"
+    }
+  ],
+  "configuration": {
+    "config": "KunminghuV2Config",
+    "cores": 1,
+    "flags": [
+      "--no-diff",
+      "-C",
+      "600000"
+    ],
+    "note": "Issue Environment gives kunminghu-v2 3624cdcaa6 / KunminghuV2Config / 1 core / Verilator emu / difftest with NEMU. The attachment supplies a standalone --no-diff self-check program that counts failed AMO checks in s8 and traps with a0=s8; the issue itself reports --no-diff HIT BAD TRAP for repro and HIT GOOD TRAP for control. This package uses the exact matching trace-enabled 1-core KunminghuV2Config EMU with --no-diff and -C 600000, and does not use an external NEMU reference library.",
+    "reference_model": "selfcheck"
+  },
+  "expected_behavior": "每个 AMO 只应执行一次。MainPipe 对 kunminghu-v2 中发生 DCache miss 且需要 Branch-to-Trunk (BtoT) 权限升级的 AMO，重填请求进入 s2 时若集合已有超过 nWays-2 个 BtoT way 导致 s2_grow_perm_fail，不应同时向 AtomicsUnit 发送 replay 响应并让同一重填请求继续进入 s3 执行 AMO。正确情况下 amo-refill-replay.bin 与 amo-control.bin 都应使 64 个 set 的每次 amoadd.d 1 返回旧值 0 且内存变为 1；--no-diff 下程序最终以 a0=s8=0 在 0x800001b0 触发 HIT GOOD TRAP。",
+  "failing_instruction": "amo-refill-replay.bin: 80000174: 006732af amoadd.d t0,t1,(a4)（a4 = DATA + 64*s + 8，t1=1），其 DCache miss 的 BtoT 升级重填请求在 MainPipe s2 触发 s2_grow_perm_fail，同时被 replay 并被 s3 再次执行；终端自检 trap 位于 0x800001b0 的 .word 0x0005006b，a0=s8 为失败检查数。",
+  "failing_pc": "0x800001b0",
+  "issue_api_snapshot": {
+    "closed_at": null,
+    "created_at": "2026-11-30T09:07:02Z",
+    "note": "Issue input directory metadata.json says state=closed, updated_at=2026-12-10T09:14:17Z, while the saved GitHub API issue.json snapshot and timeline.json only contain events through 2026-11-30 and no close event. The later metadata timestamp is consistent with the local upstream fix commit f2145ad6dd8cd2568711123c28ea5859ef1a60f6 (fix(MainPipe): do not replay an AMO refill on BtoT grow-permission failure (#7169), commit date 2026-12-10, message 'Fixes #7093'); both artifacts are recorded without rewriting the input evidence.",
+    "state": "open",
+    "updated_at": "2026-11-30T09:10:00Z"
+  },
+  "metadata": {
+    "archive_files": [
+      "issue-7093/source/amo-refill-replay.zip"
+    ],
+    "author": "DFPMTS",
+    "branch": "kunminghu-v2",
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified",
+    "commit_log_files": [],
+    "created_at": "2026-11-30T09:07:02Z",
+    "has_comments": false,
+    "has_commit_log": false,
+    "is_pull_request": false,
+    "labels": [
+      "type: bug/reported",
+      "module: memory",
+      "version: kunminghu-v2"
+    ],
+    "number": 7093,
+    "rtl_commit": "",
+    "source_files": [
+      "issue-7093/source/amo-refill-replay.zip",
+      "issue-7093/source/program-01.scala",
+      "issue-7093/source/program-02.scala",
+      "issue-7093/source/program-03.scala",
+      "issue-7093/source/program-04.scala",
+      "issue-7093/source/program-05.scala",
+      "issue-7093/source/program-06.txt"
+    ],
+    "state": "closed",
+    "submitted_at": "2026-11-30",
+    "title": "MainPipe: AMO executes twice on BtoT grow-permission failure",
+    "updated_at": "2026-12-10T09:14:17Z",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/7093"
+  },
+  "mismatch_pc": "0x800001b0",
+  "number": 7093,
+  "reference_command": "artifacts/emulator/emu-3624cdcaa6e8db6f969120fb983d800a2d9005d7 -i case/programs/bin/amo-refill-replay.bin --no-diff -C 600000 --dump-wave-full --wave-path=run/wave_full/amo-refill-replay-selfcheck.vcd",
+  "rtl_analysis": {
+    "files": [
+      "src/main/scala/xiangshan/cache/dcache/mainpipe/MainPipe.scala",
+      "src/main/scala/xiangshan/mem/pipeline/AtomicsUnit.scala"
+    ],
+    "rtl_commit": "3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+    "summary": "MainPipe.scala:80 defines isAMO = (source === AMO_SOURCE.U). Lines 466-467 compute s2_grow_perm_fail from PopCount(io.btot_ways_for_set) > (nWays-2).U && s2_grow_perm. Lines 479-485 let a miss request enter s3 when io.refill_info.valid && !s2_replace_block, so a refill request that is still tagged AMO_SOURCE can perform the AMO in s3. Lines 857-864 fix the analogous store path by using s2_isStore (registered from s1_isStore) for store_replay_resp on BtoT failure, with a comment that only requests from sbuffer may return replay on BtoT fail. However line 897 atomic_replay_resp_valid still uses s2_req.isAMO instead of the registered s2_isAMO, so on s2_grow_perm_fail a refill request from MissQueue also emits an atomic replay response while the same request continues to s3 and emits atomic_hit_resp_valid (line 898). io.atomic_resp muxes replay over hit (lines 900-901). AtomicsUnit.scala:337-369 in s_cache_resp, on dcache.resp.fire with miss && replay returns to s_cache_req (lines 357-361); the first execution's hit response is ignored while in s_cache_req, and the request is sent again, executing the AMO a second time and returning the value written by the first execution. Upstream local commit f2145ad6dd8cd2568711123c28ea5859ef1a60f6 (fix(MainPipe): do not replay an AMO refill on BtoT grow-permission failure (#7169), message 'Fixes #7093') changes line 897 from s2_req.isAMO to s2_isAMO, confirming this mechanism."
+  },
+  "title": "MainPipe: AMO executes twice on BtoT grow-permission failure",
+  "trigger_conditions": [
+    "XiangShan kunminghu-v2 commit 3624cdcaa6e8db6f969120fb983d800a2d9005d7, KunminghuV2Config, NUM_CORES=1, trace-enabled VCD EMU",
+    "Bare-metal M-mode program loaded at 0x80000000, no paging, sets mnstatus.NMIE=1, clears mstatus.MDT, installs mtvec, uses 64 L1D sets at DATA=0x80800000 (64 KiB L1D, 4 ways, 256 sets)",
+    "For each set s: A=DATA+64*s, B=A+16KiB, C=B+128KiB share one L1D set; stores 0x00008067 (ret) at A/B/C and 0 at A+8, fence.i, then calls A/B/C so their L1D lines become Branch and share one L2 set",
+    "prefetch.r D1..D8 via ori x0,a5,1 fills the L2 set of B/C; BUG variant issues prefetch.w B and C (ori x0,a2/a3,3) yielding two BtoT misses waiting in MissQueue; CONTROL variant issues prefetch.r B and C (ori x0,a2/a3,1)",
+    "Then executes amoadd.d 1 at A+8 (0x80000174). The AMO misses and its MissQueue refill request reaches MainPipe s2 with source AMO_SOURCE while the set has > nWays-2 BtoT ways, so s2_grow_perm_fail is set; MainPipe sends atomic_replay_resp_valid using s2_req.isAMO and also lets the refill proceed to s3 via s2_can_go_to_s3, executing the AMO once in s3 and again after AtomicsUnit returns to s_cache_req; the second response returns the first execution's written value 1",
+    "Program checks returned t0==0 and memory at A+8==1, incrementing s8 on failure; all sets end with s8>0 on BUG and s8==0 on CONTROL, then .word 0x0005006b traps at pc 0x800001b0"
+  ],
+  "triggering_instruction_pc": "0x80000174",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/7093"
+}

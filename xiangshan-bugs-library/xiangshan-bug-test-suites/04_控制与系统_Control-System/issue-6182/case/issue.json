@@ -1,0 +1,81 @@
+{
+  "number": 6182,
+  "title": "Stale interrupt taken after `mstatus.MIE`/`sstatus.SIE`/`vsstatus.SIE` is cleared",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/6182",
+  "branch": "master (kunminghu-v2)",
+  "metadata": {
+    "number": 6182,
+    "title": "Stale interrupt taken after `mstatus.MIE`/`sstatus.SIE`/`vsstatus.SIE` is cleared",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/6182",
+    "state": "open",
+    "labels": [
+      "type: bug/reported",
+      "module: unknown"
+    ],
+    "author": "LeeHaofeng",
+    "created_at": "2026-07-02T03:24:19Z",
+    "updated_at": "2026-07-08T01:20:30Z",
+    "submitted_at": "2026-07-02",
+    "source_files": [],
+    "archive_files": [],
+    "rtl_commit": "",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": false,
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "commit_candidates": [
+    {
+      "sha": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+      "source": "inferred from issue created_at (2026-07-02T03:24:19Z) and issue branch master (kunminghu-v2)",
+      "reason": "Issue metadata has no explicit rtl_commit. Static line references InterruptFilter.scala L463-467/L469-473/L475-479/L533-534/L544/L550/L556/L563-564 and Rob.scala L576-577 match the checked-out source at 2acbf327cf7fb514593acc00d4c41117ec499e08 (2026-06-24T14:24:27+08:00), and the shared verified trace-enabled EMU index has an exact DefaultConfig/NUM_CORES=1 EMU for that commit."
+    }
+  ],
+  "config": "DefaultConfig",
+  "num_cores": 1,
+  "reference": "selfcheck",
+  "reference_command": "<emu> -i <program.bin> --no-diff --ram-size=256MB -I 100000 -C 60000",
+  "selfcheck": true,
+  "expected_behavior": "With mideleg=0, mie.STIE=1 and mip.STIP=1 pending, when software sets mstatus.MIE=1 with csrsi and then clears mstatus.MIE=0 with csrci before the interrupt is taken, the RISC-V privileged architecture globally disables M-mode interrupts while MIE=0. No supervisor timer interrupt trap may be taken after MIE is cleared; a compliant machine must leave TRAPS=0 and STALE=0 and print `RESULT: CLEAN_NO_STALE_INTERRUPT`, then reach HIT GOOD TRAP at pc=0x800001b4.",
+  "actual_behavior": "On the exact-match RTL EMU, all 8 attempts take a stale supervisor timer interrupt after mstatus.MIE was cleared: ATTEMPTS=0000000000000008 TRAPS=0000000000000008 STALE=0000000000000008 mcause=0x8000000000000005 mepc=0x8000006c mstatus=0x0000040A00001800, RESULT: STALE_INTERRUPT_TAKEN, then HIT GOOD TRAP at pc=0x800001b4. mstatus.MPIE=0 in the trap entry snapshot proves MIE was already 0 before the trap, and mepc=0x8000006c is the first nop immediately after the csrci mstatus,8 at 0x80000068.",
+  "assertion_text": "Self-check UART result: ATTEMPTS=0000000000000008 TRAPS=0000000000000008 STALE=0000000000000008 MCAUSE=8000000000000005 MSTATUS=0000040A00001800 MEPC=000000008000006C; RESULT: STALE_INTERRUPT_TAKEN; Core 0: HIT GOOD TRAP at pc = 0x800001b4; Core-0 instrCnt = 2,360, cycleCnt = 17,837, IPC = 0.132309.",
+  "target_pc": "0x8000006c",
+  "failing_pc": "0x8000006c",
+  "failing_instruction": "8000006c: 00000013 addi x0,x0,0 (first instruction after csrci mstatus,8 at 0x80000068; recorded as mepc of the stale trap)",
+  "target_instruction": "80000064: 30046073 csrrsi x0,mstatus,8; 80000068: 30047073 csrrci x0,mstatus,8; 8000006c: 00000013 addi x0,x0,0",
+  "rtl_locations": [
+    "src/main/scala/xiangshan/backend/fu/NewCSR/InterruptFilter.scala L463-467 (mIRVecTmp gated by current mstatusMIE)",
+    "src/main/scala/xiangshan/backend/fu/NewCSR/InterruptFilter.scala L469-479 (hsIRVecTmp/vsIRVecTmp gated by current sstatusSIE/vsstatusSIE)",
+    "src/main/scala/xiangshan/backend/fu/NewCSR/InterruptFilter.scala L533-534 (normalIntrVec/intrVec selection)",
+    "src/main/scala/xiangshan/backend/fu/NewCSR/InterruptFilter.scala L544-550 (intrVecReg register with no enable-clear flush)",
+    "src/main/scala/xiangshan/backend/fu/NewCSR/InterruptFilter.scala L556 (DelayN(intrVecReg, 5) delay pipeline, no flush on enable-clear)",
+    "src/main/scala/xiangshan/backend/fu/NewCSR/InterruptFilter.scala L563-564 (io.out.interruptVec.valid := delayedIntrVec.orR || delayedDebugIntr)",
+    "src/main/scala/xiangshan/backend/rob/Rob.scala L576-577 (intrBitSetReg = RegNext(io.csr.intrBitSet); intrEnable trusts delayed intrBitSetReg without re-checking live mstatus.MIE)"
+  ],
+  "comments_count": 0,
+  "comments_note": "Input metadata has has_comments=false; fetch_comments.py could not connect to GitHub API (timed out), recorded as warning. No comments were found or needed.",
+  "evidence": {
+    "input": "2026_issue/2026_issue_origion/kmhv2/issue-6182/{metadata.json,description.md}",
+    "static_location": "InterruptFilter.scala L463-564; Rob.scala L576-577",
+    "program": "case/programs/src/repro_stale_intr_mie_clear.s",
+    "static_emu_plan": "2026_issue/2026_issue_origion/kmhv2/issue-6182/static_emu_plan.json (shared verified EMU 2acbf327cf7fb514593acc00d4c41117ec499e08 / DefaultConfig / 1 core / trace vcd)"
+  },
+  "trigger_conditions": [
+    "RTL 提交=2acbf327cf7fb514593acc00d4c41117ec499e08",
+    "CONFIG=DefaultConfig",
+    "NUM_CORES=1",
+    "处理器处于 M-mode",
+    "mideleg=0",
+    "menvcfg.STCE=0（mip.STIP 可由软件写入）",
+    "mie=0x20（STIE=1）",
+    "mip=0x20（STIP=1）",
+    "执行 csrsi mstatus,8 使 mstatus.MIE 从 0 变为 1",
+    "随后执行 csrci mstatus,8 使 mstatus.MIE 从 1 变为 0",
+    "InterruptFilter 在 MIE=1 窗口锁存的 intrVecReg 经 DelayN(5) 延迟后仍输出 interruptVec.valid",
+    "ROB 的 intrEnable 未重新检查实时 mstatus.MIE",
+    "csrci 后 16 条 interrupt-safe ALU 指令期间 ROB 队头满足中断接收条件"
+  ]
+}

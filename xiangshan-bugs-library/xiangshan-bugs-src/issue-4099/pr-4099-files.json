@@ -1,0 +1,26 @@
+[
+  {
+    "sha": "99fc104356eee2c1318d01ebb0e40b8751735a92",
+    "filename": "Makefile",
+    "status": "modified",
+    "additions": 19,
+    "deletions": 9,
+    "changes": 28,
+    "blob_url": "https://github.com/OpenXiangShan/XiangShan/blob/20f9492262eaae5849cf9bcb2d9592f0b2da19d7/Makefile",
+    "raw_url": "https://github.com/OpenXiangShan/XiangShan/raw/20f9492262eaae5849cf9bcb2d9592f0b2da19d7/Makefile",
+    "contents_url": "https://api.github.com/repos/OpenXiangShan/XiangShan/contents/Makefile?ref=20f9492262eaae5849cf9bcb2d9592f0b2da19d7",
+    "patch": "@@ -66,22 +66,32 @@ FPGA_MEM_ARGS = --firtool-opt \"--repl-seq-mem --repl-seq-mem-file=$(TOP).$(RTL_S\n SIM_MEM_ARGS = --firtool-opt \"--repl-seq-mem --repl-seq-mem-file=$(SIM_TOP).$(RTL_SUFFIX).conf\"\n MFC_ARGS = --dump-fir --target $(CHISEL_TARGET) --split-verilog \\\n            --firtool-opt \"-O=release --disable-annotation-unknown --lowering-options=explicitBitcast,disallowLocalVariables,disallowPortDeclSharing,locationInfoStyle=none\"\n-RELEASE_ARGS += $(MFC_ARGS)\n-DEBUG_ARGS += $(MFC_ARGS)\n-PLDM_ARGS += $(MFC_ARGS)\n \n+# prefix of XSTop or XSNoCTop\n ifneq ($(XSTOP_PREFIX),)\n-RELEASE_ARGS += --xstop-prefix $(XSTOP_PREFIX)\n-DEBUG_ARGS += --xstop-prefix $(XSTOP_PREFIX)\n-PLDM_ARGS += --xstop-prefix $(XSTOP_PREFIX)\n+COMMON_EXTRA_ARGS += --xstop-prefix $(XSTOP_PREFIX)\n endif\n \n+# IMSIC use TileLink rather than AXI4Lite\n ifeq ($(IMSIC_USE_TL),1)\n-RELEASE_ARGS += --imsic-use-tl\n-DEBUG_ARGS += --imsic-use-tl\n-PLDM_ARGS += --imsic-use-tl\n+COMMON_EXTRA_ARGS += --imsic-use-tl\n endif\n \n+# L2 cache size in KB\n+ifneq ($(L2_CACHE_SIZE),)\n+COMMON_EXTRA_ARGS += --l2-cache-size $(L2_CACHE_SIZE)\n+endif\n+\n+# L3 cache size in KB\n+ifneq ($(L3_CACHE_SIZE),)\n+COMMON_EXTRA_ARGS += --l3-cache-size $(L3_CACHE_SIZE)\n+endif\n+\n+# public args sumup\n+RELEASE_ARGS += $(MFC_ARGS) $(COMMON_EXTRA_ARGS)\n+DEBUG_ARGS += $(MFC_ARGS) $(COMMON_EXTRA_ARGS)\n+PLDM_ARGS += $(MFC_ARGS) $(COMMON_EXTRA_ARGS)\n+\n # co-simulation with DRAMsim3\n ifeq ($(WITH_DRAMSIM3),1)\n ifndef DRAMSIM3_HOME"
+  },
+  {
+    "sha": "6a6bb26875ba2b20291af0825a5ea3a118dbba08",
+    "filename": "src/main/scala/top/ArgParser.scala",
+    "status": "modified",
+    "additions": 38,
+    "deletions": 0,
+    "changes": 38,
+    "blob_url": "https://github.com/OpenXiangShan/XiangShan/blob/20f9492262eaae5849cf9bcb2d9592f0b2da19d7/src%2Fmain%2Fscala%2Ftop%2FArgParser.scala",
+    "raw_url": "https://github.com/OpenXiangShan/XiangShan/raw/20f9492262eaae5849cf9bcb2d9592f0b2da19d7/src%2Fmain%2Fscala%2Ftop%2FArgParser.scala",
+    "contents_url": "https://api.github.com/repos/OpenXiangShan/XiangShan/contents/src%2Fmain%2Fscala%2Ftop%2FArgParser.scala?ref=20f9492262eaae5849cf9bcb2d9592f0b2da19d7",
+    "patch": "@@ -146,6 +146,44 @@ object ArgParser {\n         case \"--firtool-opt\" :: option :: tail =>\n           firtoolOpts ++= option.split(\" \").filter(_.nonEmpty)\n           nextOption(config, tail)\n+        case \"--l2-cache-size\" :: value :: tail =>\n+          nextOption(config.alter((site, here, up) => {\n+            case XSTileKey =>\n+              val tileParams = up(XSTileKey)\n+              val banks = tileParams.map(_.L2NBanks)\n+              val ways = tileParams.map(_.L2CacheParamsOpt.map(_.ways))\n+              val l2sets = banks zip ways map { case (banks, ways) =>\n+                ways.map(value.toInt * 1024 / banks / _ / 64)\n+              }\n+              val newL2Params = tileParams zip l2sets map { case (tileParam, l2sets) =>\n+                tileParam.L2CacheParamsOpt.map(_.copy(\n+                  sets = l2sets.get\n+                ))\n+              }\n+              tileParams zip newL2Params map { case (tileParam, newL2Param) =>\n+                tileParam.copy(L2CacheParamsOpt = newL2Param)\n+              }\n+          }), tail)\n+        case \"--l3-cache-size\" :: value :: tail =>\n+          nextOption(config.alter((site, here, up) => {\n+            case SoCParamsKey =>\n+              val socParam = up(SoCParamsKey)\n+              val banks = socParam.L3NBanks\n+              val l3Ways = socParam.L3CacheParamsOpt.map(_.ways)\n+              val l3Sets = l3Ways.map(value.toInt * 1024 / banks / _ / 64)\n+              val openLLCWays = socParam.OpenLLCParamsOpt.map(_.ways)\n+              val openLLCSets = openLLCWays.map(value.toInt * 1024 / banks / _ / 64)\n+              val newL3Param = socParam.L3CacheParamsOpt.map(_.copy(\n+                sets = l3Sets.get\n+              ))\n+              val openLLCParam = socParam.OpenLLCParamsOpt.map(_.copy(\n+                sets = openLLCSets.get\n+              ))\n+              socParam.copy(\n+                L3CacheParamsOpt = newL3Param,\n+                OpenLLCParamsOpt = openLLCParam\n+              )\n+          }), tail)\n         case option :: tail =>\n           // unknown option, maybe a firrtl option, skip\n           firrtlOpts :+= option"
+  }
+]

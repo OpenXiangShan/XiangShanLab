@@ -1,0 +1,452 @@
+{
+  "actual_behavior": "在精确匹配 RTL commit 9a65d57ba2a7b3dab3152485bdfb28a62542f54b、DefaultConfig、1-core、EMU_THREADS=8 的 trace-enabled EMU 上以 --no-diff 实际运行本包构造的最小三场景程序 probe-min.bin：emu.log 首行输出 OBS done fails=0 g1bug=2 g0ok=1 c3ok=3，退出码 0，HIT GOOD TRAP at pc = 0x8000003c（instrCnt=21,905，cycleCnt=24,783）。其中 g1bug=2 表示两个 G=1 场景（xas-a-g1 跨 ASID 切换；rev-a-g1 修复 ASID1 并执行 SFENCE.VMA x0,ASID1）的第二次 load 仍 page fault（mcause=13，klass=2）并都计数，g0ok=1 表示 G=0 对照第二次 load 成功（klass=1），c3ok=3 表示三个场景在执行完整 SFENCE.VMA x0,x0 后的第三次 load 均成功。原始附件 v3_repro/probe.bin 的附件日志报告其 12 个场景同样得到六个 G=1 场景 klass=2、六个 G=0 对照 klass=1；该原程序未在包内完成运行，本次实际运行证据来自 probe-min.bin。",
+  "ai_triage": {
+    "actual": "在精确匹配 RTL commit 9a65d57ba2a7b3dab3152485bdfb28a62542f54b、DefaultConfig、1-core、EMU_THREADS=8 的 trace-enabled EMU 上以 --no-diff 实际运行本包构造的最小三场景程序 probe-min.bin：emu.log 首行输出 OBS done fails=0 g1bug=2 g0ok=1 c3ok=3，退出码 0，HIT GOOD TRAP at pc = 0x8000003c（instrCnt=21,905，cycleCnt=24,783）。其中 g1bug=2 表示两个 G=1 场景（xas-a-g1 跨 ASID 切换；rev-a-g1 修复 ASID1 并执行 SFENCE.VMA x0,ASID1）的第二次 load 仍 page fault（mcause=13，klass=2）并都计数，g0ok=1 表示 G=0 对照第二次 load 成功（klass=1），c3ok=3 表示三个场景在执行完整 SFENCE.VMA x0,x0 后的第三次 load 均成功。原始附件 v3_repro/probe.bin 的附件日志报告其 12 个场景同样得到六个 G=1 场景 klass=2、六个 G=0 对照 klass=1；该原程序未在包内完成运行，本次实际运行证据来自 probe-min.bin。",
+    "alternatives_ruled_out": [
+      "Not a program/testbench error: probe-min reuses the original attachment common framework and page-table setup; the G=0 control uses the same code path and succeeds (g0ok=1), while only G=1 trials repeat the fault (g1bug=2).",
+      "Not a trap/handler false positive: fails=0 checks the initial fault premise and G=0 control; the bug signature is separated into g1bug=2, and the same program recovers after SFENCE.VMA x0,x0 (c3ok=3).",
+      "Not a reference-model mismatch: EMU is run with --no-diff and the program self-reports the architectural outcome; the original attachment Spike run on the 12-scenario probe ELF is consistent with the expected non-global behavior.",
+      "Not an expected architectural outcome: a faulting V=1 PTE is not a valid global mapping; spec requires ASID-scoped SFENCE.VMA to invalidate non-global entries and forbids cross-ASID reuse of non-global cached translations."
+    ],
+    "conclusion": "matches_issue",
+    "confidence": "high",
+    "deliver": true,
+    "evidence": [
+      "run/runs/probe-min-selfcheck/emu.log",
+      "case/programs/disasm/probe-min.disasm",
+      "case/programs/src/probe-min.c",
+      "run/version.json",
+      "report/spec_analysis_report.md",
+      "report/wave_analysis.json"
+    ],
+    "expected": "A faulting V=1 PTE（包括 reserved W-without-R、level 0 non-leaf、misaligned superpage）只应产生对应 page fault，不应作为 global mapping 长期保留在地址翻译缓存中：修复 PTE 为合法 G=0 leaf 后执行 ASID 范围的 SFENCE.VMA x0,asid1，同一 ASID 的后续 load 应成功；切换到 ASID2 且其页表把同一 VA 映射为合法非 global leaf 时，后续 load 也应直接成功，不应再次得到 mcause=13；G=0 对照与完整 SFENCE.VMA x0,x0 后均应成功。",
+    "is_rtl_bug": true,
+    "reason": "在精确匹配 kunminghu-v3 9a65d57ba2/DefaultConfig/1 core 的 trace-enabled EMU 上实际运行 probe-min.bin，输出 OBS done fails=0 g1bug=2 g0ok=1 c3ok=3 并 HIT GOOD TRAP（instrCnt=21,905，cycleCnt=24,783）。G=1 的两个场景（跨 ASID 与修复+SFENCE.VMA x0,ASID1）均再次 page fault，G=0 对照成功，完整 SFENCE.VMA x0,x0 后三个场景全部恢复；与 issue 根因（faulting V=1 PTE 的 G 位传播导致 global 缓存）一致，属运行时 RTL 缺陷。",
+    "spec_basis": {
+      "citations": [
+        "Volume II, 12.2.1 Supervisor Memory-Management Fence Instruction: SFENCE.VMA rs1=x0,rs2!=x0 invalidates address-translation cache entries matching rs2 except entries containing global mappings.",
+        "Volume II, 12.3.1/12.3.2: G bit designates a global mapping; a faulting V=1 PTE produces a page fault and is not a valid global mapping."
+      ],
+      "manual": "RISC-V Privileged Architecture Manual v20260120 Official Release",
+      "report": "report/spec_analysis_report.md"
+    }
+  },
+  "assertion_text": "probe-min.bin 检查每次 faulting load 前提与 G=0 对照（fails 只统计失效前提/对照）；g1bug 统计 G=1 场景第二次 load 仍为 mcause=13/klass=2 的次数；g0ok 统计 G=0 对照第二次 load 成功次数；c3ok 统计 SFENCE.VMA x0,x0 后恢复成功次数；fails=0 时程序以 tohost=1 退出并 HIT GOOD TRAP at pc = 0x8000003c，否则返回 3。",
+  "branch": "kunminghu-v3",
+  "case": "case",
+  "commit": "9a65d57ba2a7b3dab3152485bdfb28a62542f54b",
+  "commit_evidence": {
+    "embedded_marker": "Core  0's Commit SHA is: 9a65d57ba2, dirty: 0",
+    "full_sha": "9a65d57ba2a7b3dab3152485bdfb28a62542f54b",
+    "reason": "Issue Environment explicitly gives kunminghu-v3 commit 9a65d57ba2a7b3dab3152485bdfb28a62542f54b and DefaultConfig; exact shared trace-enabled EMU matches commit/config/cores, build.log records CONFIG=DefaultConfig, NUM_CORES=1, EMU_TRACE=1, EMU_THREADS=8, exit=0, and runtime marker agrees.",
+    "sha": "9a65d57ba2",
+    "source": "case/attachments/issue-7200/description.md (Environment: kunminghu-v3 commit 9a65d57ba2a7b3dab3152485bdfb28a62542f54b, CONFIG=DefaultConfig, EMU_THREADS=8, EMU_TRACE=1); artifacts/emulator/build.log; artifacts/emulator/local_index.json; runtime EMU marker"
+  },
+  "config": "DefaultConfig",
+  "constructed": {
+    "reason": "原 probe.bin 12 场景在 trace 模式下过慢，无法在审计窗口内完成完整波形采集；从相同 common 框架与 probe.c 核心逻辑构造 3-trial 最小程序 probe-min.bin，保留 G=1 跨 ASID、G=1 修复+ASID 定向 SFENCE.VMA 与 G=0 对照场景，并将逐场景输出合并为单行 OBS 结果。原 probe.bin 四件套仍保留。",
+    "sources": [
+      "case/programs/src/probe-min.c",
+      "case/attachments/issue-7200/attachment/v3_repro/probe.c",
+      "case/programs/src/original/common/"
+    ]
+  },
+  "deliver": true,
+  "deterministic_evidence": "probe-min.bin on exact commit/DefaultConfig/1-core trace EMU: OBS done fails=0 g1bug=2 g0ok=1 c3ok=3, exit 0, HIT GOOD TRAP at pc=0x8000003c (instrCnt=21,905, cycleCnt=24,783); g1bug=2 means both G=1 trials xas-a-g1 and rev-a-g1 still page-fault on the second load, while G=0 control succeeds and all c3 loads recover after SFENCE.VMA x0,x0.",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "L1: === start 2026-12-22T13:05:47+08:00",
+      "L2: === config DefaultConfig",
+      "L248: make CONFIG=DefaultConfig emu NOOP_HOME=... NUM_CORES=1 EMU_TRACE=1 EMU_THREADS=8 WITH_CHISELDB=1 WITH_CONSTANTIN=0 USER_LDFLAGS=-static -j16",
+      "L252-253: --target-dir build/rtl --config DefaultConfig --issue E.b --num-cores 1 --with-chiseldb ... --enable-difftest",
+      "L2612-2613: [CommitIDModule] SHA=9a65d57ba2; dirty=0",
+      "L5006-5007: ### exit=0 timeout=0 2026-12-22T14:10:48+08:00; === build_exit=0"
+    ],
+    "build_status": "done",
+    "chiseldb": "1",
+    "commit_verified": true,
+    "config": "DefaultConfig",
+    "config_evidence": {
+      "build_exit_code": 0,
+      "build_log_lines": [
+        1,
+        2,
+        248,
+        252,
+        253,
+        2612,
+        2613,
+        5006,
+        5007
+      ],
+      "difftest_profile": "artifacts/emulator/difftest_profile.json (cpu XIANGSHAN_KMHV3, numCores 1, --config DefaultConfig, --num-cores 1, --with-chiseldb, --enable-difftest)",
+      "isolated_build_command": "make CONFIG=DefaultConfig emu NOOP_HOME=... NUM_CORES=1 EMU_TRACE=1 EMU_THREADS=8 WITH_CHISELDB=1 WITH_CONSTANTIN=0 USER_LDFLAGS=-static -j16",
+      "isolated_worktree": "/dev/shm/xs-static-emu/worktrees/9a65d57ba2a7-DefaultConfig-c1-tvcd-th8-db1-ci0-d1-9bd453e7"
+    },
+    "config_evidence_file": "artifacts/emulator/local_index.json",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_verified": true,
+    "cores": "1",
+    "difftest": "1",
+    "dirty": false,
+    "embedded_commit": "9a65d57ba2",
+    "embedded_marker": "Core  0's Commit SHA is: 9a65d57ba2, dirty: 0",
+    "hash_matches_recorded": true,
+    "log_config": "DefaultConfig",
+    "log_cores": "1",
+    "log_has_rc0": true,
+    "log_path": "artifacts/emulator/build.log",
+    "marker_expected": true,
+    "marker_status": "matched",
+    "observed_commit": "9a65d57ba2",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-9a65d57ba2a7b3dab3152485bdfb28a62542f54b-DefaultConfig-c1-tvcd-th8",
+    "required_commit": "9a65d57ba2a7b3dab3152485bdfb28a62542f54b",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "sha": "9a65d57ba2a7b3dab3152485bdfb28a62542f54b",
+    "sha256": "90ad10cc2cc08addd447bae91a820f1a8167590f28d0edf10a444fc82375bcf3",
+    "size_bytes": 346538784,
+    "source": "shared artifacts/emu/index.tsv verified row (DefaultConfig-c1-tvcd-th8-db1-ci0-d1); copied verified binary and build.log into package; shared index read-only",
+    "status": "matched",
+    "target": "emu-9a65d57ba2a7b3dab3152485bdfb28a62542f54b-DefaultConfig-c1-tvcd-th8",
+    "threads": "8",
+    "trace": "vcd"
+  },
+  "evidence": "run/runs/probe-min-selfcheck/emu.log line 1 OBS done fails=0 g1bug=2 g0ok=1 c3ok=3; HIT GOOD TRAP pc=0x8000003c instrCnt=21,905 cycleCnt=24,783; full waveform analyzed in report/wave_analysis_report.md",
+  "expected_behavior": "A faulting V=1 PTE（包括 reserved W-without-R、level 0 non-leaf、misaligned superpage）只应产生对应 page fault，不应作为 global mapping 长期保留在地址翻译缓存中：修复 PTE 为合法 G=0 leaf 后执行 ASID 范围的 SFENCE.VMA x0,asid1，同一 ASID 的后续 load 应成功；切换到 ASID2 且其页表把同一 VA 映射为合法非 global leaf 时，后续 load 也应直接成功，不应再次得到 mcause=13；G=0 对照与完整 SFENCE.VMA x0,x0 后均应成功。",
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 7200,
+  "issue_validity": "valid",
+  "num_cores": 1,
+  "program_reproduced": true,
+  "programs": [
+    {
+      "assembly": "case/programs/src/probe.s",
+      "assembly_sha256": "8f3dfe22648d63452316088f33a86aa7024c8e862af00326285a65165063095b",
+      "binary": "case/programs/bin/probe.bin",
+      "binary_sha256": "2998cc50421613e6884ba24becfab2bc9a24fe98fd453a29bcd5ee76eef786b5",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "1f9b93212990b2f067aa11f5ca0de1460ffd327a25e1de5ec21def60befc8acd",
+      "disasm": "case/programs/disasm/probe.disasm",
+      "disasm_sha256": "d5173b4114be47f32d6c582123918555f00fd34199296ccf2e7430b1b22bca17",
+      "elf": "case/programs/elf/probe.elf",
+      "elf_kind": "original",
+      "elf_origin": "case/attachments/issue-7200/attachment/v3_repro/probe.elf",
+      "elf_sha256": "53f6afc210eafd48023e8e02dfb234bba5f164b5698626d7ed007a81f78f1c7b",
+      "kind": "raw",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "51bf8ba9128aa87222057d62c12898134f9a32be9c41aa123a6bd75aa4e0c3fe",
+      "name": "probe.bin",
+      "note": "原始附件提供预构建 v3_repro/probe.bin (7240 bytes) 与 v3_repro/probe.elf，两者均原样保留。probe.s 由原始 ELF 的全部已加载字节逐指令重建（.word/.byte 附带 objdump 反汇编注释，保留原始 section VMA 与大小，.bss/.stack 以 .zero 重建），附 link.ld 与 build.sh。隔离重建的 probe.bin 与原始 probe.bin 逐字节一致（cmp -s 返回 0，SHA256 2998cc...）；重建 ELF 在非加载元数据上与原始 ELF 不同（symtab/strtab 符号数量、.riscv.attributes 大小、.comment 段与额外 RISCV_ATTRIBUTES program header；原始由 GCC 10.2.0 构建），因此包内 ELF 保留原始版本，不声称重建 ELF 逐字节相等。",
+      "origin": "case/attachments/issue-7200/attachment/v3_repro/probe.bin",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "elf_note": "重建 ELF SHA256 d69d9d0fc31d4c02840e119785e5dfa990cd26503d83e5c249976e6dfaa1bd7a (12808 bytes)，与原始 ELF (14904 bytes) 在 symtab/strtab/.riscv.attributes/.comment 及 program header 数量上不同；两者所有加载 section 的地址、大小与字节内容一致，且 objcopy -O binary 结果与原始 BIN 逐字节相同。包内保留原始 ELF。",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64",
+        "march": "rv64ima",
+        "rebuilt_bin_sha256": "2998cc50421613e6884ba24becfab2bc9a24fe98fd453a29bcd5ee76eef786b5",
+        "source": "case/programs/src/probe.s",
+        "toolchain": "Simular riscv64-unknown-elf-gcc 16.1.0 (linker/binutils 2.47)",
+        "toolchain_note": "重建 probe.s 仅使用 .word/.byte/.zero 数据指令，不依赖汇编器指令编码选择，因此换用不同 binutils 版本仍可产生相同 BIN。"
+      },
+      "source": "case/attachments/issue-7200/attachment/v3_repro/probe.c"
+    },
+    {
+      "assembly": "case/programs/src/probe-min.s",
+      "assembly_sha256": "3ca27abdb7effbbafab0464c55d0ff27a89810a1973f5329921054f9feb49a97",
+      "binary": "case/programs/bin/probe-min.bin",
+      "binary_sha256": "e2374b47b765f1e0cd2bde956a5491d96d6d128445b65633712cae8d66292ba4",
+      "disasm": "case/programs/disasm/probe-min.disasm",
+      "disasm_sha256": "6e3881b39450054ec5139603038850550d732afbd97c4167ffb1e855639d274f",
+      "elf": "case/programs/elf/probe-min.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/probe-min.c plus the original attachment common framework with the documented riscv64-unknown-elf-gcc command; no prebuilt ELF existed for this constructed program",
+      "elf_sha256": "94ace94edf4bf8d81329feb7a9cda2ed8e0d3c9e6f9d902191fb792de7801937",
+      "kind": "constructed",
+      "linker_script": "case/programs/src/probe-min.ld",
+      "linker_script_sha256": "3ffae045b9e3ddbda6e193e032135696657d60f2104f393e5a7b470745a4a122",
+      "name": "probe-min.bin",
+      "note": "最小化构造复现程序（3 个 trial：xas-a-g1、rev-a-g1、xas-a-g0），保留原 probe 的 S-mode Sv39 页表设置、三类 faulting PTE 中的 A 组场景、修复 ASID1 后 SFENCE.VMA x0,ASID1 以及切 ASID2 路径，合并输出为 OBS done fails=0 g1bug=2 g0ok=1 c3ok=3。用于避免原 probe 12 场景在 trace 模式下运行过慢的问题；原 probe.bin 原样保留并仍列入 programs。probe-min.s 为反汇编/字节级重建表示（.word/.byte 数据指令及 objdump 注释），由 probe-min.elf 生成；用 probe-min.s + probe-min.ld 重建的 BIN 与 probe-min.bin 逐字节一致（cmp -s 通过）。",
+      "origin": "constructed minimal reproducer derived from case/attachments/issue-7200/attachment/v3_repro/probe.c and the attachment common framework (case/programs/src/original/common/)",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "cmp_s_bin": true,
+        "command": "riscv64-unknown-elf-gcc -march=rv64ima -mabi=lp64 -mcmodel=medany -mno-relax -nostdlib -static -Wl,-T,case/programs/src/probe-min.ld -Wl,--gc-sections -o probe-min.elf case/programs/src/probe-min.s && riscv64-unknown-elf-objcopy -O binary probe-min.elf probe-min.bin",
+        "elf_note": "重建只校验 BIN 逐字节一致；包内 ELF 由原始 C 源码编译生成，因此其 ELF 元数据与 .s 重建 ELF 可能不同，加载段和 BIN 相同。",
+        "linker_script": "case/programs/src/probe-min.ld",
+        "mabi": "lp64",
+        "march": "rv64ima_zicsr",
+        "rebuilt_bin_sha256": "e2374b47b765f1e0cd2bde956a5491d96d6d128445b65633712cae8d66292ba4",
+        "source": "case/programs/src/probe-min.s",
+        "toolchain": "Simular riscv64-unknown-elf-gcc 16.1.0 (linker/binutils 2.47)"
+      },
+      "source": "case/programs/src/probe-min.c"
+    }
+  ],
+  "reason": "在精确匹配 kunminghu-v3 commit 9a65d57ba2a7b3dab3152485bdfb28a62542f54b、DefaultConfig、1 core、trace-enabled EMU 上以 --no-diff 实际运行构造的最小程序 probe-min.bin，输出 OBS done fails=0 g1bug=2 g0ok=1 c3ok=3 并 HIT GOOD TRAP at pc=0x8000003c（instrCnt=21,905，cycleCnt=24,783）。g1bug=2 表明两个 G=1 场景（跨 ASID 与修复+ASID 定向 fence）第二次 load 仍重复 page fault（mcause=13/klass=2），G=0 对照成功且完整 fence 后均恢复；与 issue 描述的失效 V=1 PTE 被标为 global 后逃过 ASID 定向 fence 与跨 ASID 命中的机制一致，属运行时 RTL 缺陷。",
+  "reference": {
+    "classification": "selfcheck",
+    "commit": null,
+    "expectation": {
+      "bug_signature": "g1bug=2 (two G=1 trials repeat page fault), g0ok=1, c3ok=3, fails=0",
+      "program_summary": "OBS done fails=0 g1bug=2 g0ok=1 c3ok=3",
+      "repro_expected_outcome": "good_trap",
+      "terminal_event": "HIT GOOD TRAP at pc = 0x8000003c",
+      "terminal_pc": "0x8000003c"
+    },
+    "model": "selfcheck",
+    "note": "本包以 --no-diff 自检运行构造的最小三场景程序 probe-min.bin（继承原附件 common 框架与 probe.c 核心场景），程序通过 OBS done 行报告 fails/g1bug/g0ok/c3ok，fails=0 时返回 0/HIT GOOD TRAP。原附件 probe.bin 的 12 场景结果与 Spike 02b1dc1 对照记录在 case/logs/ 与 report/run_report.md，未作为本包 EMU 实际运行对象。",
+    "path": null,
+    "sha256": null
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "report_path": "report/run_report.md",
+  "reproduced": true,
+  "rtl_bug_reason": "kunminghu-v3 commit 9a65d57ba2a7b3dab3152485bdfb28a62542f54b 中，MMUBundle.scala:840-850 的 PteBundle.getPerm 仅以 perm.v 检查有效性并把 perm.g 设为 perm.g && perm.v，使 V=1 但 faulting（reserved W-without-R、level-0 non-leaf 或 misaligned superpage，perm.pf=1）的 PTE 仍携带 g=1。PageTableCache.scala:1009/1048 的 l0g/spg 也未排除 faulting PTE，且 MMUBundle.scala:155-157 的 L1 查找在 this.asid===asid || perm.g 时按 global 匹配；TLBStorage.scala:122-146 的 ASID 范围 SFENCE.VMA 又跳过 g(i)==1 的条目。因此 faulting PTE 的故障响应被当作 global 写入 L1 TLB 与 L2 PageTableCache：修复 ASID1 PTE 并执行 SFENCE.VMA x0,ASID1 后不失效该条目，切到 ASID2 后也会跨 ASID 命中该条目并再次产生 load page fault，只有 SFENCE.VMA x0,x0 才能清除。kunminghu-v2 靠 smblockctl[32] (PF_REFRESH_ENABLE=1) 掩盖，v3 缺失该机制。probe-min 的 g1bug=2 与 g0ok=1/c3ok=3 在架构结果上证实了该机制。",
+  "run": "run",
+  "runs": [
+    {
+      "assertions": [],
+      "base_outcome": "good_trap",
+      "command": [
+        "artifacts/emulator/emu-9a65d57ba2a7b3dab3152485bdfb28a62542f54b-DefaultConfig-c1-tvcd-th8",
+        "-i",
+        "case/programs/bin/probe-min.bin",
+        "--no-diff",
+        "--ram-size=128MB",
+        "-C",
+        "400000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/probe-min-selfcheck.vcd"
+      ],
+      "diffs": [],
+      "duration_seconds": 134.248,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "dirty": "0",
+        "embedded_commit": "9a65d57ba2",
+        "log_config": "DefaultConfig",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": null,
+        "marker_status": "matched",
+        "mtime": "2026-12-22T14:06:35+08:00",
+        "mtime_ns": 1797919595290999000,
+        "note": "Shared index row is verified; build log records CONFIG=DefaultConfig, NUM_CORES=1, EMU_TRACE=1, EMU_THREADS=8, make complete and rc=0; embedded marker Core 0's Commit SHA is: 9a65d57ba2, dirty: 0; SHA256 verified.",
+        "observed_commit": "9a65d57ba2",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-9a65d57ba2a7b3dab3152485bdfb28a62542f54b-DefaultConfig-c1-tvcd-th8",
+        "required_commit": "9a65d57ba2a7b3dab3152485bdfb28a62542f54b",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "9a65d57ba2a7b3dab3152485bdfb28a62542f54b",
+        "sha256": "90ad10cc2cc08addd447bae91a820f1a8167590f28d0edf10a444fc82375bcf3",
+        "size_bytes": 346538784,
+        "source": "artifacts/emu/index.tsv verified row (DefaultConfig-c1-tvcd-th8-db1-ci0-d1); copied build binary and build log",
+        "status": "matched",
+        "target": "emu-9a65d57ba2a7b3dab3152485bdfb28a62542f54b-DefaultConfig-c1-tvcd-th8",
+        "threads": "8",
+        "trace": "vcd",
+        "trace_kind": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 2723,
+          "text": "[PERF ][time=               24788] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    4"
+        },
+        {
+          "line": 6673,
+          "text": "[PERF ][time=               24788] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 35334,
+          "text": "Core  0's Commit SHA is: 9a65d57ba2, dirty: 0"
+        },
+        {
+          "line": 35337,
+          "text": "Core 0: HIT GOOD TRAP at pc = 0x8000003c"
+        },
+        {
+          "line": 35338,
+          "text": "Core-0 instrCnt = 21,905, cycleCnt = 24,783, IPC = 0.883872"
+        }
+      ],
+      "exit_code": 0,
+      "expected": {
+        "bug_signature": "g1bug=2 (G=1 trials xas-a-g1 and rev-a-g1 both repeat mcause=13/klass=2); g0ok=1 (G=0 control succeeds); c3ok=3 (after full SFENCE.VMA x0,x0 all recover); fails=0",
+        "outcome": "good_trap",
+        "program_summary": "OBS done fails=0 g1bug=2 g0ok=1 c3ok=3",
+        "terminal_event": "HIT GOOD TRAP at pc = 0x8000003c"
+      },
+      "kind": "constructed",
+      "log": "run/runs/probe-min-selfcheck/emu.log",
+      "metrics": {
+        "cycleCnt": 24783,
+        "instrCnt": 21905,
+        "pc": "0x8000003c",
+        "terminal_event": "HIT GOOD TRAP"
+      },
+      "model": "selfcheck",
+      "observed": {
+        "c3ok": 3,
+        "cycleCnt": 24783,
+        "fails": 0,
+        "g0ok": 1,
+        "g1bug": 2,
+        "instrCnt": 21905,
+        "obs_line": "OBS done fails=0 g1bug=2 g0ok=1 c3ok=3",
+        "pc": "0x8000003c",
+        "terminal_event": "HIT GOOD TRAP at pc = 0x8000003c"
+      },
+      "origin": "constructed minimal reproducer derived from case/attachments/issue-7200/attachment/v3_repro/probe.c and the attachment common framework (case/programs/src/original/common/)",
+      "original_program": false,
+      "outcome": "good_trap",
+      "program": "case/programs/bin/probe-min.bin",
+      "reference": null,
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [],
+          "outcomes": [
+            "good_trap"
+          ],
+          "regexes": [
+            "^OBS done "
+          ],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [
+            "^OBS done "
+          ],
+          "missing_regexes": [],
+          "outcome": "good_trap"
+        },
+        "result_line": "OBS done fails=0 g1bug=2 g0ok=1 c3ok=3"
+      },
+      "startup_error": false,
+      "target_pc": "0x80001180",
+      "timed_out": false,
+      "timeout_seconds": 7200.0,
+      "verified_embedded_commit": "9a65d57ba2",
+      "verified_sha256": "90ad10cc2cc08addd447bae91a820f1a8167590f28d0edf10a444fc82375bcf3",
+      "wave": {
+        "full": {
+          "bytes": 4564715325,
+          "capture_command": [
+            "artifacts/emulator/emu-9a65d57ba2a7b3dab3152485bdfb28a62542f54b-DefaultConfig-c1-tvcd-th8",
+            "-i",
+            "case/programs/bin/probe-min.bin",
+            "--no-diff",
+            "--ram-size=128MB",
+            "-C",
+            "400000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/probe-min-selfcheck.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/probe-min-selfcheck.vcd",
+          "path": "run/wave_full/probe-min-selfcheck.vcd",
+          "run_relative_path": "probe-min-selfcheck.vcd",
+          "sha256": "60097eafe384cbd1bd4e158a3dbbc843fdab0da1db36f38d87e38c84d6e5066a",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-23T13:11:43+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-23T13:11:43+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "seconds": 134.248,
+  "semantic_verdict": "matches_issue",
+  "short_commit": "9a65d57ba2",
+  "title": "[MMU] Faulting V=1 PTE with G=1 is retained as global in TLB and PageTableCache, causing repeated spurious page faults after ASID-scoped SFENCE.VMA or ASID switches",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/7200",
+  "verdict": "reproduced",
+  "warnings": [
+    "原始附件同时提供预构建 probe.bin 与 probe.elf；未获得原始 GCC 10.2.0 工具链，重建的 ELF 在符号表/属性/注释等非加载元数据上与原始 ELF 不同，但所有加载字节与原始 BIN 一致（cmp -s 通过）。包内 ELF 保留原始版本。",
+    "probe.s 是从原始 ELF 的已加载字节逐指令重建的等价汇编（.word/.byte 数据指令 + 反汇编注释），不是 issue 作者的 C 源代码；原始 C 源与构建脚本原样保存在 case/programs/src/original/ 下供对照。",
+    "probe-min.bin 是为本次审计构造的最小三场景复现程序（probe-min.c），非 issue 原始附件；其四件套由 probe-min.c 编译 ELF 后生成 disasm/字节级 .s 重建，并用 .s + probe-min.ld 重建 BIN 验证逐字节一致。原 probe.bin 仍保留于 programs 且未作为本次实际运行对象。",
+    "issue 未显式写 NUM_CORES；required_cores=1 由精确匹配的共享 verified 索引行与 build.log 的 NUM_CORES=1 共同确认，属推断配置而非 issue 显式字符串。",
+    "EMU 以 --no-diff 自检运行；Spike 仅作架构控制诊断，不作为 difftest 参考库运行。",
+    "复现运行期间完整 VCD 波形存放在包内 run/wave_full/（通过 tmpfs bind 挂载承载以免占满 NFS，路径与包内相对记录不变），分析完成后按策略清理。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 4564715325,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "90ad10cc2cc08addd447bae91a820f1a8167590f28d0edf10a444fc82375bcf3",
+        "format": "vcd",
+        "path": "run/wave_full/probe-min-selfcheck.vcd",
+        "program": "probe-min.bin",
+        "purged": true,
+        "run": "probe-min-selfcheck",
+        "sha256": "60097eafe384cbd1bd4e158a3dbbc843fdab0da1db36f38d87e38c84d6e5066a",
+        "source_run": "run/runs/probe-min-selfcheck/emu.log",
+        "purged_at": "2026-12-23T13:11:43+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "purged": true,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/probe-min-selfcheck_window.vcd",
+    "window_waveforms": [
+      "run/wave/probe-min-selfcheck_window.vcd"
+    ],
+    "purged_at": "2026-12-23T13:11:43+08:00",
+    "purge_reason": "analysis_and_report_complete",
+    "purged_full_waveforms": [
+      "run/wave_full/probe-min-selfcheck.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1
+}

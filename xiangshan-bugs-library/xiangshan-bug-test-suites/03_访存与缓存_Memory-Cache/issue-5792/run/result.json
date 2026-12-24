@@ -1,0 +1,351 @@
+{
+  "ai_triage": {
+    "alternate_explanation": "已排除环境/程序误报：M-mode 清空 mie/mideleg/medeleg 并开放 PMP，Sv39 页表正确将 VA 0x40000000/0x40400000 别名映射到 PA 0x88000000；程序按 issue 描述正常完成（RESULT: PASS, HIT GOOD TRAP at 0x80000340），架构结果被后续 redirect flush 掩盖。但完整波形在 cycle 8896 显示 LoadUnit_0.s3 同周期 matchInvalid=1、rollbackValid_probe=1、lqWriteValid=1 且 lqWriteCause_6=1/lqWriteCause_8=1（causeOH=0x40 保留），LoadQueueReplay 同周期 io_enq_0_valid=1/needEnqueue_0=1/enqIndex=3 建立 replay 条目；与 issue 描述及修复分支 0fc006cf 的 assertion 完全一致，证明是运行时 RTL 缺陷。",
+    "confidence": 0.96,
+    "evidence_lines": [
+      "run/runs/repro-selfcheck/emu.log L5: Core  0's Commit SHA is: 89261767d3, dirty: 0",
+      "run/runs/repro-selfcheck/emu.log L8: RESULT: PASS",
+      "run/runs/repro-selfcheck/emu.log L34544: [PERF ][time=                Core 0: HIT GOOD TRAP at pc = 0x80000340",
+      "run/runs/repro-selfcheck/emu.log L34545: Core-0 instrCnt = 208, cycleCnt = 9,612, IPC = 0.021640",
+      "run/wave/repro-selfcheck_window.vcd cycle 8896: LoadUnit_0.s3 matchInvalid=1 rollbackValid_probe=1 lqWriteValid=1 lqWriteCause_6=1 lqWriteCause_8=1 lqWriteCauseOH_enc=0x40 rep_info_cause_6=1 robIdx=68 vaddr=0x40400000 paddr=0x88000000; loadQueueReplay io_enq_0_valid=1 needEnqueue_0=1 enqIndex=3 uop_robIdx=68",
+      "report/wave_analysis_report.md: consistency=consistent confidence=high"
+    ],
+    "issue_expected": "matchInvalid/vp_match_fail 是加载回滚的唯一终态路径：应断言 rollback、在写回 LSQ/LRQ 前清除所有 replay cause，且不向 LSQ/LRQ 建立 replay 条目；同一指令不得同时建立 rollback redirect 路径与 LSQ/LRQ replay 条目。",
+    "issue_validity": "valid",
+    "model": "ai-triage-v1",
+    "observed": "RTL @89261767 中 LoadUnit_0.s3.matchInvalid=1 且同周期存在非零 replay cause 时，rollbackValid=1 且 lqWriteValid=1；lqWrite.rep_info.cause 保留优先级编码后的非零 cause，同周期 LoadQueueReplay io_enq_0_valid=1、needEnqueue_0=1 并写入 replay 条目；rollback redirect 晚 3 周期才到，期间同时存在回滚与 replay 两条路径，违背单终态契约。",
+    "program": "case/programs/bin/repro.bin",
+    "reason": "issue 描述的 matchInvalid 路径保留 replay cause 并同时建立 LSQ replay 条目在精确匹配 EMU 的完整波形中真实复现；程序按 issue 线以正常完成收尾（架构结果被后续 flush 掩盖），但内部单终态契约违背由 cycle 8896 波形证据证实。",
+    "run_model": "selfcheck",
+    "semantic_verdict": "matches_issue",
+    "status": "ok",
+    "verdict": "reproduced"
+  },
+  "case": "case",
+  "commit": "89261767d3f8d6d358c9b9411d833f0e09607496",
+  "commit_evidence": {
+    "reason": "Issue Environment 给出 kunminghu-v3 commit 89261767d3f8d6d358c9b9411d833f0e09607496",
+    "sha": "89261767d3f8d6d358c9b9411d833f0e09607496",
+    "source": "description.md"
+  },
+  "constructed": {
+    "sources": [
+      "case/programs/src/repro.s",
+      "case/programs/src/repro.ld",
+      "case/programs/src/build.sh"
+    ],
+    "warnings": [
+      "Issue #5792 输入目录提供了 case/attachments/test_MemBlock_replay.py（作者用于说明场景的 Python DUT 测试代码）但没有可直接运行的 RISC-V .bin/.elf；本程序是审计期间依据 issue 描述与 RTL 缺陷机制构造的最小触发程序。",
+      "本 bug 属于内部流水线契约/断言类缺陷：程序按 issue 描述以 RESULT: PASS 和 GOOD TRAP 正常完成，后续 redirect flush 掩盖了架构结果；触发证据来自精确匹配 EMU 的完整波形（同周期 matchInvalid+rollback+lqWriteValid+cause 保留及 LSQ replay enqueue）。",
+      "case/programs/{bin,elf,disasm} 均由 case/programs/src/repro.s 经 build.sh 在隔离临时目录重建两次，与保留产物逐字节一致；无原始 ELF/BIN 可比对。"
+    ]
+  },
+  "deliver": true,
+  "deterministic_evidence": "selfcheck_uart_pass: run/runs/repro-selfcheck/emu.log L8 = RESULT: PASS; outcome=good_trap at pc=0x80000340, instrCnt=208, cycleCnt=9612, IPC=0.021640. Bug contract evidence: run/wave/repro-selfcheck_window.vcd cycle 8896 matchInvalid+rollback+lqWriteValid with non-zero lqWriteCause and LoadQueueReplay enqueue.",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "build_log": "artifacts/emulator/build.log",
+    "build_status": "done",
+    "chiseldb": "1",
+    "commit_verified": true,
+    "config": "DefaultConfig",
+    "config_match": true,
+    "config_verified": true,
+    "cores": "1",
+    "difftest": "1",
+    "embedded_commit": "89261767d3",
+    "log_config": "DefaultConfig",
+    "log_cores": "1",
+    "log_has_rc0": true,
+    "log_path": "artifacts/emulator/build.log",
+    "marker_status": "matched",
+    "note": "共享 legacy-build 中精确匹配 RTL commit 89261767d3 的 trace-enabled DefaultConfig/1-core static EMU（只读复用并原样复制到包内）；内嵌 Commit SHA is: 89261767d3, dirty: 0；build.log 记录 make config=DefaultConfig threads=16 trace=1 difftest=1 chisel=1 jobs=12 ldflags=-static，rc=0。",
+    "observed_commit": "89261767d3",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-89261767d3f8d6d358c9b9411d833f0e09607496",
+    "required_commit": "89261767d3f8d6d358c9b9411d833f0e09607496",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "sha": "89261767d3f8d6d358c9b9411d833f0e09607496",
+    "sha256": "fc35b831c55bb3efbe5dbcf846c2d148bee170a31a8342a664b38942b408e23f",
+    "size_bytes": 315137792,
+    "source": "copied unmodified from shared artifacts/legacy-build (read-only); see artifacts/emulator/build_provenance.json",
+    "status": "matched",
+    "target": "emu-89261767d3f8d6d358c9b9411d833f0e09607496",
+    "threads": "16",
+    "trace": "vcd"
+  },
+  "evidence": "selfcheck",
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 5792,
+  "issue_validity": "valid",
+  "programs": [
+    {
+      "assembly": "case/programs/src/repro.s",
+      "assembly_sha256": "8efc5b3cc40a80c67a22bdb0d98106e681ae672bab385918b023edd4473e7660",
+      "binary": "case/programs/bin/repro.bin",
+      "binary_sha256": "14a9c469bc7320d0da5b9d4d66d37c68f1fc90470eef8d31e4c09989ba4ad35f",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "5bcaddb755f37fcb50d562ef453775b8ba36f76f62f83f874344ae28b374ead1",
+      "disasm": "case/programs/disasm/repro.disasm",
+      "disasm_sha256": "d3d9ed2de1e5a3ae03427941e9101ecc4b35da79db78864ed13df955215b9863",
+      "elf": "case/programs/elf/repro.elf",
+      "elf_sha256": "a77998c26f39543709dc878f9d0de0aad398f168157011bd1a521fed29313f5d",
+      "kind": "built",
+      "linker_script": "case/programs/src/repro.ld",
+      "linker_script_sha256": "f1f7c019ac2ca6b81014c1796da00a462f59a792a01d7adf6a2aa0465358a348",
+      "name": "repro.bin",
+      "note": "Minimal trigger program constructed for this audit: M-mode activates Sv39 with alias virtual pages VA 0x40000000 and VA 0x40400000 both mapping to PA 0x88000000, then enters S-mode. An older store at VA 0x40000000 gets its STA resolved early while its STD data depends on a cold load; a younger load at VA 0x40400000 hits the same physical address with a mismatching vaddr, so StoreQueue forwarding is masked and paddr match raises matchInvalid=1 while the cold line supplies a non-zero replay cause (C_DM/bank conflict). The program's architectural self-check expects normal completion (RESULT: PASS, good trap at 0x80000340) because, as the issue states, the later redirect flush masks the architectural result; the runtime RTL contract violation (rollbackValid=1 and lqWriteValid=1 with lqWriteCause!=0 plus same-cycle LSQ replay enqueue) is captured in the waveform and documented in report/wave_analysis_report.md. Rebuilt in isolated temporary directories twice with case/programs/src/build.sh; BIN/ELF/disasm match retained files byte-for-byte.",
+      "origin": "constructed/issue-5792-matchinvalid-replay-cause",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "cmp_s_disasm": true,
+        "cmp_s_elf": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "disasm_byte_identical": true,
+        "elf_byte_identical": true,
+        "linker_script": "case/programs/src/repro.ld",
+        "mabi": "lp64",
+        "march": "rv64gc",
+        "rebuilt_bin_sha256": "14a9c469bc7320d0da5b9d4d66d37c68f1fc90470eef8d31e4c09989ba4ad35f",
+        "rebuilt_disasm_sha256": "d3d9ed2de1e5a3ae03427941e9101ecc4b35da79db78864ed13df955215b9863",
+        "rebuilt_elf_sha256": "a77998c26f39543709dc878f9d0de0aad398f168157011bd1a521fed29313f5d",
+        "source": "case/programs/src/repro.s",
+        "toolchain": "riscv64-unknown-elf-gcc 16.1.0 + objcopy/objdump"
+      },
+      "source": "case/programs/src/repro.s"
+    }
+  ],
+  "reason": "在精确匹配 RTL commit 89261767d3 的 trace-enabled DefaultConfig/1-core EMU 上，构造的 Sv39 别名页程序在 VA 0x40400000 的加载指令（PC 0x8000029c）触发 StoreQueue matchInvalid 回滚，同时保留非零 replay cause（C_DM）并同周期向 LoadQueueReplay 入队 replay 条目；程序按 issue 预期正常完成（后续 redirect flush 掩盖结果），但完整波形直接证实 issue 描述的单终态契约违背，属于运行时 RTL bug。",
+  "reference": {
+    "classification": "selfcheck",
+    "commit": null,
+    "model": "selfcheck",
+    "note": "Issue 未指定 Spike/NEMU；使用构造自检程序的 UART RESULT 行和 trap CSR 值进行对照，运行使用 --no-diff。本缺陷为内部流水线契约违背，架构结果被后续 redirect flush 掩盖，触发证据来自完整波形。",
+    "path": null,
+    "sha256": null
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "RTL commit 89261767d3 的 NewLoadUnit 在 s3 阶段对 matchInvalid/vp_match_fail 与其它 replay cause 同周期发生时：s3 rollbackValid=pipeIn.valid && (rarViolation || matchInvalid) && endPipe 置 1，同时 lqWriteValid=pipeIn.valid && !doFastReplay && endPipe 仍为 1，lqWriteCause=Mux(s4HeadValid && s4HeadShouldReplay, s4HeadReplayCause, cause) 未被清除并经 PriorityEncoderOH 写入 lqWrite.rep_info.cause（rep_info_cause 非零）。完整波形 cycle 8896 显示 LoadUnit_0.s3 matchInvalid=1、rollbackValid_probe=1、lqWriteValid=1、lqWriteCause_6=1（C_DM）与 lqWriteCause_8=1（C_BC）、lqWriteCauseOH_enc=0x40、robIdx=68、vaddr=0x40400000、paddr=0x88000000，且同周期 LoadQueueReplay io_enq_0_valid=1、needEnqueue_0=1、enqIndex=3、io_enq_0_bits_uop_robIdx_value=68、io_enq_0_bits_rep_info_cause_6=1，在 rollback redirect（cycle 8899 才到达，晚 3 周期）之前形成回滚与 replay 两条终态路径并存，违背单终态契约；修复提交 0fc006cf 正是在 matchInvalid 写回时清 lqWriteCause 并断言 !(lqWriteValid && matchInvalid && lqWriteCause.asUInt.orR)。",
+  "run": "run",
+  "runs": [
+    {
+      "assertions": [],
+      "base_outcome": "good_trap",
+      "command": [
+        "artifacts/emulator/emu-89261767d3f8d6d358c9b9411d833f0e09607496",
+        "-i",
+        "case/programs/bin/repro.bin",
+        "--no-diff",
+        "--ram-size=256MB",
+        "-I",
+        "10000",
+        "-C",
+        "20000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/repro-selfcheck.vcd"
+      ],
+      "cycleCnt": 9612,
+      "diffs": [],
+      "duration_seconds": 22.046,
+      "emu": {
+        "build_log": "artifacts/emulator/build.log",
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "89261767d3",
+        "marker_status": "matched",
+        "observed_commit": "89261767d3",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-89261767d3f8d6d358c9b9411d833f0e09607496",
+        "required_commit": "89261767d3f8d6d358c9b9411d833f0e09607496",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "89261767d3f8d6d358c9b9411d833f0e09607496",
+        "sha256": "fc35b831c55bb3efbe5dbcf846c2d148bee170a31a8342a664b38942b408e23f",
+        "source": "copied unmodified from shared artifacts/legacy-build (read-only); see artifacts/emulator/build_provenance.json",
+        "status": "matched",
+        "target": "emu-89261767d3f8d6d358c9b9411d833f0e09607496",
+        "threads": "16",
+        "trace": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 5,
+          "text": "Core  0's Commit SHA is: 89261767d3, dirty: 0"
+        },
+        {
+          "line": 8,
+          "text": "RESULT: PASS"
+        },
+        {
+          "line": 2315,
+          "text": "[PERF ][time=                9616] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    4"
+        },
+        {
+          "line": 7888,
+          "text": "[PERF ][time=                9616] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 34544,
+          "text": "[PERF ][time=                Core 0: HIT GOOD TRAP at pc = 0x80000340"
+        },
+        {
+          "line": 34545,
+          "text": "Core-0 instrCnt = 208, cycleCnt = 9,612, IPC = 0.021640"
+        }
+      ],
+      "exit_code": 0,
+      "kind": "built",
+      "log": "run/runs/repro-selfcheck/emu.log",
+      "metrics": {
+        "cycleCnt": 9612,
+        "instrCnt": 208,
+        "pc": "0x80000340",
+        "terminal_event": "HIT GOOD TRAP"
+      },
+      "model": "selfcheck",
+      "origin": "constructed/issue-5792-matchinvalid-replay-cause",
+      "outcome": "good_trap",
+      "program": "case/programs/bin/repro.bin",
+      "reference": null,
+      "seconds": 22.046,
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [],
+          "outcomes": [
+            "good_trap"
+          ],
+          "regexes": [
+            "^RESULT: PASS$"
+          ],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [
+            "^RESULT: PASS$"
+          ],
+          "missing_regexes": [],
+          "outcome": "good_trap"
+        }
+      },
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 3600.0,
+      "verified_embedded_commit": "89261767d3",
+      "verified_sha256": "fc35b831c55bb3efbe5dbcf846c2d148bee170a31a8342a664b38942b408e23f",
+      "wave": {
+        "full": {
+          "bytes": 1729793560,
+          "capture_command": [
+            "artifacts/emulator/emu-89261767d3f8d6d358c9b9411d833f0e09607496",
+            "-i",
+            "case/programs/bin/repro.bin",
+            "--no-diff",
+            "--ram-size=256MB",
+            "-I",
+            "10000",
+            "-C",
+            "20000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/repro-selfcheck.vcd"
+          ],
+          "complete": true,
+          "delivery_included": false,
+          "emu_sha256": "fc35b831c55bb3efbe5dbcf846c2d148bee170a31a8342a664b38942b408e23f",
+          "format": "vcd",
+          "package_path": "run/wave_full/repro-selfcheck.vcd",
+          "path": "run/wave_full/repro-selfcheck.vcd",
+          "program": "repro.bin",
+          "purged": true,
+          "run": "repro-selfcheck",
+          "run_relative_path": "repro-selfcheck.vcd",
+          "sha256": "43d948f61c2db5a121199d3d91aafe744f43a7c03ad688c71c18b955964441c4",
+          "truncated": false,
+          "purged_at": "2026-12-24T14:57:29+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "purged": true,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged_at": "2026-12-24T14:57:29+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "seconds": 22.046,
+  "semantic_verdict": "matches_issue",
+  "short_commit": "89261767d3",
+  "verdict": "reproduced",
+  "warnings": [
+    "Issue #5792 输入仅提供作者说明场景的 Python DUT 测试代码 case/attachments/test_MemBlock_replay.py，没有可直接运行的 RISC-V .bin/.elf；复现程序为审计期间依据缺陷机制构造的最小触发汇编（case/programs/src/repro.s）。",
+    "本缺陷为内部流水线契约/断言类：程序按 issue 线正常完成（RESULT: PASS，HIT GOOD TRAP at 0x80000340），后续 redirect flush 掩盖了架构结果；触发证据来自精确匹配 EMU 的完整波形与分析窗口。",
+    "构造程序使用 Sv39 别名虚拟页（VA 0x40000000 与 0x40400000 映射同一 PA 0x88000000）在 StoreQueue 转发掩码不匹配时触发 matchInvalid 与冷未命中 replay cause 同周期，复现的是 issue 同一 matchInvalid+lqWriteCause 保留机制；issue 原 Python 场景中的 sq_datainvalid_matchinvalid_nuke 细节未在 RTL 中逐信号重放。",
+    "完整波形 run/wave_full/repro-selfcheck.vcd 仅用于分析，已按策略从 workplace 清理并记录 purged 元数据，永不进入 deliver。",
+    "共享 artifacts/legacy-build 中精确匹配的 trace-enabled EMU 被只读复用并原样复制到 artifacts/emulator/；未修改共享索引或构建目录，也未触发新构建。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 1729793560,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "fc35b831c55bb3efbe5dbcf846c2d148bee170a31a8342a664b38942b408e23f",
+        "format": "vcd",
+        "path": "run/wave_full/repro-selfcheck.vcd",
+        "program": "repro.bin",
+        "purged": true,
+        "sha256": "43d948f61c2db5a121199d3d91aafe744f43a7c03ad688c71c18b955964441c4",
+        "source_run": "run/runs/repro-selfcheck/emu.log",
+        "purged_at": "2026-12-24T14:57:29+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "purged": true,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/repro_window.vcd",
+    "window_waveforms": [
+      "run/wave/repro_window.vcd"
+    ],
+    "purged_at": "2026-12-24T14:57:29+08:00",
+    "purge_reason": "analysis_and_report_complete",
+    "purged_full_waveforms": [
+      "run/wave_full/repro-selfcheck.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1,
+  "trigger_conditions_version": 1
+}

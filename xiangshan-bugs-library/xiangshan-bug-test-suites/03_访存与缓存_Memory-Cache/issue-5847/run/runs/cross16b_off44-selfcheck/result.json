@@ -1,0 +1,151 @@
+{
+  "exit_code": 1,
+  "timed_out": false,
+  "timeout_seconds": 1800.0,
+  "startup_error": false,
+  "duration_seconds": 3.138,
+  "outcome": "assertion",
+  "base_outcome": "assertion",
+  "events": [
+    {
+      "line": 5,
+      "text": "Core  0's Commit SHA is: 7a3e976da3, dirty: 0"
+    },
+    {
+      "line": 8,
+      "text": "Assertion failed at /nfs/home/yaoliping/xs_workspace/TASK/XiangShan-bug-repro/build/mnt/static/ws/build/rtl/NewStoreQueue.sv:14958."
+    },
+    {
+      "line": 9,
+      "text": "The simulation stopped. There might be some assertion failed."
+    },
+    {
+      "line": 10,
+      "text": "Core 0: ABORT at pc = 0x80001032"
+    },
+    {
+      "line": 11,
+      "text": "Core-0 instrCnt = 127, cycleCnt = 1,520, IPC = 0.083553"
+    },
+    {
+      "line": 14,
+      "text": "[ERROR][time=                1523] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.lsq.storeQueue: Why deqPtr > rdataPtr? something error!Assertion failed at LogUtils.scala:132"
+    }
+  ],
+  "diffs": [],
+  "assertions": [
+    "Assertion failed at /nfs/home/yaoliping/xs_workspace/TASK/XiangShan-bug-repro/build/mnt/static/ws/build/rtl/NewStoreQueue.sv:14958.",
+    "The simulation stopped. There might be some assertion failed.",
+    "[ERROR][time=                1523] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.lsq.storeQueue: Why deqPtr > rdataPtr? something error!Assertion failed at LogUtils.scala:132"
+  ],
+  "metrics": {
+    "instrCnt": 127,
+    "cycleCnt": 1520,
+    "terminal_event": "ABORT",
+    "pc": "0x80001032"
+  },
+  "selfcheck": {
+    "expected": {
+      "regexes": [
+        "Why deqPtr > rdataPtr"
+      ],
+      "forbidden_regexes": [],
+      "outcomes": [
+        "assertion"
+      ],
+      "selfcheck_mismatch": false
+    },
+    "observed": {
+      "matched_regexes": [
+        "Why deqPtr > rdataPtr"
+      ],
+      "missing_regexes": [],
+      "forbidden_hits": [],
+      "outcome": "assertion"
+    },
+    "expected_mismatch": false,
+    "matches_expected": true
+  },
+  "command": [
+    "artifacts/emulator/emu-7a3e976da3c3a13fa612cea352b4a18750a50ce8-MinimalConfig",
+    "-i",
+    "case/programs/bin/cross16b_off44.bin",
+    "--no-diff",
+    "-C",
+    "50000",
+    "--dump-wave-full",
+    "--wave-path=run/wave_full/cross16b_off44-selfcheck.vcd"
+  ],
+  "emu": {
+    "target": "emu-7a3e976da3c3a13fa612cea352b4a18750a50ce8-MinimalConfig",
+    "path": "artifacts/emulator/emu-7a3e976da3c3a13fa612cea352b4a18750a50ce8-MinimalConfig",
+    "sha": "7a3e976da3c3a13fa612cea352b4a18750a50ce8",
+    "sha256": "0d4cdfcf84d45bac981a6532d5d7b9960e0a44e2df60dd7553c7172683c3a829",
+    "config": "MinimalConfig",
+    "cores": "1",
+    "threads": "16",
+    "trace": "vcd",
+    "difftest": "1",
+    "chiseldb": "1",
+    "status": "matched",
+    "marker_status": "matched",
+    "build_status": "done",
+    "build_log": "artifacts/emulator/build.log",
+    "source": "shared artifacts/legacy-build exact prebuilt EMU copied unmodified; see build_provenance.json",
+    "embedded_commit": "7a3e976da3",
+    "required_commit": "7a3e976da3c3a13fa612cea352b4a18750a50ce8",
+    "required_config": "MinimalConfig",
+    "required_cores": "1",
+    "observed_commit": "7a3e976da3",
+    "observed_config": "MinimalConfig",
+    "observed_cores": "1",
+    "commit_verified": true,
+    "config_verified": true,
+    "config_match": true
+  },
+  "verified_sha256": "0d4cdfcf84d45bac981a6532d5d7b9960e0a44e2df60dd7553c7172683c3a829",
+  "verified_embedded_commit": "7a3e976da3",
+  "reference": null,
+  "program": "case/programs/bin/cross16b_off44.bin",
+  "log": "run/runs/cross16b_off44-selfcheck/emu.log",
+  "env": {},
+  "wave_policy_version": 1,
+  "wave": {
+    "policy_version": 1,
+    "required": true,
+    "status": "captured",
+    "trace_supported": true,
+    "trace_info": {
+      "supported": true,
+      "format": "vcd",
+      "vcd": true,
+      "fst": false
+    },
+    "full": {
+      "path": "run/wave_full/cross16b_off44-selfcheck.vcd",
+      "run_relative_path": "cross16b_off44-selfcheck.vcd",
+      "package_path": "run/wave_full/cross16b_off44-selfcheck.vcd",
+      "format": "vcd",
+      "capture_command": [
+        "artifacts/emulator/emu-7a3e976da3c3a13fa612cea352b4a18750a50ce8-MinimalConfig",
+        "-i",
+        "case/programs/bin/cross16b_off44.bin",
+        "--no-diff",
+        "-C",
+        "50000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/cross16b_off44-selfcheck.vcd"
+      ],
+      "bytes": 301742340,
+      "sha256": "2d35e63483cb7c4244a6a79d2bd23028db90daae13dc33cefb47796476628395",
+      "complete": true,
+      "truncated": false,
+      "purged": true,
+      "purged_at": "2026-12-24T18:18:22+08:00",
+      "purge_reason": "analysis_and_report_complete"
+    },
+    "purged": true,
+    "purged_at": "2026-12-24T18:18:22+08:00",
+    "purge_reason": "analysis_and_report_complete"
+  }
+}

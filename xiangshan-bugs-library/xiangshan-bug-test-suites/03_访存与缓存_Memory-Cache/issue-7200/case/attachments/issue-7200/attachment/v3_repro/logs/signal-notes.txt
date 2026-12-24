@@ -1,0 +1,41 @@
+C/G=1 cross-ASID VCD signal notes (actual captured VCD only)
+============================================================
+VCD: wave.vcd, SHA-256 69f1fa978f8e74495dd8c9fc9a06a9f57073cc590c2bb1c2a010ca1b48c52c2c
+WAVE OK: unit=cycles, size=3393515284, changes=112555335,
+raw ts=[114942,145265] = cycles [57471,72632].
+ROI c_xas_g1: cycles [57571,72532]. VCD cycle = raw timestamp / 2.
+Test VA=0x100000000; VPN=0x100000; L1 sector tag=VPN>>3=0x20000.
+
+Scopes (prefix TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock):
+L1 = inner_dtlb_ld_tlb_ld.entries.page_ldtlb_storage_fa
+PTC = inner_ptw.ptw.cache
+Top load PF = inner_dtlb_ld_tlb_ld/io_requestor_0_resp_bits_excp_0_pf_ld_0
+
+Timeline:
+- cycle 57529: setup SFENCE.VMA x0,x0 (L1 io_sfence_valid=1;
+  rs1=1, rs2=1, id=0). No further L1 SFENCE until cycle 72010.
+- cycle 71342: PTC spv=0x0110, so bit4=1; spg=0x7832, so bit4=1.
+  sp_4_tag=0x100000, sp_4_asid=1, sp_4_level=1, sp_4_v=0.
+  This is a valid-cache-slot, globally tagged, page-faulting level-1 entry.
+- cycle 71343: L1 io_w_valid=1. io_w_bits_wayIdx is 32 (it changes to 16
+  only at 71345, after the write). Write data: s1_entry_tag=0x20000,
+  s1_entry_asid=1, s1_entry_level=1, s1_entry_perm_g=1, s1_pf=1.
+- cycle 71344: L1 way32 state is v_32=1, entries_32_tag=0x20000,
+  entries_32_asid=1, entries_32_level=01, entries_32_perm_g=1,
+  entries_32_perm_pf=1. Top requestor 0 pf.ld=1 (initial ASID1 fault).
+- cycle 71568: L1 io_csr_satp_asid changes 1 -> 2. There is no SFENCE
+  between the initial fault, this satp change, and the second fault.
+- cycle 71779: L1 request port 0 valid, VPN=0x100000.
+- cycle 71780: io_r_resp_0_bits_hit=1 and perm_0_pf=1; top requestor 0
+  pf.ld=1 on the same cycle. This is the erroneous ASID2 hit of the
+  retained global page-fault entry.
+- cycle 72010: diagnostic full SFENCE.VMA x0,x0 reaches L1.
+- cycle 72011: v_32 1 -> 0; PTC spv clears to zero.
+- cycle 72206: ASID2 retries VPN=0x100000 after the full fence.
+- cycle 72293-72294: legal replacement write has ASID=2, level=0, G=0,
+  PF=0; L1 v_16 becomes 1 with tag=0x20000. The architectural OBS c3
+  returns the fixed magic and fails=0.
+
+Raw selected definitions/events: selected-events.txt (one-pass extraction).
+Selection includes all 48 L1 v_N and per-entry G/PF/ASID/level/tag signals,
+request hit/PF, top pf.ld, PTC l0/sp valid/global vectors and sp entries.

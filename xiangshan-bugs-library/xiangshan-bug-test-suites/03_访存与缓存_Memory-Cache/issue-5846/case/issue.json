@@ -1,0 +1,115 @@
+{
+  "number": 5846,
+  "title": "NewStoreQueue:  `cross16BDeqReg` can clear between the two sbuffer writes of one cross16B store and over-advance `deqPtr`",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/5846",
+  "state": "closed",
+  "labels": [
+    "module: memory",
+    "type: bug/fixed"
+  ],
+  "author": "DFPMTS",
+  "created_at": "2026-04-22T15:45:35Z",
+  "updated_at": "2026-05-07T03:01:39Z",
+  "branch": "kunminghu-v3",
+  "source_files": [
+    "issue-5846/source/bug-report.tar.gz"
+  ],
+  "archive_files": [
+    "issue-5846/source/bug-report.tar.gz"
+  ],
+  "metadata_source": "case/attachments/metadata.json and description.md",
+  "commit": "001f69e97d07b252e716dd4dda6091eb2345f2b1",
+  "commit_candidates": [
+    {
+      "sha": "001f69e97d07b252e716dd4dda6091eb2345f2b1",
+      "source": "description.md Branch= kunminghu-v3 + archive source/bug-report.tar.gz repo git HEAD + archive stdout.log 内嵌 commit 标记 + 共享 legacy-build 精确匹配 EMU",
+      "reason": "归档 bug-report.tar.gz 内 repo 的 git HEAD、归档 stdout.log 第 4 行 Core 0 Commit SHA 与共享预构建 EMU 内嵌标记均为 001f69e97d；该 EMU 以 DefaultConfig、NUM_CORES=1、EMU_TRACE=1(vcd) 构建成功，原始日志的断言行号、指令计数、周期计数与核心 0 计数与本包运行一致。",
+      "role": "buggy_rtl_commit"
+    },
+    {
+      "sha": "a03ddb8a47cf6395b40b2d53c204a47bb3c13c28",
+      "source": "XiangShan 仓库后续提交历史（只读核对，不作为复现运行输入）",
+      "reason": "提交标题 fix(StoreQueue): fix `cross16B` handle of `storeQueue` (#5855)，issue 评论 weidingliu 指出 StoreQueue kmhv3 缺陷已在 #5855 修复；该提交移除 cross16BDeqReg、在 WriteToSbufferReqEntry 中增加 deqPtrMove 并在两个写端口按 headCross16B 设置 deqPtrMove，用 RegNext(dataQueue.io.deqPtrMove) 驱动 deqCount，修正 toSbufferValid(i) 的 unalignStall 括号顺序。作为缺陷机制旁证与修复线索，未用于本次 EMU 运行或交付判决。",
+      "role": "fix_commit"
+    }
+  ],
+  "expected_behavior": "跨 16 字节边界的未对齐存储拆分为两次 sbuffer 写时，StoreQueue 的 dequeue 记账必须完整覆盖两次写操作且每个拆分存储只推进一次 deqPtr；split 存储的两个半部依次进入 SBuffer 并出队后，deqPtr、rdataPtr 与 cmtPtr 保持合法顺序，不触发 `pointer update error!`、`Why deqPtr > rdataPtr? something error!` 或 NewStoreQueue 断言，程序可继续正常执行并完成检查。",
+  "actual_behavior": "RTL EMU 以 seed=20260421 运行 test.bin 时，在 cycleCnt=9080、instrCnt=498 触发 Assertion failed at build/rtl/NewStoreQueue.sv:36913 与 :37081（同一构建源码行在归档日志为 NewStoreQueue.sv:36913/37081），并打印 Core 0: ABORT at pc = 0x80000d02；stderr/emu.log 同时出现 time=9083 的 `storeQueue: pointer update error!` 与 `storeQueue: Why deqPtr > rdataPtr? something error!`，最终以 assertion 结束（exit_code=1）。",
+  "assertion_text": "Assertion failed at NewStoreQueue.sv:36913. / Assertion failed at NewStoreQueue.sv:37081. / storeQueue: pointer update error! / storeQueue: Why deqPtr > rdataPtr? something error!",
+  "failing_pc": "0x80000d02",
+  "mismatch_pc": "",
+  "reference_command": "emu -s 20260421 -C 20000 -I 20000 -i test.bin --enable-fork -X 10 --wave-path lightsss-wave --diff riscv64-nemu-interpreter-so --force-dump-result",
+  "reference": "nemu",
+  "reference_note": "归档 run 命令指定 riscv64-nemu-interpreter-so；本包使用归档 ready-to-run 子模块记录的 commit e745a730a26626ca2f3ab6ecb0d7ca8087b6f8b2 对应 NEMU 共享库 artifacts/references/ready-nemu.so，文件 SHA256 已核对，运行时未验证 .so 内嵌 commit（commit_verified=false、commit_source=user_supplied_unverified）。",
+  "required_config": "DefaultConfig",
+  "required_config_source": "inferred_default: issue 未显式写 CONFIG；归档 build 命令只给 `make emu EMU_TRACE=fst -j8`，共享精确匹配 EMU 构建日志记录 config=DefaultConfig，故推断 DefaultConfig。",
+  "required_cores": 1,
+  "required_cores_source": "inferred_default: issue 未显式写 NUM_CORES；归档 stdout.log/stderr.log 只出现 Core 0，共享精确匹配 EMU 以 --num-cores 1 构建，故推断 1 核。",
+  "reproduction_steps_in_issue": [
+    "解压 issue Environment 提供的 bug-report.tar.gz（包含 test.bin、test.elf、disasm、stdout.log、stderr.log、repo/build/run 与归档波形）。",
+    "按归档 run 命令使用 trace-enabled EMU：emu -s 20260421 -C 20000 -I 20000 -i test.bin --enable-fork -X 10 --wave-path lightsss-wave --diff riscv64-nemu-interpreter-so --force-dump-result。",
+    "观察到 NewStoreQueue.sv:36913/37081 断言失败、storeQueue: pointer update error!、Why deqPtr > rdataPtr? something error!、Core 0: ABORT at pc = 0x80000d02、instrCnt=498、cycleCnt=9080。"
+  ],
+  "program_candidates": [
+    {
+      "path": "case/programs/bin/test.bin",
+      "kind": "provided_bin",
+      "origin": "source/bug-report.tar.gz:test.bin",
+      "note": "与归档 test.bin 逐字节一致；run 命令直接加载该 BIN。"
+    },
+    {
+      "path": "case/programs/elf/test.elf",
+      "kind": "provided_elf",
+      "origin": "source/bug-report.tar.gz:test.elf",
+      "note": "与归档 test.elf 逐字节一致；作为反汇编/重建源 ELF 保留。"
+    }
+  ],
+  "program_status": "provided_bin_and_elf; original archive bin/elf retained byte-identical; disasm normalized only line 2 path and byte-identical to fresh objdump of retained ELF; assembly test.s reconstructed from retained ELF via objdump and rebuilt bin matches original bin byte-for-byte, rebuilt ELF differs only in toolchain metadata (see programs.json)",
+  "comments": [
+    {
+      "author": "weidingliu",
+      "date": "2026-04-23T08:28:41Z",
+      "text": "Thank you for your report! \n\nThis is a issue of `StoreQueue` in `Kunminghu-v3`! We had fix it in  #5855 ."
+    }
+  ],
+  "comments_source": "case/comments.json (GitHub issue comments API); case/comments.md",
+  "metadata": {
+    "number": 5846,
+    "title": "NewStoreQueue:  `cross16BDeqReg` can clear between the two sbuffer writes of one cross16B store and over-advance `deqPtr`",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/5846",
+    "state": "closed",
+    "labels": [
+      "module: memory",
+      "type: bug/fixed"
+    ],
+    "author": "DFPMTS",
+    "created_at": "2026-04-22T15:45:35Z",
+    "updated_at": "2026-05-07T03:01:39Z",
+    "source_files": [
+      "issue-5846/source/bug-report.tar.gz"
+    ],
+    "archive_files": [
+      "issue-5846/source/bug-report.tar.gz"
+    ],
+    "has_comments": true,
+    "comments_file": "case/comments.md",
+    "comments_json": "case/comments.json",
+    "local_comment_count": 1,
+    "metadata_source": "case/attachments/metadata.json"
+  },
+  "notes": [
+    "issue 标题指出 NewStoreQueue 的 cross16BDeqReg 可能在同一个 cross16B 存储的两次 sbuffer 写之间被清掉，从而多推进 deqPtr；RTL 源码 commit 001f69e97d07b252e716dd4dda6091eb2345f2b1 的 src/main/scala/xiangshan/mem/lsqueue/NewStoreQueue.scala 证实该机制，修复提交为 #5855 (a03ddb8a47cf6395b40b2d53c204a47bb3c13c28)。",
+    "归档 stdout.log 来自 dirty:1 构建，Core SHA 001f69e97d；本包共享预构建 EMU 内嵌 dirty:0。两者断言行号、Core 0 ABORT pc=0x80000d02、instrCnt=498、cycleCnt=9080、IPC=0.054846、Seed=20260421 与 Guest cycle spent=9084 一致；归档 stderr 的 pointer error 时间 9083 与本包 emu.log 时间 9083 一致。",
+    "归档 run 命令使用 --enable-fork -X 10 与 lightsss 波形路径；本包 run_emu.py 强制完整 VCD 波形（--dump-wave-full --wave-path=run/wave_full/test-nemu.vcd），不传递 --enable-fork；两者均以 seed=20260421 运行同一 test.bin 并得到相同断言与计数。",
+    "issue 未显式给出 CONFIG 与 NUM_CORES；按归档仓库默认与共享精确匹配 EMU 构建日志推断为 DefaultConfig、NUM_CORES=1，已标明来源为 inferred_default。"
+  ],
+  "trigger_conditions": [
+    "XiangShan kmhv3，DefaultConfig，NUM_CORES=1",
+    "执行 8 字节存储指令 sd a4,0(t4)，其 PC=0x80000d66",
+    "在该跨 16 字节存储项拆分出的第一个写请求完成周期，后继普通存储项同时在写端口 0 写入 Sbuffer",
+    "该存储的有效地址为 0x8000a37f",
+    "该存储跨越 16 字节边界并覆盖 0x8000a37f..0x8000a386",
+    "执行前 Sbuffer 存在背压，使该跨 16 字节存储拆分出的两个写请求需跨不同周期完成",
+    "执行前 StoreQueue 的 deqPtr 与 rdataPtr 均指向该跨 16 字节存储项"
+  ]
+}

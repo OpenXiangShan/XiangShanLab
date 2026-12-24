@@ -1,0 +1,90 @@
+{
+  "checked_at": "2026-12-23T17:37:11+08:00",
+  "commands": [
+    {
+      "command": [
+        "artifacts/emulator/emu-fb0b7e3ea72c1882af20956686346f33374d81cd-MinimalConfig",
+        "-i",
+        "case/programs/bin/vmv4r_illInstr.bin",
+        "--diff",
+        "artifacts/references/ready-nemu.so",
+        "-I",
+        "100000",
+        "-C",
+        "200000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/vmv4r_illInstr-nemu.vcd"
+      ],
+      "duration_seconds": 5.689,
+      "expected_exit_code": 1,
+      "expected_outcome": "diff_mismatch",
+      "observed_exit_code": 1,
+      "requested_command": [
+        "artifacts/emulator/emu-fb0b7e3ea72c1882af20956686346f33374d81cd-MinimalConfig",
+        "-i",
+        "case/programs/bin/vmv4r_illInstr.bin",
+        "--diff",
+        "artifacts/references/ready-nemu.so",
+        "-I",
+        "100000",
+        "-C",
+        "200000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/vmv4r_illInstr-nemu.vcd"
+      ],
+      "run": "vmv4r_illInstr-nemu",
+      "status": "pass",
+      "wave_file": "run/wave_full/vmv4r_illInstr-nemu.vcd"
+    }
+  ],
+  "comparison": {
+    "all_checks_passed": true,
+    "all_expected_signatures_matched": true,
+    "expected_runs": 1,
+    "failed_runs": 0,
+    "observed_runs": 1,
+    "passed_runs": 1
+  },
+  "environment": "isolated_package_copy_same_host",
+  "issue_id": 5772,
+  "notes": [
+    "Executed from an isolated copy of the package under a temporary /dev/shm directory; the run used package-relative paths from validation/portability.json and did not rely on workplace/ or deliver/.",
+    "The isolated copy passed SHA256SUMS verification; external project environment variables were cleared; every emulator run was forced to capture a full waveform under the isolated run/wave_full/ directory.",
+    "The temporary isolated directory was removed after the passing rerun."
+  ],
+  "observed": {
+    "runs": [
+      {
+        "checks": {
+          "cycleCnt": true,
+          "diffs": true,
+          "event_signatures": true,
+          "exit_code": true,
+          "failure_signature": true,
+          "instrCnt": true,
+          "outcome": true,
+          "selfcheck_forbidden": true,
+          "selfcheck_regexes": true,
+          "trap_pc": true,
+          "uart_markers": true,
+          "wave_file": true
+        },
+        "duration_seconds": 5.689,
+        "finished_at": "2026-12-23T17:37:11+08:00",
+        "missing": [],
+        "observed_exit_code": 1,
+        "raw_returncode": 1,
+        "run": "vmv4r_illInstr-nemu",
+        "started_at": "2026-12-23T17:37:05+08:00",
+        "wave_files": [
+          {
+            "bytes": 373197921,
+            "path": "run/wave_full/vmv4r_illInstr-nemu.vcd"
+          }
+        ]
+      }
+    ]
+  },
+  "schema_version": 1,
+  "status": "pass"
+}

@@ -13,6 +13,39 @@ RTL 提交 `e716c765824900ff78816b92ac827fd4aa2cab35` · Config `DefaultConfig`/
 - `bcv-d2.bin` 反汇编：`case/programs/disasm/bcv-d2.disasm`
 - `bcv-u1.bin` 反汇编：`case/programs/disasm/bcv-u1.disasm`
 
+## 触发条件合取式
+
+(DefaultConfig)
+∧ (NUM_CORES=1)
+∧ (当前特权级=M)
+∧ (satp.MODE=Sv39)
+∧ (mbmc.BME=1)
+∧ (mbmc.CMODE=0)
+∧ (X(s0)=0x40000000)
+∧ (X(s1)=0x40200000)
+∧ (X(s2)=0x100010020)
+∧ (撤销前访问页 P 将 W=0 缓存到 way 0)
+∧ (0x8000014e 处将 W 写为 1)
+∧ (0x80000152 处执行 fence rw,rw)
+∧ (0x80000156 处执行 sfence.vma)
+∧ (0x8000015a 处执行 hfence.vvma)
+∧ (0x8000015e 处执行 hfence.gvma)
+∧ (0x8000016a 处写 mbmc 触发 BCLEAR)
+∧ (BCLEAR 后 way 0 的 bcv 位为 0)
+∧ (BCLEAR 后 way 0 的 SRAM 仍保存 W=0)
+∧ (mstatus.MPRV=1)
+∧ (mstatus.MPP=S)
+∧ (执行 prefetch.r 0(s1) 预取页 Q)
+∧ (页 Q 的页表遍历读取 W=1)
+∧ (0x80000182 处执行 sfence.vma)
+∧ (该 sfence.vma 的 flush 周期内 io.refill.valid=1)
+∧ (该次 refill 选中 way 0)
+∧ (PC=0x80000188)
+∧ (执行 ld t1,0(s0))
+
+完整规则：
+(DefaultConfig) ∧ (NUM_CORES=1) ∧ (当前特权级=M) ∧ (satp.MODE=Sv39) ∧ (mbmc.BME=1) ∧ (mbmc.CMODE=0) ∧ (X(s0)=0x40000000) ∧ (X(s1)=0x40200000) ∧ (X(s2)=0x100010020) ∧ (撤销前访问页 P 将 W=0 缓存到 way 0) ∧ (0x8000014e 处将 W 写为 1) ∧ (0x80000152 处执行 fence rw,rw) ∧ (0x80000156 处执行 sfence.vma) ∧ (0x8000015a 处执行 hfence.vvma) ∧ (0x8000015e 处执行 hfence.gvma) ∧ (0x8000016a 处写 mbmc 触发 BCLEAR) ∧ (BCLEAR 后 way 0 的 bcv 位为 0) ∧ (BCLEAR 后 way 0 的 SRAM 仍保存 W=0) ∧ (mstatus.MPRV=1) ∧ (mstatus.MPP=S) ∧ (执行 prefetch.r 0(s1) 预取页 Q) ∧ (页 Q 的页表遍历读取 W=1) ∧ (0x80000182 处执行 sfence.vma) ∧ (该 sfence.vma 的 flush 周期内 io.refill.valid=1) ∧ (该次 refill 选中 way 0) ∧ (PC=0x80000188) ∧ (执行 ld t1,0(s0)) ⇒ 该次 refill 对 SRAM 数据与 bcv 位的更新必须同时生效或同时取消，访问页 P 的 ld 必须触发 load access fault，陷入时 mcause=5、mepc=0x80000188，bcv-d0 全部检查通过后退出 PC=0x80000218。
+
 ## 运行结果
 
 - `bcv-d0.bin`（raw，`case/attachments/bcv-e716c76.tar.gz:bcv-e716c76/bin/bcv-d0.bin`）× selfcheck → `good_trap`（退出码 0，1334.567 s，instrCnt=14,292，cycleCnt=59,812）

@@ -10,6 +10,23 @@ RTL 提交 `e7bab53e66dfb3c4a1d11cf9519b0396f8576cae` · Config `KunminghuV2Conf
 候选程序 1 个 · 实际运行 1 次
 - `instret.bin` 反汇编：`case/programs/disasm/instret.disasm`
 
+## 触发条件合取式
+
+(RTL commit=e7bab53e66dfb3c4a1d11cf9519b0396f8576cae)
+∧ (Config=KunminghuV2Config)
+∧ (单核 Core 0 运行)
+∧ (M 模式裸机程序 instret.bin)
+∧ (mcountinhibit=0 使能 instret 与 minstret 计数)
+∧ (执行显式 csrr 读取 minstret 或 instret)
+∧ (同一计数器两次显式 csrr 之间执行 8 条指令)
+∧ (8 条中间指令覆盖独立 addi、依赖 mul 链、ld 与 7 条使用者、2 div 与 6 addi)
+∧ (每组 case 重复 4 次读取)
+∧ (waitForwardInOrderCsrReadList 不包含 instret 与 minstret)
+∧ (Rename 对该 csrr 不设置 waitForward 与 blockBackward)
+
+完整规则：
+(RTL commit=e7bab53e66dfb3c4a1d11cf9519b0396f8576cae) ∧ (Config=KunminghuV2Config) ∧ (单核 Core 0 运行) ∧ (M 模式裸机程序 instret.bin) ∧ (mcountinhibit=0 使能 instret 与 minstret 计数) ∧ (执行显式 csrr 读取 minstret 或 instret) ∧ (同一计数器两次显式 csrr 之间执行 8 条指令) ∧ (8 条中间指令覆盖独立 addi、依赖 mul 链、ld 与 7 条使用者、2 div 与 6 addi) ∧ (每组 case 重复 4 次读取) ∧ (waitForwardInOrderCsrReadList 不包含 instret 与 minstret) ∧ (Rename 对该 csrr 不设置 waitForward 与 blockBackward) ⇒ A-E 五组每次两次 csrr 的差值均为 9，程序打印 PASS 并以 a0=0 执行 0x0005006b 正常结束
+
 ## 运行结果
 
 - `instret.bin`（raw，`case/attachments/xiangshan-instret-read-order.tar.gz:xiangshan-instret-read-order/instret.elf`）× selfcheck → `bad_trap`（退出码 1，165.324 s，instrCnt=4648，cycleCnt=26499）

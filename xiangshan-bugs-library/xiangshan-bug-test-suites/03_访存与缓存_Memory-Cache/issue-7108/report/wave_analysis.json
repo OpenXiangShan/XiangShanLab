@@ -1,0 +1,1105 @@
+{
+  "bug_consistency": {
+    "checks": [
+      {
+        "detail": "reproduced=true 且 is_rtl_bug=true，触发强制波形分析",
+        "evidence": [],
+        "id": "R1.C1",
+        "name": "reproduced_and_rtl_bug",
+        "run": "min-fwd-err-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "目标 PC 0x80000254 来源：cli:--target-pc",
+        "evidence": [
+          "cli:--target-pc=0x80000254",
+          "issue/result text=0x800000f0"
+        ],
+        "id": "R1.C2",
+        "name": "target_pc_resolved",
+        "run": "min-fwd-err-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "反汇编 case/programs/disasm/min-fwd-err.disasm: 80000254:\t0003b603          \tld\ta2,0(t2)",
+        "evidence": [
+          "case/programs/disasm/min-fwd-err.disasm"
+        ],
+        "id": "R1.C3",
+        "name": "target_pc_in_disasm",
+        "run": "min-fwd-err-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "在 35 个波形事件中观察到目标 PC",
+        "evidence": [
+          "rob_commit@5618",
+          "rob_commit@5619",
+          "rob_commit@5620",
+          "rob_commit@5621",
+          "rob_commit@5622",
+          "rob_commit@5623",
+          "rob_commit@5624",
+          "rob_commit@5625"
+        ],
+        "id": "R1.C4",
+        "name": "target_pc_in_waveform",
+        "run": "min-fwd-err-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "波形中未读取到 trap CSR 更新（mcause/scause/vscause 与 mepc/sepc/vsepc/mtval/stval 等）",
+        "evidence": [],
+        "id": "R1.C5",
+        "name": "trap_mepc_matches_target",
+        "run": "min-fwd-err-selfcheck",
+        "status": "unknown"
+      },
+      {
+        "detail": "issue/日志未给出可映射到 CSR 的 RTL 实际值；深层微架构行为需人工按 07 文档复核",
+        "evidence": [],
+        "id": "R1.C6",
+        "name": "reported_actual_matches_waveform",
+        "run": "min-fwd-err-selfcheck",
+        "status": "unknown"
+      },
+      {
+        "detail": "无自检 RESULT 行或波形 UART 信号不可用",
+        "evidence": [],
+        "id": "R1.C7",
+        "name": "uart_matches_run_result",
+        "run": "min-fwd-err-selfcheck",
+        "status": "unknown"
+      },
+      {
+        "detail": "reproduced=true 且 is_rtl_bug=true，触发强制波形分析",
+        "evidence": [],
+        "id": "R2.C1",
+        "name": "reproduced_and_rtl_bug",
+        "run": "min-control-noerr-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "目标 PC 0x80000228 来源：cli:--target-pc",
+        "evidence": [
+          "cli:--target-pc=0x80000228",
+          "case/issue.json:failing_pc=0x80000254",
+          "issue/result text=0x800000f0"
+        ],
+        "id": "R2.C2",
+        "name": "target_pc_resolved",
+        "run": "min-control-noerr-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "反汇编 case/programs/disasm/min-control-noerr.disasm: 80000228:\t0003b603          \tld\ta2,0(t2)",
+        "evidence": [
+          "case/programs/disasm/min-control-noerr.disasm"
+        ],
+        "id": "R2.C3",
+        "name": "target_pc_in_disasm",
+        "run": "min-control-noerr-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "在 40 个波形事件中观察到目标 PC",
+        "evidence": [
+          "rob_commit@5498",
+          "rob_commit@5499",
+          "rob_commit@5500",
+          "rob_commit@5501",
+          "rob_commit@5502",
+          "rob_commit@5503",
+          "rob_commit@5504",
+          "rob_commit@5505"
+        ],
+        "id": "R2.C4",
+        "name": "target_pc_in_waveform",
+        "run": "min-control-noerr-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "波形中未读取到 trap CSR 更新（mcause/scause/vscause 与 mepc/sepc/vsepc/mtval/stval 等）",
+        "evidence": [],
+        "id": "R2.C5",
+        "name": "trap_mepc_matches_target",
+        "run": "min-control-noerr-selfcheck",
+        "status": "unknown"
+      },
+      {
+        "detail": "issue/日志未给出可映射到 CSR 的 RTL 实际值；深层微架构行为需人工按 07 文档复核",
+        "evidence": [],
+        "id": "R2.C6",
+        "name": "reported_actual_matches_waveform",
+        "run": "min-control-noerr-selfcheck",
+        "status": "unknown"
+      },
+      {
+        "detail": "无自检 RESULT 行或波形 UART 信号不可用",
+        "evidence": [],
+        "id": "R2.C7",
+        "name": "uart_matches_run_result",
+        "run": "min-control-noerr-selfcheck",
+        "status": "unknown"
+      },
+      {
+        "detail": "reproduced=true 且 is_rtl_bug=true，触发强制波形分析",
+        "evidence": [],
+        "id": "R3.C1",
+        "name": "reproduced_and_rtl_bug",
+        "run": "min-control-nonuke-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "目标 PC 0x80000258 来源：cli:--target-pc",
+        "evidence": [
+          "cli:--target-pc=0x80000258",
+          "case/issue.json:failing_pc=0x80000254",
+          "issue/result text=0x800000f0"
+        ],
+        "id": "R3.C2",
+        "name": "target_pc_resolved",
+        "run": "min-control-nonuke-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "反汇编 case/programs/disasm/min-control-nonuke.disasm: 80000258:\t0003b603          \tld\ta2,0(t2)",
+        "evidence": [
+          "case/programs/disasm/min-control-nonuke.disasm"
+        ],
+        "id": "R3.C3",
+        "name": "target_pc_in_disasm",
+        "run": "min-control-nonuke-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "在 34 个波形事件中观察到目标 PC",
+        "evidence": [
+          "rob_commit@5618",
+          "rob_commit@5619",
+          "rob_commit@5620",
+          "rob_commit@5621",
+          "rob_commit@5622",
+          "rob_commit@5623",
+          "rob_commit@5624",
+          "rob_commit@5625"
+        ],
+        "id": "R3.C4",
+        "name": "target_pc_in_waveform",
+        "run": "min-control-nonuke-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "在 cycle 6874 观察到 mcause=0x13, mepc=0x80000258",
+        "evidence": [
+          "cycle=6874 mcause=0x13 mepc=0x80000258"
+        ],
+        "id": "R3.C5",
+        "name": "trap_mepc_matches_target",
+        "run": "min-control-nonuke-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "issue/日志未给出可映射到 CSR 的 RTL 实际值；深层微架构行为需人工按 07 文档复核",
+        "evidence": [],
+        "id": "R3.C6",
+        "name": "reported_actual_matches_waveform",
+        "run": "min-control-nonuke-selfcheck",
+        "status": "unknown"
+      },
+      {
+        "detail": "无自检 RESULT 行或波形 UART 信号不可用",
+        "evidence": [],
+        "id": "R3.C7",
+        "name": "uart_matches_run_result",
+        "run": "min-control-nonuke-selfcheck",
+        "status": "unknown"
+      },
+      {
+        "id": "R1.C8",
+        "name": "loadunit_corrupt_forward_nuke_dual_issue",
+        "run": "min-fwd-err-selfcheck",
+        "status": "pass",
+        "detail": "完整波形 cycle 6693：目标 load 在 inner_LoadUnit_2（pc=0x80000254，robIdx=101，lqIdx=23，vaddr/paddr=0x80500100）进入 s2，s2_fwd_frm_d_chan=1、s2_d_corrupt=1、s2_d_denied=0、s2_nuke=1、s2_exception=0、s2_exception_vec_19=0，但 s2_real_exception=1、s2_real_exceptionVec_19=1；cycle 6694 同一周期 s3_out_valid=1/io_ldout_valid=1（robIdx=101，exceptionVec_19=1，lqIdx=23，data=0x5a5a5a5a12345678，paddr=0x80500100）与 io_fast_rep_out_valid=1（robIdx=101，lqIdx=23）同时有效，io_lsq_ldin_valid=0。即 corrupt 转发错误只进入 s2_real_exceptionVec 而未进入 s2_exception，与 same-cycle nuke 并存时同时发生写回与 fast replay。",
+        "evidence": [
+          "run/wave_full/min-fwd-err-selfcheck.vcd@cycle=6682: inner_LoadUnit_2 s2_valid=1, s2_ready=1, s2_dcache_miss=1, robIdx=101, pc=0x80000254, fwd=0, corrupt=0, nuke=0, ex=0, rex=0, r19=0; next cycle io_ldout_valid=0, io_lsq_ldin_valid=1（冷 miss）",
+          "run/wave_full/min-fwd-err-selfcheck.vcd@cycle=6693: inner_LoadUnit_2 s2_valid=1, s2_ready=1, s2_fwd_frm_d_chan=1, s2_d_corrupt=1, s2_d_denied=0, s2_fwd_frm_d_chan_or_mshr=1, s2_nuke=1, s2_exception=0, s2_exception_vec_19=0, s2_real_exception=1, s2_real_exceptionVec_19=1, s2_dcache_miss=0, s2_mq_nack=0, robIdx_value=101, pc=0x80000254, lqIdx_value=23",
+          "run/wave_full/min-fwd-err-selfcheck.vcd@cycle=6694: s3_valid_last_REG=1, s3_out_valid=1, s3_safe_writeback=1, s3_fast_rep=1, s3_fast_rep_REG=1, s3_writeback_exception=1, s3_exception=1",
+          "run/wave_full/min-fwd-err-selfcheck.vcd@cycle=6694: io_ldout_valid=1 robIdx=101 exceptionVec_19=1 data=0x5a5a5a5a12345678 paddr=0x80500100 AND io_fast_rep_out_valid=1 robIdx=101; io_lsq_ldin_valid=0"
+        ]
+      },
+      {
+        "id": "R1.C9",
+        "name": "loadunit_replay_carries_exception_and_second_writeback",
+        "run": "min-fwd-err-selfcheck",
+        "status": "pass",
+        "detail": "重放的同一 uop 在 cycle 6696 携带 exceptionVec_19=1 重新进入 inner_LoadUnit_2 s2（s2_in_r_uop_exceptionVec_19=1、pc=0x80000254、robIdx=101），因此 s2_exception=1、s2_real_exception=1、s2_real_exceptionVec_19=1 且 s2_fwd_frm_d_chan=0、s2_nuke=0，不再触发 fast replay；cycle 6697 再次产生 io_ldout_valid=1（robIdx=101，exceptionVec_19=1，lqIdx=23），io_fast_rep_out_valid=0，io_lsq_ldin_valid=1。同一 ROB 表项被写回第二次。",
+        "evidence": [
+          "run/wave_full/min-fwd-err-selfcheck.vcd@cycle=6696: inner_LoadUnit_2 s2_valid=1, robIdx=101, pc=0x80000254, lqIdx=23, s2_in_r_uop_exceptionVec_19=1, s2_exception=1, s2_exception_vec_19=1, s2_real_exception=1, s2_real_exceptionVec_19=1, s2_d_corrupt=1, s2_fwd_frm_d_chan=0, s2_nuke=0",
+          "run/wave_full/min-fwd-err-selfcheck.vcd@cycle=6697: s3_valid_last_REG=1, s3_out_valid=1, s3_safe_writeback=1, s3_fast_rep=0, s3_writeback_exception=1, s3_exception=1",
+          "run/wave_full/min-fwd-err-selfcheck.vcd@cycle=6697: io_ldout_valid=1, io_ldout_bits_uop_robIdx_value=101, io_ldout_bits_uop_exceptionVec_19=1, io_ldout_bits_uop_lqIdx_value=23; io_fast_rep_out_valid=0; io_lsq_ldin_valid=1"
+        ]
+      },
+      {
+        "id": "R1.C10",
+        "name": "rob_uopnum_wrap_and_never_commit",
+        "run": "min-fwd-err-selfcheck",
+        "status": "pass",
+        "detail": "ROB 表项 101（pc=0x80000254）在两次写回后 7 位 uopNum 由 1→0→127 回绕：cycle 6674 valid=1/uopNum=1/stdWritebacked=1/needFlush=0；cycle 6696 uopNum 1→0 且 needFlush=1；cycle 6699 uopNum→127；此后直到 cycle 10055 保持 valid=1、uopNum=127、needFlush=1、stdWritebacked=1，永不满足 isWritebacked。ROB deqPtrVec_0_value 在 cycle 6871 到 101 后停滞，最后一次 io_commits_commitValid 脉冲在 cycle 6870（slot0 pc=0x80000250），此后到 10055 无任何 commitValid 脉冲，io_headNotReady=1，io_commits_info_0_debug_pc=0x80000254；核心挂起。日志同时只有 A 04 而无 trap/E 输出，10,000 周期上限 pc=0x800000f0、instrCnt=395。",
+        "evidence": [
+          "run/wave_full/min-fwd-err-selfcheck.vcd@cycle=6674: robEntries_101_valid=1, robEntries_101_uopNum=1, robEntries_101_stdWritebacked=1, robEntries_101_needFlush=0, debug_pc=0x80000254",
+          "run/wave_full/min-fwd-err-selfcheck.vcd@cycle=6696: robEntries_101_uopNum 1->0, needFlush 0->1; @cycle=6699: uopNum->127",
+          "run/wave_full/min-fwd-err-selfcheck.vcd@cycle=6699..10055: robEntries_101_valid=1, uopNum=127, needFlush=1, stdWritebacked=1, pc=0x80000254",
+          "run/wave_full/min-fwd-err-selfcheck.vcd@cycle=6871..10055: deqPtrVec_0_value=101, io_headNotReady=1, io_commits_commitValid_0..7=0; last commit strobe cycle 6870 (slot0 debug_pc=0x80000250, deqPtrVec_0_value=100)",
+          "run/runs/min-fwd-err-selfcheck/emu.log: S / R / A 04 0017d3; no trap or E; Core 0: EXCEEDING CYCLE/INSTR LIMIT at pc = 0x800000f0; instrCnt=395, cycleCnt=10,000"
+        ]
+      },
+      {
+        "id": "R2.C8",
+        "name": "noerr_nuke_only_fast_replay_without_exception",
+        "run": "min-control-noerr-selfcheck",
+        "status": "pass",
+        "detail": "NOINJ 对照中同一地址 load（pc=0x80000228，robIdx=91）在 cycle 6569 出现 s2_fwd_frm_d_chan=1、s2_d_corrupt=0、s2_nuke=1，但 s2_exception=0、s2_real_exception=0、s2_real_exceptionVec_19=0；cycle 6570 只产生 io_fast_rep_out_valid=1，io_ldout_valid=0、io_lsq_ldin_valid=0。即只有 nuke 无 corrupt 时仅触发 fast replay，无异常写回。",
+        "evidence": [
+          "run/wave_full/min-control-noerr-selfcheck.vcd@cycle=6569: inner_LoadUnit_2 s2_valid=1, s2_fwd_frm_d_chan=1, s2_d_corrupt=0, s2_nuke=1, s2_exception=0, s2_real_exception=0, s2_real_exceptionVec_19=0, robIdx=91, pc=0x80000228",
+          "run/wave_full/min-control-noerr-selfcheck.vcd@cycle=6570: io_fast_rep_out_valid=1, io_ldout_valid=0, io_lsq_ldin_valid=0"
+        ]
+      },
+      {
+        "id": "R2.C9",
+        "name": "noerr_single_normal_writeback_and_commit",
+        "run": "min-control-noerr-selfcheck",
+        "status": "pass",
+        "detail": "无 corrupt 对照重放后（cycle 6572 robIdx=91 再次 s2）最终仅有一次正常写回：约 cycle 6747 io_ldout_valid=1、exceptionVec_19=0、io_lsq_ldin_valid=1；ROB 表项 91 的 uopNum 在 cycle 6749 由 1→0（仅一次递减），未见 127 回绕，cycle 6749 commitValid_0=1 提交 pc=0x80000228，cycle 6750 表项 valid=0；程序以 E 000 000 / HIT GOOD TRAP at pc=0x800001a8 完成（494 instr / 7456 cycle）。",
+        "evidence": [
+          "run/wave_full/min-control-noerr-selfcheck.vcd@cycle=6747: io_ldout_valid=1, io_ldout_bits_uop_robIdx_value=91, io_ldout_bits_uop_exceptionVec_19=0, io_lsq_ldin_valid=1",
+          "run/wave_full/min-control-noerr-selfcheck.vcd@cycle=6749: robEntries_91_uopNum 1->0; io_commits_commitValid_0=1, io_commits_info_0_debug_pc=0x80000228",
+          "run/wave_full/min-control-noerr-selfcheck.vcd@cycle=6750: robEntries_91_valid=0",
+          "run/runs/min-control-noerr-selfcheck/emu.log: S / R / A 04 001758 / E 000 000; HIT GOOD TRAP at pc = 0x800001a8; instrCnt=494, cycleCnt=7,456"
+        ]
+      },
+      {
+        "id": "R3.C8",
+        "name": "nonuke_corrupt_forward_without_nuke_single_exception_writeback",
+        "run": "min-control-nonuke-selfcheck",
+        "status": "pass",
+        "detail": "NONUKE 对照（store 写 Y_4+8 与 load 不重叠）中目标 load（pc=0x80000258，robIdx=102）在 cycle 6691 出现 s2_fwd_frm_d_chan=1、s2_d_corrupt=1、s2_real_exception=1、s2_real_exceptionVec_19=1，但 s2_nuke=0；cycle 6692 只产生一次 io_ldout_valid=1（robIdx=102，exceptionVec_19=1）及 io_lsq_ldin_valid=1，io_fast_rep_out_valid=0。即只有 corrupt 转发无 nuke 时仅一次异常写回，不产生 fast replay。",
+        "evidence": [
+          "run/wave_full/min-control-nonuke-selfcheck.vcd@cycle=6691: inner_LoadUnit_2 s2_valid=1, s2_fwd_frm_d_chan=1, s2_d_corrupt=1, s2_nuke=0, s2_exception=0, s2_real_exception=1, s2_real_exceptionVec_19=1, robIdx=102, pc=0x80000258",
+          "run/wave_full/min-control-nonuke-selfcheck.vcd@cycle=6692: io_ldout_valid=1, io_ldout_bits_uop_robIdx_value=102, io_ldout_bits_uop_exceptionVec_19=1; io_fast_rep_out_valid=0; io_lsq_ldin_valid=1"
+        ]
+      },
+      {
+        "id": "R3.C9",
+        "name": "nonuke_no_wrap_exception_redirect_and_completion",
+        "run": "min-control-nonuke-selfcheck",
+        "status": "pass",
+        "detail": "ROB 表项 102（pc=0x80000258）的 uopNum 仅在 cycle 6694 由 1→0 一次递减，未出现 127 回绕；cycle 6870 ROB 产生异常重定向 io_exception_valid=1、exceptionVec_19=1、instr=0x3b603（ld a2,0(t2)）、redirect robIdx=102；cycle 6872 表项 102 valid=0 被冲刷；trap handler 在 pc=0x80000340 提交，日志打印 tE 001 000 并 HIT GOOD TRAP at pc=0x800001d8（518 instr / 7727 cycle）。",
+        "evidence": [
+          "run/wave_full/min-control-nonuke-selfcheck.vcd@cycle=6672: robEntries_102_valid=1, uopNum=1, debug_pc=0x80000258",
+          "run/wave_full/min-control-nonuke-selfcheck.vcd@cycle=6694: robEntries_102_uopNum 1->0, needFlush=1; no further decrement or wrap",
+          "run/wave_full/min-control-nonuke-selfcheck.vcd@cycle=6870: io_exception_valid=1, exceptionVec_19=1, exception_bits_instr=0x3b603, io_redirect_valid=1, robIdx_value=102; @cycle=6872 robEntries_102_valid=0",
+          "run/wave_full/min-control-nonuke-selfcheck.vcd@cycle=6874: CSR mcause=0x13, mepc=0x80000258, mtval=0x80500100",
+          "run/runs/min-control-nonuke-selfcheck/emu.log: S / R / A 04 0017d3 / tE 001 000; HIT GOOD TRAP at pc = 0x800001d8; instrCnt=518, cycleCnt=7,727"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "contradictions": [],
+    "unverified": [],
+    "verdict": "consistent"
+  },
+  "clock": "TOP.clock",
+  "covered": {
+    "programs": [
+      "min-fwd-err.bin",
+      "min-control-noerr.bin",
+      "min-control-nonuke.bin"
+    ],
+    "signals": [
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+      "TOP.SimTop.difftest_uart_out_ch[7:0]",
+      "TOP.SimTop.difftest_uart_out_valid",
+      "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_valid",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]",
+      "TOP.clock"
+    ],
+    "time_windows": [
+      {
+        "end_cycle": 7178,
+        "end_time": 14356,
+        "run": "min-fwd-err-selfcheck",
+        "start_cycle": 5468,
+        "start_time": 10936
+      },
+      {
+        "end_cycle": 7285,
+        "end_time": 14570,
+        "run": "min-control-noerr-selfcheck",
+        "start_cycle": 5348,
+        "start_time": 10696
+      },
+      {
+        "end_cycle": 7302,
+        "end_time": 14604,
+        "run": "min-control-nonuke-selfcheck",
+        "start_cycle": 5468,
+        "start_time": 10936
+      }
+    ]
+  },
+  "disasm": "case/programs/disasm/min-fwd-err.disasm",
+  "findings": [
+    {
+      "claim": "[min-fwd-err-selfcheck] 目标 PC 0x80000254 在波形中被观察到",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 5618,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+          "value": "0x80000254"
+        },
+        {
+          "cycle": 5619,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+          "value": "0x80000254"
+        },
+        {
+          "cycle": 5620,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+          "value": "0x80000254"
+        },
+        {
+          "cycle": 5621,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+          "value": "0x80000254"
+        },
+        {
+          "cycle": 5622,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x80000254"
+        },
+        {
+          "cycle": 5623,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x80000254"
+        },
+        {
+          "cycle": 5624,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x80000254"
+        },
+        {
+          "cycle": 5625,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x80000254"
+        },
+        {
+          "cycle": 5626,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x80000254"
+        },
+        {
+          "cycle": 5627,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x80000254"
+        },
+        {
+          "cycle": 5628,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x80000254"
+        },
+        {
+          "cycle": 5629,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x80000254"
+        }
+      ],
+      "id": "R1.W1",
+      "run": "min-fwd-err-selfcheck"
+    },
+    {
+      "claim": "[min-fwd-err-selfcheck] 目标 PC 与反汇编指令对应",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 5618,
+          "detail": "ld\ta2,0(t2)",
+          "signal": "disasm",
+          "value": "0003b603"
+        }
+      ],
+      "id": "R1.W4",
+      "run": "min-fwd-err-selfcheck"
+    },
+    {
+      "claim": "[min-control-noerr-selfcheck] 目标 PC 0x80000228 在波形中被观察到",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 5498,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+          "value": "0x80000228"
+        },
+        {
+          "cycle": 5499,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x80000228"
+        },
+        {
+          "cycle": 5500,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x80000228"
+        },
+        {
+          "cycle": 5501,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x80000228"
+        },
+        {
+          "cycle": 5502,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x80000228"
+        },
+        {
+          "cycle": 5503,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x80000228"
+        },
+        {
+          "cycle": 5504,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x80000228"
+        },
+        {
+          "cycle": 5505,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x80000228"
+        },
+        {
+          "cycle": 5506,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x80000228"
+        },
+        {
+          "cycle": 5577,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+          "value": "0x80000228"
+        },
+        {
+          "cycle": 5578,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+          "value": "0x80000228"
+        },
+        {
+          "cycle": 5579,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+          "value": "0x80000228"
+        }
+      ],
+      "id": "R2.W1",
+      "run": "min-control-noerr-selfcheck"
+    },
+    {
+      "claim": "[min-control-noerr-selfcheck] 目标 PC 与反汇编指令对应",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 5498,
+          "detail": "ld\ta2,0(t2)",
+          "signal": "disasm",
+          "value": "0003b603"
+        }
+      ],
+      "id": "R2.W4",
+      "run": "min-control-noerr-selfcheck"
+    },
+    {
+      "claim": "[min-control-nonuke-selfcheck] 目标 PC 0x80000258 在波形中被观察到",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 5618,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+          "value": "0x80000258"
+        },
+        {
+          "cycle": 5619,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+          "value": "0x80000258"
+        },
+        {
+          "cycle": 5620,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+          "value": "0x80000258"
+        },
+        {
+          "cycle": 5621,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+          "value": "0x80000258"
+        },
+        {
+          "cycle": 5622,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x80000258"
+        },
+        {
+          "cycle": 5623,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x80000258"
+        },
+        {
+          "cycle": 5624,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x80000258"
+        },
+        {
+          "cycle": 5625,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x80000258"
+        },
+        {
+          "cycle": 5626,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x80000258"
+        },
+        {
+          "cycle": 5627,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x80000258"
+        },
+        {
+          "cycle": 5628,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x80000258"
+        },
+        {
+          "cycle": 5629,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x80000258"
+        }
+      ],
+      "id": "R3.W1",
+      "run": "min-control-nonuke-selfcheck"
+    },
+    {
+      "claim": "[min-control-nonuke-selfcheck] 约在目标指令窗口内观察到 trap/CSR 状态更新",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 6874,
+          "signal": "csr.mcause,mepc,mstatus,mtval",
+          "value": "hstatus=0x200000000, mcause=0x13, mepc=0x80000258, mstatus=0x40a00001800, mtval=0x80500100, mtvec=0x80000340, privilegeMode=0x3, sstatus=0x200000000, vsscratch=0x2d7247cc4ea9cf65, vsstatus=0x200000000"
+        },
+        {
+          "cycle": 7002,
+          "signal": "csr.mepc",
+          "value": "hstatus=0x200000000, mcause=0x13, mepc=0x8000025c, mstatus=0x40a00001800, mtval=0x80500100, mtvec=0x80000340, privilegeMode=0x3, sstatus=0x200000000, vsscratch=0x2d7247cc4ea9cf65, vsstatus=0x200000000"
+        }
+      ],
+      "id": "R3.W2",
+      "run": "min-control-nonuke-selfcheck"
+    },
+    {
+      "claim": "[min-control-nonuke-selfcheck] 目标 PC 与反汇编指令对应",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 5618,
+          "detail": "ld\ta2,0(t2)",
+          "signal": "disasm",
+          "value": "0003b603"
+        }
+      ],
+      "id": "R3.W4",
+      "run": "min-control-nonuke-selfcheck"
+    },
+    {
+      "id": "R1.W5",
+      "run": "min-fwd-err-selfcheck",
+      "confidence": "high",
+      "claim": "[min-fwd-err] corrupt 转发与 same-cycle nuke 同时发生时，LoadUnit 将错误只放进 s2_real_exceptionVec 未放进 s2_exception，并在同一周期同时写回与 fast replay",
+      "evidence": [
+        {
+          "cycle": 6693,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.s2_d_corrupt",
+          "value": "1",
+          "detail": "s2_fwd_frm_d_chan=1, s2_d_denied=0, s2_nuke=1, s2_exception=0, s2_exception_vec_19=0, s2_real_exception=1, s2_real_exceptionVec_19=1, robIdx=101, pc=0x80000254"
+        },
+        {
+          "cycle": 6694,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.io_ldout_valid",
+          "value": "1",
+          "detail": "io_ldout_bits_uop_robIdx_value=101, exceptionVec_19=1; simultaneously io_fast_rep_out_valid=1 robIdx=101; io_lsq_ldin_valid=0"
+        }
+      ]
+    },
+    {
+      "id": "R1.W6",
+      "run": "min-fwd-err-selfcheck",
+      "confidence": "high",
+      "claim": "[min-fwd-err] 重放的 uop 携带 exceptionVec_19，第二次进入 s2 时 s2_exception=1 不再重放，但再次写回同一 ROB 表项",
+      "evidence": [
+        {
+          "cycle": 6696,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.s2_in_r_uop_exceptionVec_19",
+          "value": "1",
+          "detail": "s2_exception=1, s2_real_exception=1, s2_real_exceptionVec_19=1, s2_d_corrupt=1, s2_fwd_frm_d_chan=0, s2_nuke=0, robIdx=101, pc=0x80000254"
+        },
+        {
+          "cycle": 6697,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.io_ldout_valid",
+          "value": "1",
+          "detail": "io_ldout_bits_uop_robIdx_value=101, exceptionVec_19=1; io_fast_rep_out_valid=0; io_lsq_ldin_valid=1"
+        }
+      ]
+    },
+    {
+      "id": "R1.W7",
+      "run": "min-fwd-err-selfcheck",
+      "confidence": "high",
+      "claim": "[min-fwd-err] 两次写回使 ROB 表项 101 的 7 位 uopNum 由 1 下溢回绕为 127，表项永不提交、deqPtr 停滞，核心挂起",
+      "evidence": [
+        {
+          "cycle": 6696,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.robEntries_101_uopNum[6:0]",
+          "value": "0",
+          "detail": "was 1 at cycle 6674; needFlush 0->1"
+        },
+        {
+          "cycle": 6699,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.robEntries_101_uopNum[6:0]",
+          "value": "127",
+          "detail": "valid=1, needFlush=1, stdWritebacked=1 through cycle 10055; pc=0x80000254"
+        },
+        {
+          "cycle": 6871,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.deqPtrVec_0_value[7:0]",
+          "value": "101",
+          "detail": "stuck at 101 through cycle 10055; last io_commits_commitValid strobe at cycle 6870; io_headNotReady=1 thereafter"
+        }
+      ]
+    },
+    {
+      "id": "R2.W5",
+      "run": "min-control-noerr-selfcheck",
+      "confidence": "high",
+      "claim": "[min-control-noerr] 仅 nuke 无 corrupt 时只触发 fast replay，随后单次正常写回并提交完成，无双重写回或 uopNum 回绕",
+      "evidence": [
+        {
+          "cycle": 6569,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.s2_d_corrupt",
+          "value": "0",
+          "detail": "s2_fwd_frm_d_chan=1, s2_nuke=1, s2_exception=0, s2_real_exception=0, s2_real_exceptionVec_19=0, robIdx=91, pc=0x80000228"
+        },
+        {
+          "cycle": 6570,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.io_fast_rep_out_valid",
+          "value": "1",
+          "detail": "io_ldout_valid=0, io_lsq_ldin_valid=0"
+        },
+        {
+          "cycle": 6749,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.robEntries_91_uopNum[6:0]",
+          "value": "0",
+          "detail": "single decrement 1->0; io_commits_commitValid_0=1 pc=0x80000228; valid->0 at 6750"
+        }
+      ]
+    },
+    {
+      "id": "R3.W5",
+      "run": "min-control-nonuke-selfcheck",
+      "confidence": "high",
+      "claim": "[min-control-nonuke] 仅 corrupt 转发无 nuke 时仅一次异常写回并产生 cause 19 trap 重定向，ROB 无回绕并正常完成",
+      "evidence": [
+        {
+          "cycle": 6691,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.s2_nuke",
+          "value": "0",
+          "detail": "s2_fwd_frm_d_chan=1, s2_d_corrupt=1, s2_real_exception=1, s2_real_exceptionVec_19=1, robIdx=102, pc=0x80000258"
+        },
+        {
+          "cycle": 6692,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.io_ldout_valid",
+          "value": "1",
+          "detail": "robIdx=102, exceptionVec_19=1; io_fast_rep_out_valid=0; io_lsq_ldin_valid=1"
+        },
+        {
+          "cycle": 6870,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_exception_valid",
+          "value": "1",
+          "detail": "exceptionVec_19=1, instr=0x3b603, redirect robIdx=102; entry 102 flushed at 6872; CSR mcause=0x13/mepc=0x80000258 at 6874; good trap at 0x800001d8"
+        }
+      ]
+    }
+  ],
+  "full_waveforms": [
+    {
+      "bytes": 1916546283,
+      "complete": true,
+      "delivery_included": false,
+      "emu_sha256": "87cef6a82b9c2fd27c0783272c51960ce2c8a5491a0150e0ed07b6f757c864b0",
+      "format": "vcd",
+      "path": "run/wave_full/min-fwd-err-selfcheck.vcd",
+      "program": "min-fwd-err.bin",
+      "purged": true,
+      "run": "min-fwd-err-selfcheck",
+      "sha256": "37db9eab4228f553e121a5001b96ce35885bb3fde9b3c70fec8125b957efda41",
+      "source_run": "run/runs/min-fwd-err-selfcheck/emu.log",
+      "purged_at": "2026-12-23T12:07:55+08:00",
+      "purge_reason": "analysis_and_report_complete"
+    },
+    {
+      "bytes": 1510918346,
+      "complete": true,
+      "delivery_included": false,
+      "emu_sha256": "87cef6a82b9c2fd27c0783272c51960ce2c8a5491a0150e0ed07b6f757c864b0",
+      "format": "vcd",
+      "path": "run/wave_full/min-control-noerr-selfcheck.vcd",
+      "program": "min-control-noerr.bin",
+      "purged": true,
+      "run": "min-control-noerr-selfcheck",
+      "sha256": "c9a0d622d5dae061dc94ea9bee3b31ff96c7db3f40a5cad068f8cd5e96eb0ea3",
+      "source_run": "run/runs/min-control-noerr-selfcheck/emu.log",
+      "purged_at": "2026-12-23T12:07:55+08:00",
+      "purge_reason": "analysis_and_report_complete"
+    },
+    {
+      "bytes": 1566760551,
+      "complete": true,
+      "delivery_included": false,
+      "emu_sha256": "87cef6a82b9c2fd27c0783272c51960ce2c8a5491a0150e0ed07b6f757c864b0",
+      "format": "vcd",
+      "path": "run/wave_full/min-control-nonuke-selfcheck.vcd",
+      "program": "min-control-nonuke.bin",
+      "purged": true,
+      "run": "min-control-nonuke-selfcheck",
+      "sha256": "b78f2531b98546176bff3dc4871da72ef7ec5c73f89c4483350d8ebea5baf44a",
+      "source_run": "run/runs/min-control-nonuke-selfcheck/emu.log",
+      "purged_at": "2026-12-23T12:07:55+08:00",
+      "purge_reason": "analysis_and_report_complete"
+    }
+  ],
+  "generated_at": "2026-12-23T12:04:29+08:00",
+  "issue_id": 7108,
+  "not_covered": [
+    "已分析所选全部 3 个 run；除自动 C1-C7 外，人工读取了 inner_LoadUnit_0/1/2 的 s2 转发/corrupt/nuke/exception/fast_rep/ldout 信号、ROB 表项与 deqPtr/commitValid/exception 信号",
+    "自动 C5/C6/C7 在非 trap/非 UART 序列上不适用（R3 的 trap CSR 由 C5 自动命中）；一致性结论基于人工检查 R1.C8-R1.C10、R2.C8-R2.C9、R3.C8-R3.C9 的完整波形证据，不使用 unknown 项",
+    "原始附件三个全尺寸程序 fwd-err.bin/control-noerr.bin/control-nonuke.bin 未在本包运行（700000/188097/211437 周期，完整 VCD 成本过高）；issue 原始波形表与日志作为输入证据，最小程序保留相同 attempt 4 地址与相对时序并验证同一 LoadUnit 机制",
+    "关键窗口为选定信号的派生 VCD；完整波形位于 run/wave_full/，分析/报告完成后清理并保留元数据，不随 deliver 交付"
+  ],
+  "notes": [
+    "人工深度追踪使用 wavekit VcdReader 读取 run/wave_full 中完整 VCD；目标 load 所在 LoadUnit 为 TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2（memBlock 共有 inner_LoadUnit_0/1/2 三个实例，扫描需覆盖全部），ROB 层级为 TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob，时钟为 TOP.clock 上升沿采样。",
+    "ROB 提交证据使用真实脉冲信号 io_commits_commitValid_0..7 与 deqPtrVec_0_value；io_commits_isCommit 在波形中恒为 1，io_commits_info_*_commit_v/walk_v 为被 head 取到的调试信息字段，不能当作提交脉冲。",
+    "三组波形在结构上复现 issue 原始波形表：min-fwd-err cycle 6693 对应 s2_fwd_frm_d_chan=1/s2_d_corrupt=1/s2_nuke=1/s2_real_exception=1/s2_exception=0，cycle 6694 对应 io_ldout + io_fast_rep_out 同周期有效，cycle 6696 重放携带 exceptionVec_19，cycle 6697 二次 io_ldout，ROB 101 uopNum 1->0->127 且不再提交。",
+    "两个控制程序分解合取条件：min-control-noerr 去掉 corrupt 注入后仅 nuke 触发 fast replay，最终单次正常写回并提交；min-control-nonuke 保留 corrupt 但令 store 写 Y_4+8 不与 load 重叠，仅单次异常写回并走 cause 19 trap 后完成。"
+  ],
+  "programs": [
+    "min-fwd-err.bin",
+    "min-control-noerr.bin",
+    "min-control-nonuke.bin"
+  ],
+  "run_targets": [
+    {
+      "run": "min-fwd-err-selfcheck",
+      "target_pc": "0x80000254"
+    },
+    {
+      "run": "min-control-noerr-selfcheck",
+      "target_pc": "0x80000228"
+    },
+    {
+      "run": "min-control-nonuke-selfcheck",
+      "target_pc": "0x80000258"
+    }
+  ],
+  "sampling_edge": "posedge",
+  "schema_version": 2,
+  "source_runs": [
+    "run/runs/min-fwd-err-selfcheck/emu.log",
+    "run/runs/min-control-noerr-selfcheck/emu.log",
+    "run/runs/min-control-nonuke-selfcheck/emu.log"
+  ],
+  "status": "pass",
+  "target_candidates": [
+    {
+      "source": "cli:--target-pc",
+      "value": "0x80000254"
+    },
+    {
+      "source": "issue/result text",
+      "value": "0x800000f0"
+    },
+    {
+      "source": "cli:--target-pc",
+      "value": "0x80000228"
+    },
+    {
+      "source": "case/issue.json:failing_pc",
+      "value": "0x80000254"
+    },
+    {
+      "source": "cli:--target-pc",
+      "value": "0x80000258"
+    }
+  ],
+  "target_instruction": "ld\ta2,0(t2)",
+  "target_pc": "0x80000254",
+  "tool": {
+    "name": "wavekit",
+    "version": "0.8.3"
+  },
+  "wave_policy_version": 1,
+  "window_waveforms": [
+    {
+      "bytes": 92654,
+      "derived": true,
+      "format": "vcd",
+      "notes": "selected-signal window derived from full waveform using wavekit; not a binary truncation of the full file",
+      "path": "run/wave/min-fwd-err-selfcheck_window.vcd",
+      "run": "min-fwd-err-selfcheck",
+      "sha256": "3130432213eb6f77a3e89f3865ae0e2f4cb4397b522554e3515590cbffd2b3bd",
+      "signals": [
+        "TOP.clock",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+        "TOP.SimTop.difftest_uart_out_ch[7:0]",
+        "TOP.SimTop.difftest_uart_out_valid",
+        "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_valid",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]"
+      ],
+      "source_full": "run/wave_full/min-fwd-err-selfcheck.vcd",
+      "source_full_sha256": "37db9eab4228f553e121a5001b96ce35885bb3fde9b3c70fec8125b957efda41",
+      "source_run": "run/runs/min-fwd-err-selfcheck/emu.log",
+      "window": {
+        "end_cycle": 7178,
+        "end_time": 14356,
+        "start_cycle": 5468,
+        "start_time": 10936
+      }
+    },
+    {
+      "bytes": 121022,
+      "derived": true,
+      "format": "vcd",
+      "notes": "selected-signal window derived from full waveform using wavekit; not a binary truncation of the full file",
+      "path": "run/wave/min-control-noerr-selfcheck_window.vcd",
+      "run": "min-control-noerr-selfcheck",
+      "sha256": "1f7d9cf90185d854ea1af0da3863ce90848cef2be8f9fa25d5506605605977c6",
+      "signals": [
+        "TOP.clock",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+        "TOP.SimTop.difftest_uart_out_ch[7:0]",
+        "TOP.SimTop.difftest_uart_out_valid",
+        "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_valid",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]"
+      ],
+      "source_full": "run/wave_full/min-control-noerr-selfcheck.vcd",
+      "source_full_sha256": "c9a0d622d5dae061dc94ea9bee3b31ff96c7db3f40a5cad068f8cd5e96eb0ea3",
+      "source_run": "run/runs/min-control-noerr-selfcheck/emu.log",
+      "window": {
+        "end_cycle": 7285,
+        "end_time": 14570,
+        "start_cycle": 5348,
+        "start_time": 10696
+      }
+    },
+    {
+      "bytes": 116060,
+      "derived": true,
+      "format": "vcd",
+      "notes": "selected-signal window derived from full waveform using wavekit; not a binary truncation of the full file",
+      "path": "run/wave/min-control-nonuke-selfcheck_window.vcd",
+      "run": "min-control-nonuke-selfcheck",
+      "sha256": "631a84b4a410b4086b209397374e27e8bd451bbc766894e547b251c7076b1894",
+      "signals": [
+        "TOP.clock",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+        "TOP.SimTop.difftest_uart_out_ch[7:0]",
+        "TOP.SimTop.difftest_uart_out_valid",
+        "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_valid",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]"
+      ],
+      "source_full": "run/wave_full/min-control-nonuke-selfcheck.vcd",
+      "source_full_sha256": "b78f2531b98546176bff3dc4871da72ef7ec5c73f89c4483350d8ebea5baf44a",
+      "source_run": "run/runs/min-control-nonuke-selfcheck/emu.log",
+      "window": {
+        "end_cycle": 7302,
+        "end_time": 14604,
+        "start_cycle": 5468,
+        "start_time": 10936
+      }
+    }
+  ]
+}

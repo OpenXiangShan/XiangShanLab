@@ -1,0 +1,162 @@
+{
+  "exit_code": 0,
+  "timed_out": false,
+  "timeout_seconds": 3600.0,
+  "startup_error": false,
+  "duration_seconds": 42.603,
+  "outcome": "good_trap",
+  "base_outcome": "good_trap",
+  "events": [
+    {
+      "line": 1,
+      "text": "RESULT: HGEIP_BEFORE=0000000000000006 VSTOPEI_G1_BEFORE=0000000000050005 VSTOPEI_G2_BEFORE=0000000000060006 HGEIP_AFTER=0000000000000000 VSTOPEI_G2_AFTER=0000000000000000 TRAPS=0000000000000000 STATUS=BROADCAST_REPRODUCED"
+    },
+    {
+      "line": 1611,
+      "text": "[PERF ][time=               18899] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    6"
+    },
+    {
+      "line": 6164,
+      "text": "[PERF ][time=               18899] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+    },
+    {
+      "line": 29892,
+      "text": "Core  0's Commit SHA is: 03a8829232, dirty: 0"
+    },
+    {
+      "line": 29895,
+      "text": "Core 0: HIT GOOD TRAP at pc = 0x8000025c"
+    },
+    {
+      "line": 29896,
+      "text": "Core-0 instrCnt = 2,533, cycleCnt = 18,894, IPC = 0.134064"
+    }
+  ],
+  "diffs": [],
+  "assertions": [],
+  "metrics": {
+    "instrCnt": 2533,
+    "cycleCnt": 18894,
+    "terminal_event": "HIT GOOD TRAP",
+    "pc": "0x8000025c"
+  },
+  "selfcheck": {
+    "expected": {
+      "regexes": [
+        "^RESULT: HGEIP_BEFORE=0000000000000006 VSTOPEI_G1_BEFORE=0000000000050005 VSTOPEI_G2_BEFORE=0000000000060006 HGEIP_AFTER=0{16} VSTOPEI_G2_AFTER=0{16} TRAPS=0{16} STATUS=BROADCAST_REPRODUCED$"
+      ],
+      "forbidden_regexes": [
+        "CHECK_FAILED|TIMEOUT|NO_BROADCAST"
+      ],
+      "outcomes": [
+        "good_trap"
+      ],
+      "selfcheck_mismatch": false
+    },
+    "observed": {
+      "matched_regexes": [
+        "^RESULT: HGEIP_BEFORE=0000000000000006 VSTOPEI_G1_BEFORE=0000000000050005 VSTOPEI_G2_BEFORE=0000000000060006 HGEIP_AFTER=0{16} VSTOPEI_G2_AFTER=0{16} TRAPS=0{16} STATUS=BROADCAST_REPRODUCED$"
+      ],
+      "missing_regexes": [],
+      "forbidden_hits": [],
+      "outcome": "good_trap"
+    },
+    "expected_mismatch": false,
+    "matches_expected": true
+  },
+  "command": [
+    "artifacts/emulator/emu-03a882923215fff16c35e1b2faaf67af9561ee3b",
+    "-i",
+    "case/programs/bin/repro_imsic_vstopei_claim_broadcast.bin",
+    "--no-diff",
+    "--ram-size=256MB",
+    "-I",
+    "100000",
+    "-C",
+    "60000",
+    "--dump-wave-full",
+    "--wave-path=run/wave_full/repro_imsic_vstopei_claim_broadcast.bin-selfcheck-v2.vcd"
+  ],
+  "emu": {
+    "target": "emu-03a882923215fff16c35e1b2faaf67af9561ee3b",
+    "sha": "03a882923215fff16c35e1b2faaf67af9561ee3b",
+    "config": "DefaultConfig",
+    "cores": "1",
+    "threads": "16",
+    "trace": "vcd",
+    "trace_kind": "vcd",
+    "difftest": "1",
+    "chiseldb": "1",
+    "status": "matched",
+    "build_status": "done",
+    "path": "artifacts/emulator/emu-03a882923215fff16c35e1b2faaf67af9561ee3b",
+    "log_path": "artifacts/emulator/build.log",
+    "size_bytes": 285444584,
+    "sha256": "94680c3717ca1bce61711e0f68aba1101c7a40129e9944dea60f88a6bcff16de",
+    "embedded_commit": "03a8829232",
+    "marker_status": "matched",
+    "marker_expected": true,
+    "log_config": "DefaultConfig",
+    "log_cores": "1",
+    "log_has_rc0": true,
+    "source": "shared artifacts/emu/index.json verified row (artifact:03a882923215/DefaultConfig-c1-tvcd-th16-db1-ci0-d1); copied build binary and build log into package",
+    "note": "Shared index row is verified; build.log records DefaultConfig / 1 core / vcd trace build; embedded marker 03a8829232 dirty=0; SHA256 verified.",
+    "required_commit": "03a882923215fff16c35e1b2faaf67af9561ee3b",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "observed_commit": "03a8829232",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "commit_verified": true,
+    "config_verified": true,
+    "config_match": true
+  },
+  "verified_sha256": "94680c3717ca1bce61711e0f68aba1101c7a40129e9944dea60f88a6bcff16de",
+  "verified_embedded_commit": "03a8829232",
+  "reference": null,
+  "program": "case/programs/bin/repro_imsic_vstopei_claim_broadcast.bin",
+  "log": "run/runs/repro_imsic_vstopei_claim_broadcast.bin-selfcheck-v2/emu.log",
+  "env": {},
+  "wave_policy_version": 1,
+  "wave": {
+    "policy_version": 1,
+    "required": true,
+    "status": "captured",
+    "trace_supported": true,
+    "trace_info": {
+      "supported": true,
+      "format": "vcd",
+      "vcd": true,
+      "fst": false
+    },
+    "full": {
+      "path": "run/wave_full/repro_imsic_vstopei_claim_broadcast.bin-selfcheck-v2.vcd",
+      "run_relative_path": "repro_imsic_vstopei_claim_broadcast.bin-selfcheck-v2.vcd",
+      "package_path": "run/wave_full/repro_imsic_vstopei_claim_broadcast.bin-selfcheck-v2.vcd",
+      "format": "vcd",
+      "capture_command": [
+        "artifacts/emulator/emu-03a882923215fff16c35e1b2faaf67af9561ee3b",
+        "-i",
+        "case/programs/bin/repro_imsic_vstopei_claim_broadcast.bin",
+        "--no-diff",
+        "--ram-size=256MB",
+        "-I",
+        "100000",
+        "-C",
+        "60000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/repro_imsic_vstopei_claim_broadcast.bin-selfcheck-v2.vcd"
+      ],
+      "bytes": 3782507736,
+      "sha256": "4b5105a7663b4646de895b3561fdaee5b461730d4d03c6cdd2e3b96a332bf5ce",
+      "complete": true,
+      "truncated": false,
+      "purged": true,
+      "purged_at": "2026-12-24T07:25:07+08:00",
+      "purge_reason": "analysis_and_report_complete"
+    },
+    "purged": true,
+    "purged_at": "2026-12-24T07:25:07+08:00",
+    "purge_reason": "analysis_and_report_complete"
+  }
+}

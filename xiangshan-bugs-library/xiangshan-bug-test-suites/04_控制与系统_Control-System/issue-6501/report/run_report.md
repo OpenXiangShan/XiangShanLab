@@ -1,11 +1,28 @@
 # #6501 `csrw minstret, X` followed by `csrr` reads X+1 · reproduced
 
-## 结论摘要
+**结论摘要**
 
 - 判定：`reproduced`；`reproduced=true`；`program_reproduced=true`；`is_rtl_bug=true`；`deliver=true`
 - RTL commit：`2acbf327cf7fb514593acc00d4c41117ec499e08`（`origin/kunminghu-v2`）；CONFIG：`DefaultConfig`；NUM_CORES：`1`（推断，见下）
 - 参考模型：`selfcheck`（带明确 `RESULT: BUG minstret=X+1` 期望签名；NEMU 存在相同 X+1 偏差且 difftest 不比较 `minstret`，规范参考为 RISC-V Privileged v20260120 与 issue 引用的 Spike 行为）；EMU：`artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08`（SHA256 `646257d6364c4ea9ddc7386f4a2e69bb7087eb3d6af1d0df62bc78f47c5ba6fb`）
 - 结论摘要：在匹配 RTL `2acbf327cf` 的 DefaultConfig 1-core EMU 上执行最小程序，先设置 `mcountinhibit=0`，再执行 `csrw minstret, 0x1000` 与 `csrr t1, minstret`。完整波形显示显式写于 cycle 8324 落地为 `0x1000`，同一 `csrw` 的退休增量于 cycle 8327 到达 CSR 并把计数器加至 `0x1001`，目标 `csrr` 于 cycle 8330 读到 `0x1001`；程序输出 `RESULT: BUG minstret=X+1`，随后在 PC `0x8000002c` 触发预期的 `HIT BAD TRAP`，`instrCnt=226, cycleCnt=10,715`。
+
+## 触发条件合取式
+
+(RTL 提交 2acbf327cf7fb514593acc00d4c41117ec499e08)
+∧ (DefaultConfig)
+∧ (NUM_CORES=1)
+∧ (执行于 M 模式)
+∧ (mcountinhibit.IR=0)
+∧ (执行指令 csrw minstret,t0)
+∧ (指令 PC=0x80000008)
+∧ (写入值 t0=0x1000)
+∧ (紧随其后执行指令 csrr t1,minstret)
+∧ (指令 PC=0x8000000c)
+∧ (写指令的退休计数经 robCommit.instNum=1 在显式写之后累加到 minstret)
+
+完整规则：
+(RTL 提交 2acbf327cf7fb514593acc00d4c41117ec499e08) ∧ (DefaultConfig) ∧ (NUM_CORES=1) ∧ (执行于 M 模式) ∧ (mcountinhibit.IR=0) ∧ (执行指令 csrw minstret,t0) ∧ (指令 PC=0x80000008) ∧ (写入值 t0=0x1000) ∧ (紧随其后执行指令 csrr t1,minstret) ∧ (指令 PC=0x8000000c) ∧ (写指令的退休计数经 robCommit.instNum=1 在显式写之后累加到 minstret) ⇒ 紧随其后的 csrr t1,minstret 读取 minstret=0x1000 且 t1=0x1000，写指令自身退休数不叠加到写入值
 
 ## 运行环境与配置
 

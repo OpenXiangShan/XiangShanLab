@@ -1,0 +1,72 @@
+{
+  "number": 7108,
+  "title": "LoadUnit: a load with a corrupt refill forward and a same-cycle nuke is written back twice and never commits",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/7108",
+  "branch": "kunminghu-v2",
+  "metadata": {
+    "number": 7108,
+    "title": "LoadUnit: a load with a corrupt refill forward and a same-cycle nuke is written back twice and never commits",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/7108",
+    "state": "open",
+    "labels": [
+      "type: bug/reported",
+      "module: memory",
+      "version: kunminghu-v2"
+    ],
+    "author": "DFPMTS",
+    "created_at": "2026-12-01T08:46:43Z",
+    "updated_at": "2026-12-01T09:06:26Z",
+    "submitted_at": "2026-12-01",
+    "source_files": [
+      "issue-7108/source/load-fwd-err-replay.zip",
+      "issue-7108/source/program-01.scala",
+      "issue-7108/source/program-02.scala",
+      "issue-7108/source/program-03.scala",
+      "issue-7108/source/program-04.scala",
+      "issue-7108/source/program-05.scala",
+      "issue-7108/source/program-06.scala",
+      "issue-7108/source/program-07.scala",
+      "issue-7108/source/program-08.scala",
+      "issue-7108/source/program-09.txt"
+    ],
+    "archive_files": [
+      "issue-7108/source/load-fwd-err-replay.zip"
+    ],
+    "branch": "kunminghu-v2",
+    "rtl_commit": "",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": false,
+    "commit_log_files": [],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "commit_candidates": [
+    {
+      "sha": "3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+      "source": "case/attachments/issue-7108/description.md (Environment); shared artifacts/emu/index.tsv / artifacts/legacy-build verified row",
+      "reason": "Issue Environment explicitly states XiangShan kunminghu-v2 `3624cdcaa6`, KunminghuV2Config, 1 core, Verilator emu, difftest disabled (`--no-diff`). Shared index contains a verified trace-enabled EMU row for this exact commit/config/cores (`emu-3624cdcaa6...`, threads=0, trace=vcd, difftest=1, chiseldb=1); build.log records checkout 3624cdcaa6, config=KunminghuV2Config, threads=0, trace=1, --num-cores 1, make complete and rc=0, and the embedded/runtime marker is `Core  0's Commit SHA is: 3624cdcaa6, dirty: 0`."
+    }
+  ],
+  "expected_behavior": "The load is either written back once with the hardware error (cause 19) or fast-replayed, not both. Its ROB entry completes and the hardware-error trap is taken. In the original fwd-err.bin, attempts 00–03 trap once each and attempt 04 hangs; the noerr control (no corrupt injection) completes with zero traps (`E 000 000`), and the nonuke control (store does not overlap the load) completes with one cause-19 trap per attempt (`E 060 000`). In the constructed minimal program min-fwd-err.bin, attempt 4 should trap once with cause 19 and complete; its noerr control should complete with zero traps (`E 000 000`), and its nonuke control should complete with one cause-19 trap (`tE 001 000`).",
+  "actual_behavior": "On the matched commit/config/1-core trace-enabled EMU with --no-diff -C 10000: min-fwd-err.bin prints S, R, A 04 (mcycle low bits 0017d3) and then no trap and no E line; it ends at `EXCEEDING CYCLE/INSTR LIMIT at pc = 0x800000f0`, instrCnt=395, cycleCnt=10000. min-control-noerr.bin prints S, R, A 04 and `E 000 000`, then `HIT GOOD TRAP at pc = 0x800001a8`, instrCnt=494, cycleCnt=7456. min-control-nonuke.bin prints S, R, A 04, `tE 001 000`, then `HIT GOOD TRAP at pc = 0x800001d8`, instrCnt=518, cycleCnt=7727. The issue's original fwd-err.bin / control-noerr.bin / control-nonuke.bin have the same qualitative signatures at 700000/188097/211437 cycles as reported in the issue; the full-cost original runs were not executed in this package, but the minimal reproducer and controls preserve attempt 4 and reproduce the same hang and control behavior on the exact EMU.",
+  "assertion_text": "Core 0: EXCEEDING CYCLE/INSTR LIMIT at pc = 0x800000f0\nCore-0 instrCnt = 395, cycleCnt = 10,000",
+  "failing_pc": "0x80000254",
+  "triggering_instruction_pc": "0x80000254",
+  "failing_instruction": "min-fwd-err.bin 0x80000254: ld a2,0(t2) (attempt 4 load of corrupted cache line Y_4=0x80500100 after older store to the same line in the same s2 cycle). Original fwd-err.bin 0x80000458 is the same `ld a2,0(t2)` at original attempt 4; the issue's waveform shows the load double-written back and ROB uopNum wrapping.",
+  "mismatch_pc": "0x80000254",
+  "reference_command": "artifacts/emulator/emu-3624cdcaa6e8db6f969120fb983d800a2d9005d7 -i case/programs/bin/min-fwd-err.bin --no-diff -C 10000 --dump-wave-full",
+  "configuration": {
+    "config": "KunminghuV2Config",
+    "cores": 1,
+    "reference_model": "selfcheck",
+    "flags": [
+      "--no-diff",
+      "-C",
+      "10000"
+    ],
+    "note": "Issue Environment states XiangShan kunminghu-v2 3624cdcaa6, CONFIG=KunminghuV2Config, NUM_CORES=1, Verilator emu, difftest disabled (`--no-diff`). Packaged EMU is the verified shared build of the same RTL commit/config/cores with EMU_TRACE=1 (VCD), EMU_THREADS=0, WITH_CHISELDB=1, difftest enabled; runs use issue flags with --no-diff and expect-regex/outcome selfcheck signatures. Minimal constructed program min-fwd-err.bin and controls are executed with -C 10000; original attachment images are retained in case/programs."
+  }
+}

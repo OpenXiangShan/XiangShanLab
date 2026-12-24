@@ -1,0 +1,103 @@
+{
+  "number": 7165,
+  "title": "[BUG] CSR: mtval2/htval of an instruction guest-page fault on the first fetch after a guest satp write is formatted like a virtual address via genTrapVA",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/7165",
+  "branch": "kunminghu-v3",
+  "metadata": {
+    "number": 7165,
+    "title": "[BUG] CSR: mtval2/htval of an instruction guest-page fault on the first fetch after a guest satp write is formatted like a virtual address via genTrapVA",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/7165",
+    "state": "closed",
+    "labels": [
+      "type: bug/reported",
+      "module: backend",
+      "version: kunminghu-v2",
+      "version: kunminghu-v3"
+    ],
+    "author": "fireceW",
+    "created_at": "2026-12-08T09:56:52Z",
+    "updated_at": "2026-12-10T09:11:03Z",
+    "submitted_at": "2026-12-08",
+    "source_files": [
+      "issue-7165/source/program-01.scala",
+      "issue-7165/source/program-02.txt"
+    ],
+    "archive_files": [],
+    "branch": "kunminghu-v3",
+    "rtl_commit": "",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": true,
+    "commit_log_files": [
+      "issue-7165/commit-log.md"
+    ],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "labels": [
+    "type: bug/reported",
+    "module: backend",
+    "version: kunminghu-v2",
+    "version: kunminghu-v3"
+  ],
+  "bug_categories": [
+    "04_控制与系统_Control-System"
+  ],
+  "commit_candidates": [
+    {
+      "sha": "120f25407b34454154b8ef8a5605784ceac908b0",
+      "source": "case/attachments/issue-7165/description.md Environment (full-core XSTop DefaultConfig 1 core; TrapEntryMEvent/TrapEntryHSEvent/CSREvent bytes identical through standalone commit); exact verified EMU built from this commit in package artifacts/emulator",
+      "reason": "primary RTL commit for all real program runs; shared artifacts/emulator verified entry matches commit, DefaultConfig, 1 core, trace enabled and runtime marker SHA=120f25407b dirty=0"
+    },
+    {
+      "sha": "97cca814d9544c914661faabae0d68ea77ebefa3",
+      "source": "case/attachments/issue-7165/description.md Reproduce/Additional context; gist README",
+      "reason": "kunminghu-v3 HEAD cited for standalone tb_trap_gpa.sv check; the three RTL files are byte-identical to 120f25407b but no matching full EMU at this exact commit was used for the reproduction runs"
+    }
+  ],
+  "expected_behavior": "RISC-V Privileged Architecture（Hypervisor 扩展）：guest-page fault 写入 mtval2/htval 的值应为 0 或发生故障的 guest physical address 右移 2 位且高位清零（WARL 只允许 0 与 2-bit-shifted GPA 子集）。VAR=4 在 0x80030ffc 写 satp 后于 0x80031000 首次取指触发 instruction guest-page fault；因两者之间没有 sfence.vma，按 §12.1.11/§12.2.1 可以使用旧 VS 映射（VA 0x80031000→GPA 0x0000008000001000）或新 vsatp 根页表项隐含访问（GPA 0x0000008000000010），两种故障点均合法。对 RTL 实际采用的旧映射故障 GPA 0x0000008000001000，正确 mtval2/htval 为 0 或 0x0000002000000400（即 issue 文字中的 0x0000_0020_0000_0400）；对 NEMU 采用的新根页表项故障 GPA 0x0000008000000010，正确值为 0 或 0x0000002000000004，且因属于隐含 VS-stage 访问，mtinst/htinst 应为 Table 56 伪指令 0x0000000000003000。VAR=5 对照无 csrw satp，在 0x80031000 对 GPA 0x0000008000001000 触发同样故障（不触发 satpFlushFirstFetchFault 路径），正确 mtval2/htval 为 0x0000002000000400（issue 表中期望值）。",
+  "actual_behavior": "在 120f25407b / DefaultConfig / 1-core 打包 EMU 上以 ready-nemu.so 做 difftest：VAR=4 M 态用例 hgpf_v4_m 在 PC 0x80031000 首次取指触发 instruction guest-page fault（NEMU 快照 mcause=20、mepc=0x80031000、mtval=0x80031000），DUT 写入错误 mtval2=0x3fffffe000000400（与 issue 报告值 0x3FFF_FFE0_0000_0400 完全一致），该值对应 RTL 旧 VS 映射故障 GPA 0x0000008000001000 经 Sv39 SignExt 成 0xffffff8000001000 后右移 2 位；NEMU 报 mtval2=0x0000002000000004（对应其新根页表项故障 GPA 0x0000008000000010），difftest 同时报 mtinst right=0x0000000000003000 wrong=0x0000000000000000 并 ABORT。VAR=4 HS 委托用例 hgpf_v4_hs 在 0x80031000 触发同类 fault（NEMU scause=20、sepc=0x80031000、stval=0x80031000），DUT 错误 htval=0x3fffffe000000400，NEMU htval=0x0000002000000004，htinst right=0x0000000000003000 wrong=0x0000000000000000，difftest ABORT。VAR=5 对照 M/HS 两用例无 difftest 不一致，在 500 指令限制处结束（emu.log 报告 pc=0x80000004；波形显示 0x80031000 处发生 cause 20 并写入正确 mtval2/htval=0x0000002000000400 后进入 trap 处理循环）。mtinst/htinst 差异源于两者合法选择的故障 GPA/fault 点不同：DUT 故障为最终 GPA 0x0000008000001000 的 G-stage 转换失败，不满足 §15.6.3 条件 (a)，0 合法；NEMU 故障为隐含 VS root PTE 访问（GPA 0x0000008000000010），0x3000 合法且符合 Table 56。核心 RTL 违规是 DUT 的 mtval2/htval 值带符号扩展高位，既不是 0 也不是其故障 GPA 的 2-bit-shifted 表示。",
+  "assertion_text": "issue 标题与正文指出：TrapEntryMEvent/TrapEntryHSEvent 在 satpFlushFirstFetchFault 为真时无条件用 genTrapVA 将 trapPcGPA 当虚拟地址格式化，当 vsatp.MODE 仍为 Sv39 时对合法 41 位 Sv39x4 GPA 做符号扩展，导致 mtval2/htval 高位错误（实测错误值 0x3fffffe000000400，issue 表中该 RTL 故障 GPA 0x0000008000001000 应为 0x0000002000000400）。本包 difftest 的 NEMU right 值 0x0000002000000004 对应另一合法故障 GPA 0x0000008000000010（写 satp 后无 sfence.vma，NEMU 使用新根页表项隐含访问），故 NEMU 的 right 与 issue 表 expected 相差在 GPA 选择而非规范规则；DUT wrong 值与 issue 错误值完全一致。VAR=5 无 csrw satp 对照不触发该路径，DUT 与参考模型一致给出正确 mtval2/htval=0x0000002000000400。",
+  "failing_pc": "0x80031000",
+  "issue_reported_pc": "0x80031000",
+  "mismatch_pc": "0x80031000",
+  "target_pc": "0x80031000",
+  "target_instruction": "addi x9,x9,1 (all runs fault at fetch PC 0x80031000; VAR=4 after csrw satp, VAR=5 control without csrw satp)",
+  "failing_instruction": "VAR=4 程序在 0x80030ffc 执行 csrw satp,x5（切换到新 Sv39 根页表）后，于 0x80031000 首次取指发生 instruction guest-page fault，隐含读取新 VS 根页表项 GPA 0x0000008000000010 时因该 GPA 无 G-stage 映射而 fault，trapPcGPA 被 genTrapVA 按 Sv39 虚拟地址符号扩展；VAR=5 对照在 0x80030ff8/0x80030ffc 两条 nop 后于 0x80031000 对 GPA 0x0000008000001000 取指 fault，不触发 satpFlushFirstFetchFault",
+  "configuration": {
+    "issue": "description.md Environment: full-core XSTop runs DefaultConfig, 1 core; standalone tb_trap_gpa.sv matches 97cca814 (DefaultConfig)",
+    "required_config": "DefaultConfig",
+    "required_cores": 1,
+    "local_emu": "artifacts/emulator/emu-120f25407b34454154b8ef8a5605784ceac908b0-DefaultConfig-c1-tvcd-th16-db1-ci0-d1",
+    "local_emu_path": "artifacts/emulator/emu-120f25407b34454154b8ef8a5605784ceac908b0-DefaultConfig-c1-tvcd-th16-db1-ci0-d1",
+    "local_emu_build_log": "artifacts/emulator/build.log",
+    "local_emu_config_evidence": [
+      "artifacts/emulator/build.log",
+      "artifacts/emulator/difftest_profile.json",
+      "artifacts/emulator/metadata.json"
+    ],
+    "config_verified": true,
+    "config_match": true,
+    "trace": "vcd",
+    "difftest": "NEMU ready-nemu.so",
+    "run_command": "artifacts/emulator/emu-120f25407b34454154b8ef8a5605784ceac908b0-DefaultConfig-c1-tvcd-th16-db1-ci0-d1 -i case/programs/bin/hgpf_v4_m.bin --diff artifacts/references/ready-nemu.so --ram-size=256MB -I 2000 -C 20000 --dump-wave-full --wave-path=run/wave_full/hgpf_v4_m.bin-nemu.vcd",
+    "note": "issue 未提供可直接在 emu 中运行的自带 BIN/ELF；从 issue 链接 gist 取得 hgpf.S/link.ld 并以固定 flags 编译出 VAR=4/5 × M/HS 四个变体；EMU 为同 commit DefaultConfig 1 core trace-enabled 共享 verified 构建，已复制到包内。"
+  },
+  "reference": {
+    "expected_model": "nemu",
+    "harness": "difftest (--diff artifacts/references/ready-nemu.so)",
+    "note": "ready-to-run submodule at commit 4cf9983569432035d41956c65e6a58724b5954be supplies riscv64-nemu-interpreter-so matching package ready-nemu.so byte-for-byte; its commit message records NEMU commit 513786c4c597dd628c6126144937372d6f7fc92e. Reference model reported correct mtval2/htval 0x0000002000000004 and mtinst/htinst 0x0000000000003000."
+  },
+  "issue_validity": "valid",
+  "rtl_evidence": [
+    "120f25407b src/main/scala/xiangshan/backend/fu/NewCSR/CSREvents/TrapEntryMEvent.scala L50 trapPCGPA = in.trapPcGPA; L52-L58 trapPCGPAFromSatpFlush = genTrapVA(iMode, oldSatp, oldVsatp, hgatp, in.trapPcGPA); L102-L114 tval2/tval2FromSatpFlush; L143-L145 out.mtval2 := Mux(isDTExcp, precause, Mux(satpFlushFirstFetchFault, tval2FromSatpFlush >> 2, tval2 >> 2)); L146 mtinst",
+    "120f25407b src/main/scala/xiangshan/backend/fu/NewCSR/CSREvents/TrapEntryHSEvent.scala L52-L60 trapPCGPAFromSatpFlush = genTrapVA(...); L111-L116 tval2FromSatpFlush; L148 out.htval := Mux(satpFlushFirstFetchFault, tval2FromSatpFlush >> 2, tval2 >> 2); L149 htinst",
+    "120f25407b src/main/scala/xiangshan/backend/fu/NewCSR/CSREvents/CSREvent.scala L76-L116 genTrapVA; L89-L91 Sv39 selection (transMode.isVirtual && vsatp.MODE === SatpMode.Sv39); L102 sv39Addr = SignExt(addr.take(40), XLEN); L95-L98 Sv39x4/Sv48x4 use ZeroExt(addr.take(40+2), XLEN)",
+    "case/attachments/issue-7165/gist/fix.diff: gates both out.htval and out.mtval2 tval2FromSatpFlush on satpFlushFirstFetchFault && vsatp.MODE === SatpMode.Bare",
+    "issue #7165 labels: type: bug/reported, module: backend, version: kunminghu-v2, version: kunminghu-v3; state closed",
+    "120f25407b 运行事实：hgpf_v4_m/hgpf_v4_hs DUT mtval2/htval=0x3fffffe000000400 对应 trapPcGPA 低 40 位 0x8000001000（旧 VS 映射 GPA 0x0000008000001000）经 SignExt 成 0xffffff8000001000 后 >>2；NEMU right=0x0000002000000004 对应新 vsatp 根页表项隐含访问 GPA 0x0000008000000010 >>2。无 sfence.vma 时两种故障点均合法（§12.1.11/§12.2.1），核心违规是 DUT 的符号扩展高位值。"
+  ],
+  "semantic_note": "issue 报告的是 RISC-V 规范可判定的 CSR 值错误（§15.4.4/§15.2.8/§15.5.2）。本包在精确匹配 RTL commit/config/cores 的 trace-enabled EMU 上运行 hgpf.S VAR=4/5 变体，DUT 实际输出与 issue 错误值 0x3FFF_FFE0_0000_0400 完全一致。NEMU 的 right 值来自另一合法故障 GPA（无 sfence.vma 时实现可选用旧 VS 映射或新 root 隐含访问），规范分析报告已区分两者；规范违规判定基于 DUT 实际故障 GPA 0x0000008000001000 对应的合法值 0 或 0x0000002000000400，不依赖 difftest right 值。"
+}

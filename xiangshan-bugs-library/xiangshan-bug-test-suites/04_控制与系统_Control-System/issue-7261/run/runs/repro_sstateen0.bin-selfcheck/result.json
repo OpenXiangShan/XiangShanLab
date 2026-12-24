@@ -1,0 +1,140 @@
+{
+  "exit_code": 0,
+  "timed_out": false,
+  "timeout_seconds": 1800.0,
+  "startup_error": false,
+  "duration_seconds": 530.002,
+  "outcome": "good_trap",
+  "base_outcome": "good_trap",
+  "events": [
+    {
+      "line": 3,
+      "text": "RESULT:  pre=0000000000000000 vs=0000000000000000 post=0000000000000001 hstateen=8000000000000000 mstateen=8000000000000001 scause=000000000000000A sepc=00000000800000E0 BUG_REPRODUCED"
+    },
+    {
+      "line": 2725,
+      "text": "[PERF ][time=               21633] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    4"
+    },
+    {
+      "line": 6675,
+      "text": "[PERF ][time=               21633] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+    },
+    {
+      "line": 35334,
+      "text": "Core  0's Commit SHA is: 3c75c53c90, dirty: 0"
+    },
+    {
+      "line": 35337,
+      "text": "Core 0: HIT GOOD TRAP at pc = 0x80000220"
+    },
+    {
+      "line": 35338,
+      "text": "Core-0 instrCnt = 2,221, cycleCnt = 21,628, IPC = 0.102691"
+    }
+  ],
+  "diffs": [],
+  "assertions": [],
+  "metrics": {
+    "instrCnt": 2221,
+    "cycleCnt": 21628,
+    "terminal_event": "HIT GOOD TRAP",
+    "pc": "0x80000220"
+  },
+  "selfcheck": {
+    "expected": {
+      "regexes": [
+        "^RESULT: .* BUG_REPRODUCED$"
+      ],
+      "forbidden_regexes": [],
+      "outcomes": [
+        "good_trap"
+      ],
+      "selfcheck_mismatch": false
+    },
+    "observed": {
+      "matched_regexes": [
+        "^RESULT: .* BUG_REPRODUCED$"
+      ],
+      "missing_regexes": [],
+      "forbidden_hits": [],
+      "outcome": "good_trap"
+    },
+    "expected_mismatch": false,
+    "matches_expected": true
+  },
+  "command": [
+    "artifacts/emulator/emu-3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+    "-i",
+    "case/programs/bin/repro_sstateen0.bin",
+    "--no-diff",
+    "-C",
+    "30000",
+    "--dump-wave-full",
+    "--wave-path=run/wave_full/repro_sstateen0.bin-selfcheck.vcd"
+  ],
+  "emu": {
+    "target": "emu-3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+    "sha": "3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+    "config": "DefaultConfig",
+    "cores": "1",
+    "status": "matched",
+    "path": "artifacts/emulator/emu-3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+    "sha256": "75c521c49743062774a365ab32824b3586175a5095c7442c0fd6a8ba60150029",
+    "embedded_commit": "3c75c53c90",
+    "marker_status": "matched",
+    "required_commit": "3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "observed_commit": "3c75c53c90",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "commit_verified": true,
+    "config_verified": true,
+    "config_match": true
+  },
+  "verified_sha256": "75c521c49743062774a365ab32824b3586175a5095c7442c0fd6a8ba60150029",
+  "verified_embedded_commit": "3c75c53c90",
+  "reference": null,
+  "program": "case/programs/bin/repro_sstateen0.bin",
+  "log": "run/runs/repro_sstateen0.bin-selfcheck/emu.log",
+  "env": {},
+  "wave_policy_version": 1,
+  "wave": {
+    "policy_version": 1,
+    "required": true,
+    "status": "captured",
+    "trace_supported": true,
+    "trace_info": {
+      "supported": true,
+      "format": "vcd",
+      "vcd": true,
+      "fst": false
+    },
+    "full": {
+      "path": "run/wave_full/repro_sstateen0.bin-selfcheck.vcd",
+      "run_relative_path": "repro_sstateen0.bin-selfcheck.vcd",
+      "package_path": "run/wave_full/repro_sstateen0.bin-selfcheck.vcd",
+      "format": "vcd",
+      "capture_command": [
+        "artifacts/emulator/emu-3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+        "-i",
+        "case/programs/bin/repro_sstateen0.bin",
+        "--no-diff",
+        "-C",
+        "30000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/repro_sstateen0.bin-selfcheck.vcd"
+      ],
+      "bytes": 3089924270,
+      "sha256": "769a8e7d1b1eb360aec3dcd56ce0d872cfc4807008d5c9c326433decd1b7a92e",
+      "complete": true,
+      "truncated": false,
+      "purged": true,
+      "purged_at": "2026-12-22T23:13:53+08:00",
+      "purge_reason": "analysis_and_report_complete"
+    },
+    "purged": true,
+    "purged_at": "2026-12-22T23:13:53+08:00",
+    "purge_reason": "analysis_and_report_complete"
+  }
+}

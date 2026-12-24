@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "issue_id": 7137,
+  "manual": {
+    "title": "The RISC-V Debug Specification",
+    "edition": "v1.0",
+    "edition_status": "latest_verified",
+    "volume": "RISC-V Debug Specification v1.0",
+    "url": "https://docs.riscv.org/reference/debug/",
+    "privileged_url": "https://docs.riscv.org/reference/debug/v1.0/_attachments/riscv-debug-specification.pdf",
+    "checked_at": "2026-12-23T14:47:32+08:00",
+    "note": "docs.riscv.org/reference/debug/ redirects to v1.0 (latest official release); the xs-riscv-manual skill covers the ISA volumes and does not bundle the Debug Specification, so the latest official Debug Specification PDF was fetched from docs.riscv.org/reference/debug/v1.0/ and verified directly (SHA256 ce2787b25233a6109c9bc767b2bc497798148b721390f72fb9b48ff0ed986fc8)."
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "RISC-V Debug Specification v1.0",
+      "section": "5.7.12 Match Control Type 6 (mcontrol6, at 0x7a1)",
+      "title": "mcontrol6 match=2 (ge) and match=3 (lt) compare the lower XLEN bits of the address and tdata2",
+      "printed_page": 83,
+      "pdf_page": 88,
+      "url": "https://docs.riscv.org/reference/debug/v1.0/_attachments/riscv-debug-specification.pdf#page=88",
+      "requirement": "With match=2 (ge) a trigger matches when any compare value is greater than (unsigned) or equal to tdata2; with match=3 (lt) it matches when any compare value is less than (unsigned) tdata2. All comparisons look at the lower XLEN (in the current mode) bits of the compare values and of tdata2, i.e. 64 bits in RV64.",
+      "quote": "2 (ge): Matches when any compare value is greater than (unsigned) or equal to tdata2.\n3 (lt): Matches when any compare value is less than (unsigned) tdata2.\nAll comparisons only look at the lower XLEN (in the current mode) bits of the compare values and of tdata2.",
+      "expected": "In M-mode with mcontrol6 M=1, LOAD=1, action=0 and probe effective address 0x80001000: T1 (match=ge, tdata2=0x0004000000000000, i.e. 2^50) must NOT trap because 0x80001000 < 2^50; T2 (match=lt, same tdata2) MUST trap because 0x80001000 < 2^50. Expected subtest results: T1=0, T2=1.",
+      "observed": "On EMU 015cc225bb, T1=1 (spurious breakpoint exception) and T2=0 (missing breakpoint exception), producing RESULT: T0=1 T1=1 T2=0 T3=1 TRAPS=0000000000000003 BUG_REPRODUCED. TriggerCmp (backend/fu/util/Trigger.scala:239-249) compares data(VAddrBits-1,0) with tdata(VAddrBits-1,0) where VAddrBits=50, so tdata2=2^50 truncates to 0 and 0x80001000 >= 0 is true while 0x80001000 < 0 is false.",
+      "verdict": "violation",
+      "reasoning": "The specification defines GE/LT as unsigned comparisons over the lower XLEN bits (64 bits for RV64). The DUT compares only 50-bit slices of both the compare value and tdata2, inverting GE/LT whenever tdata2 has bit 50 set and bits 49:0 are small, as directly observed in subtests T1 and T2.",
+      "evidence_refs": [
+        "case/issue.json",
+        "case/programs/src/repro_mcontrol6_width.s",
+        "case/programs/disasm/repro_mcontrol6_width.disasm",
+        "run/runs/repro_mcontrol6_width.bin-selfcheck/emu.log",
+        "report/wave_analysis_report.md",
+        "report/wave_analysis.json"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "RISC-V Debug Specification v1.0",
+      "section": "5.7.12 Match Control Type 6 (mcontrol6, at 0x7a1)",
+      "title": "mcontrol6 match=0 (equal) must compare the full XLEN-bit tdata2 without 50-bit aliasing",
+      "printed_page": 83,
+      "pdf_page": 88,
+      "url": "https://docs.riscv.org/reference/debug/v1.0/_attachments/riscv-debug-specification.pdf#page=88",
+      "requirement": "With match=0 (equal), the trigger matches when any compare value equals tdata2, where all comparisons look at the lower XLEN (in the current mode) bits of the compare values and of tdata2.",
+      "quote": "0 (equal): Matches when any compare value equals tdata2.\nAll comparisons only look at the lower XLEN (in the current mode) bits of the compare values and of tdata2.",
+      "expected": "In M-mode with mcontrol6 M=1, LOAD=1, action=0 and probe effective address 0x80001000: T3 (match=equal, tdata2=0x00f0000080001000) must NOT trap because tdata2 != 0x80001000 in full XLEN. T0 (match=equal, tdata2=0x0000000080001000) must trap. Expected: T0=1, T3=0.",
+      "observed": "On EMU 015cc225bb, T0=1 (correct) and T3=1 (spurious breakpoint exception). The DUT's TriggerCmp compares only data[49:0] === tdata[49:0], so tdata2=0x00f0000080001000 aliases to 0x80001000 and matches the probe load.",
+      "verdict": "violation",
+      "reasoning": "EQ must require equality over all XLEN bits and is not specified to ignore bits XLEN-1:50. The observed spurious exception for T3 proves the DUT truncates tdata2 to 50 bits, creating false-positive matches for any address whose upper bits are ignored by the comparison.",
+      "evidence_refs": [
+        "case/programs/src/repro_mcontrol6_width.s",
+        "case/programs/disasm/repro_mcontrol6_width.disasm",
+        "run/runs/repro_mcontrol6_width.bin-selfcheck/emu.log",
+        "report/wave_analysis_report.md",
+        "report/wave_analysis.json"
+      ]
+    },
+    {
+      "id": "F3",
+      "volume": "RISC-V Debug Specification v1.0",
+      "section": "5.7.12 Match Control Type 6 (mcontrol6, at 0x7a1)",
+      "title": "select=0 compare value is the XLEN-bit virtual address of the access",
+      "printed_page": 80,
+      "pdf_page": 85,
+      "url": "https://docs.riscv.org/reference/debug/v1.0/_attachments/riscv-debug-specification.pdf#page=85",
+      "requirement": "select=0 (address): there is at least one XLEN-bit compare value and it contains the lowest virtual address of the access.",
+      "quote": "select: This bit determines the contents of the XLEN-bit compare values. 0 (address): There is at least one compare value and it contains the lowest virtual address of the access.",
+      "expected": "A load to virtual address 0x80001000 must supply the full 64-bit address 0x0000000080001000 as the compare value to the trigger comparison logic; bits 63:50 must not be discarded before the comparison.",
+      "observed": "In the RTL at commit 015cc225bb, BaseTriggerIO.fromLoadStore.vaddr and toLoadStore.triggerVaddr are declared UInt(VAddrBits.W) (VAddrBits=50), so LoadUnit/StoreUnit pass a 50-bit truncated virtual address (LoadUnit.scala:1158) from the TLB triggerVa port into MemTrigger/TriggerCmp; the top 14 bits of the XLEN address never reach the comparator.",
+      "verdict": "violation",
+      "reasoning": "The specification states the compare value is XLEN bits wide and holds the access virtual address. The DUT narrows the vaddr interface to VAddrBits=50 bits before comparison, which directly causes the truncated EQ/GE/LT behavior observed in T0-T3 and is the interface-level root cause alongside the 50-bit slice in TriggerCmp.",
+      "evidence_refs": [
+        "case/programs/src/repro_mcontrol6_width.s",
+        "run/runs/repro_mcontrol6_width.bin-selfcheck/emu.log",
+        "report/wave_analysis_report.md",
+        "report/wave_analysis.json"
+      ]
+    },
+    {
+      "id": "F4",
+      "volume": "RISC-V Debug Specification v1.0",
+      "section": "5.7.3 Trigger Data 2 (tdata2, at 0x7a2)",
+      "title": "tdata2 is an XLEN-bit trigger compare value",
+      "printed_page": 68,
+      "pdf_page": 73,
+      "url": "https://docs.riscv.org/reference/debug/v1.0/_attachments/riscv-debug-specification.pdf#page=73",
+      "requirement": "tdata2 is a read/write XLEN-bit register field (XLEN-1:0) holding trigger-specific data; for mcontrol6 it is the XLEN-bit compare value used by the match modes.",
+      "quote": "XLEN-1 ... 0 data XLEN ... This CSR is read/write.",
+      "expected": "Writing tdata2=0x0004000000000000 or 0x00f0000080001000 (both valid XLEN-bit values) must be retained and compared in full XLEN width by subsequent mcontrol6 matching.",
+      "observed": "The DUT stores tdata2 in an XLEN-width CSR register (tdata2 readback/write works), but MemTrigger.getTriggerHitVec feeds tdata2.tdata2 into TriggerCmp, which only examines tdata2[VAddrBits-1:0] = tdata2[49:0], discarding bits 63:50 during comparison; highBitsEq and DcacheLineBitsEq likewise slice to VAddrBits on the vector path.",
+      "verdict": "violation",
+      "reasoning": "tdata2 is defined as an XLEN-bit compare value. Although the CSR storage is XLEN-wide, the trigger comparison ignores the upper bits, so the architectural meaning of tdata2 writes is not honored for mcontrol6 address matching.",
+      "evidence_refs": [
+        "case/programs/src/repro_mcontrol6_width.s",
+        "run/runs/repro_mcontrol6_width.bin-selfcheck/emu.log",
+        "report/wave_analysis_report.md"
+      ]
+    }
+  ],
+  "not_verified": [
+    "The issue also reports PC (instruction-address) trigger and vector highBitsEq 46-bit vs 60-bit differences; this reproducer exercises only scalar-load address matching (T0-T3) and does not separately construct execute-type or vector-trigger programs.",
+    "The package did not execute an external Spike/NEMU reference model; expected values rely on the normative specification and the issue-reported behavior.",
+    "The reproducer uses M-mode (mcontrol6 M=1, mstatus.MIE=1) rather than the issue's S-mode/s=1 configuration, because the test program writes trigger CSRs and takes breakpoint exceptions directly in M-mode.",
+    "NAPOT and data-match (select=1) modes, chain behavior, and other trigger types (mcontrol, icount, itrigger, etrigger) were outside the scope of this reproduction."
+  ],
+  "references": [
+    {
+      "title": "The RISC-V Debug Specification v1.0 (latest official release)",
+      "url": "https://docs.riscv.org/reference/debug/v1.0/_attachments/riscv-debug-specification.pdf",
+      "sections": [
+        "§5.7.12 Match Control Type 6 (mcontrol6, at 0x7a1), heading printed p78 / PDF p83",
+        "§5.7.12 mcontrol6 select field, printed p80 / PDF p85",
+        "§5.7.12 mcontrol6 match field (equal/ge/lt and XLEN comparison rule), printed p83 / PDF p88",
+        "§5.7.3 Trigger Data 2 (tdata2, at 0x7a2), printed p68 / PDF p73"
+      ]
+    }
+  ]
+}

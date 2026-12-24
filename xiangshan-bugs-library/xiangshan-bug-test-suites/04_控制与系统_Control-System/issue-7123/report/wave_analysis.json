@@ -1,0 +1,578 @@
+{
+  "bug_consistency": {
+    "checks": [
+      {
+        "detail": "reproduced=true 且 is_rtl_bug=true，触发强制波形分析",
+        "evidence": [],
+        "id": "C1",
+        "name": "reproduced_and_rtl_bug",
+        "status": "pass"
+      },
+      {
+        "detail": "目标 PC 0x800000c8 来源：cli:--target-pc",
+        "evidence": [
+          "cli:--target-pc=0x800000c8",
+          "issue/result text=0x800001a0"
+        ],
+        "id": "C2",
+        "name": "target_pc_resolved",
+        "status": "pass"
+      },
+      {
+        "detail": "反汇编 case/programs/disasm/repro_plic_eidelivery.disasm: 800000c8:\t34402a73          \tcsrrs\tx20,mip,x0",
+        "evidence": [
+          "case/programs/disasm/repro_plic_eidelivery.disasm"
+        ],
+        "id": "C3",
+        "name": "target_pc_in_disasm",
+        "status": "pass"
+      },
+      {
+        "detail": "在 13 个波形事件中观察到目标 PC 0x800000c8（rob_commit，cycles 5992..6004）",
+        "evidence": [
+          "rob_commit@5992",
+          "rob_commit@5993",
+          "rob_commit@5994",
+          "rob_commit@5995",
+          "rob_commit@5996",
+          "rob_commit@5997",
+          "rob_commit@5998",
+          "rob_commit@5999"
+        ],
+        "id": "C4",
+        "name": "target_pc_in_waveform",
+        "status": "pass"
+      },
+      {
+        "detail": "目标 PC 0x800000c8 是非 trap 的 CSR 读指令（csrrs x20,mip,x0）；窗口 5650..6304 内 endpoint trap CSR 保持 mcause=0、mepc=0、mtval=0、privilegeMode=3，未发生 trap，C5 要求 trap PC 等于目标 PC 的语义对本次案例不适用。程序最终经 AM trap exit 以 good trap 结束。",
+        "evidence": [
+          "report/wave_analysis.json: W8",
+          "report/wave_analysis.json: W7",
+          "run/runs/repro_plic_eidelivery.bin-selfcheck/emu.log"
+        ],
+        "id": "C5",
+        "name": "trap_mepc_matches_target",
+        "status": "unknown"
+      },
+      {
+        "detail": "波形与 issue/日志报告的 RTL 实际行为一致：eidelivery=0、PLIC pending_0=1 时 mip.regOut_MEIP/rdataFields_MEIP=1，CSR 读 mip 返回 0x800；UART RESULT 行与日志一致。",
+        "evidence": [
+          "report/wave_analysis.json: W6, W7, W8",
+          "run/runs/repro_plic_eidelivery.bin-selfcheck/emu.log"
+        ],
+        "id": "C6",
+        "name": "reported_actual_matches_waveform",
+        "status": "pass"
+      },
+      {
+        "detail": "波形 UART 输出包含运行日志结果行 `RESULT: eidelivery=0000000000000000 pending=0000000000000002 mip=0000000000000800 mie=0000000000000000 BUG_REPRODUCED`",
+        "evidence": [
+          "uart output matches RESULT line"
+        ],
+        "id": "C7",
+        "name": "uart_matches_run_result",
+        "status": "pass"
+      },
+      {
+        "detail": "窗口 cycle 5650..6304 内 IMSIC intFile.eidelivery[63:0] 恒为 0，intFile.toCSR_pending=0，csrMod.fromAIA_meip=0，mip.aiaToCSR_meip=0；IMSIC 路径处于禁用/惰性状态。",
+        "evidence": [
+          "report/wave_analysis.json: W6",
+          "run/wave/repro_plic_eidelivery_window.vcd"
+        ],
+        "id": "C8",
+        "name": "manual_imsic_eidelivery_zero_path_inactive",
+        "status": "pass"
+      },
+      {
+        "detail": "PLIC source 1 已配置 priority_0=1、context 0 使能 enables_0_0=1、threshold_0=0；pending_0 在 cycle 5739 由 0 升 1，context 0 中断输出 auto_int_out_0_0 在 cycle 5740 由 0 升 1，后端外部中断 meip 在 cycle 5742 由 0 升 1。",
+        "evidence": [
+          "report/wave_analysis.json: W5",
+          "run/wave/text/repro_plic_eidelivery_events.txt"
+        ],
+        "id": "C9",
+        "name": "manual_plic_source1_pending_and_interrupt_out",
+        "status": "pass"
+      },
+      {
+        "detail": "cycle 5743 在 eidelivery=0、IMSIC toCSR_pending=0、fromAIA_meip=0、aiaToCSR_meip=0 的条件下，csrMod.platformIRP_MEIP 由 0 升 1，mip.regOut_MEIP 与 mip.rdataFields_MEIP 同时由 0 升 1；与 MachineLevel.scala:302 的无条件逻辑或一致，证明 PLIC 路径绕过 eidelivery 门控。",
+        "evidence": [
+          "report/wave_analysis.json: W6",
+          "src/main/scala/xiangshan/backend/fu/NewCSR/MachineLevel.scala:302"
+        ],
+        "id": "C10",
+        "name": "manual_platform_meip_bypasses_eidelivery_to_mip",
+        "status": "pass"
+      },
+      {
+        "detail": "目标 csrrs x20,mip,x0 在 0x800000c8 提交（rob_commit cycles 5992..6004）；cycle 5993 CSR 读端口请求 addr=0x344(mip)，cycle 5994 out_valid=1、rData=0x800；cycle 6002 请求 addr=0x304(mie)，cycle 6003 out_valid=1、rData=0；UART RESULT 行与日志一致。",
+        "evidence": [
+          "report/wave_analysis.json: W7, W8",
+          "case/programs/disasm/repro_plic_eidelivery.disasm"
+        ],
+        "id": "C11",
+        "name": "manual_csr_mip_readback_0x800_and_mie_zero",
+        "status": "pass"
+      }
+    ],
+    "confidence": "high",
+    "contradictions": [],
+    "unverified": [
+      "未逐周期展开前端到 ROB 的完整发射/提交握手；已用 PLIC 配置/状态、后端中断线、CSR 内部 MEIP、CSR 读回、trap 快照与 UART 证据完成本 issue 的因果闭环。",
+      "未运行外部 Spike/NEMU 参考模型；期望值依据 RISC-V AIA v1.0 §3.8.1/§3.10 规范分析与 issue 描述。",
+      "未覆盖 S/U/VS 级 eidelivery、PLIC 其他 source/context 以及可选的 0x40000000 PLIC/APLIC 直连模式；本次运行仅覆盖 M-mode、PLIC source 1 与 context 0。"
+    ],
+    "verdict": "consistent"
+  },
+  "clock": "TOP.clock",
+  "covered": {
+    "programs": [
+      "repro_plic_eidelivery.bin"
+    ],
+    "signals": [
+      "TOP.clock",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.fromAIA_meip",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.io_in_bits_addr[11:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.io_in_bits_ren",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.io_in_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.io_out_bits_rData[63:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.io_out_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mip.aiaToCSR_meip",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mip.rdataFields_MEIP",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mip.regOut_MEIP",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.platformIRP_MEIP",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.imsic.imsic.intFile.eidelivery[63:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.imsic.imsic.intFile.toCSR_pending",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.io_fromTop_externalInterrupt_meip",
+      "TOP.SimTop.cpu.l_soc.nocMisc.plic.auto_int_out_0_0",
+      "TOP.SimTop.cpu.l_soc.nocMisc.plic.enables_0_0[6:0]",
+      "TOP.SimTop.cpu.l_soc.nocMisc.plic.pending_0",
+      "TOP.SimTop.cpu.l_soc.nocMisc.plic.priority_0[2:0]",
+      "TOP.SimTop.cpu.l_soc.nocMisc.plic.threshold_0[2:0]",
+      "TOP.SimTop.difftest_uart_out_ch[7:0]",
+      "TOP.SimTop.difftest_uart_out_valid",
+      "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_valid",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]"
+    ],
+    "time_windows": [
+      {
+        "end_cycle": 6304,
+        "end_time": 12608,
+        "start_cycle": 5650,
+        "start_time": 11300
+      }
+    ]
+  },
+  "disasm": "case/programs/disasm/repro_plic_eidelivery.disasm",
+  "findings": [
+    {
+      "claim": "目标 PC 0x800000c8 在波形中被观察到",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 5992,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x800000c8"
+        },
+        {
+          "cycle": 5993,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x800000c8"
+        },
+        {
+          "cycle": 5994,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x800000c8"
+        },
+        {
+          "cycle": 5995,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x800000c8"
+        },
+        {
+          "cycle": 5996,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x800000c8"
+        },
+        {
+          "cycle": 5997,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x800000c8"
+        },
+        {
+          "cycle": 5998,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x800000c8"
+        },
+        {
+          "cycle": 5999,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x800000c8"
+        },
+        {
+          "cycle": 6000,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x800000c8"
+        },
+        {
+          "cycle": 6001,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x800000c8"
+        },
+        {
+          "cycle": 6002,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x800000c8"
+        },
+        {
+          "cycle": 6003,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x800000c8"
+        }
+      ],
+      "id": "W1"
+    },
+    {
+      "claim": "波形 UART 输出与运行日志结果行进行了一致性比对",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 13970,
+          "detail": "uart_matches_run_result",
+          "signal": "TOP.SimTop.difftest_uart_out",
+          "value": "RESULT:  eidelivery=0000000000000000 pending=0000000000000002 mip=0000000000000800 mie=0000000000000000 BUG_REPRODUCED"
+        }
+      ],
+      "id": "W3"
+    },
+    {
+      "claim": "目标 PC 与反汇编指令对应",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 5992,
+          "detail": "csrrs\tx20,mip,x0",
+          "signal": "disasm",
+          "value": "34402a73"
+        }
+      ],
+      "id": "W4"
+    },
+    {
+      "claim": "W5 PLIC source 1 配置、使能、pending 与 context 0 中断输出形成因果链",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 4529,
+          "detail": "PLIC source 1（TLPLIC 生成信号 priority_0，vector index 0 对应 source 1）priority 写入 1。",
+          "signal": "TOP.SimTop.cpu.l_soc.nocMisc.plic.priority_0[2:0]",
+          "value": "1"
+        },
+        {
+          "cycle": 4585,
+          "detail": "PLIC context 0 使能寄存器 enables_0_0[6:0]=1，使能 source 1（enable bit 0 对应 source 1）。",
+          "signal": "TOP.SimTop.cpu.l_soc.nocMisc.plic.enables_0_0[6:0]",
+          "value": "1"
+        },
+        {
+          "cycle": 5650,
+          "detail": "关键窗口起始时 priority_0=1、enables_0_0=1、threshold_0=0，source 1 满足投递条件。",
+          "signal": "TOP.SimTop.cpu.l_soc.nocMisc.plic.priority_0[2:0] / enables_0_0[6:0] / threshold_0[2:0]",
+          "value": "priority=1, enable=1, threshold=0"
+        },
+        {
+          "cycle": 5739,
+          "detail": "PLIC source 1 pending 位由 0 升为 1 并保持到窗口结束。",
+          "signal": "TOP.SimTop.cpu.l_soc.nocMisc.plic.pending_0",
+          "value": "1"
+        },
+        {
+          "cycle": 5740,
+          "detail": "PLIC context 0 中断输出 auto_int_out_0_0 由 0 升为 1 并保持。",
+          "signal": "TOP.SimTop.cpu.l_soc.nocMisc.plic.auto_int_out_0_0",
+          "value": "1"
+        }
+      ],
+      "id": "W5"
+    },
+    {
+      "claim": "W6 eidelivery=0/IMSIC 路径全 0 时，PLIC platformIRP.MEIP 仍把 CSR mip.MEIP 拉高",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 5650,
+          "detail": "窗口起始时 machine-level IMSIC eidelivery 为 0，IMSIC toCSR_pending=0，fromAIA_meip=0，mip.aiaToCSR_meip=0。",
+          "signal": "TOP.SimTop...csr.imsic.imsic.intFile.eidelivery[63:0] / toCSR_pending / csrMod.fromAIA_meip / csrMod.mip.aiaToCSR_meip",
+          "value": "eidelivery=0, toCSR_pending=0, fromAIA_meip=0, aiaToCSR_meip=0"
+        },
+        {
+          "cycle": 5742,
+          "detail": "PLIC 中断输入到达 core backend 外部中断端口。",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.io_fromTop_externalInterrupt_meip",
+          "value": "1"
+        },
+        {
+          "cycle": 5743,
+          "detail": "CSR platformIRP_MEIP 由 0 升 1。",
+          "signal": "TOP.SimTop...exus_7.csr.csrMod.platformIRP_MEIP",
+          "value": "1"
+        },
+        {
+          "cycle": 5743,
+          "detail": "在 IMSIC 路径保持 0 的同一周期，mip.regOut_MEIP 与 mip.rdataFields_MEIP 均由 0 升 1。",
+          "signal": "TOP.SimTop...csrMod.mip.regOut_MEIP / rdataFields_MEIP",
+          "value": "1"
+        },
+        {
+          "cycle": 5993,
+          "detail": "读 mip 时 eidelivery=0、toCSR_pending=0、fromAIA_meip=0、aiaToCSR_meip=0，而 platformIRP_MEIP=1、mip.regOut_MEIP=1。",
+          "signal": "eidelivery / toCSR_pending / fromAIA_meip / aiaToCSR_meip / platformIRP_MEIP / regOut_MEIP",
+          "value": "eidelivery=0, imsic_path=0, platformIRP_MEIP=1, regOut_MEIP=1"
+        }
+      ],
+      "id": "W6"
+    },
+    {
+      "claim": "W7 目标指令 csrrs x20,mip,x0 经 CSR 读端口读回 mip=0x800，随后读 mie=0",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 5992,
+          "detail": "ROB 提交目标 PC 0x800000c8。",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x800000c8"
+        },
+        {
+          "cycle": 5993,
+          "detail": "CSR 端口接受读请求，valid=1、ren=1、addr=0x344（mip）。",
+          "signal": "TOP.SimTop...csrMod.io_in_valid / io_in_bits_ren / io_in_bits_addr[11:0]",
+          "value": "valid=1, ren=1, addr=0x344"
+        },
+        {
+          "cycle": 5994,
+          "detail": "CSR 读响应有效，rData=0x800（bit 11 MEIP=1）。",
+          "signal": "TOP.SimTop...csrMod.io_out_valid / io_out_bits_rData[63:0]",
+          "value": "out_valid=1, rData=0x800"
+        },
+        {
+          "cycle": 6002,
+          "detail": "CSR 端口接受读请求，valid=1、ren=1、addr=0x304（mie）。",
+          "signal": "TOP.SimTop...csrMod.io_in_valid / io_in_bits_ren / io_in_bits_addr[11:0]",
+          "value": "valid=1, ren=1, addr=0x304"
+        },
+        {
+          "cycle": 6003,
+          "detail": "CSR 读响应有效，rData=0x0（mie=0）。",
+          "signal": "TOP.SimTop...csrMod.io_out_valid / io_out_bits_rData[63:0]",
+          "value": "out_valid=1, rData=0x0"
+        }
+      ],
+      "id": "W7"
+    },
+    {
+      "claim": "W8 窗口内无 trap 发生、保持 M-mode，UART RESULT 行与运行日志一致",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 5650,
+          "detail": "窗口起始时 endpoint trap CSR 全 0，privilegeMode=3（M-mode），mstatus=0xa00000000。",
+          "signal": "TOP.SimTop.endpoint.csr.io_bits_mcause/mepc/mtval/privilegeMode/mstatus",
+          "value": "mcause=0, mepc=0, mtval=0, privilegeMode=3, mstatus=0xa00000000"
+        },
+        {
+          "cycle": 6304,
+          "detail": "窗口结束时 endpoint trap CSR 仍保持 0、privilegeMode=3，窗口内未进入 trap。",
+          "signal": "TOP.SimTop.endpoint.csr.io_bits_mcause/mepc/mtval/privilegeMode",
+          "value": "mcause=0, mepc=0, mtval=0, privilegeMode=3"
+        },
+        {
+          "cycle": 13970,
+          "detail": "UART 输出完整 RESULT 行，与 emu.log 和 W3 一致。",
+          "signal": "TOP.SimTop.difftest_uart_out",
+          "value": "RESULT:  eidelivery=0000000000000000 pending=0000000000000002 mip=0000000000000800 mie=0000000000000000 BUG_REPRODUCED"
+        }
+      ],
+      "id": "W8"
+    }
+  ],
+  "full_waveforms": [
+    {
+      "bytes": 2685129371,
+      "complete": true,
+      "delivery_included": false,
+      "emu_sha256": "2254b84322484c8f041d4f3289749c46a20583af353696ad9accd84192a96be7",
+      "format": "vcd",
+      "path": "run/wave_full/repro_plic_eidelivery.bin-selfcheck.vcd",
+      "program": "repro_plic_eidelivery.bin",
+      "purged": true,
+      "sha256": "889d917ae9ad539ba67d00e70ea1d3c39e3973a84cf16e8ebfda2fed87c09415",
+      "source_run": "run/runs/repro_plic_eidelivery.bin-selfcheck/emu.log",
+      "purged_at": "2026-12-23T15:55:12+08:00",
+      "purge_reason": "analysis_and_report_complete"
+    }
+  ],
+  "generated_at": "2026-12-23T15:50:50+08:00",
+  "issue_id": 7123,
+  "not_covered": [
+    "仅覆盖当前选中程序 repro_plic_eidelivery.bin 及其单次运行；未覆盖其他程序、配置或核心数。",
+    "人工追踪覆盖 PLIC source 1 priority/enable/threshold/pending、context 0 中断输出、backend externalInterrupt.meip、csrMod platformIRP/fromAIA/mip.*、IMSIC eidelivery/toCSR_pending、CSR 读端口、endpoint trap CSR 与 UART；未逐周期展开全部前端/ROB 流水线握手。",
+    "未覆盖其他 PLIC source/context、S/U/VS 态 eidelivery 语义与可选 0x40000000 PLIC/APLIC 直连模式。",
+    "run/wave_full/ 的完整波形用于分析，报告完成后清理并保留路径、字节数、SHA256、complete 与 purged 元数据；交付只包含 run/wave/ 的关键窗口与报告。"
+  ],
+  "notes": [
+    "自动脚本生成关键窗口、PC 事件、trap/CSR 快照与 UART 比对；随后用 wavekit 直接读取完整波形和派生窗口中的 PLIC/IMSIC/NewCSR 内部信号完成人工因果复核。",
+    "自动 C5 因目标 PC 0x800000c8 是非 trap 的 CSR 读指令而标记 unknown；人工复核窗口内 endpoint trap CSR（mcause/mepc/mtval）保持 0、privilegeMode=3，C5 的 trap PC 相等语义不适用，不构成矛盾。",
+    "自动 C6 原为 unknown；人工依据波形 mip 读回 0x800、mip.regOut_MEIP=1、PLIC pending_0=1、eidelivery=0 与日志 RESULT 行一致改为 pass。",
+    "关键窗口 run/wave/repro_plic_eidelivery_window.vcd 包含 58 个信号（含 PLIC/IMSIC/NewCSR 内部信号），manifest/report 记录绝对 cycle 5650..6304；派生窗口 VCD 时间轴按源码时间重基（time 0..1310 对应绝对 time 11300..12608），事件文本与报告引用绝对 cycle。"
+  ],
+  "programs": [
+    "repro_plic_eidelivery.bin"
+  ],
+  "sampling_edge": "posedge",
+  "schema_version": 2,
+  "source_runs": [
+    "run/runs/repro_plic_eidelivery.bin-selfcheck/emu.log"
+  ],
+  "status": "pass",
+  "target_candidates": [
+    {
+      "source": "cli:--target-pc",
+      "value": "0x800000c8"
+    },
+    {
+      "source": "issue/result text",
+      "value": "0x800001a0"
+    }
+  ],
+  "target_instruction": "csrrs\tx20,mip,x0",
+  "target_pc": "0x800000c8",
+  "tool": {
+    "name": "wavekit",
+    "version": "0.8.3"
+  },
+  "wave_policy_version": 1,
+  "window_waveforms": [
+    {
+      "bytes": 48186,
+      "derived": true,
+      "format": "vcd",
+      "notes": "selected-signal window derived from full waveform using wavekit; not a binary truncation of the full file",
+      "path": "run/wave/repro_plic_eidelivery_window.vcd",
+      "sha256": "873061c5274d47568ea1b68a39cbc445558572ee169baa770f1070669f358845",
+      "signals": [
+        "TOP.clock",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.fromAIA_meip",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.io_in_bits_addr[11:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.io_in_bits_ren",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.io_in_valid",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.io_out_bits_rData[63:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.io_out_valid",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mip.aiaToCSR_meip",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mip.rdataFields_MEIP",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.mip.regOut_MEIP",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.csrMod.platformIRP_MEIP",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.imsic.imsic.intFile.eidelivery[63:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_intExuBlock.exus_7.csr.imsic.imsic.intFile.toCSR_pending",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.io_fromTop_externalInterrupt_meip",
+        "TOP.SimTop.cpu.l_soc.nocMisc.plic.auto_int_out_0_0",
+        "TOP.SimTop.cpu.l_soc.nocMisc.plic.enables_0_0[6:0]",
+        "TOP.SimTop.cpu.l_soc.nocMisc.plic.pending_0",
+        "TOP.SimTop.cpu.l_soc.nocMisc.plic.priority_0[2:0]",
+        "TOP.SimTop.cpu.l_soc.nocMisc.plic.threshold_0[2:0]",
+        "TOP.SimTop.difftest_uart_out_ch[7:0]",
+        "TOP.SimTop.difftest_uart_out_valid",
+        "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_valid",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]"
+      ],
+      "source_full": "run/wave_full/repro_plic_eidelivery.bin-selfcheck.vcd",
+      "source_full_sha256": "889d917ae9ad539ba67d00e70ea1d3c39e3973a84cf16e8ebfda2fed87c09415",
+      "window": {
+        "end_cycle": 6304,
+        "end_time": 12608,
+        "start_cycle": 5650,
+        "start_time": 11300
+      }
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+Require each follower to qualify for the leader's target MSHR when merging, and return the leader's MSHR ID for compressed requests. Prevent store late merges from admitting loads after data refill, which can leave the load replay queue waiting forever.

@@ -1,0 +1,103 @@
+{
+  "checked_at": "2026-12-24T09:52:49+08:00",
+  "commands": [
+    {
+      "command": [
+        "artifacts/emulator/emu-1fd6f257469ba99a00004595c92a3e5d482e9619-KunminghuV2Config",
+        "-i",
+        "case/programs/bin/cetrig_critical.bin",
+        "--no-diff",
+        "--ram-size=256MB",
+        "-C",
+        "50000",
+        "--enable-jtag",
+        "--remote-jtag-port",
+        "47933",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/cetrig_critical.bin-selfcheck.vcd"
+      ],
+      "duration_seconds": 142.848,
+      "expected_exit_code": 0,
+      "expected_outcome": "limit",
+      "jtag_driver_command": [
+        "/usr/bin/python3",
+        "case/programs/src/jtag_driver.py",
+        "--port",
+        "47933",
+        "--emu-log",
+        "/dev/shm/xsrepro-isolated-issue-6971-20261224-095024-2614909/logs/cetrig_critical.bin-selfcheck.log"
+      ],
+      "jtag_driver_returncode": 0,
+      "observed_exit_code": 0,
+      "requested_command": [
+        "artifacts/emulator/emu-1fd6f257469ba99a00004595c92a3e5d482e9619-KunminghuV2Config",
+        "-i",
+        "case/programs/bin/cetrig_critical.bin",
+        "--no-diff",
+        "--ram-size=256MB",
+        "-C",
+        "50000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/cetrig_critical.bin-selfcheck.vcd",
+        "--enable-jtag",
+        "--remote-jtag-port",
+        "23334"
+      ],
+      "run": "cetrig_critical.bin-selfcheck",
+      "status": "pass",
+      "wave_file": "run/wave_full/cetrig_critical.bin-selfcheck.vcd"
+    }
+  ],
+  "comparison": {
+    "all_checks_passed": true,
+    "all_expected_signatures_matched": true,
+    "expected_runs": 1,
+    "failed_runs": 0,
+    "observed_runs": 1,
+    "passed_runs": 1
+  },
+  "environment": "isolated_package_copy_same_host",
+  "issue_id": 6971,
+  "notes": [
+    "Executed from an isolated copy of the package under a temporary /dev/shm directory; the run used package-relative paths from validation/portability.json and did not rely on workplace/ or deliver/.",
+    "The isolated copy passed SHA256SUMS verification; external project environment variables were cleared; every emulator run was forced to capture a full waveform under the isolated run/wave_full/ directory.",
+    "The temporary isolated directory was removed after the passing rerun."
+  ],
+  "observed": {
+    "runs": [
+      {
+        "checks": {
+          "cycleCnt": true,
+          "diffs": true,
+          "event_signatures": true,
+          "exit_code": true,
+          "failure_signature": true,
+          "instrCnt": true,
+          "jtag_driver_exit": true,
+          "outcome": true,
+          "selfcheck_forbidden": true,
+          "selfcheck_regexes": true,
+          "trap_pc": true,
+          "uart_markers": true,
+          "wave_file": true
+        },
+        "duration_seconds": 142.848,
+        "finished_at": "2026-12-24T09:52:49+08:00",
+        "jtag_driver_returncode": 0,
+        "missing": [],
+        "observed_exit_code": 0,
+        "raw_returncode": 0,
+        "run": "cetrig_critical.bin-selfcheck",
+        "started_at": "2026-12-24T09:50:25+08:00",
+        "wave_files": [
+          {
+            "bytes": 9433605886,
+            "path": "run/wave_full/cetrig_critical.bin-selfcheck.vcd"
+          }
+        ]
+      }
+    ]
+  },
+  "schema_version": 1,
+  "status": "pass"
+}

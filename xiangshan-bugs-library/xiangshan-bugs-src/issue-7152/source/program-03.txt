@@ -1,0 +1,19 @@
+diff --git a/src/main/scala/APLIC.scala b/src/main/scala/APLIC.scala
+--- a/src/main/scala/APLIC.scala
++++ b/src/main/scala/APLIC.scala
+@@ -313,11 +313,13 @@ class APLIC(
+       io.msi.bits := Mux(genmsi.Busy, genmsiBits, topiBits)
+       io.msi.valid := (state===idle) && (genmsi.Busy || (domaincfg.IE && topi=/=0.U))
+ 
++      val sentGen = RegInit(false.B)
++      val sentId  = RegInit(0.U(params.aplicIntSrcWidth.W))
+       switch (state) {
+-        is (idle) { when (io.msi.fire) { state := waiting_ack } }
++        is (idle) { when (io.msi.fire) { state := waiting_ack; sentGen := genmsi.Busy; sentId := topi } }
+         is (waiting_ack) { when (io.ack) { state := idle
+-          when (genmsi.Busy) { genmsi.Busy := false.B }
+-          .otherwise { ips.wBitUI(topi, false.B) }
++          when (sentGen) { genmsi.Busy := false.B }
++          .otherwise { ips.wBitUI(sentId, false.B) }
+       }}}
+     }

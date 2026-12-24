@@ -1,0 +1,1 @@
+Begin blocking probes for an outstanding miss after its first grant beat, when GrantAck can be sent. This prevents a same-block, same-alias probe from overtaking the refill while later grant beats are still pending.

@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "issue_id": 7266,
+  "manual": {
+    "title": "The RISC-V Instruction Set Manual",
+    "edition": "v20260120",
+    "edition_status": "latest_verified",
+    "volumes": [
+      "Volume II: Privileged Architecture"
+    ],
+    "url": "https://docs.riscv.org/reference/isa/v20260120/"
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "privileged",
+      "section": "12.4 / 12.8",
+      "title": "Sv39: Page-Based 39-bit Virtual-Memory System / \"Svpbmt\" Extension for Page-Based Memory Types, Version 1.0",
+      "printed_page": 136,
+      "pdf_page": 143,
+      "requirement": "In Sv39, instruction fetch addresses must be translated through the three-level page table. For a leaf PTE, bits 62-61 encode PBMT when Svpbmt is implemented; PBMT=1 (NC) is a defined non-cacheable, idempotent, weakly-ordered memory type, not a page-fault condition. A legal leaf PTE with V=1, R=1, W=1, X=1, A=1, D=1 and PBMT=NC therefore permits instruction fetch and must not raise a page-fault exception.",
+      "quote": "Sv39 implementations support a 39-bit virtual address space, divided into pages... Instruction fetch addresses and load and store effective addresses, which are 64 bits, must have bits 63-39 all equal to bit 38, or else a page-fault exception will occur. The 27-bit VPN is translated into a 44-bit PPN via a three-level page table, while the 12-bit page offset is untranslated. ... Bits 62-61 are reserved for use by the Svpbmt extension in Section 12.8. If Svpbmt is not implemented, bits 62-61 remain reserved and must be zeroed by software for forward compatibility, or else a page-fault exception is raised. ... In Sv39, Sv48, and Sv57, bits 62-61 of a leaf page table entry indicate the use of page-based memory types that override the PMA(s) for the associated memory pages. The encoding for the PBMT bits is captured in Table 43.",
+      "expected": "The program enables menvcfg.PBMTE and builds Sv39 leaf PTEs of the form 0xcf | (1 << 61) mapping VA 0x1_0000_0000..0x1_0000_7000 to PA 0x80020000..0x80027000 with PBMT=NC (Table 43 value 1), V=1, R=1, W=1, X=1, A=1, D=1 and all reserved bits zero. Executing the 32-bit ret at VA 0x10000041e (PA 0x8002041e) through that mapping must complete without an instruction page-fault trap.",
+      "observed": "The exact-commit EMU run commits a trap with mcause=0xc (12, Instruction page fault), mepc=0x10000041e and mtval=0x100000420 while fetching/executing the 32-bit uncacheable instruction at VA 0x10000041e (case/programs/disasm/repro.disasm shows PA 0x8002041e: 00008067 ret). --no-diff prints SPURIOUS_TRAP=000000000000000c 000000010000041e 0000000100000420 and BUG_HITS=0000000000000001, then HIT GOOD TRAP at pc=0x800002b8 (instrCnt=5,491, cycleCnt=108,303). The instruction is in a page whose leaf PTE has PBMT=NC and X=1.",
+      "verdict": "violation",
+      "reasoning": "The leaf PTE is architecturally valid under Sv39 and Svpbmt with menvcfg.PBMTE=1; PBMT=NC is defined in Table 43 and does not itself make a fetch fault. A legal executable mapping must translate and execute, whereas the DUT reports an instruction page fault for that address. The trap is therefore an architecturally incorrect page-fault exception.",
+      "evidence_refs": [
+        "case/programs/src/repro.s",
+        "case/programs/disasm/repro.disasm",
+        "case/attachments/issue-7266/description.md",
+        "run/runs/repro.bin-nodiff/emu.log",
+        "run/runs/repro.bin-nemu/emu.log",
+        "src/main/scala/xiangshan/frontend/icache/IPrefetch.scala:471-474",
+        "src/main/scala/xiangshan/frontend/Frontend.scala:177-183",
+        "src/main/scala/xiangshan/frontend/IFU.scala:764-765,782-791,851-853",
+        "src/main/scala/xiangshan/cache/mmu/TLB.scala:701-714"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "privileged",
+      "section": "3.1.15 / 12.1.8",
+      "title": "Machine Cause (mcause) Register / Supervisor Cause (scause) Register",
+      "printed_page": 50,
+      "pdf_page": 57,
+      "requirement": "Exception code 12 in mcause/scause is defined as Instruction page fault; exception code 1 is Instruction access fault; exception code 9 is Environment call from S-mode. An implementation must report the cause code corresponding to the actual exception.",
+      "quote": "Table 16: Exception Code 12 = Instruction page fault; Exception Code 1 = Instruction access fault; Exception Code 9 = Environment call from S-mode. (Section 12.1.8, Table for scause: Exception Code 12 = Instruction page fault; Exception Code 1 = Instruction access fault; Exception Code 9 = Environment call from S-mode.)",
+      "expected": "Because the fetch at VA 0x10000041e uses a legal Sv39/Svpbmt leaf mapping and the program's PMP is fully permissive, no instruction page-fault exception should occur. The only intended trap in the program is the final S-mode ecall (cause 9), which the handler treats as successful termination.",
+      "observed": "The program prints SPURIOUS_TRAP=000000000000000c 000000010000041e 0000000100000420 and BUG_HITS=0000000000000001 in run/runs/repro.bin-nodiff/emu.log (L1-L2), and the DUT reports mcause=0xc, mepc=0x10000041e, mtval=0x100000420. In run/runs/repro.bin-nemu/emu.log (L184-L188), the NEMU difftest mismatch at committed PC 0x010000040e reports mode right=0x1/wrong=0x3, mepc right=0x80000144/wrong=0x10000041e, mtval right=0x0/wrong=0x100000420, mcause right=0x0/wrong=0xc (plus an mstatus line due to the packaged reference version), followed by ABORT at pc=0x10000040e (instrCnt=4,261, cycleCnt=102,154).",
+      "verdict": "violation",
+      "reasoning": "The DUT's reported cause 12 corresponds to an instruction page fault, but F1 establishes that the instruction fetch is to a valid executable PBMT=NC page. Reporting cause 12 for this legal fetch misrepresents the architectural exception cause and corrupts the trap state observed by software.",
+      "evidence_refs": [
+        "case/programs/src/repro.s",
+        "case/programs/disasm/repro.disasm",
+        "case/attachments/issue-7266/source/program-07.txt",
+        "case/attachments/issue-7266/source/program-08.txt",
+        "run/runs/repro.bin-nodiff/emu.log",
+        "run/runs/repro.bin-nemu/emu.log"
+      ]
+    },
+    {
+      "id": "F3",
+      "volume": "privileged",
+      "section": "3.6 / 3.7",
+      "title": "Physical Memory Attributes / Physical Memory Protection",
+      "printed_page": 64,
+      "pdf_page": 71,
+      "requirement": "PMA checks apply to physical accesses after translation, and precisely trapped PMA violations manifest as instruction/load/store access-fault exceptions (cause 1/5/7), distinct from virtual-memory page-fault exceptions. For PMP, a fetch from a region without execute permission raises an instruction access-fault exception. The program programs pmpaddr0=-1 and pmpcfg0=0x1f, which grants R/W/X access to the whole address space, and its physical target is in normal main memory.",
+      "quote": "PMAs are checked for any access to physical memory, including accesses that have undergone virtual to physical memory translation. To aid in system debugging, we strongly recommend that, where possible, RISC-V processors precisely trap physical memory accesses that fail PMA checks. Precisely trapped PMA violations manifest as instruction, load, or store access-fault exceptions, distinct from virtual-memory page-fault exceptions. ... Attempting to fetch an instruction from a PMP region that does not have execute permissions raises an instruction access-fault exception.",
+      "expected": "With pmpcfg0=0x1f and pmpaddr0 all ones, instruction fetch to PA 0x8002041e has PMP X permission and normal main-memory PMA. Even if a PMA or PMP violation were present, the architectural exception would be instruction access fault (mcause=1), not instruction page fault (mcause=12).",
+      "observed": "The DUT reports mcause=12 (Instruction page fault) rather than mcause=1 in the --no-diff and NEMU difftest runs, and the reported mepc/mtval point to the legal executable mapping at VA 0x10000041e/0x100000420. No PMP/PMA access-fault trap is observed.",
+      "verdict": "violation",
+      "reasoning": "The observed exception cause 12 is inconsistent with PMP/PMA semantics for this program: PMP is fully permissive and PMA violations would be reported as instruction access faults. The page-fault response is generated by the iTLB blocking-port flush path (TLB.scala:701-714), not by a genuine page-table or PMP/PMA denial, and it is architecturally wrong.",
+      "evidence_refs": [
+        "case/programs/src/repro.s",
+        "case/programs/disasm/repro.disasm",
+        "run/runs/repro.bin-nodiff/emu.log",
+        "run/runs/repro.bin-nemu/emu.log",
+        "src/main/scala/xiangshan/cache/mmu/TLB.scala:701-714"
+      ]
+    }
+  ],
+  "not_verified": [
+    "mtval=0x100000420 lies inside the 32-bit ret instruction at VA 0x10000041e (bytes 0x10000041e-0x100000421); Section 12.1.9 permits stval/mtval on an instruction page fault to contain the virtual address of the portion of the instruction that caused the fault, so mtval alone is not treated as a separate violation.",
+    "The RISC-V specification does not define the microarchitectural flushPipe/itlbFlushPipe handshake or the IFU needResend state machine; the root-cause mechanism is established from the exact-commit RTL source (IPrefetch.scala, Frontend.scala, IFU.scala, TLB.scala) and the program's architectural behavior.",
+    "The shared ready-spike.so reference run failed at the first instruction with a tinfo trigger-CSR mismatch before executing the program; the specification findings therefore rely on the no-diff and NEMU difftest runs of the exact-commit EMU and on RTL source analysis, not on a successful Spike run.",
+    "Only the PBMT=NC leaf mapping used by the attachment is exercised; other PBMT encodings and other privilege/translation modes are not covered by this reproduction."
+  ],
+  "references": [
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=57",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=71",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=79",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=128",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=143",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=144",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=148",
+    "case/programs/src/repro.s",
+    "case/programs/disasm/repro.disasm"
+  ]
+}

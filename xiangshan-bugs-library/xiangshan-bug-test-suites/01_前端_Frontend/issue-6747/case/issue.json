@@ -1,0 +1,85 @@
+{
+  "number": 6747,
+  "title": "[Bug][kunminghu-v2] Execute breakpoints misfire after MIE/SIE updates",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/6747",
+  "branch": "kunminghu-v2",
+  "metadata": {
+    "number": 6747,
+    "title": "[Bug][kunminghu-v2] Execute breakpoints misfire after MIE/SIE updates",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/6747",
+    "state": "open",
+    "labels": [
+      "type: bug/reported",
+      "module: backend"
+    ],
+    "author": "jf-cc727",
+    "created_at": "2026-10-21T09:17:27Z",
+    "updated_at": "2026-10-22T03:33:08Z",
+    "submitted_at": "2026-10-21",
+    "source_files": [
+      "issue-6747/source/sdtrig-reproducer.zip",
+      "issue-6747/source/program-01.txt"
+    ],
+    "archive_files": [
+      "issue-6747/source/sdtrig-reproducer.zip"
+    ],
+    "branch": "kunminghu-v2",
+    "rtl_commit": "",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": false,
+    "commit_log_files": [],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "commit_candidates": [
+    {
+      "sha": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+      "source": "case/attachments/issue-6747/description.md (Environment) and source/extracted/sdtrig-reproducer/environment.json dut_head",
+      "reason": "Issue explicitly states Kunminghu v2 commit 2acbf327cf and attachment environment.json records dut_head 2acbf327cf7fb514593acc00d4c41117ec499e08. The shared index has a trace-enabled DefaultConfig 1-core static build, but that static emulator crashes when Spike throws triggers::matched_t via the dynamic reference library; an isolated exact-commit dynamic build is used and recorded with full provenance."
+    }
+  ],
+  "expected_behavior": "Execute trigger with action=0 (tdata1=0x6000000000000044 or 0x6000000000000014, mode m/s) must follow the MIE/SIE value established by the immediately preceding instruction. A-n0: MIE 0->1 before bp_target must raise a breakpoint exception with mepc=bp_target, mcause=3 (MPIE reflecting prior MIE=1). B-n0: MIE 1->0 before bp_target must not raise a breakpoint. SA-n0/SB-n0 (medeleg[3]=1, S-mode): SIE 0->1 must raise delegated breakpoint with sepc=bp_target, scause=3; SIE 1->0 must not raise a breakpoint. Debug Spec 1.0 §5.4 option 1 requires action=0 triggers not match/fire in M-mode when mstatus.MIE=0, and in S-mode when medeleg[3]=1 and sstatus.SIE=0.",
+  "actual_behavior": "Issue attachment logs from dirty v2 build report: A-n0 target commits with mcause equal to 0 instead of expected breakpoint (ref right mepc 0x80000030, mcause 3); B-n0 spuriously raises mcause 3, mepc 0x80000034, MPIE=0; SA-n0 target commits with scause equal to 0 instead of delegated breakpoint; SB-n0 spuriously raises scause 3, sepc 0x80000084, SPIE=0. Main cases abort at first difftest mismatch; controls C0/HS0/LDA/LDB/STA match reference outcomes (triggering controls retain README-documented handler-step offset).",
+  "assertion_text": "",
+  "failing_pc": "A-n0 target 0x80000030; B-n0 target 0x80000034; SA-n0 target 0x80000084; SB-n0 target 0x80000084 (addresses per attached ELFs)",
+  "failing_instruction": "A-n0/B-n0: addi x5,x5,1 (0x00128293); SA-n0/SB-n0: addi x5,x5,1 (0x00128293) at bp_target",
+  "trigger_conditions": [
+    "DefaultConfig",
+    "NUM_CORES=1",
+    "commit=2acbf327cf",
+    "RTL 未实现 tcontrol.mte/mpte，采用 Debug Spec §5.4 方案 1",
+    "tselect=0",
+    "tdata1=0x6000000000000044，action=0 execute trigger，mode=m",
+    "tdata2=0x80000030",
+    "执行前 mstatus.MIE=0",
+    "执行 csrsi mstatus, 8 使 mstatus.MIE 由 0 变为 1",
+    "紧邻其后的 bp_target=0x80000030 为 addi x5,x5,1",
+    "bp_target 已在待执行前端流水线中预取且携带按旧 MIE=0 生成的 trigger 标记",
+    "csrsi mstatus, 8 未产生 triggerFrontendChange 或 flushPipe"
+  ],
+  "reference_command": "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08 -b 0 -e 0 -I 2000 --ram-size 2GB -i case/programs/bin/<case>.bin --diff artifacts/references/ready-spike.so (issue replay.sh shape; xs-repro adds --dump-wave-full/--wave-path)",
+  "configuration": {
+    "config": "DefaultConfig",
+    "cores": 1,
+    "reference_model": "spike",
+    "flags": [
+      "-b",
+      "0",
+      "-e",
+      "0",
+      "-I",
+      "2000",
+      "--ram-size",
+      "2GB",
+      "--diff",
+      "artifacts/references/ready-spike.so",
+      "--dump-wave-full",
+      "--wave-path",
+      "run/wave_full/<run>.vcd"
+    ],
+    "note": "Issue environment.json records dut_head 2acbf327cf7fb514593acc00d4c41117ec499e08, dut_build_dirty_flag=1, parameters -b 0 -e 0 -I 2000 --ram-size 2GB, reference riscv-isa-sim-xiangshan/difftest/build/riscv64-spike-so (reference_sha256 4ef822... not present locally). CONFIG/NUM_CORES are not explicit in issue text; DefaultConfig / 1 core are used per the single-core logs and available exact-commit build configuration. Original build was dirty:1 with build-time patch not archived; clean exact-commit isolated dynamic build used here."
+  }
+}

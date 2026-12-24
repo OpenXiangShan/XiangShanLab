@@ -1,5 +1,27 @@
 # #6264 Sequential fetch fall-through across Sv39 canonical boundary does not raise instruction page fault · reproduced
 
+## 触发条件合取式
+
+(RTL 提交 7be121c71ff0534982ee0521e0b7fe8f2605a67c)
+∧ (DefaultConfig)
+∧ (NUM_CORES=1)
+∧ (satp=0x8000000000082000)
+∧ (satp.MODE=8（Sv39）)
+∧ (取指时特权级为 S-mode)
+∧ (pmpcfg0=0x1f)
+∧ (pmpaddr0=0xffffffffffffffff)
+∧ (root[255] 将 VA 0x3FFFFFF000..0x3FFFFFFFFF 映射到 PA 0x811FF000..0x811FFFFF)
+∧ (root[256] 将 VA 0x4000000000 别名映射到 PA 0x81200000)
+∧ (PA 0x811FFFC0..0x811FFFFF 填充为 NOP 0x00000013)
+∧ (PA 0x81200000 存放别名指令 0x820102b7（lui t0,0x82010）)
+∧ (进入 S-mode 并从 VA 0x0000003FFFFFFFC0 开始取指)
+∧ (顺序取指到达 0x0000003FFFFFFFFFFF 后 fall-through 到 0x0000004000000000)
+∧ (0x0000004000000000 在 Sv39 下为非 canonical（bit[38]=1 且 bit[63:39]=0）)
+∧ (顺序取指路径的 ITLB 请求未携带 fullva/checkfullva)
+
+完整规则：
+(RTL 提交 7be121c71ff0534982ee0521e0b7fe8f2605a67c) ∧ (DefaultConfig) ∧ (NUM_CORES=1) ∧ (satp=0x8000000000082000) ∧ (satp.MODE=8（Sv39）) ∧ (取指时特权级为 S-mode) ∧ (pmpcfg0=0x1f) ∧ (pmpaddr0=0xffffffffffffffff) ∧ (root[255] 将 VA 0x3FFFFFF000..0x3FFFFFFFFF 映射到 PA 0x811FF000..0x811FFFFF) ∧ (root[256] 将 VA 0x4000000000 别名映射到 PA 0x81200000) ∧ (PA 0x811FFFC0..0x811FFFFF 填充为 NOP 0x00000013) ∧ (PA 0x81200000 存放别名指令 0x820102b7（lui t0,0x82010）) ∧ (进入 S-mode 并从 VA 0x0000003FFFFFFFC0 开始取指) ∧ (顺序取指到达 0x0000003FFFFFFFFFFF 后 fall-through 到 0x0000004000000000) ∧ (0x0000004000000000 在 Sv39 下为非 canonical（bit[38]=1 且 bit[63:39]=0）) ∧ (顺序取指路径的 ITLB 请求未携带 fullva/checkfullva) ⇒ 取指 VA 0x4000000000 应触发 instruction page fault（mcause=12，mepc=0x4000000000，平台信息性写入 mtval=0x4000000000），不得执行 PA 0x81200000 的别名代码或写入 alias flag=0xfa
+
 ## 结论摘要
 
 - 判定：`reproduced`；`reproduced=true`；`is_rtl_bug=true`；`deliver=true`

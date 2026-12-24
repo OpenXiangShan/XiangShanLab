@@ -11,6 +11,35 @@ RTL 提交 `f7e05ec27c6b9df47cb4cec69ab5149f5fb10858` · Config `KunminghuV2Conf
 - `repro.bin` 反汇编：`case/programs/disasm/repro.disasm`
 - `control.bin` 反汇编：`case/programs/disasm/control.disasm`
 
+## 触发条件合取式
+
+(XiangShan kunminghu-v2 commit f7e05ec27c6b9df47cb4cec69ab5149f5fb10858)
+∧ (KunminghuV2Config)
+∧ (单核执行)
+∧ (PMP0 将 [0x80300000,0x80301000) 设为 NAPOT 只读)
+∧ (PMP1 将其余地址空间设为 NAPOT RWX)
+∧ (medeleg 仅将 cause 7 委托给 S 模式)
+∧ (进入 S 模式时 mstatus.FS=Off)
+∧ (执行 vsetvli t0,a2,e32,m8,ta,ma 得 vl=32)
+∧ (S 模式在 0x800000e8 执行 vsse32.v v8,(a0),t1)
+∧ (基址 a0=0x802ffc00)
+∧ (字节步长 t1=64)
+∧ (元素 16 的访问地址 0x80300000 命中只读 PMP 区域并触发 store access fault)
+∧ (S 模式陷入时 scause=7、sepc=0x800000e8、stval=0x80300000)
+∧ (StoreQueue.vecExceptionFlag 仍为 valid)
+∧ (S trap 处理程序入口 0x80000100 执行 fsd ft0,0(sp))
+∧ (sp=0x80040000)
+∧ (该 fsd 在 mstatus.FS=Off 下于 decode 阶段产生 illegal instruction)
+∧ (该 fsd 的非法指令陷入 M 模式时 mcause=2、mepc=0x80000100、mtval=0x13027)
+∧ (该 fsd 对应 uop 在 decode 阶段已分配 StoreQueue entry)
+∧ (该 fsd 对应 uop 因 decode 异常永不 issue 且 waitStoreS2 保持为真)
+∧ (该 fsd 自刷新时 brqRedirect.robIdx 等于该 uop 自身 robIdx)
+∧ (vecExceptionFlag.valid 分支中 needCancel 仅取消 robIdx 严格年轻于 brqRedirect.robIdx 的 entry)
+∧ (M trap 处理程序在 0x80000170 执行 fence rw,rw)
+
+完整规则：
+(XiangShan kunminghu-v2 commit f7e05ec27c6b9df47cb4cec69ab5149f5fb10858) ∧ (KunminghuV2Config) ∧ (单核执行) ∧ (PMP0 将 [0x80300000,0x80301000) 设为 NAPOT 只读) ∧ (PMP1 将其余地址空间设为 NAPOT RWX) ∧ (medeleg 仅将 cause 7 委托给 S 模式) ∧ (进入 S 模式时 mstatus.FS=Off) ∧ (执行 vsetvli t0,a2,e32,m8,ta,ma 得 vl=32) ∧ (S 模式在 0x800000e8 执行 vsse32.v v8,(a0),t1) ∧ (基址 a0=0x802ffc00) ∧ (字节步长 t1=64) ∧ (元素 16 的访问地址 0x80300000 命中只读 PMP 区域并触发 store access fault) ∧ (S 模式陷入时 scause=7、sepc=0x800000e8、stval=0x80300000) ∧ (StoreQueue.vecExceptionFlag 仍为 valid) ∧ (S trap 处理程序入口 0x80000100 执行 fsd ft0,0(sp)) ∧ (sp=0x80040000) ∧ (该 fsd 在 mstatus.FS=Off 下于 decode 阶段产生 illegal instruction) ∧ (该 fsd 的非法指令陷入 M 模式时 mcause=2、mepc=0x80000100、mtval=0x13027) ∧ (该 fsd 对应 uop 在 decode 阶段已分配 StoreQueue entry) ∧ (该 fsd 对应 uop 因 decode 异常永不 issue 且 waitStoreS2 保持为真) ∧ (该 fsd 自刷新时 brqRedirect.robIdx 等于该 uop 自身 robIdx) ∧ (vecExceptionFlag.valid 分支中 needCancel 仅取消 robIdx 严格年轻于 brqRedirect.robIdx 的 entry) ∧ (M trap 处理程序在 0x80000170 执行 fence rw,rw) ⇒ 该 fsd 自刷新取消自身 SQ entry，0x80000170 的 fence rw,rw 完成，程序校验 scause=7、stval=0x80300000、sepc=0x800000e8 及元素 0..15 写入后以 a0=0 触发 HIT GOOD TRAP
+
 ## 运行结果
 
 - `repro.bin`（raw，`source/sq-vecexc-selfflush-repro.zip:sq-vecexc-selfflush-repro/repro.bin`）× selfcheck → `limit`（退出码 0，114.07 s，instrCnt=72，cycleCnt=60,000）

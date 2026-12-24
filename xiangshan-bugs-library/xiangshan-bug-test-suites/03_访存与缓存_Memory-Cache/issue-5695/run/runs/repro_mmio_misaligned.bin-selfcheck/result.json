@@ -1,0 +1,163 @@
+{
+  "exit_code": 0,
+  "timed_out": false,
+  "timeout_seconds": 3600.0,
+  "startup_error": false,
+  "duration_seconds": 220.691,
+  "outcome": "good_trap",
+  "base_outcome": "good_trap",
+  "events": [
+    {
+      "line": 4,
+      "text": "Core  0's Commit SHA is: ea1c3d0eb5, dirty: 0"
+    },
+    {
+      "line": 7,
+      "text": "RESULT: LOADCAUSE=0000000000000004 STORECAUSE=0000000000000006 MTVAL=0000000020000001 0000000020000001 TRAPS=0000000000000002 FLAGS=0000000000000001 0000000000000000 0000000000000001 0000000000000000 STATUS=0000000000000000"
+    },
+    {
+      "line": 1611,
+      "text": "[PERF ][time=               18880] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    6"
+    },
+    {
+      "line": 6162,
+      "text": "[PERF ][time=               18880] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+    },
+    {
+      "line": 29829,
+      "text": "[PERF ][time=               Core 0: HIT GOOD TRAP at pc = 0x8000021c"
+    },
+    {
+      "line": 29830,
+      "text": "Core-0 instrCnt = 2,927, cycleCnt = 18,876, IPC = 0.155065"
+    }
+  ],
+  "diffs": [],
+  "assertions": [],
+  "metrics": {
+    "instrCnt": 2927,
+    "cycleCnt": 18876,
+    "terminal_event": "HIT GOOD TRAP",
+    "pc": "0x8000021c"
+  },
+  "selfcheck": {
+    "expected": {
+      "regexes": [
+        "^RESULT:\\s+LOADCAUSE=0000000000000004\\s+STORECAUSE=0000000000000006\\s+MTVAL=0000000020000001\\s+0000000020000001\\s+TRAPS=0000000000000002\\s+FLAGS=0000000000000001\\s+0000000000000000\\s+0000000000000001\\s+0000000000000000\\s+STATUS=0000000000000000$"
+      ],
+      "forbidden_regexes": [
+        "CHECK_FAILED|UNEXPECTED"
+      ],
+      "outcomes": [
+        "good_trap"
+      ],
+      "selfcheck_mismatch": false
+    },
+    "observed": {
+      "matched_regexes": [
+        "^RESULT: "
+      ],
+      "missing_regexes": [],
+      "forbidden_hits": [],
+      "outcome": "good_trap"
+    },
+    "expected_mismatch": false,
+    "matches_expected": true,
+    "result_line": "RESULT: LOADCAUSE=0000000000000004 STORECAUSE=0000000000000006 MTVAL=0000000020000001 0000000020000001 TRAPS=0000000000000002 FLAGS=0000000000000001 0000000000000000 0000000000000001 0000000000000000 STATUS=0000000000000000"
+  },
+  "command": [
+    "artifacts/emulator/emu-ea1c3d0eb5b5811691f8f003237e5df4d3c3b0ec-default",
+    "-i",
+    "case/programs/bin/repro_mmio_misaligned.bin",
+    "--no-diff",
+    "--ram-size=256MB",
+    "-I",
+    "100000",
+    "-C",
+    "60000",
+    "--dump-wave-full",
+    "--wave-path=run/wave_full/repro_mmio_misaligned.bin-selfcheck.vcd"
+  ],
+  "emu": {
+    "target": "emu-ea1c3d0eb5b5811691f8f003237e5df4d3c3b0ec-default",
+    "sha": "ea1c3d0eb5b5811691f8f003237e5df4d3c3b0ec",
+    "config": "DefaultConfig",
+    "cores": "1",
+    "threads": "1",
+    "trace": "1",
+    "trace_kind": "vcd",
+    "difftest": "1",
+    "chiseldb": "0",
+    "status": "matched",
+    "build_status": "done",
+    "path": "artifacts/emulator/emu-ea1c3d0eb5b5811691f8f003237e5df4d3c3b0ec-default",
+    "log_path": "artifacts/emulator/build.log",
+    "size_bytes": 279854056,
+    "sha256": "a2e701b68d0b737ede0b72900dae196dc2fe69f9308db3c44f3f73df30d7c290",
+    "embedded_commit": "ea1c3d0eb5",
+    "marker_status": "matched",
+    "marker_expected": true,
+    "log_config": "DefaultConfig",
+    "log_cores": "1",
+    "log_has_rc0": true,
+    "source": "isolated exact-commit build worktree /dev/shm/xs-build/ea1c3d0eb5b5-DefaultConfig-c1-tvcd (commit ea1c3d0eb5b5811691f8f003237e5df4d3c3b0ec, clean); objects built Dec 22 2026 with DefaultConfig / NUM_CORES=1 / --trace, statically relinked with the same objects; binary copied into package",
+    "note": "build/time.log records mill --config DefaultConfig --num-cores 1 --enable-difftest, verilator --trace, make VSimTop.mk with exit status 0; embedded marker ea1c3d0eb5 dirty=0; VerilatedVcdC symbols present; static link verified with file/ldd.",
+    "required_commit": "ea1c3d0eb5b5811691f8f003237e5df4d3c3b0ec",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "observed_commit": "ea1c3d0eb5",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "commit_verified": true,
+    "config_verified": true,
+    "config_match": true
+  },
+  "verified_sha256": "a2e701b68d0b737ede0b72900dae196dc2fe69f9308db3c44f3f73df30d7c290",
+  "verified_embedded_commit": "ea1c3d0eb5",
+  "reference": null,
+  "program": "case/programs/bin/repro_mmio_misaligned.bin",
+  "log": "run/runs/repro_mmio_misaligned.bin-selfcheck/emu.log",
+  "env": {},
+  "wave_policy_version": 1,
+  "wave": {
+    "policy_version": 1,
+    "required": true,
+    "status": "captured",
+    "trace_supported": true,
+    "trace_info": {
+      "supported": true,
+      "format": "vcd",
+      "vcd": true,
+      "fst": false
+    },
+    "full": {
+      "path": "run/wave_full/repro_mmio_misaligned.bin-selfcheck.vcd",
+      "run_relative_path": "repro_mmio_misaligned.bin-selfcheck.vcd",
+      "package_path": "run/wave_full/repro_mmio_misaligned.bin-selfcheck.vcd",
+      "format": "vcd",
+      "capture_command": [
+        "artifacts/emulator/emu-ea1c3d0eb5b5811691f8f003237e5df4d3c3b0ec-default",
+        "-i",
+        "case/programs/bin/repro_mmio_misaligned.bin",
+        "--no-diff",
+        "--ram-size=256MB",
+        "-I",
+        "100000",
+        "-C",
+        "60000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/repro_mmio_misaligned.bin-selfcheck.vcd"
+      ],
+      "bytes": 3770326162,
+      "sha256": "10a89a960ac1f164c12d4f4b01eb26250001ff7ab796a22d6a97ca9642ffaae2",
+      "complete": true,
+      "truncated": false,
+      "purged": true,
+      "purged_at": "2026-12-24T02:18:05+08:00",
+      "purge_reason": "wave_analysis_report_written"
+    },
+    "purged": true,
+    "purged_at": "2026-12-24T02:18:05+08:00",
+    "purge_reason": "wave_analysis_report_written"
+  }
+}

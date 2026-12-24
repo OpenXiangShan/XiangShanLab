@@ -1,0 +1,74 @@
+{
+  "programs": [
+    {
+      "assembly": "case/programs/src/repro_hperf_oob_selector.s",
+      "assembly_sha256": "49d66e388da7de1b9c66cb64f88e83b8e313a605967d77c0a47e49609b2d035e",
+      "binary": "case/programs/bin/repro_hperf_oob_selector.bin",
+      "binary_sha256": "a4268921dfc647734b0a02cb9fbf3237708e9954ecc2e0d9f044066e23d6d401",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "35829afa6f14052878ac4ce0d50db39ad19157b4ff710408adf23f664f665d9b",
+      "disasm": "case/programs/disasm/repro_hperf_oob_selector.disasm",
+      "disasm_sha256": "5dc67cd745572eeaa33572f5bea9dba90ed3208e6deb63cfebc91adbb7271d8e",
+      "elf": "case/programs/elf/repro_hperf_oob_selector.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "rebuilt from case/programs/src/repro_hperf_oob_selector.s and case/programs/src/link.ld with the local riscv64-unknown-elf-gcc toolchain (xPack GNU RISC-V Embedded GCC 15.2.0); no original ELF was attached to issue #6127",
+      "elf_sha256": "a73ba8c180c67588a06b136cde876d9aae13440bc41cfae04e685df5877434fb",
+      "key_addresses": {
+        "counter_clears": "0x80000090-0x800000a0",
+        "counter_reads": "0x800000d4-0x800000e4",
+        "delay_loop": "0x800000cc",
+        "entry": "0x80000000",
+        "good_trap": "0x80000294",
+        "mhpmevent_readbacks": "0x8000004c-0x8000005c",
+        "mhpmevent_writes": "0x80000028-0x80000048",
+        "mtrap": "0x800002c0",
+        "target_counter_read": "0x800000d8",
+        "workload_loop": "0x800000b4"
+      },
+      "kind": "constructed-bin",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "8def12709eb1ac7ef28cef8c8eb502fd1f6e53c2d978f9e7608fee658f731866",
+      "name": "repro_hperf_oob_selector.bin",
+      "note": "按 issue #6127 描述构造的最小裸机 RV64G 自检程序（issue 无原始程序）：设置 mhpmevent27..31 的 EVENT0 selector 为 14/142/100/0/196 并回读，清零 mhpmcounter27..31 后执行 16 次 stride-256 冷读，输出 RESULT 行并检查 C27/C28 别名与 C29/C30/C31 零值，最后以平台 good trap 结束。ELF 是由同一源码与 link.ld 重建的 reconstructed ELF，不是原始附件 ELF。",
+      "origin": "constructed:case/programs/src/repro_hperf_oob_selector.s",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "bash case/programs/src/build.sh <output-dir>",
+        "disasm_byte_identical": true,
+        "elf_byte_identical": true,
+        "elf_difference_note": "ELF was reconstructed from source (issue had no original ELF); repeated rebuild in a fresh temporary output directory produced byte-identical BIN, ELF and DISASM.",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64d",
+        "march": "rv64gcv",
+        "rebuilt_bin_sha256": "a4268921dfc647734b0a02cb9fbf3237708e9954ecc2e0d9f044066e23d6d401",
+        "rebuilt_disasm_sha256": "5dc67cd745572eeaa33572f5bea9dba90ed3208e6deb63cfebc91adbb7271d8e",
+        "rebuilt_elf_sha256": "a73ba8c180c67588a06b136cde876d9aae13440bc41cfae04e685df5877434fb",
+        "rebuilt_elf_size_bytes": 14808,
+        "source": "case/programs/src/repro_hperf_oob_selector.s",
+        "toolchain": "xPack GNU RISC-V Embedded GCC 15.2.0 (riscv64-unknown-elf-gcc); build.sh locates objcopy/objdump under TOOL_DIR with fallbacks"
+      },
+      "selfcheck": {
+        "expected_outcomes": [
+          "good_trap"
+        ],
+        "forbidden_regexes": [
+          "CHECK_FAILED|ALIAS_NOT_OBSERVED"
+        ],
+        "mode": "uart_markers",
+        "note": "UART at 0x40600004 prints RESULT line; good trap halts with a0=0 at 0x80000294.",
+        "regexes": [
+          "^RESULT: RB27=000000000000000e RB28=000000000000008e RB29=0000000000000064 RB30=0000000000000000 RB31=00000000000000c4 C27=(?!0{16})([0-9a-f]{16}) C28=\\1 C29=0000000000000000 C30=0000000000000000 C31=0000000000000000 ALIAS=1 NOEVENT_ZERO=1 READBACK_OK=1 TRAP=0000000000000000 TRAPCNT=0000000000000000 STATUS=ALIAS_REPRODUCED$"
+        ],
+        "result_line": "RESULT: RB27=000000000000000e RB28=000000000000008e RB29=0000000000000064 RB30=0000000000000000 RB31=00000000000000c4 C27=0000000000000014 C28=0000000000000014 C29=0000000000000000 C30=0000000000000000 C31=0000000000000000 ALIAS=1 NOEVENT_ZERO=1 READBACK_OK=1 TRAP=0000000000000000 TRAPCNT=0000000000000000 STATUS=ALIAS_REPRODUCED"
+      },
+      "source": null
+    }
+  ],
+  "warnings": [
+    "issue #6127 无原始程序附件，本程序为 constructed 最小自检复现（origin=constructed:...），非 issue 附带的原始程序。",
+    "case/programs/elf/repro_hperf_oob_selector.elf 是由 case/programs/src/repro_hperf_oob_selector.s 与 link.ld 重建的 reconstructed ELF（elf_kind=reconstructed），不是 issue 原始 ELF；重建 BIN/ELF/DISASM 与包内文件逐字节一致。",
+    "当前包使用 selfcheck 模式（--no-diff），未运行 Spike/NEMU 参考模型；判定依据为 UART RESULT 自检行与平台 good trap。"
+  ]
+}

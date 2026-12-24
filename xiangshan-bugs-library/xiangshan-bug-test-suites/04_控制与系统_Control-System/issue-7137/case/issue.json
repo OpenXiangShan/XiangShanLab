@@ -1,0 +1,100 @@
+{
+  "number": 7137,
+  "title": "[Bug][Trigger] Sdtrig mcontrol6 truncates PC/vaddr/tdata2 to VAddrBits (50b) and zero-extends 46b vs 60b in MemTrigger.highBitsEq",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/7137",
+  "branch": "kunminghu-v2 (issue reports kunminghu-v3 and kunminghu-v2 identically)",
+  "metadata": {
+    "number": 7137,
+    "title": "[Bug][Trigger] Sdtrig mcontrol6 truncates PC/vaddr/tdata2 to VAddrBits (50b) and zero-extends 46b vs 60b in MemTrigger.highBitsEq",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/7137",
+    "state": "open",
+    "labels": [
+      "type: bug/reported",
+      "module: backend",
+      "module: memory"
+    ],
+    "author": "docluka77",
+    "created_at": "2026-12-05T10:51:06Z",
+    "updated_at": "2026-12-06T08:03:15Z",
+    "submitted_at": "2026-12-05",
+    "source_files": [
+      "code/program-01.scala",
+      "code/program-02.v"
+    ],
+    "archive_files": [],
+    "branch": "kunminghu-v3 (also verified identically on kunminghu-v2)",
+    "rtl_commit": "",
+    "has_comments": true,
+    "is_pull_request": false,
+    "has_commit_log": false,
+    "commit_log_files": [],
+    "bug_categories": [
+      "04_控制与系统_Control-System"
+    ],
+    "bug_category_source": "classified"
+  },
+  "commit_candidates": [
+    {
+      "sha": "015cc225bb165353b4deab0673ba0fbfe4643587",
+      "source": "case/attachments/issue-7137/description.md (Environment: kunminghu-v2 015cc225bb165353b4deab0673ba0fbfe4643587; BaseTriggerIO.fromLoadStore.vaddr Debug.scala:204; LoadUnit.scala:1158); artifacts/emulator/emu-015cc225bb165353b4deab0673ba0fbfe4643587; artifacts/emulator/build.log; artifacts/emulator/local_index.json; run/runs/repro_mcontrol6_width.bin-selfcheck/emu.log",
+      "reason": "issue 明确列出 kunminghu-v2 commit 015cc225bb165353b4deab0673ba0fbfe4643587 并说明两个 commit 均验证可复现，其 kunminghu-v2 行号（Debug.scala:204、LoadUnit.scala:1158 等）与该 commit 匹配；本次使用共享索引中已验证的同 commit、DefaultConfig、1-core trace-enabled 打包 EMU。build.log 记录 --config DefaultConfig、--num-cores 1、[CommitIDModule] SHA=015cc225bb dirty=0、make complete 与 rc=0；运行内嵌 marker 为 Core  0's Commit SHA is: 015cc225bb, dirty: 0。"
+    },
+    {
+      "sha": "3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+      "source": "case/attachments/issue-7137/description.md (Environment: kunminghu-v3 3c75c53c90d86bcff671db46bfe981d3d2845c6f); shared artifacts/emu/index.tsv",
+      "reason": "issue 同时列出 kunminghu-v3 commit 3c75c53c90d86bcff671db46bfe981d3d2845c6f 并称两分支行为一致；作为备选 RTL 证据记录，未用于本包主裁决（本包主 EMU 为 015cc225bb）。"
+    }
+  ],
+  "expected_behavior": "依据 RISC-V Debug Specification v1.0 §5.7.12（mcontrol6 select=0 的 XLEN 位地址比较值与 tdata2；match=0 equal、match=2 ge、match=3 lt 均对比较值和 tdata2 的低 XLEN=64 位做无符号比较），在 M 态 mcontrol6 M=1、LOAD=1、action=0 下，对 EA=0x80001000 的 probe load：T0（EQ, tdata2=0x80001000）应触发断点异常；T1（GE, tdata2=2^50）不应触发；T2（LT, tdata2=2^50）应触发；T3（EQ, tdata2=0x00f0000080001000）不应触发。期望结果 T0=1 T1=0 T2=1 T3=0，程序输出 SPEC_PASS。",
+  "actual_behavior": "在 015cc225bb / DefaultConfig / 1-core 打包 EMU 上运行构造自检程序，UART RESULT 行输出 RESULT: T0=1 T1=1 T2=0 T3=1 TRAPS=0000000000000003 BUG_REPRODUCED；即 T0 正常触发、T1（GE）偷触发、T2（LT）漏触发、T3（EQ, tdata2 高 bits[63:50] 非零）因 50 位别名偷触发。终态 HIT GOOD TRAP at pc = 0x80000640，Core  0's Commit SHA is: 015cc225bb, dirty: 0。",
+  "assertion_text": "程序自检签名（run/runs/repro_mcontrol6_width.bin-selfcheck/emu.log L1）：RESULT: T0=1 T1=1 T2=0 T3=1 TRAPS=0000000000000003 BUG_REPRODUCED；终态 HIT GOOD TRAP at pc = 0x80000640（L29899），instrCnt = 1,067, cycleCnt = 12,096（L29900）。",
+  "failing_pc": "0x80000254",
+  "issue_reported_pc": "To Reproduce #1：match=3 (LT)、s=1、tdata2=1<<50 时在 0x80001000 执行 ld，Spike 触发 mcause=3 而 XiangShan 不触发（无具体 PC）",
+  "mismatch_pc": "0x80000254",
+  "target_pc": "0x80000254",
+  "target_instruction": "ld x7,0(x24)",
+  "failing_instruction": "probe_t1 at 0x80000254: ld x7,0(x24)（EA=0x80001000；mcontrol6 match=ge, tdata2=0x0004000000000000；规范要求 0x80001000 < 2^50 不触发，但 RTL 截断 tdata2 低 50 位为 0 后 0x80001000 >= 0 成立，产生 mcause=3 偷触发）；probe_t2 at 0x8000037c 同样 ld 但 match=lt 漏触发，probe_t3 at 0x800004b0 match=eq tdata2=0x00f0000080001000 偷触发。",
+  "configuration": {
+    "issue": "issue 指定 Branch kunminghu-v3（also verified identically on kunminghu-v2）与 commit 3c75c53c90/015cc225bb，未明确写 CONFIG/NUM_CORES；描述为 RV64 + Sdtrig 的 mcontrol6 行为。",
+    "required_config": "DefaultConfig",
+    "required_cores": 1,
+    "local_emu": "DefaultConfig，1 core，trace=vcd，difftest/chiseldb 编入但运行时 --no-diff",
+    "local_emu_path": "artifacts/emulator/emu-015cc225bb165353b4deab0673ba0fbfe4643587",
+    "local_emu_build_log": "artifacts/emulator/build.log",
+    "local_emu_config_evidence": "artifacts/emulator/local_index.json",
+    "config_verified": true,
+    "config_match": true,
+    "trace": "VCD",
+    "difftest": "disabled at runtime (--no-diff); program self-check via UART RESULT",
+    "run_command": [
+      "artifacts/emulator/emu-015cc225bb165353b4deab0673ba0fbfe4643587",
+      "-i",
+      "case/programs/bin/repro_mcontrol6_width.bin",
+      "--no-diff",
+      "--ram-size=256MB",
+      "-I",
+      "100000",
+      "-C",
+      "60000",
+      "--dump-wave-full",
+      "--wave-path=run/wave_full/repro_mcontrol6_width.bin-selfcheck.vcd"
+    ],
+    "note": "issue 未指定 CONFIG/NUM_CORES；本次使用共享索引中 015cc225bb / DefaultConfig / 1-core 的 verified trace-enabled EMU（threads=16，trace=vcd，difftest=1，chiseldb=1）。build.log 记录 --config DefaultConfig、--num-cores 1、[CommitIDModule] SHA=015cc225bb dirty=0、make complete 与 rc=0；运行内嵌 marker 为 Core  0's Commit SHA is: 015cc225bb, dirty: 0。两分支 commit 均列入候选，本次对 v2 commit 实际运行验证。"
+  },
+  "reference": {
+    "expected_model": "selfcheck",
+    "harness": "standard packaged --no-diff EMU + constructed UART RESULT self-check program",
+    "note": "issue 未附带可运行程序或参考模型日志，仅在 To Reproduce 描述 Spike 对 LT/GE 的预期（Spike 触发 mcause=3）；共享参考库未用于本包，采用按 issue 描述与 RISC-V Debug Specification v1.0 构造的 bare-metal 自检程序，通过 UART RESULT 行观测 T0-T3 结果分类为 BUG_REPRODUCED/SPEC_PASS。"
+  },
+  "issue_validity": "valid",
+  "rtl_evidence": [
+    "src/main/scala/xiangshan/backend/fu/util/Trigger.scala:239-249 @ 015cc225bb: TriggerCmp 计算 `eq = data(VAddrBits-1,0) === tdata(VAddrBits-1,0)`、`ge = ... >=`、`lt = ... <`，经 MuxLookup(EQ/GE/LT) 选择，宽度均为 VAddrBits=50。",
+    "src/main/scala/xiangshan/backend/fu/NewCSR/Debug.scala @ 015cc225bb: `BaseTriggerIO { fromLoadStore.vaddr = UInt(VAddrBits.W); toLoadStore.triggerVaddr = UInt(VAddrBits.W) }`；`MemTrigger.getTriggerHitVec` 调用 `TriggerCmp(vaddr, tdataVec(i).tdata2, matchType, tEnableVec(i) && (load/store))`；`highBitsEq = (vaddr >> lowBitWidth) === (tdata.tdata2 >> lowBitWidth)`；`DcacheLineBitsEq` 切片到 VAddrBits。",
+    "src/main/scala/xiangshan/mem/ls/LoadUnit.scala:1158 @ 015cc225bb: `loadTrigger.io.fromLoadStore.vaddr := Mux(s1_in.isFrmMisAlignBuf, s1_in.vaddr, io.tlb.resp.bits.triggerVa)`，将 64 位 `triggerVa`（MMUBundle.scala:612 Output(UInt(XLEN.W))）送入 50 位端口截断；s1_out.uop.exceptionVec(breakPoint) := TriggerAction.isExp(s1_trigger_action) 产生断点异常。",
+    "DebugLevel.scala 中 Tdata1Bundle Mcontrol6 的 match 字段与 Tdata1Type Mcontrol6=6、TrigMatch EQ/GE/LT 合法值；NewCSR.scala 中 triggerCanRaiseBpExp 在 M 态要求 mstatus.MIE=1，与本复现程序 M 态 M=1/MIE=1 设置一致。",
+    "缺陷机制：MemTrigger 通过 50 位端口接收 vaddr 并在 TriggerCmp 中只比较 data[49:0] 与 tdata2[49:0]，导致 tdata2 高 bits[63:50] 被丢弃（EQ 别名、GE/LT 反相）及 vaddr 高 bits[63:50] 被丢弃；修复 PR #7138/#7139 将 TriggerCmp、BaseTriggerIO、highBitsEq 等扩展为 XLEN 宽度。"
+  ],
+  "bug_categories": [
+    "04_控制与系统_Control-System"
+  ]
+}

@@ -1,0 +1,1 @@
+`aes64ks1i' with a reserved round number retires and writes its destination instead of raising an illegal-instruction exception. Fix this bug and remove some relevant dead code. Reference issue: #6667

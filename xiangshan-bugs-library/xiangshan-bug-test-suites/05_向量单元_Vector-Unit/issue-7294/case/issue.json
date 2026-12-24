@@ -1,0 +1,75 @@
+{
+  "number": 7294,
+  "title": "[Bug] Unit-stride vector load/store later-element mcontrol6 trigger overrides earlier-element Page/Access Fault and advances vstart past the faulting element (kunminghu-v2)",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/7294",
+  "branch": "kunminghu-v2",
+  "metadata": {
+    "number": 7294,
+    "title": "[Bug] Unit-stride vector load/store later-element mcontrol6 trigger overrides earlier-element Page/Access Fault and advances vstart past the faulting element (kunminghu-v2)",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/7294",
+    "state": "open",
+    "labels": [
+      "type: bug/reported",
+      "module: vector",
+      "version: kunminghu-v2"
+    ],
+    "author": "msuadOf",
+    "created_at": "2026-12-18T10:16:52Z",
+    "updated_at": "2026-12-18T17:48:26Z",
+    "submitted_at": "2026-12-18",
+    "source_files": [
+      "issue-7294/source/program-01.txt",
+      "issue-7294/source/program-02.S",
+      "issue-7294/source/program-03.S",
+      "issue-7294/source/program-04.S",
+      "issue-7294/source/program-05.txt"
+    ],
+    "archive_files": [],
+    "branch": "kunminghu-v2",
+    "rtl_commit": "f2145ad6dd8cd2568711123c28ea5859ef1a60f6",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": false,
+    "commit_log_files": [],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "commit_candidates": [
+    {
+      "sha": "f2145ad6dd8cd2568711123c28ea5859ef1a60f6",
+      "source": "description.md (Environment)",
+      "reason": "Issue Environment explicitly states XiangShan kunminghu-v2 commit f2145ad6dd8cd2568711123c28ea5859ef1a60f6, DefaultConfig Verilator emu, NEMU ready-to-run reference, and also verified with --no-diff. Shared index contains verified EMU row for this exact commit/DefaultConfig/1-core with VCD trace; build.log and embedded marker Core  0's Commit SHA is: f2145ad6dd, dirty: 0 match."
+    }
+  ],
+  "expected_behavior": "Elements are architecturally ordered 0..vl-1. If an earlier active element e_fault raises a Page Fault or PMP Access Fault before a later active element e_trig > e_fault triggers, the instruction must trap on e_fault with mcause 7/5/15/13, mtval 0x80201000, and vstart = e_fault (0 for the PMP cases, 1 for the Sv39 cross-page cases), without corrupting vd on loads. Breakpoint priority over page/access faults applies only within the same element.",
+  "actual_behavior": "Issue reports on f2145ad6dd/DefaultConfig/1-core: unit-stride vse32.v/vle32.v later-element mcontrol6 trigger overrides earlier-element Page/Access Fault: DUT reports mcause=3, mtval=0x80201004, vstart=e_trig instead of the earlier fault; load cases also expose corrupted v8_low.",
+  "assertion_text": "Self-check trap handler compares mcause/mtval/vstart/mepc and exits HIT BAD TRAP when a later-element trigger overrides the earlier fault; with NEMU difftest, difftest reports mtval/mcause/vstart mismatches (and v8_low mismatch for loads) and ABORTs.",
+  "failing_pc": "0x80000090 (PMP cases HIT BAD TRAP); 0x80000130 (Sv39 cases HIT BAD TRAP); NEMU difftest ABORT at pc=0x80000088/0x80000128 test instruction",
+  "triggering_instruction_pc": "0x80000088 (PMP test_insn vse32.v/vle32.v); 0x80000128 (Sv39 test_insn vse32.v/vle32.v)",
+  "failing_instruction": "unit-stride vector load/store 16-byte beat (vse32.v/vle32.v) with an earlier active element faulting (PMP Access Fault or Sv39 Page Fault) and a later active element in the same beat matching a single Sdtrig mcontrol6 data-address trigger",
+  "mismatch_pc": "0x80000088 (PMP cases); 0x80000128 (Sv39 cases)",
+  "reference_command": "artifacts/emulator/emu-f2145ad6dd8cd2568711123c28ea5859ef1a60f6-DefaultConfig-c1-tvcd-th16-db1-ci0-d1 -i case/programs/bin/vse32_pmp_af_elem0_trig_elem1.bin --diff artifacts/references/ready-nemu.so -C 20000 --dump-wave-full",
+  "configuration": {
+    "config": "DefaultConfig",
+    "cores": 1,
+    "reference_model": "nemu",
+    "flags": [
+      "--diff",
+      "artifacts/references/ready-nemu.so",
+      "-C",
+      "20000"
+    ],
+    "note": "Issue Environment states DefaultConfig, NUM_CORES=1, Verilator emu built at f2145ad6dd, with NEMU ready-to-run/riscv64-nemu-interpreter-so difftest and --no-diff. Packaged EMU is the verified shared build of the same RTL commit/config/cores with EMU_THREADS=16 and EMU_TRACE=1 (VCD). NEMU reference library comes from the ready-to-run submodule pinned by RTL commit f2145ad6dd (05f8ea688bfae924d1189edd8aaec05b5e2f5ab8)."
+  },
+  "issue_source_files": [
+    "issue-7294/source/program-01.txt",
+    "issue-7294/source/program-02.S",
+    "issue-7294/source/program-03.S",
+    "issue-7294/source/program-04.S",
+    "issue-7294/source/program-05.txt"
+  ],
+  "has_comments": false,
+  "comments_note": "metadata.json has_comments=false; no comments.md/json exists in the input directory, so no comment fetch was needed."
+}

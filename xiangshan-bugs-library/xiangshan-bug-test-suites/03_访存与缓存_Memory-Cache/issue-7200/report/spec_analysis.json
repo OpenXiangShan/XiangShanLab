@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "issue_id": 7200,
+  "manual": {
+    "title": "The RISC-V Instruction Set Manual, Volume II: Privileged Architecture",
+    "edition": "v20260120 Official Release",
+    "edition_status": "latest_verified",
+    "volume": "privileged",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf"
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "privileged",
+      "section": "12.2.1",
+      "title": "Supervisor Memory-Management Fence Instruction",
+      "printed_page": 128,
+      "pdf_page": 135,
+      "requirement": "SFENCE.VMA with rs1=x0 and rs2!=x0 must invalidate all address-translation cache entries matching the address space in rs2, except entries containing global mappings.",
+      "quote": "If rs1=x0 and rs2≠x0, the fence orders all reads and writes made to any level of the page tables, but only for the address space identified by integer register rs2. Accesses to global mappings (see Section 12.3.1) are not ordered. The fence also invalidates all address-translation cache entries matching the address space identified by integer register rs2, except for entries containing global mappings.",
+      "expected": "After ASID 1 faults on a V=1 faulting PTE and software repairs the PTE to a valid non-global (G=0) leaf, SFENCE.VMA x0, ASID1 must invalidate the cached faulting response for ASID1 so the repaired translation is used and the next load succeeds.",
+      "observed": "本包实际运行的 probe-min.bin 中，rev-a-g1 在 ASID1 对 faulting V=1 G=1 PTE 首次 load 得 mcause=13；修复 ASID1 页表为合法 G=0 leaf 并执行 SFENCE.VMA x0,ASID1 后，第二次 load 仍得到 mcause=13（klass=2；与 xas-a-g1 一并使 g1bug=2），只有随后执行 SFENCE.VMA x0,x0 才恢复（c3ok=3）。原附件 probe.bin 报告 rev-a-g1/rev-b-g1/rev-c-g1 三个 G=1 修复场景均 klass=2（c2=13, t2=0x100000000, ok2=0），G=0 对照 rev-*-g0 第二次 load 直接成功（klass=1）。",
+      "verdict": "violation",
+      "reasoning": "故障 PTE 不是合法的 global mapping：按 §12.3.2 步骤 3-5 它只会产生 page fault，不建立任何 translation。硬件把它连同 G=1 一起缓存为 global 条目后，ASID 范围的 SFENCE.VMA x0,ASID1 因 g=1 跳过该条目，违反了 §12.2.1 对该 fence 必须使 ASID1 非 global 条目失效的要求。",
+      "evidence_refs": [
+        "run/runs/probe-min-selfcheck/emu.log",
+        "run/runs/probe-min-selfcheck/result.json",
+        "case/programs/src/probe-min.c",
+        "case/programs/src/original/v3_repro/probe.c",
+        "case/attachments/issue-7200/attachment/v3_repro/logs/parsed.json",
+        "case/attachments/issue-7200/attachment/v3_repro/logs/signal-notes.txt",
+        "XiangShan@9a65d57ba2a7b3dab3152485bdfb28a62542f54b:src/main/scala/xiangshan/cache/mmu/MMUBundle.scala:840-850",
+        "XiangShan@9a65d57ba2a7b3dab3152485bdfb28a62542f54b:src/main/scala/xiangshan/cache/mmu/TLBStorage.scala:122-146"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "privileged",
+      "section": "12.3.1",
+      "title": "Addressing and Memory Protection (Sv32; PTE G bit)",
+      "printed_page": 132,
+      "pdf_page": 139,
+      "requirement": "The G bit designates a global mapping; global mappings exist in all address spaces. A faulting V=1 PTE is not a valid mapping, so a cached faulting response must not be treated as a global mapping.",
+      "quote": "The G bit designates a global mapping. Global mappings are those that exist in all address spaces. For non-leaf PTEs, the global setting implies that all mappings in the subsequent levels of the page table are global. Note that failing to mark a global mapping as global merely reduces performance, whereas marking a non-global mapping as global is a software bug that, after switching to an address space with a different non-global mapping for that address range, can unpredictably result in either mapping being used. ... Global mappings need not be stored redundantly in address-translation caches for multiple ASIDs. Additionally, they need not be flushed from local address-translation caches when an SFENCE.VMA instruction is executed with rs2≠x0.",
+      "expected": "A cached faulting entry for ASID1 must not be visible to unrelated ASID2, whose own page table maps the same VA to a valid non-global leaf; the ASID2 load must succeed. Changing satp.ASID takes effect immediately (printed page 129 / PDF page 136).",
+      "observed": "本包 probe-min.bin 的 xas-a-g1 在 ASID1 首次 load page fault（mcause=13）后直接把 satp 切到 ASID2（中间无 SFENCE.VMA），第二次 load 仍命中 ASID1 留下的故障条目并触发 mcause=13（klass=2，计入 g1bug=2）；ASID2 自己的页表项是合法 G=0 leaf。G=0 对照 xas-a-g0 在 ASID2 下第二次 load 成功（g0ok=1）；完整 SFENCE.VMA x0,x0 后三个 trial 均恢复（c3ok=3）。原附件 probe.bin 报告 xas-a/b/c-g1 均 klass=2，xas-*-g0 均 klass=1。",
+      "verdict": "violation",
+      "reasoning": "故障条目不构成合法 global mapping（§12.3.2 步骤 3 对 V=1,R=0,W=1 等 reserved 编码直接报 page fault，步骤 4 对 level 0 non-leaf 报 page fault，步骤 5 对 misaligned superpage 报 page fault），却被标注 perm.g=1 并按 global 匹配跨 ASID 复用；这使 ASID2 的合法非 global 映射被错误屏蔽，违反 global mapping 只适用于所有地址空间共有合法映射的语义。",
+      "evidence_refs": [
+        "run/runs/probe-min-selfcheck/emu.log",
+        "run/runs/probe-min-selfcheck/result.json",
+        "case/programs/src/probe-min.c",
+        "case/attachments/issue-7200/attachment/v3_repro/logs/parsed.json",
+        "case/attachments/issue-7200/attachment/v3_repro/logs/signal-notes.txt",
+        "XiangShan@9a65d57ba2a7b3dab3152485bdfb28a62542f54b:src/main/scala/xiangshan/cache/mmu/MMUBundle.scala:155-157",
+        "XiangShan@9a65d57ba2a7b3dab3152485bdfb28a62542f54b:src/main/scala/xiangshan/cache/mmu/PageTableCache.scala:1009,1048"
+      ]
+    },
+    {
+      "id": "F3",
+      "volume": "privileged",
+      "section": "12.3.2",
+      "title": "Virtual Address Translation Process",
+      "printed_page": 134,
+      "pdf_page": 141,
+      "requirement": "Step 3 raises a page fault for pte.v=0, r=0&w=1, or reserved encodings; step 4 raises a page fault for a non-leaf PTE at the last level (i<0); step 5 raises a page fault for a misaligned superpage (i>0 and pte.ppn[i-1:0]!=0). Sv39 uses the same algorithm (section 12.4.1, printed page 137 / PDF page 144).",
+      "quote": "3. If pte.v=0, or if pte.r=0 and pte.w=1, or if any bits or encodings that are reserved for future standard use are set within pte, stop and raise a page-fault exception corresponding to the original access type. 4. Otherwise, the PTE is valid. If pte.r=1 or pte.x=1, go to step 5. Otherwise, this PTE is a pointer to the next level of the page table. Let i=i-1. If i<0, stop and raise a page-fault exception corresponding to the original access type. ... 5. A leaf PTE has been reached. If i>0 and pte.ppn[i-1:0] ≠ 0, this is a misaligned superpage; stop and raise a page-fault exception corresponding to the original access type.",
+      "expected": "初始 ASID1 load 应对三类 faulting PTE 分别触发一次 load page fault（mcause=13, mtval=0x100000000）；之后采用修复页表或 ASID2 合法映射的 load 应正常翻译并返回 BUF_PAT。",
+      "observed": "本包 probe-min.bin 的全部 trial 首轮 ASID1 load 均得到 mcause=13、mtval=0x100000000（前提检查通过，fails=0），但两个 G=1 trial 的第二次 load 仍变为 mcause=13（g1bug=2），而不是按页表实际内容成功翻译；G=0 对照第二次 load 成功（g0ok=1）。原附件 probe.bin 报告 12 个场景首次 load 均为 c1=13, t1=0x100000000, ok1=0，六个 G=1 场景第二次 load 为 c2=13, klass=2。",
+      "verdict": "violation",
+      "reasoning": "算法规定 faulting PTE 在步骤 3/4/5 终止并报 page fault，不产生 translation；失败结果可以缓存（对 V=0，手册 printed page 129 / PDF page 136 明确允许缓存 invalid PTE，OS 必须容忍），但该缓存项仍必须遵守 ASID/global 匹配和 SFENCE.VMA 失效规则；本 RTL 把 V=1 的 faulting PTE 结果错误提升为 g=1 global 条目，使其在页表修复并 fence 后以及跨 ASID 时继续产生 spurious fault。",
+      "evidence_refs": [
+        "run/runs/probe-min-selfcheck/emu.log",
+        "run/runs/probe-min-selfcheck/result.json",
+        "case/programs/src/probe-min.c",
+        "case/programs/src/original/v3_repro/probe.c",
+        "case/attachments/issue-7200/attachment/v3_repro/logs/parsed.json",
+        "case/attachments/issue-7200/attachment/v3_repro/logs/spike-summary.txt"
+      ]
+    },
+    {
+      "id": "F4",
+      "volume": "privileged",
+      "section": "12.3.2",
+      "title": "Virtual Address Translation Process (address-translation cache)",
+      "printed_page": 135,
+      "pdf_page": 142,
+      "requirement": "An address-translation cache may satisfy subsequent step-2 reads if the ASID associated with the entry matches the ASID loaded in step 0 or if the entry is associated with a global mapping; SFENCE.VMA must be executed after page-table writes to flush relevant cached translations.",
+      "quote": "The results of implicit address-translation reads in step 2 may be held in a read-only, incoherent address-translation cache but not shared with other harts. The address-translation cache may hold an arbitrary number of entries, including an arbitrary number of entries for the same address and ASID. Entries in the address-translation cache may then satisfy subsequent step 2 reads if the ASID associated with the entry matches the ASID loaded in step 0 or if the entry is associated with a global mapping. To ensure that implicit reads observe writes to the same memory locations, an SFENCE.VMA instruction must be executed after the writes to flush the relevant cached translations.",
+      "expected": "ASID2 load 不应被 ASID1 的缓存故障结果满足（ASID 不匹配且该结果不是合法 global mapping）；修复 ASID1 PTE 后的 SFENCE.VMA x0,ASID1 应刷新相关缓存项，使后续 load 观察到新页表。",
+      "observed": "本包 probe-min.bin 实测与波形一致：修复 ASID1 PTE 并执行 SFENCE.VMA x0,ASID1 后 rev-a-g1 第二次 load 仍报 mcause=13；切到 ASID2 后 xas-a-g1 第二次 load 仍命中故障条目并报 mcause=13；波形窗口显示 cycle 14963 在 ASID1 下 mcause=0xd/mepc=0x80001180，cycle 15169 satp 切到 ASID2，cycle 15250 同一 PC 在 ASID2 下再次 mcause=0xd。原附件 signal-notes 亦记录 ASID2 访问命中该 fault 条目。",
+      "verdict": "violation",
+      "reasoning": "缓存条目携带 asid=1 且 perm.g=1；故障响应不是合法 global mapping，却被允许按 global 条目跨 ASID 命中，并且因 g=1 逃过 rs2=ASID1 的定向 fence，违反 §12.3.2 对缓存命中条件及 SFENCE.VMA 刷新相关条目的要求。Spike 02b1dc1 在同一 ELF 上全部 24 个 b/c load 成功，与规范期望一致。",
+      "evidence_refs": [
+        "run/runs/probe-min-selfcheck/emu.log",
+        "run/runs/probe-min-selfcheck/result.json",
+        "report/wave_analysis.json",
+        "case/attachments/issue-7200/attachment/v3_repro/logs/signal-notes.txt",
+        "case/attachments/issue-7200/attachment/v3_repro/logs/spike-summary.txt",
+        "XiangShan@9a65d57ba2a7b3dab3152485bdfb28a62542f54b:src/main/scala/xiangshan/cache/mmu/TLBStorage.scala:122-146"
+      ]
+    }
+  ],
+  "not_verified": [
+    "未运行完整 RISC-V 架构合规测试套件；结论基于本包实际运行的 probe-min.bin 三个 trial、issue 附件原 probe 12 场景报告、Spike 对照与规范原文。",
+    "Svvptc（允许实现不缓存 V=0 的无效 PTE）等可选扩展未在本 case 中启用或测试；本 case 的 faulting PTE 均为 V=1 的非法/reserved 编码，且问题在于被标成 global 后逃过定向 fence 与跨 ASID 命中。"
+  ],
+  "references": [
+    "The RISC-V Instruction Set Manual, Volume II: Privileged Architecture, v20260120 Official Release, https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf",
+    "https://github.com/OpenXiangShan/XiangShan/issues/7200",
+    "case/attachments/issue-7200/source/program-01.scala",
+    "case/attachments/issue-7200/attachment/v3_repro/logs/spike-summary.txt"
+  ]
+}

@@ -1,0 +1,414 @@
+{
+  "actual_behavior": "在 3c75c53c90 / DefaultConfig / 1-core 打包 EMU 上运行构造程序，UART RESULT 行：pre=0x0 vs=0x0 post=0x1 hstateen=0x8000000000000000 mstateen=0x8000000000000001 scause=0xA sepc=0x800000e0 BUG_REPRODUCED（日志 L3 以 16 位十六进制零填充打印这些字段）。即 HS 预读 sstateen0=0、VS 读回被 hstateen0 掩码为 0、但 VS 执行 csrsi sstateen0,1 后陷阱回 HS，HS 后读 sstateen0 bit0=1，而 hstateen0 仍为 0x8000000000000000、mstateen0 仍为 0x8000000000000001，scause=0xA（VS ecall 委托到 HS）、sepc=0x800000e0。",
+  "ai_triage": {
+    "alternate_explanation": "已排除程序/环境问题：M 态预读与 HS 预读 sstateen0 均为 0，VS 读回也被 hstateen0 掩码为 0，仅 HS 后读为 1；hstateen0/mstateen0 未变，scause=0xA 为委托到 HS 的 VS ecall，终态 HIT GOOD TRAP。波形显示 VS 写后共享 sstateen0.reg.C 由 0 变 1，HS 返回后 regOut.C 变为 1。",
+    "confidence": 0.99,
+    "evidence_lines": [
+      "run/runs/repro_sstateen0.bin-selfcheck/emu.log L3: RESULT:  pre=0000000000000000 vs=0000000000000000 post=0000000000000001 hstateen=8000000000000000 mstateen=8000000000000001 scause=000000000000000A sepc=00000000800000E0 BUG_REPRODUCED",
+      "run/runs/repro_sstateen0.bin-selfcheck/emu.log L35334: Core  0's Commit SHA is: 3c75c53c90, dirty: 0",
+      "run/runs/repro_sstateen0.bin-selfcheck/emu.log L35337: Core 0: HIT GOOD TRAP at pc = 0x80000220",
+      "run/runs/repro_sstateen0.bin-selfcheck/emu.log L35338: Core-0 instrCnt = 2,221, cycleCnt = 21,628, IPC = 0.102691",
+      "RTL 3c75c53c90: src/main/scala/xiangshan/backend/fu/NewCSR/SupervisorLevel.scala:174-180; NewCSR.scala csrRwMap write loop; StateEnBundle.scala Sstateen0Bundle C=RW(0); CSRModule.scala RWType"
+    ],
+    "issue_expected": "在 mstateen0.SE0=1、mstateen0.C=1、hstateen0.SE0=1、hstateen0.C=0 配置下，VS-mode 可访问 sstateen0 但 sstateen0.C 必须表现为只读 0，VS-mode 对 sstateen0.C 的写入必须被忽略；VS 执行 csrsi 0x10c,1 后读取 sstateen0 的 bit0 应为 0，陷阱回到 HS-mode 且未修改 mstateen0/hstateen0 时，HS 读取 sstateen0 的 t0[0] 应为 0（程序输出 PASS）。",
+    "issue_validity": "valid",
+    "model": "selfcheck",
+    "observed": "在 3c75c53c90 / DefaultConfig / 1-core 打包 EMU 上运行构造程序，UART RESULT 行：pre=0x0 vs=0x0 post=0x1 hstateen=0x8000000000000000 mstateen=0x8000000000000001 scause=0xA sepc=0x800000e0 BUG_REPRODUCED（日志 L3 以 16 位十六进制零填充打印这些字段）。即 HS 预读 sstateen0=0、VS 读回被 hstateen0 掩码为 0、但 VS 执行 csrsi sstateen0,1 后陷阱回 HS，HS 后读 sstateen0 bit0=1，而 hstateen0 仍为 0x8000000000000000、mstateen0 仍为 0x8000000000000001，scause=0xA（VS ecall 委托到 HS）、sepc=0x800000e0。",
+    "reason": "与 issue 描述逐项一致：M/HS 配置 mstateen0=0x8000000000000001、hstateen0=0x8000000000000000 后，VS 执行 csrsi sstateen0,1 再 ecall 回 HS，HS 后读 sstateen0 bit0=1（post=1），hstateen0/mstateen0 保持 0x8000000000000000/0x8000000000000001，scause=0xA、sepc=0x800000e0；与 issue 期望 t0[0]==0 相反。",
+    "run_model": "selfcheck",
+    "semantic_verdict": "matches_issue",
+    "status": "ok",
+    "verdict": "matches_issue"
+  },
+  "case": "case",
+  "commit": "3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+  "commit_evidence": {
+    "full_sha": "3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+    "reason": "issue 指定分支 kunminghu-v3 并给出 kunminghu-v3 下 SupervisorLevel.scala L174-180 的代码链接，与 3c75c53c90 中实际行号一致；issue 未写 rtl_commit。本次复现直接使用共享索引中已验证的同 commit、DefaultConfig、1-core trace-enabled 打包 EMU，运行内嵌 marker 为 3c75c53c90、dirty: 0，build.log 记录 --config DefaultConfig、--num-cores 1、[CommitIDModule] SHA=3c75c53c90 dirty=0、make complete 与 rc=0。",
+    "sha": "3c75c53c90",
+    "source": "case/attachments/issue-7261/description.md (Branch: kunminghu-v3; SupervisorLevel.scala L174-180); artifacts/emulator/build.log; artifacts/emulator/local_index.json; runtime EMU marker"
+  },
+  "constructed": {
+    "sources": [
+      "case/attachments/issue-7261/source/program-02.S",
+      "case/attachments/issue-7261/description.md"
+    ],
+    "used": true,
+    "warnings": [
+      "repro_sstateen0.s 为按 issue 描述构造的 bare-metal 自检程序；原始 issue 只提供 program-01.scala 与 program-02.S 片段，未提供可执行程序。",
+      "包内 BIN/ELF/disasm 由构造源码重建，隔离重建与保留文件逐字节一致。",
+      "issue 未声明 CONFIG/NUM_CORES 与参考模型；采用共享 verified 索引中 3c75c53c90 / DefaultConfig / 1-core trace-enabled EMU 与 UART 自检。"
+    ]
+  },
+  "deliver": true,
+  "deterministic_evidence": "selfcheck_uart_bug_reproduced: run/runs/repro_sstateen0.bin-selfcheck/emu.log L3 = RESULT: pre=0000000000000000 vs=0000000000000000 post=0000000000000001 hstateen=8000000000000000 mstateen=8000000000000001 scause=000000000000000A sepc=00000000800000E0 BUG_REPRODUCED; outcome=good_trap at pc=0x80000220, instrCnt=2221, cycleCnt=21628.",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "L514: start emu-3c75c53c90d86bcff671db46bfe981d3d2845c6f ... (config=DefaultConfig threads=16 trace=1 difftest=1 chisel=1)",
+      "L786: --target-dir build/rtl --config DefaultConfig",
+      "L787: --num-cores 1 --with-chiseldb ... --enable-difftest",
+      "L3140-3141: [CommitIDModule] SHA=3c75c53c90; dirty=0",
+      "L5498/L5503: make -C ./difftest emu-mk NUM_CORES=1 ... / make -C ./difftest emu NUM_CORES=1 ...",
+      "L5526: === 2026-12-18T03:40:59+08:00 make complete",
+      "L5527: ### 2026-12-18T03:41:01+08:00 unshare/make rc=0 timeout=False",
+      "EMU runtime marker: Core  0's Commit SHA is: 3c75c53c90, dirty: 0 (run/runs/repro_sstateen0.bin-selfcheck/emu.log L35334)"
+    ],
+    "build_status": "done",
+    "chiseldb": "1",
+    "commit_verified": true,
+    "config": "DefaultConfig",
+    "config_evidence_file": "artifacts/emulator/local_index.json",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_verified": true,
+    "cores": "1",
+    "difftest": "1",
+    "dirty": false,
+    "embedded_commit": "3c75c53c90",
+    "log_config": "DefaultConfig",
+    "log_cores": "1",
+    "log_has_rc0": true,
+    "log_path": "artifacts/emulator/build.log",
+    "marker_expected": true,
+    "marker_status": "matched",
+    "note": "共享 artifacts/emu/index.tsv 的 verified 行给出 3c75c53c90 / DefaultConfig / 1 core / trace=vcd / difftest=1 / chiseldb=1；build.log 记录 --config DefaultConfig、--num-cores 1、[CommitIDModule] SHA=3c75c53c90 dirty=0、make complete 与 unshare/make rc=0；运行内嵌 marker 匹配；二进制 SHA256 已校验。共享索引、输入目录和 legacy build 均未修改。",
+    "observed_commit": "3c75c53c90",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+    "required_commit": "3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "sha": "3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+    "sha256": "75c521c49743062774a365ab32824b3586175a5095c7442c0fd6a8ba60150029",
+    "size_bytes": 353009672,
+    "source": "artifacts/emu/index.tsv verified row; copied build binary and build log into package",
+    "status": "matched",
+    "target": "emu-3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+    "threads": "16",
+    "trace": "vcd"
+  },
+  "evidence": "selfcheck",
+  "expected_behavior": "在 mstateen0.SE0=1、mstateen0.C=1、hstateen0.SE0=1、hstateen0.C=0 配置下，VS-mode 可访问 sstateen0 但 sstateen0.C 必须表现为只读 0，VS-mode 对 sstateen0.C 的写入必须被忽略；VS 执行 csrsi 0x10c,1 后读取 sstateen0 的 bit0 应为 0，陷阱回到 HS-mode 且未修改 mstateen0/hstateen0 时，HS 读取 sstateen0 的 t0[0] 应为 0（程序输出 PASS）。",
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 7261,
+  "issue_validity": "valid",
+  "program_reproduced": true,
+  "programs": [
+    {
+      "assembly": "case/programs/src/repro_sstateen0.s",
+      "assembly_sha256": "8028bee34fcad45dc3b7c40c8c878873b69e0befaa6b7db7c2952a1ddbbad613",
+      "binary": "case/programs/bin/repro_sstateen0.bin",
+      "binary_sha256": "a44fb6a2d60bc845f5038335a3f33b519995673389f59b74f7735525aa990118",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "2bdbc641c07a057631513d23d28a5d85d1f2823f91d00737e606925514d1e7ca",
+      "disasm": "case/programs/disasm/repro_sstateen0.disasm",
+      "disasm_sha256": "15da0a1423c24859c512644952ed429345ae4cf10335eed69028b5f90ce5af59",
+      "elf": "case/programs/elf/repro_sstateen0.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from constructed case/programs/src/repro_sstateen0.s using case/programs/src/build.sh (riscv64-unknown-elf-gcc -march=rv64gch_zicntr_zihpm_zicbom_zicboz_sstc -mabi=lp64d -nostdlib -nostartfiles -Wl,--no-relax -T case/programs/src/link.ld)",
+      "elf_sha256": "693494eb020308cfc8230c45a8c1cd91f0c7897b024a49c5ff9e7f783481abe0",
+      "key_addresses": {
+        "am_trap_exit": "0x80000220",
+        "entry": "0x80000000",
+        "hs_begin": "0x80000094",
+        "hs_post_read_sstateen0": "0x80000108",
+        "hs_read": "0x800000f0",
+        "hs_read_hstateen0": "0x80000110",
+        "hstateen0_write": "0x8000005c",
+        "mstateen0_write": "0x80000050",
+        "sig_buf": "0x80002000",
+        "vs_ecall": "0x800000e0",
+        "vs_probe": "0x800000cc",
+        "vs_read_sstateen0": "0x800000d0"
+      },
+      "kind": "raw",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "881cd3186c29ca3c77ba9270d9098bd2d46d15111db82f06b84d6890a0439c77",
+      "name": "repro_sstateen0.bin",
+      "note": "根据 issue 描述与 source/program-02.S 的 5 条指令序列构造最小 bare-metal 自检程序；补全 M 态/HS 态/VS 态切换、PMP 开放、UART 输出和 trap 处理。四件套同 stem，隔离重建 BIN/ELF/disasm 与保留文件逐字节一致。",
+      "origin": "constructed:case/attachments/issue-7261/description.md (from source/program-02.S minimal sequence; bare-metal UART selfcheck reproducer)",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "bash case/programs/src/build.sh <output-dir>",
+        "elf_note": "issue 附件只提供 source/program-01.scala 与 source/program-02.S 片段，未提供 BIN/ELF；包内 repro_sstateen0.elf 是由构造并验证的 repro_sstateen0.s + link.ld 生成的 ELF，不声称与不存在的原始 ELF 逐字节一致。",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64d",
+        "march": "rv64gch_zicntr_zihpm_zicbom_zicboz_sstc",
+        "rebuilt_bin_sha256": "a44fb6a2d60bc845f5038335a3f33b519995673389f59b74f7735525aa990118",
+        "source": "case/programs/src/repro_sstateen0.s",
+        "toolchain": "riscv64-unknown-elf-gcc (g6afcc4f6da9) 16.1.0 + GNU objdump 2.47.20260726"
+      },
+      "selfcheck": {
+        "expected_outcomes": [
+          "good_trap"
+        ],
+        "issue_expected": "mstateen0.SE0=1, mstateen0.C=1, hstateen0.SE0=1, hstateen0.C=0 下，VS 写 sstateen0.C 被忽略，陷阱回 HS 后读 sstateen0 bit0 应为 0（程序应输出 PASS）。",
+        "issue_reported_signature": [
+          "VS-mode csrsi sstateen0,1 写被 hstateen0 掩码为只读 0 的 bit0",
+          "HS-mode 后读 sstateen0 bit0 观测为 1",
+          "hstateen0/mstateen0 未被修改"
+        ],
+        "mode": "uart_result_line_and_terminal_trap",
+        "note": "程序按 issue 描述构造：M 态配置 mstateen0=0x8000000000000001、hstateen0=0x8000000000000000、medeleg[10]=1、stvec=hs_read、mret 到 HS；HS 初始化 sstateen0=0 后 sret 到 VS；VS 执行 csrsi 0x10c,1、读取 sstateen0、ecall 回 HS；HS 读取 sstateen0、hstateen0 并输出 UART RESULT。post bit0==1 输出 BUG_REPRODUCED，bit0==0 输出 PASS。",
+        "regexes": [
+          "^RESULT: .* BUG_REPRODUCED$"
+        ]
+      },
+      "source": "case/attachments/issue-7261/source/program-02.S",
+      "source_sha256": "d0aa307110478b7fd6fbec2c835b62927391c0eb1d090dc657ba04def3882f19",
+      "warnings": [
+        "issue 附件仅包含代码片段（program-01.scala、program-02.S），没有预编译 BIN/ELF；本程序为按 issue 描述构造的复现程序，不是原始附件二进制。",
+        "issue 未说明具体 CONFIG/NUM_CORES；本次使用共享 verified 索引的 3c75c53c90 / DefaultConfig / 1-core trace-enabled EMU。",
+        "issue 未附带 Spike/NEMU 参考库；采用 UART RESULT 自检（HS 预读/VS 读/HS 后读/hstateen0/mstateen0/scause/sepc）作为裁决。"
+      ]
+    }
+  ],
+  "reference": {
+    "model": "selfcheck",
+    "note": "issue 未附带可运行程序或参考模型日志；当前打包 EMU 使用 --no-diff 与程序 UART RESULT 自检作为裁决（pre/vs/post/hstateen/mstateen/scause/sepc + BUG_REPRODUCED/PASS）。"
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "在匹配 RTL 3c75c53c90 的 DefaultConfig 1-core EMU 上，M 态配置 mstateen0=0x8000000000000001（SE0=1,C=1）、hstateen0=0x8000000000000000（SE0=1,C=0），HS 将 sstateen0 清零后 sret 进入 VS；VS 执行 csrsi sstateen0,1（0x800000cc）时 hstateen0.C=0 使 sstateen0.C 按规范应为只读 0，但 SupervisorLevel.scala:174-180 仅在 regOut 读路径用 Mux(privState.isVirtual, fromHstateen0, fromMstateen0) & reg 掩码，NewCSR.scala 的写循环按 RW 字段直接写共享 backing register（sstateen0 不在 sMapVS/vsMapS，写路径不经过 regOut 掩码），因此 VS 写把 reg.C 置 1；VS 随后的读取因 regOut 掩码仍读回 0，ecall 回 HS 后 HS 读取同一共享 reg 却经 fromMstateen0 掩码看到 bit0=1，hstateen0/mstateen0 本身未被修改。程序输出 post=1、hstateen=0x8000000000000000、mstateen=0x8000000000000001、scause=0xA、sepc=0x800000e0 并 BUG_REPRODUCED。",
+  "run": "run",
+  "run_targets": {
+    "repro_sstateen0.bin-selfcheck": "0x800000cc"
+  },
+  "runs": [
+    {
+      "_run_dir": "repro_sstateen0.bin-selfcheck",
+      "assertions": [],
+      "base_outcome": "good_trap",
+      "command": [
+        "artifacts/emulator/emu-3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+        "-i",
+        "case/programs/bin/repro_sstateen0.bin",
+        "--no-diff",
+        "-C",
+        "30000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/repro_sstateen0.bin-selfcheck.vcd"
+      ],
+      "command_record": "run/runs/repro_sstateen0.bin-selfcheck/command.json",
+      "cycleCnt": 21628,
+      "diffs": [],
+      "difftest_enabled": false,
+      "duration_seconds": 530.002,
+      "emu": {
+        "available": true,
+        "build_log": "artifacts/emulator/build.log",
+        "build_log_evidence": [
+          "L514: start emu-3c75c53c90d86bcff671db46bfe981d3d2845c6f ... (config=DefaultConfig threads=16 trace=1 difftest=1 chisel=1)",
+          "L786: --target-dir build/rtl --config DefaultConfig",
+          "L787: --num-cores 1 --with-chiseldb ... --enable-difftest",
+          "L3140-3141: [CommitIDModule] SHA=3c75c53c90; dirty=0",
+          "L5498/L5503: make -C ./difftest emu-mk NUM_CORES=1 ... / make -C ./difftest emu NUM_CORES=1 ...",
+          "L5526: === 2026-12-18T03:40:59+08:00 make complete",
+          "L5527: ### 2026-12-18T03:41:01+08:00 unshare/make rc=0 timeout=False",
+          "EMU runtime marker: Core  0's Commit SHA is: 3c75c53c90, dirty: 0 (run/runs/repro_sstateen0.bin-selfcheck/emu.log L35334)"
+        ],
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_evidence_file": "artifacts/emulator/local_index.json",
+        "config_match": true,
+        "config_matches_issue": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "dirty": false,
+        "embedded_commit": "3c75c53c90",
+        "log_config": "DefaultConfig",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "共享 artifacts/emu/index.tsv 的 verified 行给出 3c75c53c90 / DefaultConfig / 1 core / trace=vcd / difftest=1 / chiseldb=1；build.log 记录 --config DefaultConfig、--num-cores 1、[CommitIDModule] SHA=3c75c53c90 dirty=0、make complete 与 unshare/make rc=0；运行内嵌 marker 匹配；二进制 SHA256 已校验。共享索引、输入目录和 legacy build 均未修改。",
+        "observed_commit": "3c75c53c90",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+        "required_commit": "3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+        "sha256": "75c521c49743062774a365ab32824b3586175a5095c7442c0fd6a8ba60150029",
+        "size_bytes": 353009672,
+        "source": "artifacts/emu/index.tsv verified row; copied build binary and build log into package",
+        "status": "matched",
+        "target": "emu-3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+        "threads": "16",
+        "trace": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 3,
+          "text": "RESULT:  pre=0000000000000000 vs=0000000000000000 post=0000000000000001 hstateen=8000000000000000 mstateen=8000000000000001 scause=000000000000000A sepc=00000000800000E0 BUG_REPRODUCED"
+        },
+        {
+          "line": 2725,
+          "text": "[PERF ][time=               21633] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    4"
+        },
+        {
+          "line": 6675,
+          "text": "[PERF ][time=               21633] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 35334,
+          "text": "Core  0's Commit SHA is: 3c75c53c90, dirty: 0"
+        },
+        {
+          "line": 35337,
+          "text": "Core 0: HIT GOOD TRAP at pc = 0x80000220"
+        },
+        {
+          "line": 35338,
+          "text": "Core-0 instrCnt = 2,221, cycleCnt = 21,628, IPC = 0.102691"
+        }
+      ],
+      "exit_code": 0,
+      "instrCnt": 2221,
+      "ipc": 0.102691,
+      "kind": "raw",
+      "log": "run/runs/repro_sstateen0.bin-selfcheck/emu.log",
+      "metrics": {
+        "cycleCnt": 21628,
+        "instrCnt": 2221,
+        "pc": "0x80000220",
+        "terminal_event": "HIT GOOD TRAP"
+      },
+      "model": "selfcheck",
+      "origin": "constructed:case/attachments/issue-7261/description.md (from source/program-02.S minimal sequence; bare-metal UART selfcheck reproducer)",
+      "outcome": "good_trap",
+      "program": "case/programs/bin/repro_sstateen0.bin",
+      "reference": null,
+      "seconds": 530.002,
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [],
+          "outcomes": [
+            "good_trap"
+          ],
+          "regexes": [
+            "^RESULT: .* BUG_REPRODUCED$"
+          ],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [
+            "^RESULT: .* BUG_REPRODUCED$"
+          ],
+          "missing_regexes": [],
+          "outcome": "good_trap"
+        }
+      },
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 1800.0,
+      "verified_embedded_commit": "3c75c53c90",
+      "verified_sha256": "75c521c49743062774a365ab32824b3586175a5095c7442c0fd6a8ba60150029",
+      "wave": {
+        "full": {
+          "bytes": 3089924270,
+          "capture_command": [
+            "artifacts/emulator/emu-3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+            "-i",
+            "case/programs/bin/repro_sstateen0.bin",
+            "--no-diff",
+            "-C",
+            "30000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/repro_sstateen0.bin-selfcheck.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/repro_sstateen0.bin-selfcheck.vcd",
+          "path": "run/wave_full/repro_sstateen0.bin-selfcheck.vcd",
+          "run_relative_path": "repro_sstateen0.bin-selfcheck.vcd",
+          "sha256": "769a8e7d1b1eb360aec3dcd56ce0d872cfc4807008d5c9c326433decd1b7a92e",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-22T23:13:53+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-22T23:13:53+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "semantic_verdict": "matches_issue",
+  "short_commit": "3c75c53c90",
+  "verdict": "reproduced",
+  "warnings": [
+    "repro_sstateen0.s 为按 issue 描述构造的 bare-metal 自检程序；原始 issue 只提供 program-01.scala 与 program-02.S 片段，未提供可执行程序。",
+    "包内 BIN/ELF/disasm 由构造源码重建，隔离重建与保留文件逐字节一致。",
+    "issue 未声明 CONFIG/NUM_CORES 与参考模型；采用共享 verified 索引中 3c75c53c90 / DefaultConfig / 1-core trace-enabled EMU 与 UART 自检。",
+    "issue 未指定 CONFIG/NUM_CORES；使用共享 verified 索引中同 RTL commit 3c75c53c90 的 DefaultConfig / 1-core trace-enabled EMU（threads=16，trace=vcd，difftest/chiseldb 编入但运行时 --no-diff）。",
+    "issue 未附带 Spike/NEMU 参考库；采用 UART RESULT 自检作为裁决，完整波形用于内部机制验证并会在分析后清理，不进入交付包。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 3089924270,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "75c521c49743062774a365ab32824b3586175a5095c7442c0fd6a8ba60150029",
+        "format": "vcd",
+        "path": "run/wave_full/repro_sstateen0.bin-selfcheck.vcd",
+        "program": "repro_sstateen0.bin",
+        "purged": true,
+        "run": "repro_sstateen0.bin-selfcheck",
+        "sha256": "769a8e7d1b1eb360aec3dcd56ce0d872cfc4807008d5c9c326433decd1b7a92e",
+        "source_run": "run/runs/repro_sstateen0.bin-selfcheck/emu.log",
+        "purged_at": "2026-12-22T23:13:53+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "purged": true,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/repro_sstateen0.bin-selfcheck_window.vcd",
+    "window_waveforms": [
+      "run/wave/repro_sstateen0.bin-selfcheck_window.vcd"
+    ],
+    "purged_at": "2026-12-22T23:13:53+08:00",
+    "purge_reason": "analysis_and_report_complete",
+    "purged_full_waveforms": [
+      "run/wave_full/repro_sstateen0.bin-selfcheck.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1
+}

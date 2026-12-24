@@ -1,0 +1,393 @@
+{
+  "ai_triage": {
+    "alternate_explanation": "已排除程序错误或配置不一致：运行程序 SHA256 205f2281... 与 description.md Environment 列出值及 recovered xs-rt-018-gvma.zip 内 case.bin 逐字节一致；重建 BIN 逐字节一致；EMU commit 42f87803、DefaultConfig、1 core 与 recovered ISSUE.md 及 build.log 一致；NEMU 在该 PC 明确给出 right=0x3333333333333333。issue 标题/评论附件为 HLV.D 且已 closed，但 description.md 正文、program-01.txt 与 Possible cause 明确描述并给出该 gvma 缺陷的精确程序哈希，同作者 open 重复 #6681 也描述同一缺陷；按正文报告的有效运行时 RTL 缺陷判定 valid。",
+    "confidence": 0.96,
+    "evidence_lines": [
+      "run/runs/gvma_addr_sel-nemu/emu.log L6: Core  0's Commit SHA is: 42f87803d1, dirty: 0",
+      "run/runs/gvma_addr_sel-nemu/emu.log L197: s2 different at pc = 0x0080000112, right = 0x3333333333333333, wrong = 0x2222222222222222",
+      "run/runs/gvma_addr_sel-nemu/emu.log L198: Core 0: ABORT at pc = 0x80000112",
+      "run/runs/gvma_addr_sel-nemu/emu.log L199: Core-0 instrCnt = 147, cycleCnt = 9,097, IPC = 0.016159",
+      "run/runs/gvma_addr_sel-nemu/emu.log L17-L30: REF walk PPN 0x8000e != DUT PPN 0x8000d, vpn 0x8000c, s2xlate=2 (onlyStage2)",
+      "case/programs/disasm/gvma_addr_sel.disasm L67: 800000d0: 00053903 ld s2,0(a0)",
+      "case/programs/disasm/gvma_addr_sel.disasm L87: 80000112: 00649463 bne s1,t1,8000011a",
+      "RTL 42f87803: src/main/scala/xiangshan/cache/mmu/PageTableCache.scala:1215-1256"
+    ],
+    "issue_expected": "地址限定 hfence.gvma（匹配 VMID）后，所有仍可用于该 GPA 的 G-stage 转换缓存（包括 non-leaf 条目）都应失效；NEMU 应读到 0x3333333333333333，difftest 无 mismatch 并达到 HIT GOOD TRAP。",
+    "issue_validity": "valid",
+    "issue_validity_note": "issue 标题和评论附件指向 HLV.D cross-page 报告且已被作者关闭，但标题与正文矛盾；正文、program-01.txt、Environment 的 case.bin/gvma_addr_sel.S SHA256 及 Possible cause 全部精确描述地址限定 hfence.gvma 的 G-stage non-leaf 缓存缺陷，且同作者 open issue #6681 重复同一缺陷。按正文报告的运行时 RTL 缺陷审计；closed 非 invalid/wontfix，label 为 type: bug/reported。",
+    "model": "nemu",
+    "observed": "42f87803/DefaultConfig/1-core EMU 上运行 gvma_addr_sel.bin：s2 在目标加载 0x800000d0 提交 0x2222222222222222，随后 difftest 在 0x80000112 报 s2 different（right=0x3333333333333333, wrong=0x2222222222222222），Core 0 ABORT，instrCnt=147、cycleCnt=9097。",
+    "program": "gvma_addr_sel.bin",
+    "reason": "运行签名与 issue 正文报告完全一致；RTL `PageTableCache.scala:1221-1256` 的地址限定 hfence.gvma 分支仅清 `l0v` 与 `spv`，未清 `l1v`/`l2v`，直接解释 L1 TLB refill 继续走旧 non-leaf 并读到旧叶页 0x2222...。",
+    "run_model": "claude",
+    "status": "ok",
+    "verdict": "matches_issue"
+  },
+  "case": "case",
+  "commit": "42f87803d10bc21bbc5df2807a2fc07db6c9dc89",
+  "commit_evidence": {
+    "reason": "hash-matching recovered ISSUE.md 明确记录 Hunt release v2-42f87803-df72f83a922f、source 42f87803d10bc21bbc5df2807a2fc07db6c9dc89 (clean)；build.log 与 EMU 内嵌 marker 均匹配 42f87803d1。",
+    "sha": "42f87803d10bc21bbc5df2807a2fc07db6c9dc89",
+    "source": "case/attachments/issue-6680/recovered-ISSUE.md; artifacts/emulator/build.log; EMU runtime marker"
+  },
+  "constructed": {
+    "sources": [],
+    "used": false,
+    "warnings": [
+      "未构造新程序；issue-6680 正文附带的链接已失效（9 字节 404），评论附件为 HLV zip；正文明确给出的 case.bin SHA256 205f2281... 与 gvma_addr_sel.S SHA256 fb9031... 在 hash-matching xs-rt-018-gvma.zip（从 sibling input issue-6681/source 恢复）中逐字节命中。"
+    ]
+  },
+  "deliver": true,
+  "deterministic_evidence": "在 42f87803/DefaultConfig/1-core EMU 上运行 hash-matching gvma_addr_sel.bin：目标加载 `0x800000d0: ld s2,0(a0)` 提交 s2=0x2222222222222222；随后 difftest 在 `0x80000112` 报 `s2 different`: right=0x3333333333333333, wrong=0x2222222222222222，Core 0 ABORT，instrCnt=147、cycleCnt=9097。与 issue 正文报告的 difftest 签名（right=0x3333...，wrong=0x2222...，ABORT at pc=0x80000112，instrCnt=147）一致。",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "L2: config=DefaultConfig threads=16 trace=1 difftest=1 chisel=1",
+      "L60-61: checkout 42f87803d10bc21bbc5df2807a2fc07db6c9dc89; HEAD is now at 42f87803d1",
+      "L684-685: --config DefaultConfig; --num-cores 1; --enable-difftest",
+      "L3183: unshare/make rc=0 timeout=False",
+      "L2265-2266: CommitIDModule SHA=42f87803d1, dirty=0"
+    ],
+    "build_status": "done",
+    "chiseldb": "1",
+    "commit_verified": true,
+    "config": "DefaultConfig",
+    "config_evidence_file": "artifacts/emulator/local_index.json",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_verified": true,
+    "cores": "1",
+    "difftest": "1",
+    "dirty": false,
+    "embedded_commit": "42f87803d1",
+    "log_config": "DefaultConfig",
+    "log_cores": "1",
+    "log_has_rc0": true,
+    "log_path": "artifacts/emulator/build.log",
+    "marker_expected": true,
+    "marker_status": "matched",
+    "note": "Shared index row is verified; build log records checkout 42f87803d10bc21bbc5df2807a2fc07db6c9dc89, --config DefaultConfig, --num-cores 1, CommitIDModule SHA=42f87803d1, make complete and rc=0; embedded marker matched; SHA256 verified.",
+    "observed_commit": "42f87803d1",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-42f87803d10bc21bbc5df2807a2fc07db6c9dc89",
+    "required_commit": "42f87803d10bc21bbc5df2807a2fc07db6c9dc89",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "sha": "42f87803d10bc21bbc5df2807a2fc07db6c9dc89",
+    "sha256": "8a897e670fbdf4b0cc83bba70b0fe5b1364cf16c799405454680a066b8d4e638",
+    "size_bytes": 287233272,
+    "source": "artifacts/emu/index.tsv verified row; copied build binary and build log",
+    "status": "matched",
+    "target": "emu-42f87803d10bc21bbc5df2807a2fc07db6c9dc89",
+    "threads": "16",
+    "trace": "vcd"
+  },
+  "evidence": "difftest_mismatch",
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 6680,
+  "program_reproduced": true,
+  "programs": [
+    {
+      "assembly": "case/programs/src/gvma_addr_sel.s",
+      "assembly_sha256": "fb903147df373c7ae8d402e5a7a2bd8aca0c3faa0ec70b944d8f06508bda4f3e",
+      "binary": "case/programs/bin/gvma_addr_sel.bin",
+      "binary_sha256": "205f2281afde4a5ac57cf71ccba27104254b94702de77ebc2f0fc35e7e144341",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "d56e0b92b49fe9f75446ee106819ac014cc047637e74755e935601b732f7ee83",
+      "disasm": "case/programs/disasm/gvma_addr_sel.disasm",
+      "disasm_sha256": "37edc904b80fe01c3abc382057ab949d2d2ff33e9d3e634b8d73641283ee9e28",
+      "elf": "case/programs/elf/gvma_addr_sel.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/gvma_addr_sel.s with case/programs/src/build.sh and case/programs/src/link.ld; original issue provides raw BIN and assembly source but no original ELF",
+      "elf_sha256": "a56514bbc27e34dc17fe62d461a3f7da8f6252ecebf0835892812a47b8144baa",
+      "kind": "raw",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "8755acbf6940e1f821f0ab655d0eb3c2aecca24301e953f13f0f17c192a770ef",
+      "name": "gvma_addr_sel.bin",
+      "note": "原始附件预编译 raw BIN（SHA256 与 description.md 列出值一致）；原始附件仅提供 BIN、.S、link.ld 与 ISSUE.md，没有 ELF。包内 ELF 由原样复制的 .s 经 build.sh/link.ld 重建并显式标记 elf_kind=reconstructed；本地 GCC 13.3.0 重建 BIN 与原始 BIN 逐字节一致（cmp -s 退出 0，SHA256 相同）。issue 使用 GCC 12.0.1 -march=rv64gcv；本地 GCC 13.3.0 需 -march=rv64gcvh 才能汇编 hfence.gvma。程序在 onlyStage2、Sv39x4、VMID=1 下依次验证 leaf 原地更新与 root non-leaf 重定向后的地址限定 hfence.gvma；RTL 观察到 s2=0x2222... 而 NEMU 期望 0x3333...。",
+      "origin": "case/attachments/issue-6680/recovered-xs-rt-018-gvma.zip:xs-rt-018-gvma/case.bin (byte-identical SHA256 to description.md-cited case.bin; recovered from hash-matching xs-rt-018-gvma.zip in sibling input issue-6681/source because issue-6680 body attachment link is dead and comment attachment is the HLV zip)",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "elf_byte_identical": null,
+        "elf_note": "Issue 附件无原始 ELF；包内 ELF 是由已验证 .s + link.ld 在本地 GCC 13.3.0 下生成的 reconstructed ELF。重建 BIN 与保留的附件原始 BIN 逐字节一致（cmp -s 与 SHA256 相同），不得将重建 ELF 描述为原始附件 ELF。",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64d",
+        "march": "rv64gcvh",
+        "rebuilt_bin_sha256": "205f2281afde4a5ac57cf71ccba27104254b94702de77ebc2f0fc35e7e144341",
+        "rebuilt_elf_sha256": "a56514bbc27e34dc17fe62d461a3f7da8f6252ecebf0835892812a47b8144baa",
+        "source": "case/programs/src/gvma_addr_sel.s",
+        "toolchain": "riscv64-unknown-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0"
+      },
+      "source": "case/programs/src/gvma_addr_sel.S"
+    }
+  ],
+  "reason": "在精确匹配 commit 42f87803d10bc21bbc5df2807a2fc07db6c9dc89、DefaultConfig 1-core 的 trace-enabled EMU 上运行 gvma_addr_sel.bin（原始 BIN SHA256 205f2281...），复现 issue 正文报告的 `s2 different`、ABORT at pc=0x80000112 与 instrCnt=147；波形中目标加载指令在 PC 0x800000d0 提交 s2=0x2222222222222222，而 NEMU 期望 0x3333333333333333。RTL 根因在 `PageTableCache.scala:1221-1256` 的地址限定 hfence.gvma 分支未清除 G-stage l1v/l2v non-leaf 缓存。issue 标题/评论附件为 HLV 且已 closed，但正文精确报告并给出该 gvma 缺陷与程序哈希，判定为有效运行时 RTL 缺陷并按正文交付。",
+  "reference": {
+    "commit": "",
+    "commit_source": "",
+    "commit_verified": false,
+    "expected_value": "s2 = 0x3333333333333333",
+    "model": "nemu",
+    "nemu": {
+      "commit": "38f4687bbf26f24045458bfac68b1620ead5bf48",
+      "commit_source": "user_supplied_unverified",
+      "commit_verified": false,
+      "path": "artifacts/references/ready-nemu.so",
+      "sha256": "a7c3c3e3ac927085d951a7499bdade019642968b69ef5f8d02fce3363609cfc7"
+    },
+    "note": "issue 使用 `--diff=<nemu>`；published NEMU SHA256 848dc936... 本地不可得。本次使用 ready-nemu.so（SHA256 a7c3c3e3...，commit 38f4687b 未独立验证），其在该指令给出 right=0x3333333333333333，与 issue 一致。",
+    "path": "artifacts/references/ready-nemu.so",
+    "sha256": "a7c3c3e3ac927085d951a7499bdade019642968b69ef5f8d02fce3363609cfc7",
+    "sha256_verified": true,
+    "size_bytes": 572728
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "在 RTL 42f87803 中，`src/main/scala/xiangshan/cache/mmu/PageTableCache.scala:1221-1256` 处理 hfence.gvma 时：当 rs1!=0（地址限定）且 rs2!=0（匹配 VMID），onlyStage2 分支只清除 `l0v` 与 `spv`，未更新 `l1v`/`l2v`；地址映射计算（1215-1219）也只生成 l0 的 VPN 掩码。于是 L1 TLB 在 fence 后 refill 时仍命中旧的 L1/L2 non-leaf 页表缓存，沿旧下一级指针读到旧叶页 0x2222...，而非 root non-leaf 重定向后的新表 0x3333...。该行为与 issue 描述的静默陈旧转换一致，difftest 报 s2 right=0x3333... wrong=0x2222...，并在目标指令 0x800000d0 提交错误值。",
+  "run": "run",
+  "runs": [
+    {
+      "_run_dir": "gvma_addr_sel-nemu",
+      "assertions": [],
+      "base_outcome": "diff_mismatch",
+      "command": [
+        "artifacts/emulator/emu-42f87803d10bc21bbc5df2807a2fc07db6c9dc89",
+        "-i",
+        "case/programs/bin/gvma_addr_sel.bin",
+        "--diff",
+        "artifacts/references/ready-nemu.so",
+        "--ram-size=256MB",
+        "-I",
+        "200000",
+        "-C",
+        "200000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/gvma_addr_sel-nemu.vcd",
+        "-s",
+        "0"
+      ],
+      "cycleCnt": 9097,
+      "diffs": [
+        {
+          "pc": "0x0080000112",
+          "register": "s2",
+          "right": "0x3333333333333333",
+          "wrong": "0x2222222222222222"
+        }
+      ],
+      "duration_seconds": 32.343,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "42f87803d1",
+        "log_config": "DefaultConfig",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Shared index row is verified; build log records checkout 42f87803d10bc21bbc5df2807a2fc07db6c9dc89, --config DefaultConfig, --num-cores 1, CommitIDModule SHA 42f87803d1, make complete and rc=0; embedded marker matched; SHA256 verified.",
+        "observed_commit": "42f87803d1",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-42f87803d10bc21bbc5df2807a2fc07db6c9dc89",
+        "required_commit": "42f87803d10bc21bbc5df2807a2fc07db6c9dc89",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "42f87803d10bc21bbc5df2807a2fc07db6c9dc89",
+        "sha256": "8a897e670fbdf4b0cc83bba70b0fe5b1364cf16c799405454680a066b8d4e638",
+        "size_bytes": 287233272,
+        "source": "artifacts/emu/index.tsv verified row; copied build binary and build log",
+        "status": "matched",
+        "target": "emu-42f87803d10bc21bbc5df2807a2fc07db6c9dc89",
+        "threads": "16",
+        "trace": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 6,
+          "text": "Core  0's Commit SHA is: 42f87803d1, dirty: 0"
+        },
+        {
+          "line": 197,
+          "text": "     s2 different at pc = 0x0080000112, right = 0x3333333333333333, wrong = 0x2222222222222222"
+        },
+        {
+          "line": 198,
+          "text": "Core 0: ABORT at pc = 0x80000112"
+        },
+        {
+          "line": 199,
+          "text": "Core-0 instrCnt = 147, cycleCnt = 9,097, IPC = 0.016159"
+        }
+      ],
+      "exit_code": 1,
+      "instrCnt": 147,
+      "ipc": 0.016159,
+      "kind": "raw",
+      "log": "run/runs/gvma_addr_sel-nemu/emu.log",
+      "metrics": {
+        "cycleCnt": 9097,
+        "instrCnt": 147,
+        "pc": "0x80000112",
+        "terminal_event": "ABORT"
+      },
+      "model": "nemu",
+      "origin": "case/attachments/issue-6680/recovered-xs-rt-018-gvma.zip:xs-rt-018-gvma/case.bin (byte-identical SHA256 to description.md-cited case.bin; recovered from hash-matching xs-rt-018-gvma.zip in sibling input issue-6681/source because issue-6680 body attachment link is dead and comment attachment is the HLV zip)",
+      "outcome": "diff_mismatch",
+      "program": "case/programs/bin/gvma_addr_sel.bin",
+      "reference": {
+        "commit": "38f4687bbf26f24045458bfac68b1620ead5bf48",
+        "commit_source": "user_supplied_unverified",
+        "commit_verified": false,
+        "model": "nemu",
+        "path": "artifacts/references/ready-nemu.so",
+        "sha256": "a7c3c3e3ac927085d951a7499bdade019642968b69ef5f8d02fce3363609cfc7",
+        "sha256_verified": true,
+        "size_bytes": 572728
+      },
+      "seconds": 32.343,
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [],
+          "outcomes": [
+            "diff_mismatch"
+          ],
+          "regexes": [
+            "s2 different at pc = 0x0080000112, right = 0x3333333333333333, wrong = 0x2222222222222222",
+            "ABORT at pc = 0x80000112"
+          ],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [
+            "s2 different at pc = 0x0080000112, right = 0x3333333333333333, wrong = 0x2222222222222222",
+            "ABORT at pc = 0x80000112"
+          ],
+          "missing_regexes": [],
+          "outcome": "diff_mismatch"
+        }
+      },
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 1200.0,
+      "verified_embedded_commit": "42f87803d1",
+      "verified_sha256": "8a897e670fbdf4b0cc83bba70b0fe5b1364cf16c799405454680a066b8d4e638",
+      "wave": {
+        "full": {
+          "bytes": 1803794501,
+          "capture_command": [
+            "artifacts/emulator/emu-42f87803d10bc21bbc5df2807a2fc07db6c9dc89",
+            "-i",
+            "case/programs/bin/gvma_addr_sel.bin",
+            "--diff",
+            "artifacts/references/ready-nemu.so",
+            "--ram-size=256MB",
+            "-I",
+            "200000",
+            "-C",
+            "200000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/gvma_addr_sel-nemu.vcd",
+            "-s",
+            "0"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/gvma_addr_sel-nemu.vcd",
+          "path": "run/wave_full/gvma_addr_sel-nemu.vcd",
+          "run_relative_path": "gvma_addr_sel-nemu.vcd",
+          "sha256": "8d63b12a8d2a4eb2e3bd80590fecde774aa5ebf2b86566b19d77fcf7e8d52d38",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-23T15:00:21+08:00",
+          "purge_reason": "wave analysis and reports complete; full waveform excluded from deliver"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-23T15:00:21+08:00",
+        "purge_reason": "wave analysis and reports complete; full waveform excluded from deliver"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "seconds": 32.343,
+  "short_commit": "42f87803d1",
+  "verdict": "reproduced",
+  "warnings": [
+    "issue #6680 的 GitHub metadata 标题与评论附件指向 HLV.D cross-page 报告（comment 附件 xs-rt-017-hlv.zip，SHA256 fe583ac8...，与 issue-6682 附件相同），但 description.md 正文、program-01.txt、Environment 中 Image case.bin SHA256 205f2281... / Source gvma_addr_sel.S SHA256 fb9031... 与 Possible cause 描述的是地址限定 hfence.gvma 的 G-stage non-leaf 缓存缺陷。正文附件链接 files/33189607 为 9 字节失效文件；精确命中正文哈希的 xs-rt-018-gvma.zip 从 sibling input issue-6681/source 恢复并保存于 case/attachments/issue-6680/。",
+    "issue #6680 在创建约 6 分钟后被同一作者关闭；同一作者随后创建 open issue #6681 描述同一 hfence.gvma 缺陷与同一程序。本包按 description.md 正文报告的有效运行时 RTL 缺陷审计与交付；issue 状态 closed 但不属于 invalid/wontfix，label 为 type: bug/reported。",
+    "输入 metadata.json has_comments=false，但 GitHub API 实际返回 1 条评论（nyh1 指向 xs-rt-017-hlv.zip），已抓取到 case/comments.json / comments.md。",
+    "issue 的 program-01.txt 报告 cycleCnt=5024，本地运行为 9097；instrCnt=147、mismatch 寄存器 s2、right/wrong 值与 ABORT PC 均一致，周期计数差异不影响复现判定。",
+    "本地 GCC 13.3.0 重建 BIN 与附件逐字节一致；附件没有原始 ELF，包内 ELF 为 reconstructed（elf_kind=reconstructed），disasm 由重建 ELF 生成，本地编译需 `-march=rv64gcvh` 才能汇编 hfence.gvma。",
+    "issue description.md 的 published Hunt Verilator emu SHA256（9f402402f5f2e8d15d1ef730650c9437d02a712940f23409b4454b991bfb7c55）与本地 verified 42f87803 DefaultConfig EMU SHA256（8a897e670fbdf4b0cc83bba70b0fe5b1364cf16c799405454680a066b8d4e638）不同；本次使用来自本地索引的 42f87803 verified EMU，源码 commit 由 hash-matching recovered ISSUE.md 与 build.log/EMU 内嵌 marker 核对。",
+    "issue published NEMU SHA256（848dc936d074b78675628cd08a4d12daee3ba326706eb55b13ed83521f0b5b85）本地不可得；本次 ready-nemu.so SHA256 为 a7c3c3e3ac927085d951a7499bdade019642968b69ef5f8d02fce3363609cfc7，commit 38f4687bbf26f24045458bfac68b1620ead5bf48 标记为 user_supplied_unverified。",
+    "完整波形 run/wave_full/ 仅在波形分析与报告完成前保留；完成后清理并保留路径、字节数、SHA256、complete 与清理元数据，deliver 仅包含派生关键窗口 run/wave/ 与分析报告。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 1803794501,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "8a897e670fbdf4b0cc83bba70b0fe5b1364cf16c799405454680a066b8d4e638",
+        "format": "vcd",
+        "path": "run/wave_full/gvma_addr_sel-nemu.vcd",
+        "program": "gvma_addr_sel.bin",
+        "purged": true,
+        "sha256": "8d63b12a8d2a4eb2e3bd80590fecde774aa5ebf2b86566b19d77fcf7e8d52d38",
+        "source_run": "run/runs/gvma_addr_sel-nemu/emu.log",
+        "purged_at": "2026-12-23T15:00:21+08:00",
+        "purge_reason": "wave analysis and reports complete; full waveform excluded from deliver"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "purged": true,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/gvma_addr_sel_window.vcd",
+    "window_waveforms": [
+      "run/wave/gvma_addr_sel_window.vcd"
+    ],
+    "purged_at": "2026-12-23T15:00:21+08:00",
+    "purge_reason": "wave analysis and reports complete; full waveform excluded from deliver",
+    "purged_full_waveforms": [
+      "run/wave_full/gvma_addr_sel-nemu.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1,
+  "trigger_conditions_version": 1
+}

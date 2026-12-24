@@ -1,0 +1,6 @@
+riscv64-unknown-elf-gcc -nostdlib -nostartfiles -static -fno-pic \
+  -march=rv64gcvh_zfh_zvfh_zba_zbb_zbc_zbs -mabi=lp64d \
+  -Wl,-T,xs.ld -Wl,-e,_start -o repro_ld_cross16b_eq.elf repro_ld_cross16b_eq.S
+riscv64-unknown-elf-objdump -d repro_ld_cross16b_eq.elf | grep -A2 -E "<(pass_trap|bug_mtval_is_pc|fail_.*)>:"
+
+./emu -i repro_ld_cross16b_eq.elf --no-diff -C 30000

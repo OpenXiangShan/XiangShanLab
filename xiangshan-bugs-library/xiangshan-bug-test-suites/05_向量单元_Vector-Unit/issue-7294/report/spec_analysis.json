@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "issue_id": 7294,
+  "manual": {
+    "title": "The RISC-V Instruction Set Manual, Volume I: Unprivileged Architecture, and The RISC-V Debug Specification",
+    "edition": "v20260120 (Unprivileged) / Version 1.0, Revised 2025-02-21: Ratified (Debug)",
+    "edition_status": "latest_verified",
+    "volume": "unprivileged + debug",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-unprivileged.pdf"
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "unprivileged",
+      "section": "31.17 / 31.17.1",
+      "title": "Exception Handling / Precise vector traps",
+      "printed_page": 369,
+      "pdf_page": 388,
+      "requirement": "On a trap during a vector instruction, *epc points to the trapping vector instruction and vstart contains the element index on which the trap was taken. A precise vector trap requires that any operations affecting result elements preceding vstart have committed their results, and that no operations affecting elements at or following vstart have altered architectural state except when restarting and completing the instruction will produce the correct final state.",
+      "quote": "On a trap during a vector instruction (caused by either a synchronous exception or an asynchronous interrupt), the existing *epc CSR is written with a pointer to the trapping vector instruction, while the vstart CSR contains the element index on which the trap was taken. ... Precise vector traps require that: ... 3. any operations within the trapping vector instruction affecting result elements preceding the index in the vstart CSR have committed their results 4. no operations within the trapping vector instruction affecting elements at or following the vstart CSR have altered architectural state except if restarting and completing the affected vector instruction will nevertheless produce the correct final state.",
+      "expected": "Earlier active element e_fault raising Page Fault/Access Fault must be the trapping element: vstart=e_fault, *epc=trapping vector instruction, mcause/mtval describe that fault (PMP: mcause=7 store /5 load, mtval=0x80201000, vstart=0; Sv39: mcause=15/13, mtval=0x80201000, vstart=1).",
+      "observed": "DUT reports the later element e_trig's mcontrol6 breakpoint: mcause=3, mtval=0x80201004, vstart=e_trig (1 for PMP programs, 2 for Sv39 programs), even though earlier element e_fault faulted in the same 16-byte beat.",
+      "verdict": "violation",
+      "reasoning": "Setting vstart to e_trig > e_fault falsely asserts that elements before e_trig, including the faulting element e_fault, completed their results. After clearing the trigger and resuming from vstart=e_trig, the faulting element is permanently skipped. The issue is architectural regardless of the lack of element ordering guarantee for unit-stride accesses (§31.7), because precise vector trap requirements still bind the reported vstart and committed state.",
+      "evidence_refs": [
+        "run/runs/vse32_pmp_af_elem0_trig_elem1.bin-nemu/emu.log:184-188",
+        "run/runs/vle32_pmp_af_elem0_trig_elem1.bin-nemu/emu.log:185-190",
+        "run/runs/vse32_sv39_pf_elem1_trig_elem2.bin-nemu/emu.log:184-188",
+        "run/runs/vle32_sv39_pf_elem1_trig_elem2.bin-nemu/emu.log:184-189",
+        "report/wave_analysis_report.md:人工深度波形核对",
+        "src/main/scala/xiangshan/mem/pipeline/StoreUnit.scala:400-413,497-505@f2145ad6dd8cd2568711123c28ea5859ef1a60f6",
+        "src/main/scala/xiangshan/mem/pipeline/LoadUnit.scala:1052-1054,1165-1175,1452@f2145ad6dd8cd2568711123c28ea5859ef1a60f6"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "unprivileged",
+      "section": "31.17.1 / 31.7.7",
+      "title": "Precise vector traps / Unit-stride Fault-Only-First Loads",
+      "printed_page": 370,
+      "pdf_page": 389,
+      "requirement": "Operations affecting result elements preceding vstart must have committed their results; load instructions may overwrite active destination elements past the element index at which the trap is reported, but not elements preceding vstart.",
+      "quote": "any operations within the trapping vector instruction affecting result elements preceding the index in the vstart CSR have committed their results ... Load instructions may overwrite active destination vector register group elements past the element index at which the trap is reported. ... The values of these spurious updates do not have to correspond to the values in memory at the addressed memory locations.",
+      "expected": "For the load reproducers, element(s) before vstart=e_fault (e.g. element 0 of v8 in PMP load, element 0/1 in Sv39 load) must retain their committed results; in particular the faulting load element must not corrupt an earlier destination element before the reported vstart.",
+      "observed": "difftest reports v8_low mismatch for both load cases: PMP load DUT 0xe6fda4b4f7ca8e68 vs reference 0xe6fda4b47efd3c73; Sv39 load DUT 0x200000cf00000000 vs reference 0xe6fda4b400000000. The DUT trap reports vstart=1 (PMP) / vstart=2 (Sv39), so the corrupted low element lies before the reported vstart.",
+      "verdict": "violation",
+      "reasoning": "The specification permits spurious updates to elements at or following vstart (including past the trapping element), but not to elements preceding vstart. Here the destination element before the reported vstart is corrupted by the killed/triggered beat, violating precise trap requirement 3 and the load overwrite rule.",
+      "evidence_refs": [
+        "run/runs/vle32_pmp_af_elem0_trig_elem1.bin-nemu/emu.log:187",
+        "run/runs/vle32_sv39_pf_elem1_trig_elem2.bin-nemu/emu.log:186",
+        "report/wave_analysis_report.md:人工深度波形核对",
+        "src/main/scala/xiangshan/mem/pipeline/LoadUnit.scala:1052-1054,1165-1175,1452@f2145ad6dd8cd2568711123c28ea5859ef1a60f6"
+      ]
+    },
+    {
+      "id": "F3",
+      "volume": "debug",
+      "section": "5.2 / 5.3 / 5.7.12",
+      "title": "Actions / Priority / Match Control Type 6 (mcontrol6)",
+      "printed_page": 60,
+      "pdf_page": 65,
+      "requirement": "mcontrol6 action=0 raises a breakpoint exception (mcause=3); Table 13 places mcontrol/mcontrol6 load/store address before triggers above address-translation page/access faults when triggers are precise; the priority table is about exception ordering at a single trigger/exception point and defers to the Privileged Spec on conflict. The faulting virtual address for action=0 is the address whose access caused that trigger to fire.",
+      "quote": "Table 13 lists the synchronous exceptions from the Privileged Spec, and where the various types of triggers fit in. ... If this table contradicts the table in the Privileged Spec, then the latter takes precedence. This table only applies if triggers are precise. ... The faulting virtual address for an mcontrol6 trigger with action=0 is the address being accessed and which caused that trigger to fire.",
+      "expected": "The Debug Spec priority can make breakpoint(3) win over a page/access fault for the same element/architectural point, but it does not define ordering between distinct elements of one vector instruction; the vector precise-trap rules determine the trapping element and vstart.",
+      "observed": "DUT uses mcontrol6 breakpoint for the later element e_trig to override the earlier element e_fault's Page/Access Fault in the same 16-byte beat, selecting mcause=3 and mtval=0x80201004 with vstart=e_trig.",
+      "verdict": "ambiguous",
+      "reasoning": "The Debug Spec table is scoped to precise triggers and a single exception point and explicitly defers to the Privileged Spec; it does not address multiple elements of one vector instruction in a single microarchitectural beat. It therefore cannot justify overriding the earlier element's fault and advancing vstart past it; the normative violation is established by F1/F2.",
+      "evidence_refs": [
+        "report/wave_analysis_report.md:人工深度波形核对",
+        "run/runs/vse32_pmp_af_elem0_trig_elem1.bin-nemu/emu.log:184-188",
+        "src/main/scala/xiangshan/mem/pipeline/StoreUnit.scala:400-413,497-505@f2145ad6dd8cd2568711123c28ea5859ef1a60f6",
+        "src/main/scala/xiangshan/backend/exu/trap/TrapHandleModule.scala:55,77-81@f2145ad6dd8cd2568711123c28ea5859ef1a60f6"
+      ]
+    },
+    {
+      "id": "F4",
+      "volume": "unprivileged",
+      "section": "31.7",
+      "title": "Vector Loads and Stores",
+      "printed_page": 304,
+      "pdf_page": 323,
+      "requirement": "Vector unit-stride and constant-stride memory accesses do not guarantee ordering between individual element accesses, but implementations with precise vector traps must still provide precise traps (including for indexed-unordered stores).",
+      "quote": "Vector unit-stride and constant-stride memory accesses do not guarantee ordering between individual element accesses. ... For implementations with precise vector traps, exceptions on indexed-unordered stores must also be precise.",
+      "expected": "The implementation may initiate element accesses in any order internally, but the architecturally reported trap and vstart must follow precise vector trap rules.",
+      "observed": "The RTL performs the 16-byte beat as one unit and lets the later element's trigger determine vecVaddrOffset/vecTriggerMask/vstart and the final exception, overriding the earlier element's fault.",
+      "verdict": "violation",
+      "reasoning": "The absence of inter-element ordering guarantees does not relax precise vector trap reporting. The implementation is free to order accesses internally, but once it reports a trap it must report the trapping element and preserve elements before vstart; it instead reports a later element and skips the earlier faulting element.",
+      "evidence_refs": [
+        "report/wave_analysis.json:manual_analysis",
+        "report/wave_analysis_report.md:人工深度波形核对",
+        "src/main/scala/xiangshan/mem/pipeline/StoreUnit.scala:400-413,497-505@f2145ad6dd8cd2568711123c28ea5859ef1a60f6",
+        "src/main/scala/xiangshan/mem/pipeline/LoadUnit.scala:1052-1054,1165-1175,1452@f2145ad6dd8cd2568711123c28ea5859ef1a60f6"
+      ]
+    }
+  ],
+  "not_verified": [
+    "未测试 masked vector（v0.t）或 >16 字节多 beat 组合；结论基于 vl=4、e32 的单 16 字节 beat 程序。",
+    "未运行修复版 RTL 对照（issue 未提供修复 commit）；规范判定基于当前 commit f2145ad6dd8cd2568711123c28ea5859ef1a60f6 的观测行为。",
+    "Debug Spec 对向量单指令多元素触发优先级未作专门规定，F3 以 ambiguous 记录，不单独作为 violation 依据。"
+  ],
+  "references": [
+    {
+      "title": "RISC-V Unprivileged Architecture v20260120 §31.17 Exception Handling",
+      "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-unprivileged.pdf#page=388"
+    },
+    {
+      "title": "RISC-V Unprivileged Architecture v20260120 §31.17.1 Precise vector traps",
+      "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-unprivileged.pdf#page=389"
+    },
+    {
+      "title": "RISC-V Unprivileged Architecture v20260120 §31.7 Vector Loads and Stores",
+      "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-unprivileged.pdf#page=323"
+    },
+    {
+      "title": "RISC-V Unprivileged Architecture v20260120 §31.7.7 Unit-stride Fault-Only-First Loads",
+      "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-unprivileged.pdf#page=327"
+    },
+    {
+      "title": "RISC-V Debug Specification 1.0 (Revised 2025-02-21) §5.3 Priority",
+      "url": "https://docs.riscv.org/reference/debug/v1.0/_attachments/riscv-debug-specification.pdf#page=65"
+    },
+    {
+      "title": "RISC-V Debug Specification 1.0 (Revised 2025-02-21) §5.7.12 mcontrol6",
+      "url": "https://docs.riscv.org/reference/debug/v1.0/_attachments/riscv-debug-specification.pdf#page=83"
+    }
+  ]
+}

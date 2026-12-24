@@ -1,0 +1,725 @@
+{
+  "bug_consistency": {
+    "verdict": "consistent",
+    "confidence": "high",
+    "checks": [
+      {
+        "id": "R1.C1",
+        "name": "reproduced_and_rtl_bug",
+        "status": "pass",
+        "detail": "reproduced=true 且 is_rtl_bug=true，触发强制波形分析",
+        "evidence": [],
+        "run": "itlb-port2-deadlock-nemu"
+      },
+      {
+        "id": "R1.C2",
+        "name": "target_pc_resolved",
+        "status": "pass",
+        "detail": "日志 ABORT PC 0x80001234 已解析；波形进一步定位实际卡死取指 PC=0x100010006 / PA=0x80007006",
+        "evidence": [
+          "cli:--target-pc=0x80001234",
+          "waveform: cycle=40906 f3_pc_0=0x100010006 f3_paddrs_0=0x80007006 f3_req_is_mmio=1 f3_itlb_pbmt=2"
+        ],
+        "run": "itlb-port2-deadlock-nemu"
+      },
+      {
+        "id": "R1.C3",
+        "name": "target_pc_in_disasm",
+        "status": "pass",
+        "detail": "反汇编 case/programs/disasm/itlb-port2-deadlock.disasm: 80001234: ld t3,0(t0)",
+        "evidence": [
+          "case/programs/disasm/itlb-port2-deadlock.disasm"
+        ],
+        "run": "itlb-port2-deadlock-nemu"
+      },
+      {
+        "id": "R1.C4",
+        "name": "target_pc_in_waveform",
+        "status": "pass",
+        "detail": "在 cycle 32230..32233 的 commit_v lane 7 观察到 0x80001234 提交",
+        "evidence": [
+          "cycle=32230..32233 rob.io_commits_info_7_commit_v=1 debug_pc=0x80001234"
+        ],
+        "run": "itlb-port2-deadlock-nemu"
+      },
+      {
+        "id": "R1.C5",
+        "name": "trap_mepc_matches_target",
+        "status": "pass",
+        "detail": "本 issue 为前端死锁而非 trap；cycle 40800 之后 rob.io_exception_valid/exceptionHappen 均为 0，无 trap 进入",
+        "evidence": [
+          "cycle=40906..55863 rob.io_exception_valid=0 rob.exceptionHappen=0"
+        ],
+        "run": "itlb-port2-deadlock-nemu"
+      },
+      {
+        "id": "R1.C6",
+        "name": "reported_actual_matches_waveform",
+        "status": "pass",
+        "detail": "波形确认 TLB blocked port 2 使用过期 miss_req_s2xlate_reg(0) 比较 ptw_resp.s2xlate(3)，miss_v 保持 1、req_out_v_2 保持 1、resp2_valid 不再置位，IFU mmio_state 停在 5(m_tlbResp) 至波形结束",
+        "evidence": [
+          "cycle=40905 mmio_state=4 req2_v/r=1/1",
+          "cycle=40906 mmio_state=5 ptw2_v/r=1/1 ptw_resp_v=1 s2=3 miss_req_v=1 miss_v=1 miss_req_s2xlate_reg=0 req_out_v_2=1 resp2_v=0",
+          "cycle=40907 mmio_state=5 miss_req_v=0 miss_v=1 miss_req_s2xlate_reg=3 resp2_v=0",
+          "cycle=40858 last commit_v; no commit_v cycles >=40900; no redirect/flush/exception after 40800"
+        ],
+        "run": "itlb-port2-deadlock-nemu"
+      },
+      {
+        "id": "R1.C7",
+        "name": "uart_matches_run_result",
+        "status": "pass",
+        "detail": "触发 run 波形 uart_valid 恒为 0、无 UART 输出，与日志无 OK 且 ABORT 一致",
+        "evidence": [
+          "uart valid count=0"
+        ],
+        "run": "itlb-port2-deadlock-nemu"
+      },
+      {
+        "id": "R2.C1",
+        "name": "reproduced_and_rtl_bug",
+        "status": "pass",
+        "detail": "reproduced=true 且 is_rtl_bug=true，触发强制波形分析",
+        "evidence": [],
+        "run": "control-nobubble-nemu"
+      },
+      {
+        "id": "R2.C2",
+        "name": "target_pc_resolved",
+        "status": "pass",
+        "detail": "对照目标 PC 0x800012e4（good trap PC）已解析",
+        "evidence": [
+          "cli:--target-pc=0x800012e4",
+          "waveform: cycle=41231..41235 rob commit_v 观察到 0x800012e4"
+        ],
+        "run": "control-nobubble-nemu"
+      },
+      {
+        "id": "R2.C3",
+        "name": "target_pc_in_disasm",
+        "status": "pass",
+        "detail": "反汇编 case/programs/disasm/control-nobubble.disasm: 800012e4: .word 0x0000006b",
+        "evidence": [
+          "case/programs/disasm/control-nobubble.disasm"
+        ],
+        "run": "control-nobubble-nemu"
+      },
+      {
+        "id": "R2.C4",
+        "name": "target_pc_in_waveform",
+        "status": "pass",
+        "detail": "在 cycle 41231..41235 的 commit_v 观察到 0x800012e4 提交",
+        "evidence": [
+          "cycle=41231..41234 lane0 commit_v=1 debug_pc=0x800012e4",
+          "cycle=41235 lane7 commit_v=1 debug_pc=0x800012e4"
+        ],
+        "run": "control-nobubble-nemu"
+      },
+      {
+        "id": "R2.C5",
+        "name": "trap_mepc_matches_target",
+        "status": "pass",
+        "detail": "对照正常结束到 xexit，波形无异常进入，最终提交 PC 0x800012e4 与日志 HIT GOOD TRAP 一致",
+        "evidence": [
+          "cycle=41231..41235 commit_v debug_pc=0x800012e4",
+          "rob.io_exception_valid=0 rob.exceptionHappen=0"
+        ],
+        "run": "control-nobubble-nemu"
+      },
+      {
+        "id": "R2.C6",
+        "name": "reported_actual_matches_waveform",
+        "status": "pass",
+        "detail": "波形确认对照 PTW 响应晚一拍到达，cycle 40789 miss_req_s2xlate_reg 已为 3 且 ptw_resp.s2xlate=3，hit 成功，req2_resp_valid=1，IFU mmio_state 从 5→6→7→8→9→10→11 恢复并继续提交",
+        "evidence": [
+          "cycle=40787 mmio_state=4 req2_v/r=1/1",
+          "cycle=40788 mmio_state=5 ptw2_v/r=1/1 ptw_resp_v=0 miss_req_s2xlate_reg=0",
+          "cycle=40789 mmio_state=5 ptw_resp_v=1 s2=3 miss_req_s2xlate_reg=3 resp2_v/r=1/1 paddr=0x80007008",
+          "cycle=40790..40793 mmio_state=6/7/8/9 (m_sendPMP/m_pmpResp/m_resendReq/m_waitResendResp)",
+          "cycle=40840..40844 commit 0x100010006",
+          "cycle=40968 commit 0x800012c0",
+          "cycle=41231..41235 commit 0x800012e4"
+        ],
+        "run": "control-nobubble-nemu"
+      },
+      {
+        "id": "R2.C7",
+        "name": "uart_matches_run_result",
+        "status": "pass",
+        "detail": "波形 UART 输出字符 O(cycle 41069)、K(41134)、\\n(41199) 即 OK，与日志一致",
+        "evidence": [
+          "cycle=41069 uart_ch=0x4f (O)",
+          "cycle=41134 uart_ch=0x4b (K)",
+          "cycle=41199 uart_ch=0x0a (LF)"
+        ],
+        "run": "control-nobubble-nemu"
+      }
+    ],
+    "contradictions": [],
+    "unverified": [
+      "未单独重跑 --no-diff 模式（预期签名记录在 case/issue.json 与 report/run_report.md）",
+      "实际 EMU 为 EMU_THREADS=0 / WITH_CONSTANTIN=0 的 KunminghuV2Config 1-core 构建，与 issue 描述的 EMU_THREADS=8 / WITH_CONSTANTIN=1 不同；结论基于实际 EMU 波形",
+      "自动脚本初版目标 PC anchor 命中 ROB 历史 lane 0x80001234 且未按 commit_v 门控；本报告已按 commit_v 与 07 文档人工复核修正为实际事件周期 40905..40907"
+    ]
+  },
+  "clock": "TOP.clock",
+  "covered": {
+    "programs": [
+      "itlb-port2-deadlock.bin",
+      "control-nobubble.bin"
+    ],
+    "time_windows": [
+      {
+        "run": "itlb-port2-deadlock-nemu",
+        "start_cycle": 40830,
+        "end_cycle": 40930,
+        "start_time": 81660,
+        "end_time": 81860
+      },
+      {
+        "run": "control-nobubble-nemu",
+        "start_cycle": 40760,
+        "end_cycle": 40860,
+        "start_time": 81520,
+        "end_time": 81720
+      }
+    ],
+    "signals": [
+      "TOP.clock",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.flushVec_0",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.flushVec_1",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.flushVec_2",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.flushVec_3",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.io_redirect_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.exceptionHappen",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_commitValid_0",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_commit_v",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_commit_v",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_commit_v",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_commit_v",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_commit_v",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_commit_v",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_commit_v",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_commit_v",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_isCommit",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_exception_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.f3_exception_0[1:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.f3_fire",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.f3_flush",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.f3_itlb_pbmt[1:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.f3_paddrs_0[47:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.f3_pc_0[50:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.f3_ready",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.f3_req_is_mmio",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.f3_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_ftqInter_fromFtq_redirect_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_iTLBInter_req_bits_fullva[63:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_iTLBInter_req_bits_vaddr[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_iTLBInter_req_ready",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_iTLBInter_req_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_iTLBInter_resp_bits_miss",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_iTLBInter_resp_bits_paddr_0[47:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_iTLBInter_resp_bits_pbmt_0[1:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_iTLBInter_resp_ready",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_iTLBInter_resp_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_icacheInter_resp_bits_paddr_0[47:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_icacheInter_resp_bits_vaddr_0[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_icacheInter_resp_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.mmioF3Flush",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.mmio_redirect",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.mmio_state[3:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_flushPipe_0",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_flushPipe_1",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_flushPipe_2",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_req_2_bits_getGpa",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_req_2_bits_s2xlate[1:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_req_2_bits_vpn[37:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_req_2_ready",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_req_2_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_resp_bits_getGpa",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_resp_bits_s1_entry_pbmt[1:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_resp_bits_s1_entry_ppn[40:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_resp_bits_s1_entry_v",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_resp_bits_s2_entry_pbmt[1:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_resp_bits_s2_entry_ppn[37:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_resp_bits_s2xlate[1:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_resp_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_requestor_2_req_bits_fullva[63:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_requestor_2_req_bits_vaddr[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_requestor_2_req_ready",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_requestor_2_req_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_requestor_2_resp_bits_miss",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_requestor_2_resp_bits_paddr_0[47:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_requestor_2_resp_bits_pbmt_0[1:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_requestor_2_resp_ready",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_requestor_2_resp_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_sfence_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.miss_req_s2xlate[1:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.miss_req_s2xlate_reg[1:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.miss_req_v",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.miss_v",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.req_in_s2xlate_2[1:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.req_out_s2xlate_2[1:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.req_out_v_2",
+      "TOP.SimTop.difftest_uart_out_valid",
+      "TOP.SimTop.difftest_uart_out_ch[7:0]"
+    ]
+  },
+  "disasm": "case/programs/disasm/itlb-port2-deadlock.disasm",
+  "findings": [
+    {
+      "id": "R1.F1",
+      "run": "itlb-port2-deadlock-nemu",
+      "claim": "触发 run 在 0x100010006 的 iTLB port2 blocking 请求与同周期 PTW 响应冲突，使用过期 miss_req_s2xlate_reg 导致 hit=false、响应丢失",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 40905,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.mmio_state[3:0]",
+          "value": "4 (m_sendTLB)",
+          "detail": "req2_v/r=1/1; io_iTLBInter_req_v/r=1/1; f3_pc=0x100010006 f3_pa=0x80007006 mmio=1 pbmt=2"
+        },
+        {
+          "cycle": 40906,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.miss_req_s2xlate_reg[1:0]",
+          "value": "0",
+          "detail": "ptw2_v/r=1/1; ptw_resp_v=1 s2xlate=3; miss_req_v=1 miss_v=1 req_out_v_2=1; stale reg=0 != resp s2xlate=3 -> hit=false; resp2_v=0; mmio_state=5"
+        },
+        {
+          "cycle": 40907,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.miss_v",
+          "value": "1",
+          "detail": "miss_req_v clears to 0; miss_req_s2xlate_reg updates to 3; req_out_v_2 stays 1; resp2_v=0; mmio_state stays 5"
+        },
+        {
+          "cycle": 40907,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.mmio_state[3:0]",
+          "value": "5 (m_tlbResp)",
+          "detail": "mmio_state remains 5 through waveform end cycle 55863; io_iTLBInter_resp_ready=1 valid=0"
+        }
+      ]
+    },
+    {
+      "id": "R1.F2",
+      "run": "itlb-port2-deadlock-nemu",
+      "claim": "触发 run 在 cycle 40858 后无任何指令提交，且无 redirect/flush/exception，前端死锁；ABORT PC 0x80001234 来自 ROB trap event 的默认/末槽位值而非实际停住取指 PC",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 40857,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+          "value": "0x10000fffc",
+          "detail": "last commit cycle 40858; lanes 3..7 commit 0x10000f1c0/0x10000f1c4/0x10000f1c8/0x10000f1d0/0x10000fffc"
+        },
+        {
+          "cycle": 40900,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_commit_v",
+          "value": "0",
+          "detail": "no commit_v cycles >= 40900 through 55863"
+        },
+        {
+          "cycle": 40830,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.io_redirect_valid",
+          "value": "0",
+          "detail": "no redirect/flushVec/exception_valid/exceptionHappen/flushPipe/sfence transitions after cycle 40800"
+        },
+        {
+          "cycle": 40906,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.f3_pc_0[50:0]",
+          "value": "0x100010006",
+          "detail": "f3_paddrs_0=0x80007006 f3_req_is_mmio=1 f3_itlb_pbmt=2; f3_valid=1 f3_ready=0"
+        }
+      ]
+    },
+    {
+      "id": "R1.F3",
+      "run": "itlb-port2-deadlock-nemu",
+      "claim": "issue 表格 cycle 40851/40852/40853 对应波形 cycle 40905/40906/40907（固定偏移 +54），与日志 cycleCnt 55809 vs 波形末 cycle 55863 偏移一致",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 40905,
+          "signal": "mapping",
+          "value": "issue 40851 + 54",
+          "detail": "issue table request/response/stuck rows align with waveform cycles 40905/40906/40907"
+        }
+      ]
+    },
+    {
+      "id": "R2.F1",
+      "run": "control-nobubble-nemu",
+      "claim": "对照 run 的 PTW 响应在下一拍到达，miss_req_s2xlate_reg 已更新为 3 且与 ptw_resp.s2xlate 匹配，hit 成功，IFU 从 m_tlbResp 恢复并继续提交至 GOOD TRAP",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 40787,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.mmio_state[3:0]",
+          "value": "4 (m_sendTLB)",
+          "detail": "req2_v/r=1/1; io_iTLBInter_req_v/r=1/1"
+        },
+        {
+          "cycle": 40788,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.mmio_state[3:0]",
+          "value": "5 (m_tlbResp)",
+          "detail": "ptw2_v/r=1/1; ptw_resp_v=0; miss_req_s2xlate_reg=0; miss_req_v=1 miss_v=1"
+        },
+        {
+          "cycle": 40789,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_requestor_2_resp_valid",
+          "value": "1",
+          "detail": "ptw_resp_v=1 s2xlate=3; miss_req_s2xlate_reg=3; req2_resp_r=1; paddr=0x80007008; mmio_state=5"
+        },
+        {
+          "cycle": 40790,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.mmio_state[3:0]",
+          "value": "6 (m_sendPMP)",
+          "detail": "then 40791=7 m_pmpResp, 40792=8 m_resendReq, 40793=9 m_waitResendResp; 40834..40844=10 m_waitCommit, 40845=11 m_commited, final idle 0 at 40961..41237"
+        },
+        {
+          "cycle": 40840,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x100010006",
+          "detail": "commits resume 40840..40844; 40968 commits 0x800012c0; 41231..41235 commit 0x800012e4"
+        }
+      ]
+    },
+    {
+      "id": "R2.F2",
+      "run": "control-nobubble-nemu",
+      "claim": "对照 run 波形 UART 输出 OK\\n，最终提交 0x800012e4，与日志 HIT GOOD TRAP 一致",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 41069,
+          "signal": "TOP.SimTop.difftest_uart_out_ch[7:0]",
+          "value": "0x4f (O)",
+          "detail": "uart_valid=1"
+        },
+        {
+          "cycle": 41134,
+          "signal": "TOP.SimTop.difftest_uart_out_ch[7:0]",
+          "value": "0x4b (K)",
+          "detail": "uart_valid=1"
+        },
+        {
+          "cycle": 41199,
+          "signal": "TOP.SimTop.difftest_uart_out_ch[7:0]",
+          "value": "0x0a (LF)",
+          "detail": "uart_valid=1"
+        },
+        {
+          "cycle": 41231,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x800012e4",
+          "detail": "commit_v lanes 0..7 active 41231..41235"
+        }
+      ]
+    }
+  ],
+  "full_waveforms": [
+    {
+      "path": "run/wave_full/itlb-port2-deadlock-nemu.vcd",
+      "format": "vcd",
+      "bytes": 13719979263,
+      "sha256": "8cecd8f83f82b3acdb9574568e63cf1d2fe543dbb119c5ce37c56ec96832c574",
+      "complete": true,
+      "delivery_included": false,
+      "purged": true,
+      "source_run": "run/runs/itlb-port2-deadlock-nemu/emu.log",
+      "program": "itlb-port2-deadlock.bin",
+      "emu_sha256": "a753b1818a720461098ccc2916c4f8204311b8d06a2ab801c67f4f870ac63346",
+      "run": "itlb-port2-deadlock-nemu",
+      "purged_at": "2026-12-22T16:34:55+08:00",
+      "purge_reason": "analysis_and_report_complete"
+    },
+    {
+      "path": "run/wave_full/control-nobubble-nemu.vcd",
+      "format": "vcd",
+      "bytes": 11252348095,
+      "sha256": "53271ab465df45ee312744861a5142202d742aa4876aa8df78b0d5b1208a6787",
+      "complete": true,
+      "delivery_included": false,
+      "purged": true,
+      "source_run": "run/runs/control-nobubble-nemu/emu.log",
+      "program": "control-nobubble.bin",
+      "emu_sha256": "a753b1818a720461098ccc2916c4f8204311b8d06a2ab801c67f4f870ac63346",
+      "run": "control-nobubble-nemu",
+      "purged_at": "2026-12-22T16:34:55+08:00",
+      "purge_reason": "analysis_and_report_complete"
+    }
+  ],
+  "generated_at": "2026-12-22T16:32:32+08:00",
+  "issue_id": 7309,
+  "not_covered": [
+    "已分析所选的全部 2 个 run",
+    "未单独重跑 issue 中的 --no-diff 两条命令；结论基于实际运行的两个 NEMU difftest run",
+    "关键窗口为选定信号的派生 VCD（触发 40830..40930，对照 40760..40860），不是二进制裁剪；完整波形已清理并保留元数据"
+  ],
+  "notes": [
+    "wavekit 0.8.3 解析完整 VCD，TOP.clock 上升沿采样；关键窗口由选定信号派生",
+    "issue 表格触发周期与波形周期固定偏移 +54；日志 cycleCnt 与波形末 cycle 偏移触发 +54、对照 +55",
+    "ABORT PC 0x80001234 为 ROB difftest trap event 默认/末槽位值（Rob.scala:1650-1660），实际停住取指 PC 为 0x100010006"
+  ],
+  "programs": [
+    "itlb-port2-deadlock.bin",
+    "control-nobubble.bin"
+  ],
+  "run_targets": [
+    {
+      "run": "itlb-port2-deadlock-nemu",
+      "target_pc": "0x80001234"
+    },
+    {
+      "run": "control-nobubble-nemu",
+      "target_pc": "0x800012e4"
+    }
+  ],
+  "sampling_edge": "posedge",
+  "schema_version": 2,
+  "source_runs": [
+    "run/runs/itlb-port2-deadlock-nemu/emu.log",
+    "run/runs/control-nobubble-nemu/emu.log"
+  ],
+  "status": "pass",
+  "target_candidates": [
+    {
+      "source": "cli:--target-pc",
+      "value": "0x80001234"
+    },
+    {
+      "source": "cli:--target-pc",
+      "value": "0x800012e4"
+    },
+    {
+      "source": "case/issue.json:failing_pc",
+      "value": "0x80001234"
+    }
+  ],
+  "target_instruction": "ld\tt3,0(t0)",
+  "target_pc": "0x80001234",
+  "tool": {
+    "name": "wavekit",
+    "version": "0.8.3"
+  },
+  "wave_policy_version": 1,
+  "window_waveforms": [
+    {
+      "path": "run/wave/itlb-port2-deadlock-nemu_window.vcd",
+      "format": "vcd",
+      "bytes": 12881,
+      "sha256": "139028c0efa2bd6985d7b1221e1254ce66dcbc8052a26deeba0b343447dbb89f",
+      "source_full": "run/wave_full/itlb-port2-deadlock-nemu.vcd",
+      "source_full_sha256": "8cecd8f83f82b3acdb9574568e63cf1d2fe543dbb119c5ce37c56ec96832c574",
+      "window": {
+        "start_cycle": 40830,
+        "end_cycle": 40930,
+        "start_time": 81660,
+        "end_time": 81860
+      },
+      "signals": [
+        "TOP.clock",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.flushVec_0",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.flushVec_1",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.flushVec_2",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.flushVec_3",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.io_redirect_valid",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.exceptionHappen",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_commitValid_0",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_commit_v",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_commit_v",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_commit_v",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_commit_v",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_commit_v",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_commit_v",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_commit_v",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_commit_v",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_isCommit",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_exception_valid",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.f3_exception_0[1:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.f3_fire",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.f3_flush",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.f3_itlb_pbmt[1:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.f3_paddrs_0[47:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.f3_pc_0[50:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.f3_ready",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.f3_req_is_mmio",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.f3_valid",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_ftqInter_fromFtq_redirect_valid",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_iTLBInter_req_bits_fullva[63:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_iTLBInter_req_bits_vaddr[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_iTLBInter_req_ready",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_iTLBInter_req_valid",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_iTLBInter_resp_bits_miss",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_iTLBInter_resp_bits_paddr_0[47:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_iTLBInter_resp_bits_pbmt_0[1:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_iTLBInter_resp_ready",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_iTLBInter_resp_valid",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_icacheInter_resp_bits_paddr_0[47:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_icacheInter_resp_bits_vaddr_0[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_icacheInter_resp_valid",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.mmioF3Flush",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.mmio_redirect",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.mmio_state[3:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_flushPipe_0",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_flushPipe_1",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_flushPipe_2",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_req_2_bits_getGpa",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_req_2_bits_s2xlate[1:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_req_2_bits_vpn[37:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_req_2_ready",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_req_2_valid",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_resp_bits_getGpa",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_resp_bits_s1_entry_pbmt[1:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_resp_bits_s1_entry_ppn[40:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_resp_bits_s1_entry_v",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_resp_bits_s2_entry_pbmt[1:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_resp_bits_s2_entry_ppn[37:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_resp_bits_s2xlate[1:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_resp_valid",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_requestor_2_req_bits_fullva[63:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_requestor_2_req_bits_vaddr[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_requestor_2_req_ready",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_requestor_2_req_valid",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_requestor_2_resp_bits_miss",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_requestor_2_resp_bits_paddr_0[47:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_requestor_2_resp_bits_pbmt_0[1:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_requestor_2_resp_ready",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_requestor_2_resp_valid",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_sfence_valid",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.miss_req_s2xlate[1:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.miss_req_s2xlate_reg[1:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.miss_req_v",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.miss_v",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.req_in_s2xlate_2[1:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.req_out_s2xlate_2[1:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.req_out_v_2"
+      ],
+      "derived": true,
+      "notes": "selected-signal window derived from full waveform using wavekit; not a binary truncation of the full file",
+      "run": "itlb-port2-deadlock-nemu",
+      "source_run": "run/runs/itlb-port2-deadlock-nemu/emu.log"
+    },
+    {
+      "path": "run/wave/control-nobubble-nemu_window.vcd",
+      "format": "vcd",
+      "bytes": 9932,
+      "sha256": "29140817ff2cda86ea1ab8d7b025ef2a5150189a008f247617c2032e890945e6",
+      "source_full": "run/wave_full/control-nobubble-nemu.vcd",
+      "source_full_sha256": "53271ab465df45ee312744861a5142202d742aa4876aa8df78b0d5b1208a6787",
+      "window": {
+        "start_cycle": 40760,
+        "end_cycle": 40860,
+        "start_time": 81520,
+        "end_time": 81720
+      },
+      "signals": [
+        "TOP.clock",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.flushVec_0",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.flushVec_1",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.flushVec_2",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.flushVec_3",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.io_redirect_valid",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.exceptionHappen",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_commitValid_0",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_commit_v",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_commit_v",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_commit_v",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_commit_v",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_commit_v",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_commit_v",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_commit_v",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_commit_v",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_isCommit",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_exception_valid",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.f3_exception_0[1:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.f3_fire",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.f3_flush",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.f3_itlb_pbmt[1:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.f3_paddrs_0[47:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.f3_pc_0[50:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.f3_ready",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.f3_req_is_mmio",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.f3_valid",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_ftqInter_fromFtq_redirect_valid",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_iTLBInter_req_bits_fullva[63:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_iTLBInter_req_bits_vaddr[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_iTLBInter_req_ready",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_iTLBInter_req_valid",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_iTLBInter_resp_bits_miss",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_iTLBInter_resp_bits_paddr_0[47:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_iTLBInter_resp_bits_pbmt_0[1:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_iTLBInter_resp_ready",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_iTLBInter_resp_valid",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_icacheInter_resp_bits_paddr_0[47:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_icacheInter_resp_bits_vaddr_0[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.io_icacheInter_resp_valid",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.mmioF3Flush",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.mmio_redirect",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ifu.mmio_state[3:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_flushPipe_0",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_flushPipe_1",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_flushPipe_2",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_req_2_bits_getGpa",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_req_2_bits_s2xlate[1:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_req_2_bits_vpn[37:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_req_2_ready",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_req_2_valid",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_resp_bits_getGpa",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_resp_bits_s1_entry_pbmt[1:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_resp_bits_s1_entry_ppn[40:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_resp_bits_s1_entry_v",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_resp_bits_s2_entry_pbmt[1:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_resp_bits_s2_entry_ppn[37:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_resp_bits_s2xlate[1:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_ptw_resp_valid",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_requestor_2_req_bits_fullva[63:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_requestor_2_req_bits_vaddr[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_requestor_2_req_ready",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_requestor_2_req_valid",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_requestor_2_resp_bits_miss",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_requestor_2_resp_bits_paddr_0[47:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_requestor_2_resp_bits_pbmt_0[1:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_requestor_2_resp_ready",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_requestor_2_resp_valid",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.io_sfence_valid",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.miss_req_s2xlate[1:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.miss_req_s2xlate_reg[1:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.miss_req_v",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.miss_v",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.req_in_s2xlate_2[1:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.req_out_s2xlate_2[1:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_itlb.req_out_v_2"
+      ],
+      "derived": true,
+      "notes": "selected-signal window derived from full waveform using wavekit; not a binary truncation of the full file",
+      "run": "control-nobubble-nemu",
+      "source_run": "run/runs/control-nobubble-nemu/emu.log"
+    }
+  ],
+  "actual_stall_pc": "0x100010006",
+  "actual_stall_pa": "0x80007006"
+}

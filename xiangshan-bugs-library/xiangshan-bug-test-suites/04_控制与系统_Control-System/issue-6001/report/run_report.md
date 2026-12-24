@@ -8,6 +8,30 @@ RTL 提交 `abd0f867a86b66a92d4fc5d3c6d62944725c747f`（推断；issue 未给出
 候选程序 1 个 · 实际运行 1 次
 - `aia-sei-riscv64-xs` 反汇编：`case/programs/disasm/aia-sei-riscv64-xs.disasm`
 
+## 触发条件合取式
+
+(DefaultConfig)
+∧ (commit=abd0f867a86b66a92d4fc5d3c6d62944725c747f)
+∧ (cores=1)
+∧ (未配置外部 APLIC/IMSIC 提供 SEI 优先级（stopei=0）)
+∧ (mstateen0.AIA=1)
+∧ (mideleg.SEIP=1)
+∧ (mideleg.SSIP=1)
+∧ (sie.SEIE=1)
+∧ (sie.SSIE=1)
+∧ (siselect=0x30)
+∧ (sireg=0x500（SSI 优先级编号=5）)
+∧ (mvip.SEIP=1（M-mode 注入 SEI）)
+∧ (sip.SSIP=1)
+∧ (sip.SEIP=1)
+∧ (mstatus.MPP=S)
+∧ (mstatus.MIE=0)
+∧ (mstatus.SIE=0)
+∧ (在 S-mode 执行 csrr a0,stopi（0xdb002573，PC=0x80000180）)
+
+完整规则：
+(DefaultConfig) ∧ (commit=abd0f867a86b66a92d4fc5d3c6d62944725c747f) ∧ (cores=1) ∧ (未配置外部 APLIC/IMSIC 提供 SEI 优先级（stopei=0）) ∧ (mstateen0.AIA=1) ∧ (mideleg.SEIP=1) ∧ (mideleg.SSIP=1) ∧ (sie.SEIE=1) ∧ (sie.SSIE=1) ∧ (siselect=0x30) ∧ (sireg=0x500（SSI 优先级编号=5）) ∧ (mvip.SEIP=1（M-mode 注入 SEI）) ∧ (sip.SSIP=1) ∧ (sip.SEIP=1) ∧ (mstatus.MPP=S) ∧ (mstatus.MIE=0) ∧ (mstatus.SIE=0) ∧ (在 S-mode 执行 csrr a0,stopi（0xdb002573，PC=0x80000180）) ⇒ 注入 SEI 的优先级编号为 256，与优先级编号 5 的 SSI 竞争时 SSI 胜出，stopi=0x10005（IID=1，IPRIO=5），自检程序输出 === PASS ===
+
 ## 运行结果
 
 - `aia-sei-riscv64-xs`（built，aia-sei.zip:aia-sei/{Makefile,src/entry.S,src/main.c}）× selfcheck → `selfcheck_mismatch`（退出码 0）

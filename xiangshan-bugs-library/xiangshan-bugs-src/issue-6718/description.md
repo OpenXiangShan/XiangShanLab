@@ -1,0 +1,3 @@
+A misaligned load crossing a 16-byte boundary could incorrectly receive data from an older in-flight store that did not overlap the load. When the store also crossed a 16-byte boundary and started near the end of the upper 16-byte word, the StoreQueue rotated the store data and mask circularly. The rotated mask retained bytes wrapped from the opposite side of the word, allowing invalid store data to be forwarded.
+
+Generate an additional mask after rotation to keep only the valid low or high portion according to the relative load and store start offsets. Preserve the load-size mask to limit forwarding to the bytes requested by the load.

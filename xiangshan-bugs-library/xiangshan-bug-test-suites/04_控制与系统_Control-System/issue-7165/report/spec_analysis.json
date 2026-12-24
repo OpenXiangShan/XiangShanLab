@@ -1,0 +1,146 @@
+{
+  "schema_version": 1,
+  "issue_id": 7165,
+  "manual": {
+    "title": "The RISC-V Instruction Set Manual, Volume II: Privileged Architecture",
+    "edition": "v20260120",
+    "edition_status": "latest_verified",
+    "volume": "privileged",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf",
+    "checked_at": "2026-12-23"
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "privileged",
+      "section": "15.4.4",
+      "title": "Machine Second Trap Value (mtval2) Register",
+      "printed_page": 173,
+      "pdf_page": 180,
+      "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=180",
+      "requirement": "When a guest-page-fault trap is taken into M-mode, mtval2 is written with either zero or the guest physical address that faulted, shifted right by 2 bits. mtval2 is a WARL register that must be able to hold zero and may hold only an arbitrary subset of other 2-bit-shifted guest physical addresses.",
+      "quote": "When a guest-page-fault trap is taken into M-mode, mtval2 is written with either zero or the guest physical address that faulted, shifted right by 2 bits. For other traps, mtval2 is set to zero, but a future standard or extension may redefine mtval2’s setting for other traps. ... mtval2 is a WARL register that must be able to hold zero and may be capable of holding only an arbitrary subset of other 2-bit-shifted guest physical addresses, if any.",
+      "expected": "对于 hgpf_v4_m，DUT 实际采用的故障点是 VA 0x80031000 经旧 VS 映射得到的 GPA 0x0000008000001000 在 G-stage 转换时失败；按 §15.4.4，mtval2 必须为 0 或 0x0000002000000400（即 issue 表中 0x0000_0020_0000_0400）。若采用 NEMU 合法选择的另一故障点（新 vsatp 根页表项隐含访问 GPA 0x0000008000000010），合法值为 0 或 0x0000002000000004，NEMU 报 0x0000002000000004。",
+      "observed": "run/runs/hgpf_v4_m.bin-nemu/emu.log L83-L91 的 NEMU 快照给出 mtval2=0x0000002000000004；L184 difftest 记录 mtval2 right=0x0000002000000004、wrong=0x3fffffe000000400。波形 R1.W2（cycle 9021）捕获 mcause=0x14、mepc=0x80031000、mtval=0x80031000、mtval2=0x3fffffe000000400。DUT 值 0x3fffffe000000400 等于 SignExt(0x0000008000001000) >> 2，与 issue 报告错误值 0x3FFF_FFE0_0000_0400 一致。",
+      "verdict": "violation",
+      "reasoning": "0x3fffffe000000400 来自把 41 位合法 GPA 0x0000008000001000 的 bit39 符号扩展为 64 位 0xffffff8000001000 后再右移 2 位，带有不应存在的符号扩展高位。它不是 0，也不是任何合法 41 位 guest physical address 右移 2 位的结果；WARL 只允许 0 与 2-bit-shifted GPA 的任意子集，不允许写入带符号扩展高位的值。因此无论以哪个合法故障 GPA 衡量都违反 §15.4.4。",
+      "evidence_refs": [
+        "run/runs/hgpf_v4_m.bin-nemu/emu.log:83-91",
+        "run/runs/hgpf_v4_m.bin-nemu/emu.log:184-186",
+        "report/wave_analysis.json:R1.W2",
+        "run/wave/text/hgpf_v4_m.bin-nemu_events.txt:cycle=9021",
+        "case/issue.json:expected_behavior",
+        "case/attachments/issue-7165/description.md",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/CSREvents/TrapEntryMEvent.scala:50-58,102-114,143-145",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/CSREvents/CSREvent.scala:76-116"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "privileged",
+      "section": "15.2.8",
+      "title": "Hypervisor Trap Value (htval) Register",
+      "printed_page": 161,
+      "pdf_page": 168,
+      "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=168",
+      "requirement": "When a guest-page-fault trap is taken into HS-mode, htval is written with either zero or the guest physical address that faulted, shifted right by 2 bits. htval is WARL and must be able to hold zero and may hold only a subset of other 2-bit-shifted guest physical addresses.",
+      "quote": "When a guest-page-fault trap is taken into HS-mode, htval is written with either zero or the guest physical address that faulted, shifted right by 2 bits. For other traps, htval is set to zero, but a future standard or extension may redefine htval’s setting for other traps. ... htval is a WARL register that must be able to hold zero and may be capable of holding only an arbitrary subset of other 2-bit-shifted guest physical addresses, if any.",
+      "expected": "对于 hgpf_v4_hs（medeleg 把 cause 20 委托给 HS-mode），DUT 实际故障点为旧 VS 映射 GPA 0x0000008000001000 的 G-stage 转换失败，htval 必须为 0 或 0x0000002000000400（issue 表期望值）；若采用 NEMU 的新 vsatp 根页表项故障点 GPA 0x0000008000000010，合法值为 0 或 0x0000002000000004。",
+      "observed": "run/runs/hgpf_v4_hs.bin-nemu/emu.log L83-L91 的 NEMU 快照给出 htval=0x0000002000000004；L184 difftest 记录 htval right=0x0000002000000004、wrong=0x3fffffe000000400。波形 R2.W2（cycle 9062）捕获 scause=0x14、sepc=0x80031000、stval=0x80031000、htval=0x3fffffe000000400。",
+      "verdict": "violation",
+      "reasoning": "与 F1 同源：TrapEntryHSEvent 在 satpFlushFirstFetchFault 为真时无条件把 trapPcGPA 经 genTrapVA 按 Sv39 规则符号扩展后右移写入 htval。0x3fffffe000000400 既不是 0 也不是其实际故障 GPA 0x0000008000001000 的 2-bit-shifted 值，违反 §15.2.8，并与 issue 报告的 htval 错误一致。",
+      "evidence_refs": [
+        "run/runs/hgpf_v4_hs.bin-nemu/emu.log:83-91",
+        "run/runs/hgpf_v4_hs.bin-nemu/emu.log:184-186",
+        "report/wave_analysis.json:R2.W2",
+        "run/wave/text/hgpf_v4_hs.bin-nemu_events.txt:cycle=9062",
+        "case/issue.json:expected_behavior",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/CSREvents/TrapEntryHSEvent.scala:52-60,111-116,148",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/CSREvents/CSREvent.scala:76-116"
+      ]
+    },
+    {
+      "id": "F3",
+      "volume": "privileged",
+      "section": "15.5 / 15.5.2",
+      "title": "Two-Stage Address Translation; Guest-Page Faults",
+      "printed_page": 176,
+      "pdf_page": 183,
+      "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=183",
+      "requirement": "On a guest-page fault, CSR mtval or stval is written with the faulting guest virtual address as usual, and mtval2 or htval is written either with zero or with the faulting guest physical address, shifted right by 2 bits. When a guest-page fault is not due to an implicit memory access for VS-stage address translation, a nonzero guest physical address written to mtval2/htval shall correspond to the exact virtual address written to mtval/stval.",
+      "quote": "On a guest-page fault, CSR mtval or stval is written with the faulting guest virtual address as usual, and mtval2 or htval is written either with zero or with the faulting guest physical address, shifted right by 2 bits. ... When a guest-page fault is not due to an implicit memory access for VS-stage address translation, a nonzero guest physical address written to mtval2/htval shall correspond to the exact virtual address written to mtval/stval.",
+      "expected": "VAR=5 对照无 csrw satp，VA 0x80031000 经旧 VS 映射到 GPA 0x0000008000001000 并在 G-stage 失败，mtval/stval=0x80031000 时 mtval2/htval 应为 0 或 0x0000002000000400。VAR=4 DUT 实际路径同一故障 GPA 0x0000008000001000，期望同样为 0 或 0x0000002000000400；NEMU 另一合法路径为隐含 VS 根 PTE 访问 GPA 0x0000008000000010，合法值 0 或 0x0000002000000004。",
+      "observed": "VAR=5 两个对照 hgpf_v5_m/hgpf_v5_hs 在波形 R3.W2/R4.W2（cycle 9021/9062）写出正确 mtval2/htval=0x0000002000000400，DUT 与 NEMU 无差异。VAR=4 两个用例写出 0x3fffffe000000400，既不符合其实际故障 GPA 0x0000008000001000 的 0x2000000400，也不符合 NEMU 故障 GPA 的 0x2000000004。",
+      "verdict": "violation",
+      "reasoning": "VAR=5 正常路径证明同一 EMU/参考模型/程序在非 satpFlushFirstFetchFault 路径符合 §15.5.2；VAR=4 的偏差定位于 satpFlushFirstFetchFault 路径对 trapPcGPA 的错误格式化。无论故障 GPA 是 RTL 的 0x0000008000001000 还是 NEMU 的 0x0000008000000010，DUT 的 0x3fffffe000000400 均非零且不是 2-bit-shifted GPA，违反 guest-page fault 的 mtval2/htval 规则。",
+      "evidence_refs": [
+        "run/runs/hgpf_v4_m.bin-nemu/emu.log:184-186",
+        "run/runs/hgpf_v4_hs.bin-nemu/emu.log:184-186",
+        "run/runs/hgpf_v5_m.bin-nemu/emu.log:35037",
+        "run/runs/hgpf_v5_hs.bin-nemu/emu.log:35037",
+        "report/wave_analysis.json:R1.W2,R2.W2,R3.W2,R4.W2",
+        "case/issue.json:expected_behavior"
+      ]
+    },
+    {
+      "id": "F4",
+      "volume": "privileged",
+      "section": "12.1.11 / 12.2.1",
+      "title": "Supervisor Address Translation and Protection (satp) Register; SFENCE.VMA",
+      "printed_page": 126,
+      "pdf_page": 133,
+      "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=133",
+      "requirement": "Writing satp does not imply ordering between page-table updates and subsequent translations nor invalidate address-translation caches; an implicit read of the memory-management data structures may return any translation for an address that was valid at any time since the most recent subsuming SFENCE.VMA. Consequently, without SFENCE.VMA, hardware may use either the old valid VS translation or the new vsatp translation after a guest csrw satp.",
+      "quote": "Note that writing satp does not imply any ordering constraints between page-table updates and subsequent address translations, nor does it imply any invalidation of address-translation caches. ... An implicit read of the memory-management data structures may return any translation for an address that was valid at any time since the most recent SFENCE.VMA that subsumes that address.",
+      "expected": "VAR=4 程序在 0x80030ffc 执行 csrw satp 后立即在 0x80031000 取指，未执行 sfence.vma。DUT 使用旧 VS 映射 VA 0x80031000→GPA 0x0000008000001000 并在 G-stage 失败，NEMU 使用新 vsatp 根页表项隐含访问 GPA 0x0000008000000010 并失败；两种故障 GPA 均为规范允许的实现选择。",
+      "observed": "difftest 报告 NEMU right mtval2/htval=0x0000002000000004（即 0x0000008000000010 >> 2），而 issue 表期望 0x0000002000000400（即 0x0000008000001000 >> 2）；DUT wrong 值为 0x3fffffe000000400，等于其实际故障 GPA 0x0000008000001000 经 Sv39 符号扩展后右移 2 位。",
+      "verdict": "implementation_defined",
+      "reasoning": "无 sfence.vma 时，旧映射与新根页表项两个故障点均合法，因此 difftest 的 NEMU right 值与 issue 表中针对旧映射的 expected 值不同，不代表 NEMU 或 issue 任一方算错，也不构成违规；该实现自由度解释了两者数值来源的差异。DUT 的违规在于把其选定的合法 41 位 GPA 错误格式化为带符号扩展高位的值（见 F1-F3），而不是故障点选择本身。",
+      "evidence_refs": [
+        "case/programs/src/hgpf_v4_m.s",
+        "run/runs/hgpf_v4_m.bin-nemu/emu.log:184-186",
+        "case/issue.json:expected_behavior",
+        "report/wave_analysis.json:R1.W2,R2.W2"
+      ]
+    },
+    {
+      "id": "F5",
+      "volume": "privileged",
+      "section": "15.6.3 / Table 56",
+      "title": "Transformed Instruction or Pseudoinstruction for mtinst or htinst; Special pseudoinstruction values for guest-page faults",
+      "printed_page": 185,
+      "pdf_page": 192,
+      "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=192",
+      "requirement": "For guest-page faults, mtinst or htinst is written with a special pseudoinstruction value if (a) the fault is caused by an implicit memory access for VS-stage address translation, and (b) a nonzero faulting guest physical address is written to mtval2 or htval. If both conditions hold, the value must come from Table 56 (RV64 64-bit read for VS-stage address translation is 0x00003000) and zero is not allowed.",
+      "quote": "For guest-page faults, the trap instruction register is written with a special pseudoinstruction value if: (a) the fault is caused by an implicit memory access for VS-stage address translation, and (b) a nonzero value (the faulting guest physical address) is written to mtval2 or htval. If both conditions are met, the value written to mtinst or htinst must be taken from Table 56; zero is not allowed. ... 0x00003000 64-bit read for VS-stage address translation (RV64).",
+      "expected": "NEMU 的故障由新 vsatp 根页表项的隐含 VS-stage 内存访问触发（GPA 0x0000008000000010），并写入非零 mtval2/htval，故其 mtinst/htinst 必须为 Table 56 的 0x00003000。DUT 的故障是旧 VS 映射所得最终 GPA 0x0000008000001000 的 G-stage 转换失败，不是对 VS 页表项的隐含内存访问，条件 (a) 不成立，DUT 的 mtinst/htinst=0 属允许值。",
+      "observed": "hgpf_v4_m/hgpf_v4_hs 的 difftest 记录 mtinst/htinst right=0x0000000000003000、wrong=0x0000000000000000；波形 trap 快照中 DUT mtinst/htinst=0，mtval2/htval 非零。NEMU 的 0x3000 与其隐含 VS-stage PTE 访问故障点匹配。",
+      "verdict": "compliant",
+      "reasoning": "对 DUT 实际故障点而言，§15.6.3 条件 (a) 不成立，因此零 mtinst/htinst 合法；NEMU 的 0x3000 对其自身隐含 PTE 访问故障点是强制的且符合 Table 56。difftest 的 mtinst/htinst 差异是 F4 所述合法故障点选择不同的结果，不单独构成 DUT 的规范违规；本次规范违规结论由 F1-F3 的 mtval2/htval 非法值支撑。",
+      "evidence_refs": [
+        "run/runs/hgpf_v4_m.bin-nemu/emu.log:90-91",
+        "run/runs/hgpf_v4_m.bin-nemu/emu.log:185",
+        "run/runs/hgpf_v4_hs.bin-nemu/emu.log:90-91",
+        "run/runs/hgpf_v4_hs.bin-nemu/emu.log:185",
+        "report/wave_analysis.json:R1.C6,R2.C6"
+      ]
+    }
+  ],
+  "not_verified": [
+    "未构建并运行应用 gist fix.diff 的修复版 EMU；修复机制依据 120f25407b RTL 源码与 fix.diff 对照推断。",
+    "未重跑 issue 自带的 standalone Verilator tb_trap_gpa.sv；本包在匹配 commit/config/cores 的标准 RTL EMU 上以 hgpf.S 变体完成程序级复现。",
+    "VAR=4 程序未在 csrw satp 后插入 sfence.vma，因此不主张 NEMU right 与 issue 表 expected 数值相同；规范违规判定基于 DUT 实际故障 GPA 0x0000008000001000 与非法符号扩展值。",
+    "未穷举 mtinst/htinst 在所有 guest-page fault 路径上的取值；仅结合本次两条不同合法故障路径核对 §15.6.3。"
+  ],
+  "references": [
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=180 (Volume II §15.4.4, printed p.173)",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=168 (Volume II §15.2.8, printed p.161)",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=183 (Volume II §15.5/§15.5.2, printed p.176)",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=133 (Volume II §12.1.11, printed p.126)",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=135 (Volume II §12.2.1, printed p.128)",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=192 (Volume II §15.6.3 and Table 56, printed p.185; continued p.186/PDF 193)",
+    "RTL 120f25407b34454154b8ef8a5605784ceac908b0: src/main/scala/xiangshan/backend/fu/NewCSR/CSREvents/TrapEntryMEvent.scala, TrapEntryHSEvent.scala, CSREvent.scala"
+  ]
+}

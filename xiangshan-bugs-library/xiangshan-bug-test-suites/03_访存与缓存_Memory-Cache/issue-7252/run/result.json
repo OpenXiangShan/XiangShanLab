@@ -1,0 +1,912 @@
+{
+  "actual_behavior": "在 f2145ad6dd/DefaultConfig/1-core EMU 上，主程序 --diff 运行中 NEMU difftest 在 victim_ld 处报告 mcause=3、mepc=0x800000a4、mtval=0x80090000 与参考不一致并 ABORT；--no-diff 运行进入 fail_victim_spurious 路径，在 pc=0x800000f8 HIT GOOD TRAP。控制程序在 NEMU 与 --no-diff 下均无差异、无 trap，正常结束于 pc=0x800000bc。",
+  "ai_triage": {
+    "alternate_explanation": "已排除程序错误和参考模型错误：同一 ELF 在 NEMU 参考模型上仅由 younger_ld 触发，控制程序在 RTL 与 NEMU 均不触发；RTL 波形显示 victim_ld 因 dcache bank conflict 进入 fast replay 后，S1 比较使用了 TLB 中更年轻 load 遗留的 triggerVa=0x80091000，与 issue 描述和 RTL 代码路径逐项吻合。",
+    "evidence_lines": [
+      "run/runs/mcontrol6_spurious_victim_ld-nemu/emu.log L4: Core  0's Commit SHA is: f2145ad6dd, dirty: 0",
+      "run/runs/mcontrol6_spurious_victim_ld-nemu/emu.log L184: mstatus different at pc = 0x1afbc756c591b, right = 0x0000000a0000000a, wrong = 0x0000040a00001882",
+      "run/runs/mcontrol6_spurious_victim_ld-nemu/emu.log L185:    mepc different at pc = 0x1afbc756c591b, right = 0x0000000000000000, wrong = 0x00000000800000a4",
+      "run/runs/mcontrol6_spurious_victim_ld-nemu/emu.log L186:   mtval different at pc = 0x1afbc756c591b, right = 0x0000000000000000, wrong = 0x0000000080090000",
+      "run/runs/mcontrol6_spurious_victim_ld-nemu/emu.log L187:  mcause different at pc = 0x1afbc756c591b, right = 0x0000000000000000, wrong = 0x0000000000000003",
+      "run/runs/mcontrol6_spurious_victim_ld-nemu/emu.log L188: Core 0: ABORT at pc = 0x1afbc756c591b",
+      "run/runs/mcontrol6_spurious_victim_ld-nodiff/emu.log L29898: Core 0: HIT GOOD TRAP at pc = 0x800000f8",
+      "run/runs/ctrl_no_trigger_match-nemu/emu.log L29900: Core 0: HIT GOOD TRAP at pc = 0x800000bc",
+      "run/runs/ctrl_no_trigger_match-nodiff/emu.log L29898: Core 0: HIT GOOD TRAP at pc = 0x800000bc"
+    ],
+    "issue_expected": "mcontrol6 slot0 配置为 match=EQ、tdata2=0x80091000、load=1、action=0。victim_ld（pc=0x800000a4）访问 0x80090000，不等于 tdata2，不应触发；只有 younger_ld（pc=0x800000a8）访问 0x80091000 时才应产生 Breakpoint（mcause=3），且 mepc=0x800000a8、mtval=0x80091000。控制程序 a6=0x80092000 时不应有任何 trap。",
+    "issue_observed": "issue 报告主程序在 victim_ld 处提前触发 Breakpoint，mepc=0x800000a4、mtval=0x80090000；本包 --diff 运行得到相同 mcause=3/mepc=0x800000a4/mtval=0x80090000 差异，--no-diff 运行进入 fail_victim_spurious 路径并在 0x800000f8 结束；控制程序 NEMU/--no-diff 均 0 diff 且正常结束于 0x800000bc。",
+    "issue_validity": "valid",
+    "reason": "主程序在 NEMU difftest 中精确复现 mcause=3/mepc=0x800000a4/mtval=0x80090000 的提前 Breakpoint，--no-diff 进入程序自检的 fail_victim_spurious 路径（0x800000f8）；控制程序无差异且无 trap。RTL 根因由波形和 f2145ad6dd 源码确认在 LoadUnit fast replay 的 load trigger 比较使用陈旧 TLB triggerVa。",
+    "semantic_verdict": "matches_issue"
+  },
+  "assertion_text": "",
+  "case": "case",
+  "commit": "f2145ad6dd8cd2568711123c28ea5859ef1a60f6",
+  "commit_evidence": {
+    "full_sha": "f2145ad6dd8cd2568711123c28ea5859ef1a60f6",
+    "reason": "issue explicitly records reproduction with f2145ad6dd / DefaultConfig / 1 core; shared index verified EMU for the exact commit/config/cores copied into package; build.log and embedded/runtime markers match SHA=f2145ad6dd, dirty: 0.",
+    "sha": "f2145ad6dd8cd2568711123c28ea5859ef1a60f6",
+    "source": "case/attachments/issue-7252/description.md (Environment: XiangShan f2145ad6dd, DefaultConfig Verilator build emu, NEMU ready-to-run reference); artifacts/emulator/build.log; artifacts/emulator/local_index.json; EMU runtime marker"
+  },
+  "deliver": true,
+  "deterministic_evidence": "difftest_reports_mcause_3_mepc_0x800000a4_mtval_0x80090000_and_nodiff_reaches_fail_victim_spurious_0x800000f8_while_control_has_no_diffs_or_traps",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "L1: === start 2026-12-21T18:07:34+08:00",
+      "L2: === config DefaultConfig",
+      "L3: === cores 1",
+      "L489: make CONFIG=DefaultConfig emu ... NUM_CORES=1 EMU_TRACE=1 EMU_THREADS=16 WITH_CHISELDB=1 WITH_CONSTANTIN=0 USER_LDFLAGS=-static -j16",
+      "L492-494: mill ... top.XiangShanSim ... --config DefaultConfig ... --num-cores 1 --with-chiseldb ... --enable-difftest",
+      "L2074-2075: [CommitIDModule] SHA=f2145ad6dd; dirty=0",
+      "L3001: ### exit=0 timeout=0 2026-12-21T18:40:10+08:00"
+    ],
+    "build_status": "done",
+    "chiseldb": "1",
+    "commit_verified": true,
+    "config": "DefaultConfig",
+    "config_evidence_file": "artifacts/emulator/local_index.json",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_verified": true,
+    "cores": "1",
+    "difftest": "1",
+    "dirty": false,
+    "embedded_commit": "f2145ad6dd",
+    "log_config": "DefaultConfig",
+    "log_cores": "1",
+    "log_has_rc0": true,
+    "log_path": "artifacts/emulator/build.log",
+    "marker_expected": true,
+    "marker_status": "matched",
+    "note": "Shared artifacts/emu/index.tsv verified row gives f2145ad6dd / DefaultConfig / 1 core / trace=vcd / EMU_THREADS=16 static-linked EMU (binary and build.log copied into package, local_index.json records the same entry); build.log records CONFIG=DefaultConfig, NUM_CORES=1, EMU_TRACE=1, EMU_THREADS=16, WITH_CHISELDB=1, exit=0, embedded and runtime markers SHA=f2145ad6dd, dirty: 0, SHA256 verified.",
+    "observed_commit": "f2145ad6dd",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-f2145ad6dd8cd2568711123c28ea5859ef1a60f6-DefaultConfig-c1-tvcd-th16",
+    "required_commit": "f2145ad6dd8cd2568711123c28ea5859ef1a60f6",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "sha": "f2145ad6dd8cd2568711123c28ea5859ef1a60f6",
+    "sha256": "0477f631b6aa80601c7fd4b0c7eea3ea909013a70a3a311976e4f42dc653b05c",
+    "size_bytes": 286415944,
+    "source": "artifacts/emu/index.tsv verified row (DefaultConfig-c1-tvcd-th16-db1-ci0-d1); copied build binary and build log",
+    "status": "matched",
+    "target": "emu-f2145ad6dd8cd2568711123c28ea5859ef1a60f6-DefaultConfig-c1-tvcd-th16",
+    "threads": "16",
+    "trace": "vcd"
+  },
+  "expected_behavior": "Sdtrig mcontrol6 slot0 配置 match=EQ、load=1、action=0、tdata2=0x80091000。victim_ld（pc=0x800000a4）访问 VA 0x80090000，不等于 tdata2，不应触发地址比较；只有 younger_ld（pc=0x800000a8）访问 VA 0x80091000 时才应产生 Breakpoint（mcause 为 3，mepc 为 0x800000a8，mtval 为 0x80091000）。控制程序将 a6 改为 0x80092000 时不应产生任何 trap。",
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 7252,
+  "issue_validity": "valid",
+  "program_reproduced": true,
+  "programs": [
+    {
+      "assembly": "case/programs/src/mcontrol6_spurious_victim_ld.s",
+      "assembly_sha256": "11111a5c42438fff4715dba8f44f0f4235944a5db4e8e770971969d35bd69ddb",
+      "binary": "case/programs/bin/mcontrol6_spurious_victim_ld.bin",
+      "binary_sha256": "1087af0398394856ca6ba4586e491d82968a1b7794a536001c40a286401e6936",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "84fbd4b5bf6f8dc892295cf4deb84c330232bc178cc7833c38785bc929cb03be",
+      "disasm": "case/programs/disasm/mcontrol6_spurious_victim_ld.disasm",
+      "disasm_sha256": "684b3031fd5c0e5646de33a1897707fc128885fb494ee2115eb1d82fcec1f49b",
+      "elf": "case/programs/elf/mcontrol6_spurious_victim_ld.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/mcontrol6_spurious_victim_ld.s (exact copy of issue source program-03.S) with case/programs/src/build.sh and case/programs/src/link.ld (exact copy of issue program-02.txt); the issue provides assembly source and linker script only, without prebuilt ELF/BIN",
+      "elf_sha256": "8042ce5f858aa8bc2d851691910ba293ccd4f9a721b33b780755f15ade4adbef",
+      "kind": "built",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "8b993ba870daf8a1f8fa5a84745269a468bd8173bea5faef5f34e9cbce7c2516",
+      "name": "mcontrol6_spurious_victim_ld.bin",
+      "note": "issue 提供的主复现程序（program-03.S）：M-mode、satp=0、可缓存 RAM；mcontrol6 slot0 tdata1=0x6000000000000059、tdata2=0x80091000（match=EQ, load=1, action=0），在 victim_ld（0x800000a4，访问 0x80090000）处错误触发 Breakpoint 而非等到 younger_ld（0x800000a8，访问 0x80091000）。",
+      "origin": "case/attachments/issue-7252/source/program-03.S",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64d",
+        "march": "rv64gcvh_zfh_zvfh_zba_zbb_zbc_zbs",
+        "note": "原始 issue 未提供预编译 ELF/BIN，仅提供 .S 源与 link.ld；包内 ELF/BIN/disasm 均由该 .s 通过 build.sh 生成（ELF 标为 reconstructed）。在隔离临时目录用同一 build.sh 重建，BIN 与包内 BIN 逐字节一致；ELF 仅存在构建临时路径相关的字节差异，不声称 ELF 逐字节一致。",
+        "rebuilt_bin_sha256": "1087af0398394856ca6ba4586e491d82968a1b7794a536001c40a286401e6936",
+        "source": "case/programs/src/mcontrol6_spurious_victim_ld.s",
+        "toolchain": "riscv64-unknown-elf-gcc 15.2.0 (xPack) + objcopy/objdump"
+      },
+      "source": "case/attachments/issue-7252/source/program-03.S"
+    },
+    {
+      "assembly": "case/programs/src/ctrl_no_trigger_match.s",
+      "assembly_sha256": "ed957dd05a6b3e08d57d037ae291ed2cb2268fccf3c625b8c8ed4b44a8044dae",
+      "binary": "case/programs/bin/ctrl_no_trigger_match.bin",
+      "binary_sha256": "a3fb5dc97470ba4463cde2ed615511540564cbdcc3c929c1002504c5af3c75a6",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "84fbd4b5bf6f8dc892295cf4deb84c330232bc178cc7833c38785bc929cb03be",
+      "disasm": "case/programs/disasm/ctrl_no_trigger_match.disasm",
+      "disasm_sha256": "37c0bef76ba9e461c59d18ee15e695f9004bbf8985abef5674ddb13702da16a4",
+      "elf": "case/programs/elf/ctrl_no_trigger_match.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/ctrl_no_trigger_match.s with case/programs/src/build.sh and case/programs/src/link.ld; derived from issue program-03.S by changing only li a6, 0x80091000 to li a6, 0x80092000 (control described in issue description)",
+      "elf_sha256": "37214bf7cace3ca92e4d926411568c80744e08f0686c5e1efcffa3d4844c160e",
+      "kind": "built",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "8b993ba870daf8a1f8fa5a84745269a468bd8173bea5faef5f34e9cbce7c2516",
+      "name": "ctrl_no_trigger_match.bin",
+      "note": "issue 描述中的控制程序：仅将 a6 从 0x80091000 改为 0x80092000（!= tdata2），因此 younger_ld 及其后四条 load 都不匹配 trigger，程序应 0 trap 并在 0x800000bc 正常结束。issue 未单独提供控制程序的 .S 文件，本包由 program-03.S 单点改动派生。",
+      "origin": "constructed/issue-7252/ctrl_no_trigger_match.s",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64d",
+        "march": "rv64gcvh_zfh_zvfh_zba_zbb_zbc_zbs",
+        "note": "原始 issue 未单独提供控制程序文件，仅描述将 a6 改为 0x80092000；本包由 program-03.S 单点改动派生并通过 build.sh 生成四件套（ELF 标为 reconstructed）。在隔离临时目录用同一 build.sh 重建，BIN 与包内 BIN 逐字节一致；ELF 仅存在构建临时路径相关的字节差异，不声称 ELF 逐字节一致。",
+        "rebuilt_bin_sha256": "a3fb5dc97470ba4463cde2ed615511540564cbdcc3c929c1002504c5af3c75a6",
+        "source": "case/programs/src/ctrl_no_trigger_match.s",
+        "toolchain": "riscv64-unknown-elf-gcc 15.2.0 (xPack) + objcopy/objdump"
+      },
+      "source": "case/programs/src/ctrl_no_trigger_match.s"
+    }
+  ],
+  "reason": "issue #7252 在精确匹配 RTL f2145ad6dd8cd2568711123c28ea5859ef1a60f6、DefaultConfig、1 core 的 trace-enabled EMU 与 ready-to-run NEMU 参考模型上复现。主程序 mcontrol6_spurious_victim_ld 的 --diff 运行在 NEMU 参考处得到 mcause=3、mepc=0x800000a4、mtval=0x80090000（ABORT），--no-diff 运行在 fail_victim_spurious+4=0x800000f8 结束（HIT GOOD TRAP），证明 RTL 将 victim_ld（VA 0x80090000）误判为命中 tdata2=0x80091000 的 mcontrol6 trigger；控制程序 ctrl_no_trigger_match（仅将 a6 改为 0x80092000）在 NEMU 与 --no-diff 下均 0 diff、0 trap，在 0x800000bc 正常结束。波形进一步证明 fast replay 路径复用 TLB 最近一次 triggerVa（0x80091000）导致 LoadUnit S1 误报 breakpoint。",
+  "reference": {
+    "commit": "75ef4aed42da43fe6da78e020398c072d3e4a3c5",
+    "commit_source": "XiangShan f2145ad6dd ready-to-run submodule commit 05f8ea688bfae924d1189edd8aaec05b5e2f5ab8; its riscv64-nemu-interpreter-so git blob SHA256 matches package ready-nemu.so byte-for-byte, and the commit message records NEMU commit 75ef4aed42da43fe6da78e020398c072d3e4a3c5 (riscv64-xs-kmhv2 configs). Binary contains no readable standalone commit string, so commit_verified=false while ready-to-run blob provenance is verified.",
+    "commit_verified": false,
+    "model": "nemu",
+    "nemu": {
+      "commit": "75ef4aed42da43fe6da78e020398c072d3e4a3c5",
+      "commit_source": "XiangShan f2145ad6dd ready-to-run submodule commit 05f8ea688bfae924d1189edd8aaec05b5e2f5ab8; its riscv64-nemu-interpreter-so git blob SHA256 matches package ready-nemu.so byte-for-byte, and the commit message records NEMU commit 75ef4aed42da43fe6da78e020398c072d3e4a3c5 (riscv64-xs-kmhv2 configs). Binary contains no readable standalone commit string, so commit_verified=false while ready-to-run blob provenance is verified.",
+      "commit_verified": false,
+      "model": "nemu",
+      "path": "artifacts/references/ready-nemu.so",
+      "provenance_verified": true,
+      "ready_to_run_blob_sha256": "377727a6fa50e243c491e0e03f9a5706b117ae947c23f9d79e1b106b556f8a20",
+      "ready_to_run_commit": "05f8ea688bfae924d1189edd8aaec05b5e2f5ab8",
+      "sha256": "377727a6fa50e243c491e0e03f9a5706b117ae947c23f9d79e1b106b556f8a20",
+      "sha256_verified": true,
+      "size_bytes": 1511392
+    },
+    "path": "artifacts/references/ready-nemu.so",
+    "provenance_verified": true,
+    "ready_to_run_blob_sha256": "377727a6fa50e243c491e0e03f9a5706b117ae947c23f9d79e1b106b556f8a20",
+    "ready_to_run_commit": "05f8ea688bfae924d1189edd8aaec05b5e2f5ab8",
+    "sha256": "377727a6fa50e243c491e0e03f9a5706b117ae947c23f9d79e1b106b556f8a20",
+    "sha256_verified": true,
+    "size_bytes": 1511392
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "在匹配 RTL f2145ad6dd8cd2568711123c28ea5859ef1a60f6 的 DefaultConfig 1-core EMU 上，Sdtrig mcontrol6 load 地址触发在 LoadUnit fast replay 路径上使用了 TLB 最近一次请求的 triggerVa，而不是当前 S1 load 自己的虚拟地址。具体机制：src/main/scala/xiangshan/mem/pipeline/LoadUnit.scala:361-369 将 fast_rep_idx 排除在 s0_tlb_valid 之外（fast replay 不发新的 TLB 请求）；src/main/scala/xiangshan/mem/pipeline/LoadUnit.scala:1160 的 loadTrigger 比较无条件取 io.tlb.resp.bits.triggerVa；src/main/scala/xiangshan/cache/mmu/TLB.scala:263 的 triggerVa 由 RegEnable(EffectiveVa, req.valid) 保存最近一次 TLB 请求地址，与 S1 当前指令及 resp.valid 无对应关系；LoadUnit.scala:1165-1169 据此驱动 s1_out.uop.exceptionVec(breakPoint)。主程序 victim_ld（pc=0x800000a4，VA=0x80090000 != tdata2=0x80091000）在 S2 因 dcache bank conflict 触发 fast replay，于 cycle 8573 以 s0_out_tlbNoQuery=1、s0_tlb_valid=0 重入 S0，此时 TLB.triggerVa 仍保留更年轻 load（pc=0x800000b0，VA=0x80091000）的值；cycle 8574 victim_ld 在 S1 被误判 s1_trigger_breakpoint=1，cycle 8576 随 ldout 提交 vaddr=0x80090000/ex3=1，cycle 8581 ROB 在指令 0x7b303（victim_ld）记录 exceptionVec_3，cycle 8584 trap_cause=3、trap_tval=0x80090000，导致架构上本应只在 younger_ld（0x800000a8，VA=0x80091000）触发的 Breakpoint 被提前归因到无辜的更老 load（mepc=0x800000a4，mtval=0x80090000），违反 mcontrol6 地址匹配及 xepc/tval 语义。",
+  "run": "run",
+  "run_targets": {
+    "ctrl_no_trigger_match-nemu": "0x800000bc",
+    "ctrl_no_trigger_match-nodiff": "0x800000bc",
+    "mcontrol6_spurious_victim_ld-nemu": "0x800000a4",
+    "mcontrol6_spurious_victim_ld-nodiff": "0x800000a4"
+  },
+  "runs": [
+    {
+      "_run_dir": "mcontrol6_spurious_victim_ld-nemu",
+      "assertions": [],
+      "base_outcome": "diff_mismatch",
+      "command": [
+        "artifacts/emulator/emu-f2145ad6dd8cd2568711123c28ea5859ef1a60f6-DefaultConfig-c1-tvcd-th16",
+        "-i",
+        "case/programs/bin/mcontrol6_spurious_victim_ld.bin",
+        "--diff",
+        "artifacts/references/ready-nemu.so",
+        "-C",
+        "30000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/mcontrol6_spurious_victim_ld-nemu.vcd"
+      ],
+      "diffs": [
+        {
+          "pc": "0x1afbc756c591b",
+          "register": "mstatus",
+          "right": "0x0000000a0000000a",
+          "wrong": "0x0000040a00001882"
+        },
+        {
+          "pc": "0x1afbc756c591b",
+          "register": "mepc",
+          "right": "0x0000000000000000",
+          "wrong": "0x00000000800000a4"
+        },
+        {
+          "pc": "0x1afbc756c591b",
+          "register": "mtval",
+          "right": "0x0000000000000000",
+          "wrong": "0x0000000080090000"
+        },
+        {
+          "pc": "0x1afbc756c591b",
+          "register": "mcause",
+          "right": "0x0000000000000000",
+          "wrong": "0x0000000000000003"
+        }
+      ],
+      "difftest_enabled": true,
+      "duration_seconds": 147.143,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "f2145ad6dd",
+        "log_config": "DefaultConfig",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Shared index row is verified; build.log records CONFIG=DefaultConfig, NUM_CORES=1, EMU_TRACE=1, EMU_THREADS=16, WITH_CHISELDB=1, WITH_CONSTANTIN=0, make complete and rc=0; embedded marker Core  0's Commit SHA is: f2145ad6dd, dirty: 0; SHA256 verified.",
+        "observed_commit": "f2145ad6dd",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-f2145ad6dd8cd2568711123c28ea5859ef1a60f6-DefaultConfig-c1-tvcd-th16",
+        "required_commit": "f2145ad6dd8cd2568711123c28ea5859ef1a60f6",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "f2145ad6dd8cd2568711123c28ea5859ef1a60f6",
+        "sha256": "0477f631b6aa80601c7fd4b0c7eea3ea909013a70a3a311976e4f42dc653b05c",
+        "size_bytes": 286415944,
+        "source": "shared artifacts/emu/index.tsv verified row (DefaultConfig-c1-tvcd-th16-db1-ci0-d1); copied build binary and build log",
+        "status": "matched",
+        "target": "emu-f2145ad6dd8cd2568711123c28ea5859ef1a60f6-DefaultConfig-c1-tvcd-th16",
+        "threads": "16",
+        "trace": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 4,
+          "text": "Core  0's Commit SHA is: f2145ad6dd, dirty: 0"
+        },
+        {
+          "line": 184,
+          "text": "mstatus different at pc = 0x1afbc756c591b, right = 0x0000000a0000000a, wrong = 0x0000040a00001882"
+        },
+        {
+          "line": 185,
+          "text": "   mepc different at pc = 0x1afbc756c591b, right = 0x0000000000000000, wrong = 0x00000000800000a4"
+        },
+        {
+          "line": 186,
+          "text": "  mtval different at pc = 0x1afbc756c591b, right = 0x0000000000000000, wrong = 0x0000000080090000"
+        },
+        {
+          "line": 187,
+          "text": " mcause different at pc = 0x1afbc756c591b, right = 0x0000000000000000, wrong = 0x0000000000000003"
+        },
+        {
+          "line": 188,
+          "text": "Core 0: ABORT at pc = 0x1afbc756c591b"
+        },
+        {
+          "line": 189,
+          "text": "Core-0 instrCnt = 47, cycleCnt = 8,535, IPC = 0.005507"
+        }
+      ],
+      "exit_code": 1,
+      "kind": "built",
+      "log": "run/runs/mcontrol6_spurious_victim_ld-nemu/emu.log",
+      "metrics": {
+        "cycleCnt": 8535,
+        "instrCnt": 47,
+        "pc": "0x1afbc756c591b",
+        "terminal_event": "ABORT"
+      },
+      "model": "nemu",
+      "origin": "case/programs/src/mcontrol6_spurious_victim_ld.s",
+      "outcome": "diff_mismatch",
+      "program": "case/programs/bin/mcontrol6_spurious_victim_ld.bin",
+      "reference": {
+        "commit": "75ef4aed42da43fe6da78e020398c072d3e4a3c5",
+        "commit_source": "XiangShan f2145ad6dd ready-to-run submodule commit 05f8ea688bfae924d1189edd8aaec05b5e2f5ab8; its riscv64-nemu-interpreter-so git blob SHA256 matches package ready-nemu.so byte-for-byte, and the commit message records NEMU commit 75ef4aed42da43fe6da78e020398c072d3e4a3c5 (riscv64-xs-kmhv2 configs). Binary contains no readable standalone commit string, so commit_verified=false while ready-to-run blob provenance is verified.",
+        "commit_verified": false,
+        "model": "nemu",
+        "path": "artifacts/references/ready-nemu.so",
+        "provenance_verified": true,
+        "ready_to_run_blob_sha256": "377727a6fa50e243c491e0e03f9a5706b117ae947c23f9d79e1b106b556f8a20",
+        "ready_to_run_commit": "05f8ea688bfae924d1189edd8aaec05b5e2f5ab8",
+        "sha256": "377727a6fa50e243c491e0e03f9a5706b117ae947c23f9d79e1b106b556f8a20",
+        "sha256_verified": true,
+        "size_bytes": 1511392
+      },
+      "selfcheck": null,
+      "startup_error": false,
+      "target_pc": "0x800000a4",
+      "timed_out": false,
+      "timeout_seconds": 3600.0,
+      "verified_embedded_commit": "f2145ad6dd",
+      "verified_sha256": "0477f631b6aa80601c7fd4b0c7eea3ea909013a70a3a311976e4f42dc653b05c",
+      "wave": {
+        "full": {
+          "bytes": 1678216168,
+          "capture_command": [
+            "artifacts/emulator/emu-f2145ad6dd8cd2568711123c28ea5859ef1a60f6-DefaultConfig-c1-tvcd-th16",
+            "-i",
+            "case/programs/bin/mcontrol6_spurious_victim_ld.bin",
+            "--diff",
+            "artifacts/references/ready-nemu.so",
+            "-C",
+            "30000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/mcontrol6_spurious_victim_ld-nemu.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/mcontrol6_spurious_victim_ld-nemu.vcd",
+          "path": "run/wave_full/mcontrol6_spurious_victim_ld-nemu.vcd",
+          "run_relative_path": "mcontrol6_spurious_victim_ld-nemu.vcd",
+          "sha256": "1184f271063459ae30b7e6bda203394ba105fc5a499108806c295b21bee1c619",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-22T23:07:49+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-22T23:07:49+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    },
+    {
+      "_run_dir": "mcontrol6_spurious_victim_ld-nodiff",
+      "assertions": [],
+      "base_outcome": "good_trap",
+      "command": [
+        "artifacts/emulator/emu-f2145ad6dd8cd2568711123c28ea5859ef1a60f6-DefaultConfig-c1-tvcd-th16",
+        "-i",
+        "case/programs/bin/mcontrol6_spurious_victim_ld.bin",
+        "--no-diff",
+        "-C",
+        "30000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/mcontrol6_spurious_victim_ld-nodiff.vcd"
+      ],
+      "diffs": [],
+      "difftest_enabled": false,
+      "duration_seconds": 213.407,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "f2145ad6dd",
+        "log_config": "DefaultConfig",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Shared index row is verified; build.log records CONFIG=DefaultConfig, NUM_CORES=1, EMU_TRACE=1, EMU_THREADS=16, WITH_CHISELDB=1, WITH_CONSTANTIN=0, make complete and rc=0; embedded marker Core  0's Commit SHA is: f2145ad6dd, dirty: 0; SHA256 verified.",
+        "observed_commit": "f2145ad6dd",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-f2145ad6dd8cd2568711123c28ea5859ef1a60f6-DefaultConfig-c1-tvcd-th16",
+        "required_commit": "f2145ad6dd8cd2568711123c28ea5859ef1a60f6",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "f2145ad6dd8cd2568711123c28ea5859ef1a60f6",
+        "sha256": "0477f631b6aa80601c7fd4b0c7eea3ea909013a70a3a311976e4f42dc653b05c",
+        "size_bytes": 286415944,
+        "source": "shared artifacts/emu/index.tsv verified row (DefaultConfig-c1-tvcd-th16-db1-ci0-d1); copied build binary and build log",
+        "status": "matched",
+        "target": "emu-f2145ad6dd8cd2568711123c28ea5859ef1a60f6-DefaultConfig-c1-tvcd-th16",
+        "threads": "16",
+        "trace": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 1621,
+          "text": "[PERF ][time=                8586] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    5"
+        },
+        {
+          "line": 6193,
+          "text": "[PERF ][time=                8586] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 29895,
+          "text": "Core  0's Commit SHA is: f2145ad6dd, dirty: 0"
+        },
+        {
+          "line": 29898,
+          "text": "Core 0: HIT GOOD TRAP at pc = 0x800000f8"
+        },
+        {
+          "line": 29899,
+          "text": "Core-0 instrCnt = 56, cycleCnt = 8,581, IPC = 0.006526"
+        }
+      ],
+      "exit_code": 0,
+      "kind": "built",
+      "log": "run/runs/mcontrol6_spurious_victim_ld-nodiff/emu.log",
+      "metrics": {
+        "cycleCnt": 8581,
+        "instrCnt": 56,
+        "pc": "0x800000f8",
+        "terminal_event": "HIT GOOD TRAP"
+      },
+      "model": "selfcheck",
+      "origin": "case/programs/src/mcontrol6_spurious_victim_ld.s",
+      "outcome": "good_trap",
+      "program": "case/programs/bin/mcontrol6_spurious_victim_ld.bin",
+      "reference": {
+        "commit_source": "XiangShan f2145ad6dd ready-to-run submodule commit 05f8ea688bfae924d1189edd8aaec05b5e2f5ab8; its riscv64-nemu-interpreter-so git blob SHA256 matches package ready-nemu.so byte-for-byte, and the commit message records NEMU commit 75ef4aed42da43fe6da78e020398c072d3e4a3c5 (riscv64-xs-kmhv2 configs). Binary contains no readable standalone commit string, so commit_verified=false while ready-to-run blob provenance is verified.",
+        "provenance_verified": true,
+        "ready_to_run_blob_sha256": "377727a6fa50e243c491e0e03f9a5706b117ae947c23f9d79e1b106b556f8a20",
+        "ready_to_run_commit": "05f8ea688bfae924d1189edd8aaec05b5e2f5ab8"
+      },
+      "selfcheck": null,
+      "startup_error": false,
+      "target_pc": "0x800000a4",
+      "timed_out": false,
+      "timeout_seconds": 3600.0,
+      "verified_embedded_commit": "f2145ad6dd",
+      "verified_sha256": "0477f631b6aa80601c7fd4b0c7eea3ea909013a70a3a311976e4f42dc653b05c",
+      "wave": {
+        "full": {
+          "bytes": 1688798530,
+          "capture_command": [
+            "artifacts/emulator/emu-f2145ad6dd8cd2568711123c28ea5859ef1a60f6-DefaultConfig-c1-tvcd-th16",
+            "-i",
+            "case/programs/bin/mcontrol6_spurious_victim_ld.bin",
+            "--no-diff",
+            "-C",
+            "30000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/mcontrol6_spurious_victim_ld-nodiff.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/mcontrol6_spurious_victim_ld-nodiff.vcd",
+          "path": "run/wave_full/mcontrol6_spurious_victim_ld-nodiff.vcd",
+          "run_relative_path": "mcontrol6_spurious_victim_ld-nodiff.vcd",
+          "sha256": "80ed5066cc48536a01aee9a0430b872bbb4ab9ddee95e5037f293c742e497d9f",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-22T23:07:49+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-22T23:07:49+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    },
+    {
+      "_run_dir": "ctrl_no_trigger_match-nemu",
+      "assertions": [],
+      "base_outcome": "good_trap",
+      "command": [
+        "artifacts/emulator/emu-f2145ad6dd8cd2568711123c28ea5859ef1a60f6-DefaultConfig-c1-tvcd-th16",
+        "-i",
+        "case/programs/bin/ctrl_no_trigger_match.bin",
+        "--diff",
+        "artifacts/references/ready-nemu.so",
+        "-C",
+        "30000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/ctrl_no_trigger_match-nemu.vcd"
+      ],
+      "diffs": [],
+      "difftest_enabled": true,
+      "duration_seconds": 237.974,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "f2145ad6dd",
+        "log_config": "DefaultConfig",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Shared index row is verified; build.log records CONFIG=DefaultConfig, NUM_CORES=1, EMU_TRACE=1, EMU_THREADS=16, WITH_CHISELDB=1, WITH_CONSTANTIN=0, make complete and rc=0; embedded marker Core  0's Commit SHA is: f2145ad6dd, dirty: 0; SHA256 verified.",
+        "observed_commit": "f2145ad6dd",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-f2145ad6dd8cd2568711123c28ea5859ef1a60f6-DefaultConfig-c1-tvcd-th16",
+        "required_commit": "f2145ad6dd8cd2568711123c28ea5859ef1a60f6",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "f2145ad6dd8cd2568711123c28ea5859ef1a60f6",
+        "sha256": "0477f631b6aa80601c7fd4b0c7eea3ea909013a70a3a311976e4f42dc653b05c",
+        "size_bytes": 286415944,
+        "source": "shared artifacts/emu/index.tsv verified row (DefaultConfig-c1-tvcd-th16-db1-ci0-d1); copied build binary and build log",
+        "status": "matched",
+        "target": "emu-f2145ad6dd8cd2568711123c28ea5859ef1a60f6-DefaultConfig-c1-tvcd-th16",
+        "threads": "16",
+        "trace": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 1621,
+          "text": "[PERF ][time=                8587] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    5"
+        },
+        {
+          "line": 6193,
+          "text": "[PERF ][time=                8587] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 29895,
+          "text": "Core  0's Commit SHA is: f2145ad6dd, dirty: 0"
+        },
+        {
+          "line": 29900,
+          "text": "Core 0: HIT GOOD TRAP at pc = 0x800000bc"
+        },
+        {
+          "line": 29901,
+          "text": "Core-0 instrCnt = 53, cycleCnt = 8,582, IPC = 0.006176"
+        }
+      ],
+      "exit_code": 0,
+      "kind": "built",
+      "log": "run/runs/ctrl_no_trigger_match-nemu/emu.log",
+      "metrics": {
+        "cycleCnt": 8582,
+        "instrCnt": 53,
+        "pc": "0x800000bc",
+        "terminal_event": "HIT GOOD TRAP"
+      },
+      "model": "nemu",
+      "origin": "case/programs/src/ctrl_no_trigger_match.s",
+      "outcome": "good_trap",
+      "program": "case/programs/bin/ctrl_no_trigger_match.bin",
+      "reference": {
+        "commit": "75ef4aed42da43fe6da78e020398c072d3e4a3c5",
+        "commit_source": "XiangShan f2145ad6dd ready-to-run submodule commit 05f8ea688bfae924d1189edd8aaec05b5e2f5ab8; its riscv64-nemu-interpreter-so git blob SHA256 matches package ready-nemu.so byte-for-byte, and the commit message records NEMU commit 75ef4aed42da43fe6da78e020398c072d3e4a3c5 (riscv64-xs-kmhv2 configs). Binary contains no readable standalone commit string, so commit_verified=false while ready-to-run blob provenance is verified.",
+        "commit_verified": false,
+        "model": "nemu",
+        "path": "artifacts/references/ready-nemu.so",
+        "provenance_verified": true,
+        "ready_to_run_blob_sha256": "377727a6fa50e243c491e0e03f9a5706b117ae947c23f9d79e1b106b556f8a20",
+        "ready_to_run_commit": "05f8ea688bfae924d1189edd8aaec05b5e2f5ab8",
+        "sha256": "377727a6fa50e243c491e0e03f9a5706b117ae947c23f9d79e1b106b556f8a20",
+        "sha256_verified": true,
+        "size_bytes": 1511392
+      },
+      "selfcheck": null,
+      "startup_error": false,
+      "target_pc": "0x800000bc",
+      "timed_out": false,
+      "timeout_seconds": 3600.0,
+      "verified_embedded_commit": "f2145ad6dd",
+      "verified_sha256": "0477f631b6aa80601c7fd4b0c7eea3ea909013a70a3a311976e4f42dc653b05c",
+      "wave": {
+        "full": {
+          "bytes": 1688336015,
+          "capture_command": [
+            "artifacts/emulator/emu-f2145ad6dd8cd2568711123c28ea5859ef1a60f6-DefaultConfig-c1-tvcd-th16",
+            "-i",
+            "case/programs/bin/ctrl_no_trigger_match.bin",
+            "--diff",
+            "artifacts/references/ready-nemu.so",
+            "-C",
+            "30000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/ctrl_no_trigger_match-nemu.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/ctrl_no_trigger_match-nemu.vcd",
+          "path": "run/wave_full/ctrl_no_trigger_match-nemu.vcd",
+          "run_relative_path": "ctrl_no_trigger_match-nemu.vcd",
+          "sha256": "5a4c174f7ff8e13c58c77dcb6835de87f13b9584b35a848b731c406e179dbdd9",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-22T23:07:49+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-22T23:07:49+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    },
+    {
+      "_run_dir": "ctrl_no_trigger_match-nodiff",
+      "assertions": [],
+      "base_outcome": "good_trap",
+      "command": [
+        "artifacts/emulator/emu-f2145ad6dd8cd2568711123c28ea5859ef1a60f6-DefaultConfig-c1-tvcd-th16",
+        "-i",
+        "case/programs/bin/ctrl_no_trigger_match.bin",
+        "--no-diff",
+        "-C",
+        "30000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/ctrl_no_trigger_match-nodiff.vcd"
+      ],
+      "diffs": [],
+      "difftest_enabled": false,
+      "duration_seconds": 115.362,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "f2145ad6dd",
+        "log_config": "DefaultConfig",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Shared index row is verified; build.log records CONFIG=DefaultConfig, NUM_CORES=1, EMU_TRACE=1, EMU_THREADS=16, WITH_CHISELDB=1, WITH_CONSTANTIN=0, make complete and rc=0; embedded marker Core  0's Commit SHA is: f2145ad6dd, dirty: 0; SHA256 verified.",
+        "observed_commit": "f2145ad6dd",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-f2145ad6dd8cd2568711123c28ea5859ef1a60f6-DefaultConfig-c1-tvcd-th16",
+        "required_commit": "f2145ad6dd8cd2568711123c28ea5859ef1a60f6",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "f2145ad6dd8cd2568711123c28ea5859ef1a60f6",
+        "sha256": "0477f631b6aa80601c7fd4b0c7eea3ea909013a70a3a311976e4f42dc653b05c",
+        "size_bytes": 286415944,
+        "source": "shared artifacts/emu/index.tsv verified row (DefaultConfig-c1-tvcd-th16-db1-ci0-d1); copied build binary and build log",
+        "status": "matched",
+        "target": "emu-f2145ad6dd8cd2568711123c28ea5859ef1a60f6-DefaultConfig-c1-tvcd-th16",
+        "threads": "16",
+        "trace": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 1621,
+          "text": "[PERF ][time=                8587] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    5"
+        },
+        {
+          "line": 6193,
+          "text": "[PERF ][time=                8587] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 29895,
+          "text": "Core  0's Commit SHA is: f2145ad6dd, dirty: 0"
+        },
+        {
+          "line": 29898,
+          "text": "Core 0: HIT GOOD TRAP at pc = 0x800000bc"
+        },
+        {
+          "line": 29899,
+          "text": "Core-0 instrCnt = 53, cycleCnt = 8,582, IPC = 0.006176"
+        }
+      ],
+      "exit_code": 0,
+      "kind": "built",
+      "log": "run/runs/ctrl_no_trigger_match-nodiff/emu.log",
+      "metrics": {
+        "cycleCnt": 8582,
+        "instrCnt": 53,
+        "pc": "0x800000bc",
+        "terminal_event": "HIT GOOD TRAP"
+      },
+      "model": "selfcheck",
+      "origin": "case/programs/src/ctrl_no_trigger_match.s",
+      "outcome": "good_trap",
+      "program": "case/programs/bin/ctrl_no_trigger_match.bin",
+      "reference": {
+        "commit_source": "XiangShan f2145ad6dd ready-to-run submodule commit 05f8ea688bfae924d1189edd8aaec05b5e2f5ab8; its riscv64-nemu-interpreter-so git blob SHA256 matches package ready-nemu.so byte-for-byte, and the commit message records NEMU commit 75ef4aed42da43fe6da78e020398c072d3e4a3c5 (riscv64-xs-kmhv2 configs). Binary contains no readable standalone commit string, so commit_verified=false while ready-to-run blob provenance is verified.",
+        "provenance_verified": true,
+        "ready_to_run_blob_sha256": "377727a6fa50e243c491e0e03f9a5706b117ae947c23f9d79e1b106b556f8a20",
+        "ready_to_run_commit": "05f8ea688bfae924d1189edd8aaec05b5e2f5ab8"
+      },
+      "selfcheck": null,
+      "startup_error": false,
+      "target_pc": "0x800000bc",
+      "timed_out": false,
+      "timeout_seconds": 3600.0,
+      "verified_embedded_commit": "f2145ad6dd",
+      "verified_sha256": "0477f631b6aa80601c7fd4b0c7eea3ea909013a70a3a311976e4f42dc653b05c",
+      "wave": {
+        "full": {
+          "bytes": 1688324283,
+          "capture_command": [
+            "artifacts/emulator/emu-f2145ad6dd8cd2568711123c28ea5859ef1a60f6-DefaultConfig-c1-tvcd-th16",
+            "-i",
+            "case/programs/bin/ctrl_no_trigger_match.bin",
+            "--no-diff",
+            "-C",
+            "30000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/ctrl_no_trigger_match-nodiff.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/ctrl_no_trigger_match-nodiff.vcd",
+          "path": "run/wave_full/ctrl_no_trigger_match-nodiff.vcd",
+          "run_relative_path": "ctrl_no_trigger_match-nodiff.vcd",
+          "sha256": "b047c225a6783f634cefc01e742a8d9c540845af002c59f20034f15ef5543372",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-22T23:07:49+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-22T23:07:49+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "seconds": 713.886,
+  "semantic_verdict": "matches_issue",
+  "short_commit": "f2145ad6dd",
+  "target_pc_by_run": {
+    "ctrl_no_trigger_match-nemu": "0x800000bc",
+    "ctrl_no_trigger_match-nodiff": "0x800000bc",
+    "mcontrol6_spurious_victim_ld-nemu": "0x800000a4",
+    "mcontrol6_spurious_victim_ld-nodiff": "0x800000a4"
+  },
+  "verdict": "reproduced",
+  "warnings": [
+    "原始 issue 仅提供汇编源（source/program-03.S）与 link.ld（source/program-02.txt），未提供预编译 ELF/BIN；包内两个程序均为从 .s 通过 case/programs/src/build.sh 编译生成的四件套（kind=built，ELF 标为 reconstructed）。",
+    "ctrl_no_trigger_match.s 为根据 description.md 中 Control 描述从 program-03.S 单点改动派生的控制程序（origin 为 constructed/issue-7252/ctrl_no_trigger_match.s）；issue source/ 目录未单独提供该 .S 文件。",
+    "两个程序在隔离临时目录重建后 BIN 与包内 BIN 逐字节一致；ELF 因构建临时路径字节差异不声称逐字节一致。",
+    "NEMU ready-nemu.so 的 commit 75ef4aed42da43fe6da78e020398c072d3e4a3c5 来自 XiangShan f2145ad6dd ready-to-run 子模块提交 05f8ea688bfae924d1189edd8aaec05b5e2f5ab8 的提交信息与 blob 溯源，二进制内无可读 commit 字符串，commit_verified=false 而 provenance_verified=true。",
+    "程序自检用 .4byte 0x0000006b 作为终止指令（rs1=x0），emu 将其报告为 HIT GOOD TRAP；主程序是否失败由终止 PC（0x800000f8 为 fail_victim_spurious，预期通过为 0x80000100）和 NEMU difftest 差异判定，而非仅看 HIT GOOD TRAP 字样。",
+    "控制程序 cycleCnt=8582，与 issue 描述中的 8580 相差 2 周期；instrCnt=53 且无 trap、无 difftest 差异，不影响复现结论。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 1678216168,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "0477f631b6aa80601c7fd4b0c7eea3ea909013a70a3a311976e4f42dc653b05c",
+        "format": "vcd",
+        "path": "run/wave_full/mcontrol6_spurious_victim_ld-nemu.vcd",
+        "program": "mcontrol6_spurious_victim_ld.bin",
+        "purged": true,
+        "run": "mcontrol6_spurious_victim_ld-nemu",
+        "sha256": "1184f271063459ae30b7e6bda203394ba105fc5a499108806c295b21bee1c619",
+        "source_run": "run/runs/mcontrol6_spurious_victim_ld-nemu/emu.log",
+        "purged_at": "2026-12-22T23:07:49+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      {
+        "bytes": 1688798530,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "0477f631b6aa80601c7fd4b0c7eea3ea909013a70a3a311976e4f42dc653b05c",
+        "format": "vcd",
+        "path": "run/wave_full/mcontrol6_spurious_victim_ld-nodiff.vcd",
+        "program": "mcontrol6_spurious_victim_ld.bin",
+        "purged": true,
+        "run": "mcontrol6_spurious_victim_ld-nodiff",
+        "sha256": "80ed5066cc48536a01aee9a0430b872bbb4ab9ddee95e5037f293c742e497d9f",
+        "source_run": "run/runs/mcontrol6_spurious_victim_ld-nodiff/emu.log",
+        "purged_at": "2026-12-22T23:07:49+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      {
+        "bytes": 1688336015,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "0477f631b6aa80601c7fd4b0c7eea3ea909013a70a3a311976e4f42dc653b05c",
+        "format": "vcd",
+        "path": "run/wave_full/ctrl_no_trigger_match-nemu.vcd",
+        "program": "ctrl_no_trigger_match.bin",
+        "purged": true,
+        "run": "ctrl_no_trigger_match-nemu",
+        "sha256": "5a4c174f7ff8e13c58c77dcb6835de87f13b9584b35a848b731c406e179dbdd9",
+        "source_run": "run/runs/ctrl_no_trigger_match-nemu/emu.log",
+        "purged_at": "2026-12-22T23:07:49+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      {
+        "bytes": 1688324283,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "0477f631b6aa80601c7fd4b0c7eea3ea909013a70a3a311976e4f42dc653b05c",
+        "format": "vcd",
+        "path": "run/wave_full/ctrl_no_trigger_match-nodiff.vcd",
+        "program": "ctrl_no_trigger_match.bin",
+        "purged": true,
+        "run": "ctrl_no_trigger_match-nodiff",
+        "sha256": "b047c225a6783f634cefc01e742a8d9c540845af002c59f20034f15ef5543372",
+        "source_run": "run/runs/ctrl_no_trigger_match-nodiff/emu.log",
+        "purged_at": "2026-12-22T23:07:49+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "purged": true,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/mcontrol6_spurious_victim_ld-nemu_window.vcd",
+    "window_waveforms": [
+      "run/wave/mcontrol6_spurious_victim_ld-nemu_window.vcd",
+      "run/wave/mcontrol6_spurious_victim_ld-nodiff_window.vcd",
+      "run/wave/ctrl_no_trigger_match-nemu_window.vcd",
+      "run/wave/ctrl_no_trigger_match-nodiff_window.vcd"
+    ],
+    "purged_at": "2026-12-22T23:07:49+08:00",
+    "purge_reason": "analysis_and_report_complete",
+    "purged_full_waveforms": [
+      "run/wave_full/ctrl_no_trigger_match-nemu.vcd",
+      "run/wave_full/ctrl_no_trigger_match-nodiff.vcd",
+      "run/wave_full/mcontrol6_spurious_victim_ld-nemu.vcd",
+      "run/wave_full/mcontrol6_spurious_victim_ld-nodiff.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1
+}

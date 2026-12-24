@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "issue_id": 7123,
+  "manual": {
+    "title": "The RISC-V Advanced Interrupt Architecture",
+    "edition": "v1.0",
+    "edition_status": "latest_verified",
+    "volume": "AIA",
+    "url": "https://docs.riscv.org/reference/aia/v1.0/index.html"
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "AIA",
+      "section": "3.8.1",
+      "title": "External interrupt delivery enable register (eidelivery)",
+      "printed_page": 27,
+      "pdf_page": 28,
+      "requirement": "eidelivery 是 WARL 寄存器，控制来自该 interrupt file 的中断是否投递到 hart 的 mip/hgeip；0 表示 Interrupt delivery is disabled，1 表示来自 interrupt file 的投递启用，0x40000000 表示可选支持来自 PLIC/APLIC 的直连投递。eidelivery 仅影响外部中断是否出现在 hart 的 *ip 寄存器（如 mip.MEIP）以及来源。",
+      "quote": "eidelivery is a WARL register that controls whether interrupts from this interrupt file are delivered from the IMSIC to the attached hart so they appear as a pending external interrupt in the hart’s mip or hgeip CSR. Register eidelivery may optionally also support the direct delivery of interrupts from a PLIC (Platform-Level Interrupt Controller) or APLIC (Advanced PLIC) to the attached hart. Three possible values are currently defined for eidelivery: 0 = Interrupt delivery is disabled; 1 = Interrupt delivery from the interrupt file is enabled; 0x40000000 = Interrupt delivery from a PLIC or APLIC is enabled (optional). ... The eidelivery register affects only whether an external interrupt appears in a hart’s *ip register (MEI or SEI in mip or sip, or a bit in hgeip) and what the source of such an interrupt may be (either the interrupt file or a separate external interrupt controller such as an APLIC).",
+      "expected": "写入 machine-level eidelivery=0 并读回 0 后，即使 PLIC source 1 处于 pending 且已使能给 context 0（即以 eidelivery=0x40000000 的可选直连方式才会允许的场景），外部中断不得出现在 mip.MEIP（bit 11）中；程序应读回 mip=0（MEIP=0）并输出 PASS。",
+      "observed": "在 3624cdcaa6 / XSNoCTopConfig / 1-core 隔离构建 trace-enabled EMU 上，run/runs/repro_plic_eidelivery.bin-selfcheck/emu.log 输出 `RESULT:  eidelivery=0000000000000000 pending=0000000000000002 mip=0000000000000800 mie=0000000000000000 BUG_REPRODUCED`：eidelivery 读回 0，PLIC pending=0x2（source 1），mie=0，但 mip=0x800（MEIP=1）。",
+      "verdict": "violation",
+      "reasoning": "AIA §3.8.1 明确 eidelivery=0 禁用外部中断投递并控制外部中断是否出现在 mip 的 MEIP 位。XiangShan 3624cdcaa6 的 ChiselAIA IMSIC.scala:258 将 eidelivery 写值限制为 x & 1.U，不支持可选的 0x40000000 PLIC 直连值；然而 MachineLevel.scala:302 将 PLIC 来源 platformIRP.MEIP 与 IMSIC aiaToCSR.meip 无条件相或，导致 eidelivery=0 时 PLIC 请求仍置位 mip.MEIP，直接违反该禁用语义。",
+      "evidence_refs": [
+        "run/runs/repro_plic_eidelivery.bin-selfcheck/emu.log",
+        "run/runs/repro_plic_eidelivery.bin-selfcheck/result.json",
+        "case/programs/src/repro_plic_eidelivery.s",
+        "case/programs/disasm/repro_plic_eidelivery.disasm",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/MachineLevel.scala:302",
+        "src/main/scala/xiangshan/backend/fu/wrapper/CSR.scala:170",
+        "src/main/scala/xiangshan/backend/fu/wrapper/CSR.scala:234",
+        "ChiselAIA/src/main/scala/IMSIC.scala:258",
+        "ChiselAIA/src/main/scala/IMSIC.scala:262",
+        "ChiselAIA/src/main/scala/IMSIC.scala:324"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "AIA",
+      "section": "3.10",
+      "title": "Interrupt delivery and handling",
+      "printed_page": 30,
+      "pdf_page": 31,
+      "requirement": "当 interrupt file 的 eidelivery 禁用投递（eidelivery=0）时，来自 interrupt file 的中断信号保持 de-asserted（false）。",
+      "quote": "When interrupt delivery is disabled by an interrupt file’s eidelivery register (eidelivery = 0), the interrupt signal from the interrupt file is held de-asserted (false). When interrupt delivery from an interrupt file is enabled (eidelivery = 1), its interrupt signal is asserted if and only if the interrupt file has a pending-and-enabled interrupt that also exceeds the priority threshold specified by eithreshold, if not zero.",
+      "expected": "eidelivery=0 时不应有外部中断被投递到 hart 的外部中断 pending 位（mip.MEIP）；PLIC 与 IMSIC 合并后的 MEIP 应为 0。",
+      "observed": "实测 eidelivery=0 时 mip=0x800（MEIP=1），PLIC pending=0x2、mie=0，说明 PLIC 路径绕过了 eidelivery=0 的禁用状态并将 MEIP 置 1。",
+      "verdict": "violation",
+      "reasoning": "§3.10 进一步明确 eidelivery=0 时中断信号保持 de-asserted；RTL 在 MachineLevel.scala:302 对 platformIRP.MEIP 与 aiaToCSR.meip 做或，使 PLIC 来源不经过 eidelivery 门控仍能驱动 MEIP，与 §3.8.1/§3.10 不符。",
+      "evidence_refs": [
+        "run/runs/repro_plic_eidelivery.bin-selfcheck/emu.log",
+        "case/programs/src/repro_plic_eidelivery.s",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/MachineLevel.scala:302"
+      ]
+    }
+  ],
+  "not_verified": [
+    "未核对 PLIC 规范（RISC-V PLIC v1.0.0）中独立于 AIA eidelivery 的细节；本 issue 聚焦 machine-level eidelivery=0 与 mip.MEIP。",
+    "未核对 supervisor/VS-level eidelivery 及 VS 态投递的扩展影响；运行证据仅覆盖 M-mode、PLIC context 0。",
+    "未核对 issue 提到的 kunminghu-v3 commit fbd072c3a 的完整行为，本次只运行并裁决 kunminghu-v2 3624cdcaa6。"
+  ],
+  "references": [
+    "https://docs.riscv.org/reference/aia/",
+    "https://docs.riscv.org/reference/aia/v1.0/index.html",
+    "https://docs.riscv.org/reference/aia/v1.0/_attachments/riscv-interrupts.pdf",
+    "https://docs.riscv.org/reference/isa/v20260120/index.html (RISC-V Privileged ISA Manual latest_verified v20260120, checked_at 2026-12-23T14:58:38+08:00; CSR listing only, does not include AIA §3.8.1 normative text)",
+    "case/programs/src/repro_plic_eidelivery.s",
+    "case/programs/disasm/repro_plic_eidelivery.disasm",
+    "src/main/scala/xiangshan/backend/fu/NewCSR/MachineLevel.scala:302 @ 3624cdcaa6",
+    "src/main/scala/xiangshan/backend/fu/wrapper/CSR.scala:170,234 @ 3624cdcaa6",
+    "ChiselAIA/src/main/scala/IMSIC.scala:258,262,324 @ b24aa023aa44632dbfb12c46100b91dceb085b24"
+  ]
+}

@@ -1,0 +1,2 @@
+- bump difftest for gsim waveform support, see OpenXiangShan/difftest#867.
+- enable lightSSS in EMU CI gsim tasks, for automated wave dump on difftest/assertion failures.

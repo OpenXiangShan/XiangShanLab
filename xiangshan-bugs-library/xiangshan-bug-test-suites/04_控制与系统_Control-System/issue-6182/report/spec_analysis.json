@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "issue_id": 6182,
+  "manual": {
+    "title": "RISC-V Privileged Architecture",
+    "edition": "v20260120 Official Release",
+    "volume": "privileged",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/"
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "privileged",
+      "section": "3.1.6.1 Privilege and Global Interrupt-Enable Stack in mstatus register",
+      "title": "M-mode interrupts are globally enabled only when mstatus.MIE=1",
+      "printed_page": 32,
+      "pdf_page": 39,
+      "requirement": "When executing in privilege mode x (here M-mode), interrupts are globally enabled only when xIE=1; when mstatus.MIE=0, M-mode interrupts are globally disabled, so no M-mode interrupt may be taken.",
+      "quote": "When a hart is executing in privilege mode x, interrupts are globally enabled when xIE=1 and globally disabled when xIE=0. Interrupts for lower-privilege modes, w<x, are always globally disabled regardless of the setting of any global wIE bit for the lower-privilege mode.",
+      "expected": "After csrci mstatus,8 clears mstatus.MIE to 0 at 0x80000068, the pending supervisor timer interrupt (mip.STIP=1, mie.STIE=1, mideleg=0) must not be taken while MIE=0; the program would observe TRAPS=0, STALE=0 and RESULT: CLEAN_NO_STALE_INTERRUPT.",
+      "observed": "On the exact-match RTL EMU, all 8 attempts take a supervisor timer interrupt after MIE=0: UART reports ATTEMPTS=0000000000000008 TRAPS=0000000000000008 STALE=0000000000000008 MCAUSE=8000000000000005 MSTATUS=0000040A00001800 MEPC=000000008000006C and RESULT: STALE_INTERRUPT_TAKEN.",
+      "verdict": "violation",
+      "reasoning": "The architectural rule makes mstatus.MIE a global enable for M-mode interrupts. The reproducer clears MIE before the interrupt can be taken yet still enters the M-mode trap handler 8 times, so the implementation takes an interrupt that is architecturally disabled.",
+      "evidence_refs": [
+        "run/runs/repro_stale_intr_mie_clear.bin-selfcheck/emu.log lines 8-9",
+        "run/result.json deterministic_evidence",
+        "case/programs/disasm/repro_stale_intr_mie_clear.disasm 0x80000064-0x8000006c"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "privileged",
+      "section": "3.1.6.1 Privilege and Global Interrupt-Enable Stack in mstatus register",
+      "title": "Trap entry copies pre-trap MIE into MPIE and clears MIE",
+      "printed_page": 32,
+      "pdf_page": 39,
+      "requirement": "On trap entry from privilege mode y into mode x, xPIE is set to the value of xIE and xIE is set to 0. Therefore a trap-entry snapshot with MPIE=0 proves MIE was already 0 immediately before the trap was taken.",
+      "quote": "When a trap is taken from privilege mode y into privilege mode x, xPIE is set to the value of xIE; xIE is set to 0; and xPP is set to y.",
+      "expected": "A compliant trap entry cannot produce MPIE=0 for an interrupt that was legally enabled: any legally taken M-mode interrupt must have had MIE=1 before trap entry, so the handler would observe MPIE=1 (bit 7 of mstatus set).",
+      "observed": "The recorded trap-entry mstatus is 0x0000040A00001800: MIE (bit 3)=0, MPIE (bit 7)=0, MPP (bits 12:11)=3 (M-mode). The handler counts each interrupt with MPIE=0 as stale, and all 8 attempts are counted (STALE=0000000000000008). The recorded mepc=0x8000006c is the first addi nop immediately after csrci mstatus,8 at 0x80000068.",
+      "verdict": "violation",
+      "reasoning": "Trap entry hardware copies the pre-trap MIE into MPIE. Observing MPIE=0 at trap entry with MPP=M-mode demonstrates that mstatus.MIE was already 0 when the interrupt trap was taken, directly contradicting the global disable requirement. mepc immediately following the csrci instruction confirms the trap was taken after the MIE-clear instruction retired.",
+      "evidence_refs": [
+        "case/programs/disasm/repro_stale_intr_mie_clear.disasm 0x80000064-0x8000006c and mtrap at 0x800001c0",
+        "run/runs/repro_stale_intr_mie_clear.bin-selfcheck/emu.log line 8",
+        "report/wave_analysis_report.md"
+      ]
+    },
+    {
+      "id": "F3",
+      "volume": "privileged",
+      "section": "15.6.2 Trap Entry",
+      "title": "M-mode trap entry writes mstatus MPIE/MIE and mepc/mcause",
+      "printed_page": 181,
+      "pdf_page": 188,
+      "requirement": "When a trap is taken into M-mode, hardware writes mstatus fields MPIE and MIE and updates the trapping CSRs including mepc and mcause.",
+      "quote": "When a trap is taken into M-mode, virtualization mode V gets set to 0, and fields MPV and MPP in mstatus (or mstatush) are set according to Table 52. A trap into M-mode also writes fields GVA, MPIE, and MIE in mstatus/mstatush and writes CSRs mepc, mcause, mtval, mtval2, and mtinst.",
+      "expected": "The trap handler reading mcause, mstatus and mepc after the stale interrupt trap observes the hardware-written trap-entry values for these CSRs, whose MPIE/MIE fields reflect the pre-trap enable state.",
+      "observed": "The handler reads mcause=0x8000000000000005 (interrupt bit set, code 5 = supervisor timer interrupt; mideleg=0 delivers to M-mode), mstatus=0x0000040A00001800 (MIE=0, MPIE=0, MPP=3), mepc=0x8000006c, consistent with hardware trap-entry CSR writes.",
+      "verdict": "violation",
+      "reasoning": "This finding confirms that the reported CSR snapshot comes from architectural trap-entry state written by the hardware, so the MPIE=0 observation is a reliable indicator of pre-trap MIE=0 rather than a software artifact.",
+      "evidence_refs": [
+        "run/runs/repro_stale_intr_mie_clear.bin-selfcheck/emu.log line 8",
+        "case/programs/src/repro_stale_intr_mie_clear.s mtrap handler"
+      ]
+    }
+  ],
+  "not_verified": [
+    "No full RISC-V architectural compliance suite was run; verification is limited to the constructed self-check program on one exact-match RTL EMU configuration (DefaultConfig, 1 core).",
+    "Only the M-mode mstatus.MIE case from the issue title was exercised; the analogous sstatus.SIE and vsstatus.SIE paths described in the static analysis were not separately reproduced.",
+    "The reproducer uses --no-diff selfcheck mode without an external NEMU/Spike reference trace; findings rely on the program's own UART self-check and the RISC-V privileged specification requirements cited above."
+  ],
+  "references": [
+    {
+      "title": "The RISC-V Instruction Set Manual, Volume II: Privileged Architecture",
+      "edition": "v20260120 Official Release",
+      "url": "https://docs.riscv.org/reference/isa/v20260120/",
+      "pdf_url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf",
+      "sections": [
+        {
+          "section": "3.1.6.1",
+          "title": "Privilege and Global Interrupt-Enable Stack in mstatus register",
+          "printed_page": 32,
+          "pdf_page": 39
+        },
+        {
+          "section": "15.6.2",
+          "title": "Trap Entry",
+          "printed_page": 181,
+          "pdf_page": 188
+        }
+      ]
+    }
+  ]
+}

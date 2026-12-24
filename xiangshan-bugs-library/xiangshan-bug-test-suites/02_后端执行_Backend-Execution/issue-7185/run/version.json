@@ -1,0 +1,117 @@
+{
+  "status": "ok",
+  "issue_id": 7185,
+  "commit": "be04022a013780b1c6d81b6dfff0cc9804aa7dd2",
+  "short_commit": "be04022a0137",
+  "source": {
+    "repository": "XiangShan git repository (exact source inspected at commit be04022a013780b1c6d81b6dfff0cc9804aa7dd2; input issue, shared EMU index and build directories untouched)",
+    "available": true,
+    "commit_verified": true,
+    "commit_info": "2026-12-09 14:44:17 +0800 chore(xspdb): support the new xspcomm runtime (#7150)",
+    "branch_note": "Input metadata branch is kunminghu-v3 and rtl_commit empty; issue description Additional context explicitly states kunminghu-v2 be04022a0137 BranchUnit.scala#L53,#L65-L67 also hardcodes backend{IAF,IPF,IGPF}=false.B and gates redirect.valid solely on mispredict. This kmhv2 audit uses exact commit be04022a0137, DefaultConfig, 1 core, because a verified trace-enabled exact-match EMU exists and the issue is filed under global_issue/kmhv2. Fix diff (issue gist fix.diff) was not run."
+  },
+  "submodules": {
+    "file": "artifacts/emulator/submodules.txt",
+    "sha256": "325133ead52ef77fb292a200cf59a6ed7c1c954df721a708af4d53734832fa6a",
+    "count": 157,
+    "note": "Captured from build environment; all entries are read-only provenance, not runtime dependencies."
+  },
+  "emulator": {
+    "available": true,
+    "path": "artifacts/emulator/emu-be04022a013780b1c6d81b6dfff0cc9804aa7dd2",
+    "sha256": "f7578535876053c16bd40845202d3e8b1682c3186907096193c2a32c4b5515b0",
+    "size_bytes": 286004632,
+    "commit_verified": true,
+    "embedded_commit": "be04022a01",
+    "dirty": "0",
+    "config": "DefaultConfig",
+    "required_config": "DefaultConfig",
+    "observed_config": "DefaultConfig",
+    "config_matches_issue": true,
+    "required_cores": "1",
+    "observed_cores": "1",
+    "config_verified": true,
+    "config_match": true,
+    "status": "matched",
+    "build_status": "done",
+    "build_log": "artifacts/emulator/build.log",
+    "log_path": "artifacts/emulator/build.log",
+    "config_evidence_file": "artifacts/emulator/local_index.json",
+    "target": "emu-be04022a013780b1c6d81b6dfff0cc9804aa7dd2",
+    "sha": "be04022a013780b1c6d81b6dfff0cc9804aa7dd2",
+    "cores": "1",
+    "threads": "8",
+    "trace": "1",
+    "trace_arg": 1,
+    "trace_kind": "vcd",
+    "trace_kind_evidence": "EMU_TRACE=1, --trace, VCD waveform captured",
+    "trace_format": "vcd",
+    "difftest": "1",
+    "chiseldb": "1",
+    "log_config": "DefaultConfig",
+    "log_cores": "1",
+    "log_has_rc0": true,
+    "marker_status": "matched",
+    "marker_expected": true,
+    "required_commit": "be04022a013780b1c6d81b6dfff0cc9804aa7dd2",
+    "observed_commit": "be04022a01",
+    "source": "shared read-only artifacts/emu index/binary; exact commit/config/cores/trace match; binary and build evidence copied into package",
+    "build_log_evidence": [
+      "L489: make CONFIG=DefaultConfig emu NOOP_HOME=/dev/shm/xs-static-emu/mount/ws NUM_CORES=1 EMU_TRACE=1 EMU_THREADS=8 WITH_CHISELDB=1 WITH_CONSTANTIN=0 USER_LDFLAGS=-static -j16",
+      "L493: mill top.XiangShanSim --target-dir build/rtl --config DefaultConfig --issue E.b --num-cores 1 --with-chiseldb --target systemverilog --enable-difftest",
+      "L2074-2075: [CommitIDModule] SHA=be04022a01; dirty=0",
+      "L2976: verilator ... -DNUM_CORES=1 ... -DENABLE_CHISEL_DB ... -DEMU_THREAD=8 ... --trace --threads 8 --threads-dpi all ... -o build/verilator-compile/emu",
+      "L3001-3002: ### exit=0 timeout=0 2026-12-21T18:38:23+08:00; === build_exit=0 2026-12-21T18:38:23+08:00"
+    ],
+    "note": "EMU from shared read-only artifacts/emu, exact match on RTL commit be04022a013780b1c6d81b6dfff0cc9804aa7dd2, CONFIG=DefaultConfig, NUM_CORES=1, EMU_THREADS=8, EMU_TRACE=1 (VCD), WITH_CHISELDB=1, difftest enabled; build.log records [CommitIDModule] SHA=be04022a01 dirty=0 and build_exit=0. Binary SHA256 verified."
+  },
+  "evidence": {
+    "sha": "be04022a013780b1c6d81b6dfff0cc9804aa7dd2",
+    "source": "issue description Additional context (kunminghu-v2 be04022a0137 BranchUnit.scala#L53,#L65-L67); artifacts/emulator/build.log; artifacts/emulator/local_index.json; artifacts/emulator/metadata.json; runtime EMU marker; artifacts/emulator/emu.sha256",
+    "reason": "Local XiangShan git resolves be04022a0137 to be04022a013780b1c6d81b6dfff0cc9804aa7dd2. Shared read-only artifacts/emu index has exact trace-enabled verified matches for DefaultConfig/1 core; selected EMU_THREADS=8 binary (SHA256 f757...) with build.log record [CommitIDModule] SHA=be04022a01 dirty=0, DexConfig DefaultConfig/NUM_CORES=1, EMU_TRACE=1, build_exit=0. Run log records Core 0 Commit SHA is be04022a01, dirty: 0."
+  },
+  "reference": {
+    "classification": "selfcheck",
+    "model": "selfcheck",
+    "path": null,
+    "sha256": null,
+    "commit": null,
+    "expectation": {
+      "program_expected_outcome": "bad_trap",
+      "terminal_pc": "0x80000320",
+      "pass_terminal_pc": "0x80000328",
+      "success_expected_outcome": "good_trap",
+      "failure_mask": "s2 bit1 (Case 2) = 2 -> a0=10",
+      "expected_bug_csr": "Case 2: scause=0x14, sepc=0x3fffffffc00, stval=0x3fffffffc00, htval=0x1ffffffffff00"
+    },
+    "note": "Issue provides no prebuilt binary; issue gist repro_branchunit.S was adapted into a --no-diff selfcheck program. Program records 5 cases, checks tuples against expected values, sets failure-mask s2, and terminates via .word 0x0005006b with a0=0 for GOOD TRAP or a0=s2+8>=9 for BAD TRAP. No external Spike/NEMU library used."
+  },
+  "fix_commit": null,
+  "fix_diff": "case/attachments/issue-7185-gist/fix.diff",
+  "attempts": [
+    {
+      "sha": "be04022a013780b1c6d81b6dfff0cc9804aa7dd2",
+      "source": "issue description Additional context kunminghu-v2 be04022a0137; shared artifacts/emu query (XSREPRO query_emu_index.py); local git resolve",
+      "resolved": "be04022a013780b1c6d81b6dfff0cc9804aa7dd2",
+      "emulator": {
+        "available": true,
+        "path": "artifacts/emulator/emu-be04022a013780b1c6d81b6dfff0cc9804aa7dd2",
+        "sha256": "f7578535876053c16bd40845202d3e8b1682c3186907096193c2a32c4b5515b0",
+        "commit_verified": true,
+        "embedded_commit": "be04022a01",
+        "dirty": "0",
+        "config": "DefaultConfig",
+        "required_config": "DefaultConfig",
+        "observed_config": "DefaultConfig",
+        "required_cores": "1",
+        "observed_cores": "1",
+        "config_verified": true,
+        "config_match": true,
+        "build_log": "artifacts/emulator/build.log",
+        "status": "matched"
+      },
+      "usable": true,
+      "note": "Exact match commit/DefaultConfig/1 core/trace-enabled EMU (EMU_THREADS=8, VCD); shared index and build directories unmodified."
+    }
+  ]
+}

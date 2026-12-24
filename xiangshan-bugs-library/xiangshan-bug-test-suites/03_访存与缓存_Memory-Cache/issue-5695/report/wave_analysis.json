@@ -1,0 +1,396 @@
+{
+  "bug_consistency": {
+    "checks": [
+      {
+        "detail": "reproduced=true 且 is_rtl_bug=true，触发强制波形分析",
+        "evidence": [],
+        "id": "C1",
+        "name": "reproduced_and_rtl_bug",
+        "run": "repro_mmio_misaligned.bin-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "目标 PC 0x80000038 来源：cli:--target-pc",
+        "evidence": [
+          "cli:--target-pc=0x80000038"
+        ],
+        "id": "C2",
+        "name": "target_pc_resolved",
+        "run": "repro_mmio_misaligned.bin-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "反汇编 case/programs/disasm/repro_mmio_misaligned.disasm: 80000038:\t0009a283          \tlw\tx5,0(x19)",
+        "evidence": [
+          "case/programs/disasm/repro_mmio_misaligned.disasm"
+        ],
+        "id": "C3",
+        "name": "target_pc_in_disasm",
+        "run": "repro_mmio_misaligned.bin-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "在 12 个波形事件中观察到目标 PC",
+        "evidence": [
+          "rob_commit@8362",
+          "rob_commit@8363",
+          "rob_commit@8364",
+          "rob_commit@8365",
+          "rob_commit@8366",
+          "rob_commit@8367",
+          "rob_commit@8368",
+          "rob_commit@8369"
+        ],
+        "id": "C4",
+        "name": "target_pc_in_waveform",
+        "run": "repro_mmio_misaligned.bin-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "在 cycle 8376 观察到 mcause=0x4, mepc=0x80000038",
+        "evidence": [
+          "cycle=8376 mcause=0x4 mepc=0x80000038"
+        ],
+        "id": "C5",
+        "name": "trap_mepc_matches_target",
+        "run": "repro_mmio_misaligned.bin-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "波形 CSR 值与 issue/日志报告的 RTL 实际行为一致：satp=0x0, mcause=0x4, mtval=0x20000001",
+        "evidence": [],
+        "id": "C6",
+        "name": "reported_actual_matches_waveform",
+        "run": "repro_mmio_misaligned.bin-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "波形 UART 输出包含运行日志结果行 `RESULT: LOADCAUSE=0000000000000004 STORECAUSE=0000000000000006 MTVAL=0000000020000001 0000000020000001 TRAPS=0000000000000002 FLAGS=0000000000000001 0000000000000000 0000000000000001 0000000000000000 STATUS=0000000000000000`",
+        "evidence": [
+          "uart output matches RESULT line"
+        ],
+        "id": "C7",
+        "name": "uart_matches_run_result",
+        "run": "repro_mmio_misaligned.bin-selfcheck",
+        "status": "pass"
+      }
+    ],
+    "confidence": "high",
+    "contradictions": [],
+    "unverified": [
+      "自动脚本完成确定性核对；完整因果解释仍需按 07-wavekit-instruction-trace.md 人工复核"
+    ],
+    "verdict": "consistent"
+  },
+  "clock": "TOP.clock",
+  "covered": {
+    "programs": [
+      "repro_mmio_misaligned.bin"
+    ],
+    "signals": [
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+      "TOP.SimTop.difftest_uart_out_ch[7:0]",
+      "TOP.SimTop.difftest_uart_out_valid",
+      "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_valid",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]",
+      "TOP.clock"
+    ],
+    "time_windows": [
+      {
+        "end_cycle": 8804,
+        "end_time": 17608,
+        "run": "repro_mmio_misaligned.bin-selfcheck",
+        "start_cycle": 8212,
+        "start_time": 16424
+      }
+    ]
+  },
+  "disasm": "case/programs/disasm/repro_mmio_misaligned.disasm",
+  "findings": [
+    {
+      "claim": "目标 PC 0x80000038 在波形中被观察到",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 8362,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+          "value": "0x80000038"
+        },
+        {
+          "cycle": 8363,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+          "value": "0x80000038"
+        },
+        {
+          "cycle": 8364,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+          "value": "0x80000038"
+        },
+        {
+          "cycle": 8365,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+          "value": "0x80000038"
+        },
+        {
+          "cycle": 8366,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x80000038"
+        },
+        {
+          "cycle": 8367,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x80000038"
+        },
+        {
+          "cycle": 8368,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x80000038"
+        },
+        {
+          "cycle": 8369,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x80000038"
+        },
+        {
+          "cycle": 8371,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x80000038"
+        },
+        {
+          "cycle": 8372,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x80000038"
+        },
+        {
+          "cycle": 8373,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x80000038"
+        },
+        {
+          "cycle": 8374,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x80000038"
+        }
+      ],
+      "id": "W1",
+      "run": "repro_mmio_misaligned.bin-selfcheck"
+    },
+    {
+      "claim": "约在目标指令窗口内观察到 trap/CSR 状态更新",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 8376,
+          "signal": "csr.mcause,mepc,mstatus,mtval",
+          "value": "hstatus=0x200000000, mcause=0x4, mepc=0x80000038, mstatus=0x40a00001800, mtval=0x20000001, mtvec=0x80000224, privilegeMode=0x3, sstatus=0x200000000, vsscratch=0x391592f304bfba51, vsstatus=0x200000000"
+        },
+        {
+          "cycle": 8429,
+          "signal": "csr.mepc",
+          "value": "hstatus=0x200000000, mcause=0x4, mepc=0x8000003c, mstatus=0x40a00001800, mtval=0x20000001, mtvec=0x80000224, privilegeMode=0x3, sstatus=0x200000000, vsscratch=0x391592f304bfba51, vsstatus=0x200000000"
+        },
+        {
+          "cycle": 8467,
+          "signal": "csr.mcause,mepc,mstatus",
+          "value": "hstatus=0x200000000, mcause=0x6, mepc=0x80000054, mstatus=0x40a00001800, mtval=0x20000001, mtvec=0x80000224, privilegeMode=0x3, sstatus=0x200000000, vsscratch=0x391592f304bfba51, vsstatus=0x200000000"
+        },
+        {
+          "cycle": 8504,
+          "signal": "csr.mepc",
+          "value": "hstatus=0x200000000, mcause=0x6, mepc=0x80000058, mstatus=0x40a00001800, mtval=0x20000001, mtvec=0x80000224, privilegeMode=0x3, sstatus=0x200000000, vsscratch=0x391592f304bfba51, vsstatus=0x200000000"
+        }
+      ],
+      "id": "W2",
+      "run": "repro_mmio_misaligned.bin-selfcheck"
+    },
+    {
+      "claim": "波形 UART 输出与运行日志结果行进行了一致性比对",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 18930,
+          "detail": "uart_matches_run_result",
+          "signal": "TOP.SimTop.difftest_uart_out",
+          "value": "RESULT: LOADCAUSE=0000000000000004 STORECAUSE=0000000000000006 MTVAL=0000000020000001 0000000020000001 TRAPS=0000000000000002 FLAGS=0000000000000001 0000000000000000 0000000000000001 0000000000000000 STATUS=0000000000000000"
+        }
+      ],
+      "id": "W3",
+      "run": "repro_mmio_misaligned.bin-selfcheck"
+    },
+    {
+      "claim": "目标 PC 与反汇编指令对应",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 8362,
+          "detail": "lw\tx5,0(x19)",
+          "signal": "disasm",
+          "value": "0009a283"
+        }
+      ],
+      "id": "W4",
+      "run": "repro_mmio_misaligned.bin-selfcheck"
+    }
+  ],
+  "full_waveforms": [
+    {
+      "bytes": 3770326162,
+      "complete": true,
+      "delivery_included": false,
+      "emu_sha256": "a2e701b68d0b737ede0b72900dae196dc2fe69f9308db3c44f3f73df30d7c290",
+      "format": "vcd",
+      "path": "run/wave_full/repro_mmio_misaligned.bin-selfcheck.vcd",
+      "program": "repro_mmio_misaligned.bin",
+      "purged": true,
+      "run": "repro_mmio_misaligned.bin-selfcheck",
+      "sha256": "10a89a960ac1f164c12d4f4b01eb26250001ff7ab796a22d6a97ca9642ffaae2",
+      "source_run": "run/runs/repro_mmio_misaligned.bin-selfcheck/emu.log",
+      "purged_at": "2026-12-24T02:18:05+08:00",
+      "purge_reason": "wave_analysis_report_written"
+    }
+  ],
+  "generated_at": "2026-12-24T02:18:05+08:00",
+  "issue_id": 5695,
+  "not_covered": [
+    "仅覆盖当前选中程序",
+    "自动脚本只读取有限的 PC/CSR/UART 信号，未证明完整流水线因果链",
+    "关键窗口为选定信号的派生 VCD；完整波形位于 run/wave_full/，分析/报告完成后清理并保留元数据，不随 deliver 交付"
+  ],
+  "notes": [],
+  "programs": [
+    "repro_mmio_misaligned.bin"
+  ],
+  "run_targets": [
+    {
+      "run": "repro_mmio_misaligned.bin-selfcheck",
+      "target_pc": "0x80000038"
+    }
+  ],
+  "sampling_edge": "posedge",
+  "schema_version": 2,
+  "source_runs": [
+    "run/runs/repro_mmio_misaligned.bin-selfcheck/emu.log"
+  ],
+  "status": "pass",
+  "target_candidates": [
+    {
+      "source": "cli:--target-pc",
+      "value": "0x80000038"
+    }
+  ],
+  "target_instruction": "lw\tx5,0(x19)",
+  "target_pc": "0x80000038",
+  "tool": {
+    "name": "wavekit",
+    "version": "0.8.3"
+  },
+  "wave_policy_version": 1,
+  "window_waveforms": [
+    {
+      "bytes": 49111,
+      "derived": true,
+      "format": "vcd",
+      "notes": "selected-signal window derived from full waveform using wavekit; not a binary truncation of the full file",
+      "path": "run/wave/repro_mmio_misaligned.bin-selfcheck_window.vcd",
+      "run": "repro_mmio_misaligned.bin-selfcheck",
+      "sha256": "37ca7c6ef0d344ae884b1dca7563d9370a801c467b18c69eef1f2df23a4dc1c6",
+      "signals": [
+        "TOP.clock",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+        "TOP.SimTop.difftest_uart_out_ch[7:0]",
+        "TOP.SimTop.difftest_uart_out_valid",
+        "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_valid",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]"
+      ],
+      "source_full": "run/wave_full/repro_mmio_misaligned.bin-selfcheck.vcd",
+      "source_full_sha256": "10a89a960ac1f164c12d4f4b01eb26250001ff7ab796a22d6a97ca9642ffaae2",
+      "source_run": "run/runs/repro_mmio_misaligned.bin-selfcheck/emu.log",
+      "window": {
+        "end_cycle": 8804,
+        "end_time": 17608,
+        "start_cycle": 8212,
+        "start_time": 16424
+      }
+    }
+  ]
+}

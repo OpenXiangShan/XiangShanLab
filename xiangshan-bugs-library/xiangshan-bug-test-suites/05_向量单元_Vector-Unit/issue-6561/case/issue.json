@@ -103,5 +103,24 @@
   "actual_behavior": "XiangShan b36a1a2a57 reports mstatus=0x8000000a0004078a (wrong) and sstatus=0x8000000200040702 (wrong), differing from NEMU right values mstatus=0x0000000a0004058a and sstatus=0x0000000200040502 by 0x8000000000000200 (SD=1 and VS=Clean->Dirty) at difftest pc=0x0080000154, then ABORT at pc=0x80000154, instrCnt=350, cycleCnt=9397.",
   "assertion_text": "mstatus different at pc = 0x0080000154, right = 0x0000000a0004058a, wrong = 0x8000000a0004078a; sstatus different at pc = 0x0080000154, right = 0x0000000200040502, wrong = 0x8000000200040702",
   "reference_command": "artifacts/emulator/emu-b36a1a2a575b4a531e98c89b734c7f5bbbe5e81b -i case/programs/elf/seeds_28_.elf --diff artifacts/references/ready-nemu.so -I 100000 -C 100000 --ram-size=256MB --dump-wave-full --wave-path=run/wave_full/seeds_28_.elf-nemu.vcd",
-  "selfcheck": null
+  "selfcheck": null,
+  "trigger_conditions": [
+    "分支=kunminghu-v2",
+    "RTL commit=b36a1a2a575b4a531e98c89b734c7f5bbbe5e81b",
+    "DefaultConfig",
+    "1 core",
+    "执行 csrwi vcsr,4",
+    "执行 csrwi vstart,0",
+    "执行 vsetivli zero,0,e64,m1,tu,ma",
+    "执行 fmv.x.d s7,fa0，fa0 初值=0xffffffffbf361d42",
+    "执行 csrrw t2,sstatus,s7",
+    "sstatus 写入 VS=Clean(10) 且 SD=0，基线 mstatus=0x0000000a0004058a",
+    "执行 vsseg4e32.v v13,(t6),v0.t",
+    "目标指令 PC=0x80001034",
+    "vl=0",
+    "vstart=0",
+    "vl=0 的向量访存指令不写任何向量寄存器或向量 CSR",
+    "vsseg4e32.v 不在 Rename.scala:369-382 只读向量指令豁免列表中",
+    "Rename 将该 uop 标记 dirtyVs=1"
+  ]
 }

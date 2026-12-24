@@ -1,0 +1,72 @@
+{
+  "number": 7307,
+  "title": "Frontend: sinval.vma after prefetch.i G-stage fault leaves iTLB stuck and deadlocks",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/7307",
+  "branch": "kunminghu-v2",
+  "metadata": {
+    "number": 7307,
+    "title": "Frontend: sinval.vma after prefetch.i G-stage fault leaves iTLB stuck and deadlocks",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/7307",
+    "state": "open",
+    "labels": [
+      "type: bug/reported",
+      "module: frontend",
+      "version: kunminghu-v2"
+    ],
+    "author": "DFPMTS",
+    "created_at": "2026-12-20T14:10:38Z",
+    "updated_at": "2026-12-20T14:10:38Z",
+    "submitted_at": "2026-12-20",
+    "source_files": [
+      "issue-7307/source/itlb-sinval-prefetchi-need-gpa-deadlock.zip",
+      "issue-7307/source/program-01.scala",
+      "issue-7307/source/program-02.scala",
+      "issue-7307/source/program-03.scala",
+      "issue-7307/source/program-04.scala",
+      "issue-7307/source/program-05.scala",
+      "issue-7307/source/program-06.scala",
+      "issue-7307/source/program-07.txt",
+      "issue-7307/source/program-08.txt"
+    ],
+    "archive_files": [
+      "issue-7307/source/itlb-sinval-prefetchi-need-gpa-deadlock.zip"
+    ],
+    "branch": "kunminghu-v2",
+    "rtl_commit": "",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": false,
+    "commit_log_files": [],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "commit_candidates": [
+    {
+      "sha": "f2145ad6dd8cd2568711123c28ea5859ef1a60f6",
+      "source": "description.md (Environment)",
+      "reason": "Issue Environment explicitly states XiangShan kunminghu-v2 `f2145ad6dd`, `KunminghuV2Config`, 1 core, Verilator emu with and without NEMU difftest; build command `make emu CONFIG=KunminghuV2Config NUM_CORES=1 WITH_CHISELDB=1 WITH_CONSTANTIN=1 EMU_THREADS=8 EMU_TRACE=fst`. The shared index contains verified EMU rows for this exact commit/config/cores; build.log and embedded marker `Core  0's Commit SHA is: f2145ad6dd, dirty: 0` match."
+    }
+  ],
+  "expected_behavior": "The valid Svinval sequence with `prefetch.i` hints completes without deadlocking: the core executes through the 900-instruction sled, reaches `sfence.inval.ir`, prints `PASS`, and exits with `HIT GOOD TRAP` at pc=0x80000314. The two controls must also print `PASS` and exit with `HIT GOOD TRAP` at pc=0x80000314.",
+  "actual_behavior": "Issue reports on f2145ad6dd/KunminghuV2Config/1-core: `sinval-prefetchi-deadlock.bin` with `--no-diff` terminates at `Core 0: EXCEEDING CYCLE/INSTR LIMIT at pc = 0x400c02fc` (instrCnt=14,544, cycleCnt=30,000); with NEMU difftest it reports `No instruction of core 0 commits for 15000 cycles, maybe get stuck`, `s8 different at pc = 0x00400c02fc, right = 0x000000000000015a, wrong = 0x0000000000000159`, `Core 0: ABORT at pc = 0x400c02fc` (instrCnt=14,544, cycleCnt=25,354). Controls `control-sfence.bin` and `control-no-gpf.bin` print `PASS` and hit good trap at pc=0x80000314 (instrCnt=15,166; cycleCnt=11,469 / 11,373).",
+  "assertion_text": "Core 0: EXCEEDING CYCLE/INSTR LIMIT at pc = 0x400c02fc (--no-diff); No instruction of core 0 commits for 15000 cycles, maybe get stuck / s8 different at pc = 0x00400c02fc, right = 0x000000000000015a, wrong = 0x0000000000000159 / Core 0: ABORT at pc = 0x400c02fc (NEMU difftest)",
+  "failing_pc": "0x400c02fc",
+  "triggering_instruction_pc": "0x400f0000-0x400f0040",
+  "failing_instruction": "iTLB need_gpa/resp_gpa_refill orphaned after prefetch.i G-stage fault and sinval.vma; subsequent fetch misses replay without PTW request",
+  "mismatch_pc": "0x400c02fc",
+  "reference_command": "artifacts/emulator/emu-f2145ad6dd8cd2568711123c28ea5859ef1a60f6-KunminghuV2Config-c1-tvcd-th0 -i case/programs/bin/sinval-prefetchi-deadlock.bin --diff artifacts/references/ready-nemu.so -C 30000 --dump-wave-full",
+  "configuration": {
+    "config": "KunminghuV2Config",
+    "cores": 1,
+    "reference_model": "nemu",
+    "flags": [
+      "--diff",
+      "artifacts/references/ready-nemu.so",
+      "-C",
+      "30000"
+    ],
+    "note": "Issue Environment states CONFIG=KunminghuV2Config, NUM_CORES=1, Verilator emu with and without NEMU difftest, build flags WITH_CHISELDB=1 WITH_CONSTANTIN=1 EMU_THREADS=8 EMU_TRACE=fst. Packaged EMU is the verified shared build of the same RTL commit/config/cores with EMU_THREADS=0 and EMU_TRACE=1 (VCD); NEMU reference library comes from the ready-to-run submodule pinned by RTL commit f2145ad6dd (05f8ea688bfae924d1189edd8aaec05b5e2f5ab8), whose commit message records NEMU commit 75ef4aed42da43fe6da78e020398c072d3e4a3c5 (riscv64-xs-kmhv2 configs)."
+  }
+}

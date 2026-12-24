@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "issue_id": 5695,
+  "manual": {
+    "title": "RISC-V Privileged Architecture",
+    "edition": "v20260120",
+    "edition_status": "latest_verified",
+    "volume": "privileged",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf"
+  },
+  "overall_verdict": "violation",
+  "confidence": "medium",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "privileged",
+      "section": "3.6.7",
+      "title": "Idempotency PMAs",
+      "printed_page": 69,
+      "pdf_page": 76,
+      "requirement": "Non-idempotent regions might not support misaligned accesses; misaligned accesses to such regions should raise access-fault exceptions rather than address-misaligned exceptions, indicating that software should not emulate the misaligned access using multiple smaller accesses, which could cause unexpected side effects.",
+      "quote": "Non-idempotent regions might not support misaligned accesses. Misaligned accesses to such regions should raise access-fault exceptions rather than address-misaligned exceptions, indicating that software should not emulate the misaligned access using multiple smaller accesses, which could cause unexpected side effects.",
+      "expected": "A misaligned load to an MMIO/non-idempotent region should raise loadAccessFault (exception code 5) instead of loadAddrMisaligned (code 4); a misaligned store should raise storeAccessFault (code 7) instead of storeAddrMisaligned (code 6).",
+      "observed": "在 RTL commit ea1c3d0eb5b5811691f8f003237e5df4d3c3b0ec、DefaultConfig、NUM_CORES=1 的 trace-enabled RTL EMU 上实际运行构造程序 repro_mmio_misaligned.bin：M 模式 satp=0，对地址 0x20000001（DefaultConfig PMA [0x20000000,0x30010000)，c=0 非幂等、r=w=1）执行 4 字节非对齐 lw（0x80000038）和 sw（0x80000054），分别触发 mcause=4（loadAddrMisaligned）与 mcause=6（storeAddrMisaligned），mtval 均为 0x20000001，TRAPS=2，UART 输出 LOAD_AM=1/LOAD_AF=0/STORE_AM=1/STORE_AF=0/STATUS=0 并以 0x8000021c 平台 good trap 结束。静态 RTL 对应：LoadUnit.scala:1331-1335 与 LoadMisalignBuffer.scala:515-522 选择 loadAddrMisaligned；StoreUnit.scala:403 与 :492 选择 storeAddrMisaligned；与运行时观察一致。",
+      "verdict": "violation",
+      "reasoning": "最新核验版 Privileged Architecture v20260120 将该规则编号为 §3.6.7（issue 引用 §3.6.1 为旧编号）。原文位于 NOTE 中且使用 'should'，是避免软件把非幂等访问拆成多次小访问产生副作用的推荐性要求，并非 'must' 级强制条款。运行时与静态 RTL 均确认非对齐访存选择了 address-misaligned 而非推荐的 access-fault，与该推荐方向相反；考虑 NOTE/'should' 的规范性强度以及上游 PR #5700（仅 kunminghu-v3，只修 load 侧）反映维护者接受缺陷方向，判定 violation 但置信度保留 medium。",
+      "evidence_refs": [
+        "case/issue.json:expected_behavior,actual_behavior",
+        "run/runs/repro_mmio_misaligned.bin-selfcheck/emu.log:4,7,29829,29830",
+        "run/runs/repro_mmio_misaligned.bin-selfcheck/result.json",
+        "case/programs/src/repro_mmio_misaligned.s",
+        "case/programs/disasm/repro_mmio_misaligned.disasm:22,29",
+        "src/main/scala/xiangshan/mem/pipeline/LoadUnit.scala:1331-1335 @ ea1c3d0eb5b5811691f8f003237e5df4d3c3b0ec",
+        "src/main/scala/xiangshan/mem/pipeline/StoreUnit.scala:403,492 @ ea1c3d0eb5b5811691f8f003237e5df4d3c3b0ec",
+        "src/main/scala/xiangshan/mem/lsqueue/LoadMisalignBuffer.scala:515-522 @ ea1c3d0eb5b5811691f8f003237e5df4d3c3b0ec",
+        "report/wave_analysis.json",
+        "report/wave_analysis_report.md"
+      ]
+    }
+  ],
+  "not_verified": [
+    "issue 未给出精确 RTL commit 与 NUM_CORES；commit ea1c3d0e 与 NUM_CORES=1 为推断并经隔离构建/运行时 marker 核对，精确 reporter commit 仍不确定（issue 引用行号与候选提交有少量偏移）。",
+    "构造程序与 reconstructed ELF 非 issue 原始附件；采用 selfcheck（UART RESULT 与 good trap），未使用 Spike/NEMU 外部参考模型做差分比对。",
+    "异常 cause code 数值以 issue/RTL 定义及运行时实测 mcause=4/6 为准；规范分析仅核对 §3.6.7 文字与异常命名，未额外逐条复核 cause 表。",
+    "规范原文为 NOTE 中的 'should' 推荐措辞而非强制 'must'，是否构成严格规范违背取决于规范性解释；本分析据 issue type: bug/fixed 与上游修复方向确认该实现差异。"
+  ],
+  "references": [
+    {
+      "label": "RISC-V Privileged Architecture v20260120 PDF (section 3.6.7 Idempotency PMAs, page 76)",
+      "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=76"
+    },
+    {
+      "label": "Issue #5695",
+      "url": "https://github.com/OpenXiangShan/XiangShan/issues/5695"
+    },
+    {
+      "label": "Upstream fix PR #5700",
+      "url": "https://github.com/OpenXiangShan/XiangShan/pull/5700"
+    }
+  ]
+}

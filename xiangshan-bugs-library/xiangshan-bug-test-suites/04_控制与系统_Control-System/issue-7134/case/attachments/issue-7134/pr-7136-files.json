@@ -1,0 +1,14 @@
+[
+  {
+    "sha": "aa83acc78b9d33bec2edf9afdec1b119725a3c1d",
+    "filename": "src/main/scala/xiangshan/backend/fu/NewCSR/VirtualSupervisorLevel.scala",
+    "status": "modified",
+    "additions": 8,
+    "deletions": 4,
+    "changes": 12,
+    "blob_url": "https://github.com/OpenXiangShan/XiangShan/blob/12a43e5a0555d4021b4e77a1c95999bb5590540b/src%2Fmain%2Fscala%2Fxiangshan%2Fbackend%2Ffu%2FNewCSR%2FVirtualSupervisorLevel.scala",
+    "raw_url": "https://github.com/OpenXiangShan/XiangShan/raw/12a43e5a0555d4021b4e77a1c95999bb5590540b/src%2Fmain%2Fscala%2Fxiangshan%2Fbackend%2Ffu%2FNewCSR%2FVirtualSupervisorLevel.scala",
+    "contents_url": "https://api.github.com/repos/OpenXiangShan/XiangShan/contents/src%2Fmain%2Fscala%2Fxiangshan%2Fbackend%2Ffu%2FNewCSR%2FVirtualSupervisorLevel.scala?ref=12a43e5a0555d4021b4e77a1c95999bb5590540b",
+    "patch": "@@ -37,14 +37,18 @@ trait VirtualSupervisorLevel { self: NewCSR with SupervisorLevel with Hypervisor\n         assert(reg.VS =/= ContextStatus.Off, \"The vsstatus.VS should not be Off when set dirty, please check decode\")\n         reg.VS := ContextStatus.Dirty\n       }\n-      // when menvcfg or henvcfg.DTE close,  vsstatus.SDT is read-only\n+      // when menvcfg or henvcfg.DTE close, vsstatus.SDT is read-only zero\n+      val dteEnable = this.menvcfg.DTE.asBool && this.henvcfg.DTE.asBool\n       val writeSDT = Wire(Bool())\n-      writeSDT := Mux(this.menvcfg.DTE && this.henvcfg.DTE, w.wdataFields.SDT.asBool, 0.U)\n-      when (!(this.menvcfg.DTE && this.henvcfg.DTE)) {\n+      writeSDT := Mux(dteEnable, w.wdataFields.SDT.asBool, reg.SDT.asBool)\n+      when (!dteEnable) {\n         regOut.SDT := false.B\n+        when (w.wen) {\n+          reg.SDT := reg.SDT\n+        }\n       }\n       // SDT and SIE is the same as mstatus\n-      when (writeSDT && w.wen ) {\n+      when (writeSDT && w.wen) {\n         reg.SIE := false.B\n       }\n "
+  }
+]

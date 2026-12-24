@@ -1,0 +1,30 @@
+diff --git a/src/main/scala/xiangshan/frontend/icache/ICacheMainPipe.scala b/src/main/scala/xiangshan/frontend/icache/ICacheMainPipe.scala
+--- a/src/main/scala/xiangshan/frontend/icache/ICacheMainPipe.scala
++++ b/src/main/scala/xiangshan/frontend/icache/ICacheMainPipe.scala
+@@ -483,11 +483,24 @@ class ICacheMainPipe(implicit p: Parameters) extends ICacheModule
+   private val s2_reqValid       = RegEnable(VecInit(s1_req.map(_.valid)), s1_fire)
+   private val s2_wayMask        = RegEnable(s1_wayMask, s1_fire)
+   private val s2_vAddr          = RegEnable(VecInit(s1_req.map(_.vAddr)), s1_fire)
+-  private val s2_sramDatas      = RegEnable(s1_sramDatas, s1_fire)
+-  private val s2_sramCodes      = RegEnable(s1_sramCodes, s1_fire)
++  private val s1_sramDatasHold     = DataHoldBypass(s1_sramDatas, s1_sramRespValid)
++  private val s1_sramCodesHold     = DataHoldBypass(s1_sramCodes, s1_sramRespValid)
++  private val s1_bankSramValidHold = VecInit((0 until MaxFetchReqNum).map { reqIdx =>
++    VecInit((0 until DataBanks).map { bankIdx =>
++      val held = RegInit(false.B)
++      when(s1_sramRespValid) {
++        held := s1_bankSramValid(reqIdx)(bankIdx)
++      }.elsewhen(s1_bankMshrValidReg(reqIdx)(bankIdx)) {
++        held := false.B
++      }
++      Mux(s1_sramRespValid, s1_bankSramValid(reqIdx)(bankIdx), held && !s1_bankMshrValidReg(reqIdx)(bankIdx))
++    })
++  })
++  private val s2_sramDatas      = RegEnable(s1_sramDatasHold, s1_fire)
++  private val s2_sramCodes      = RegEnable(s1_sramCodesHold, s1_fire)
+   private val s2_offset         = RegEnable(s1_offset, s1_fire)
+   private val s2_blkEndOffset   = RegEnable(s1_blkEndOffset, s1_fire)
+-  private val s2_bankSramValid  = RegEnable(s1_bankSramValid, s1_fire)
++  private val s2_bankSramValid  = RegEnable(s1_bankSramValidHold, s1_fire)
+   private val s2_sramHits       = RegEnable(s1_sramHits, s1_fire)
+   private val s2_isCrossLine    = RegEnable(s1_isCrossLine, s1_fire)

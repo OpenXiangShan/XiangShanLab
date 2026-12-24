@@ -1,0 +1,2 @@
+- Old：The first CommonHR prediction is generated two beats after the redirect
+- New：The first CommonHR prediction following a redirect can utilize the newly generated history

@@ -1,0 +1,500 @@
+
+case/programs/elf/control-no-young.elf:     file format elf64-littleriscv
+
+
+Disassembly of section .text.init:
+
+0000000080000000 <_start>:
+    80000000:	0000106f          	j	80001000 <main>
+
+Disassembly of section .text:
+
+0000000080001000 <main>:
+    80001000:	00001297          	auipc	t0,0x1
+    80001004:	00028293          	mv	t0,t0
+    80001008:	30529073          	csrw	mtvec,t0
+    8000100c:	30401073          	csrw	mie,zero
+    80001010:	30201073          	csrw	medeleg,zero
+    80001014:	30301073          	csrw	mideleg,zero
+    80001018:	18001073          	csrw	satp,zero
+    8000101c:	68001073          	csrw	hgatp,zero
+    80001020:	28001073          	csrw	vsatp,zero
+    80001024:	60001073          	csrw	hstatus,zero
+    80001028:	20001073          	csrw	vsstatus,zero
+    8000102c:	74446073          	csrsi	mnstatus,8
+    80001030:	00100293          	li	t0,1
+    80001034:	02a29293          	slli	t0,t0,0x2a
+    80001038:	3002b073          	csrc	mstatus,t0
+    8000103c:	fff00293          	li	t0,-1
+    80001040:	3b029073          	csrw	pmpaddr0,t0
+    80001044:	01f00293          	li	t0,31
+    80001048:	3a029073          	csrw	pmpcfg0,t0
+    8000104c:	00100293          	li	t0,1
+    80001050:	30629073          	csrw	mcounteren,t0
+    80001054:	60629073          	csrw	hcounteren,t0
+    80001058:	10629073          	csrw	scounteren,t0
+    8000105c:	60000293          	li	t0,1536
+    80001060:	3002a073          	csrs	mstatus,t0
+    80001064:	2002a073          	csrs	vsstatus,t0
+    80001068:	000082b7          	lui	t0,0x8
+    8000106c:	0012829b          	addiw	t0,t0,1 # 8001 <Y_STRIDE+0x1>
+    80001070:	01029293          	slli	t0,t0,0x10
+    80001074:	00080337          	lui	t1,0x80
+    80001078:	01b3031b          	addiw	t1,t1,27 # 8001b <Y_STRIDE+0x7801b>
+    8000107c:	00c31313          	slli	t1,t1,0xc
+    80001080:	0002b023          	sd	zero,0(t0)
+    80001084:	00828293          	addi	t0,t0,8
+    80001088:	fe62ece3          	bltu	t0,t1,80001080 <main+0x80>
+    8000108c:	000022b7          	lui	t0,0x2
+    80001090:	0012829b          	addiw	t0,t0,1 # 2001 <CSR_CYCLE+0x1401>
+    80001094:	01229293          	slli	t0,t0,0x12
+    80001098:	00040337          	lui	t1,0x40
+    8000109c:	02d3031b          	addiw	t1,t1,45 # 4002d <Y_STRIDE+0x3802d>
+    800010a0:	00d31313          	slli	t1,t1,0xd
+    800010a4:	0002b023          	sd	zero,0(t0)
+    800010a8:	00828293          	addi	t0,t0,8
+    800010ac:	fe62ece3          	bltu	t0,t1,800010a4 <main+0xa4>
+    800010b0:	000042b7          	lui	t0,0x4
+    800010b4:	0012829b          	addiw	t0,t0,1 # 4001 <CSR_CYCLE+0x3401>
+    800010b8:	01129293          	slli	t0,t0,0x11
+    800010bc:	00010337          	lui	t1,0x10
+    800010c0:	0053031b          	addiw	t1,t1,5 # 10005 <Y_STRIDE+0x8005>
+    800010c4:	00f31313          	slli	t1,t1,0xf
+    800010c8:	0002b023          	sd	zero,0(t0)
+    800010cc:	00828293          	addi	t0,t0,8
+    800010d0:	fe62ece3          	bltu	t0,t1,800010c8 <main+0xc8>
+    800010d4:	000082b7          	lui	t0,0x8
+    800010d8:	0072829b          	addiw	t0,t0,7 # 8007 <Y_STRIDE+0x7>
+    800010dc:	01029293          	slli	t0,t0,0x10
+    800010e0:	00004337          	lui	t1,0x4
+    800010e4:	0053031b          	addiw	t1,t1,5 # 4005 <CSR_CYCLE+0x3405>
+    800010e8:	01131313          	slli	t1,t1,0x11
+    800010ec:	0002b023          	sd	zero,0(t0)
+    800010f0:	00828293          	addi	t0,t0,8
+    800010f4:	fe62ece3          	bltu	t0,t1,800010ec <main+0xec>
+    800010f8:	000082b7          	lui	t0,0x8
+    800010fc:	0012829b          	addiw	t0,t0,1 # 8001 <Y_STRIDE+0x1>
+    80001100:	01029293          	slli	t0,t0,0x10
+    80001104:	20000337          	lui	t1,0x20000
+    80001108:	0df3031b          	addiw	t1,t1,223 # 200000df <EVICT_OFF+0x1ff000df>
+    8000110c:	0062b823          	sd	t1,16(t0)
+    80001110:	20005337          	lui	t1,0x20005
+    80001114:	4013031b          	addiw	t1,t1,1025 # 20005401 <EVICT_OFF+0x1ff05401>
+    80001118:	0062bc23          	sd	t1,24(t0)
+    8000111c:	000202b7          	lui	t0,0x20
+    80001120:	0052829b          	addiw	t0,t0,5 # 20005 <Y_STRIDE+0x18005>
+    80001124:	00e29293          	slli	t0,t0,0xe
+    80001128:	20000337          	lui	t1,0x20000
+    8000112c:	0cf3031b          	addiw	t1,t1,207 # 200000cf <EVICT_OFF+0x1ff000cf>
+    80001130:	0062b823          	sd	t1,16(t0)
+    80001134:	20006337          	lui	t1,0x20006
+    80001138:	c013031b          	addiw	t1,t1,-1023 # 20005c01 <EVICT_OFF+0x1ff05c01>
+    8000113c:	0062bc23          	sd	t1,24(t0)
+    80001140:	000802b7          	lui	t0,0x80
+    80001144:	0152829b          	addiw	t0,t0,21 # 80015 <Y_STRIDE+0x78015>
+    80001148:	00c29293          	slli	t0,t0,0xc
+    8000114c:	20006337          	lui	t1,0x20006
+    80001150:	8013031b          	addiw	t1,t1,-2047 # 20005801 <EVICT_OFF+0x1ff05801>
+    80001154:	0062b023          	sd	t1,0(t0)
+    80001158:	20006337          	lui	t1,0x20006
+    8000115c:	4013031b          	addiw	t1,t1,1025 # 20006401 <EVICT_OFF+0x1ff06401>
+    80001160:	0862b023          	sd	t1,128(t0)
+    80001164:	000802b7          	lui	t0,0x80
+    80001168:	0172829b          	addiw	t0,t0,23 # 80017 <Y_STRIDE+0x78017>
+    8000116c:	00c29293          	slli	t0,t0,0xc
+    80001170:	20006337          	lui	t1,0x20006
+    80001174:	0013031b          	addiw	t1,t1,1 # 20006001 <EVICT_OFF+0x1ff06001>
+    80001178:	0062b023          	sd	t1,0(t0)
+    8000117c:	20007337          	lui	t1,0x20007
+    80001180:	8013031b          	addiw	t1,t1,-2047 # 20006801 <EVICT_OFF+0x1ff06801>
+    80001184:	0862b023          	sd	t1,128(t0)
+    80001188:	000102b7          	lui	t0,0x10
+    8000118c:	0032829b          	addiw	t0,t0,3 # 10003 <Y_STRIDE+0x8003>
+    80001190:	00f29293          	slli	t0,t0,0xf
+    80001194:	00040337          	lui	t1,0x40
+    80001198:	00b3031b          	addiw	t1,t1,11 # 4000b <Y_STRIDE+0x3800b>
+    8000119c:	00d31313          	slli	t1,t1,0xd
+    800011a0:	000c03b7          	lui	t2,0xc0
+    800011a4:	00080e37          	lui	t3,0x80
+    800011a8:	020e0e1b          	addiw	t3,t3,32 # 80020 <Y_STRIDE+0x78020>
+    800011ac:	00000e93          	li	t4,0
+    800011b0:	00800f13          	li	t5,8
+    800011b4:	00400513          	li	a0,4
+    800011b8:	00a39613          	slli	a2,t2,0xa
+    800011bc:	0cf66613          	ori	a2,a2,207
+    800011c0:	00c2b023          	sd	a2,0(t0)
+    800011c4:	00ae1613          	slli	a2,t3,0xa
+    800011c8:	0df00f93          	li	t6,223
+    800011cc:	00ae9463          	bne	t4,a0,800011d4 <main+0x1d4>
+    800011d0:	0d900f93          	li	t6,217
+    800011d4:	01f66633          	or	a2,a2,t6
+    800011d8:	00c33023          	sd	a2,0(t1)
+    800011dc:	00828293          	addi	t0,t0,8
+    800011e0:	00830313          	addi	t1,t1,8
+    800011e4:	00138393          	addi	t2,t2,1 # c0001 <Y_WAVE_STEP+0x30001>
+    800011e8:	001e0e13          	addi	t3,t3,1
+    800011ec:	001e8e93          	addi	t4,t4,1
+    800011f0:	fdeee4e3          	bltu	t4,t5,800011b8 <main+0x1b8>
+    800011f4:	000802b7          	lui	t0,0x80
+    800011f8:	0152829b          	addiw	t0,t0,21 # 80015 <Y_STRIDE+0x78015>
+    800011fc:	00c29293          	slli	t0,t0,0xc
+    80001200:	00828293          	addi	t0,t0,8
+    80001204:	00080337          	lui	t1,0x80
+    80001208:	0173031b          	addiw	t1,t1,23 # 80017 <Y_STRIDE+0x78017>
+    8000120c:	00c31313          	slli	t1,t1,0xc
+    80001210:	00830313          	addi	t1,t1,8
+    80001214:	000023b7          	lui	t2,0x2
+    80001218:	0013839b          	addiw	t2,t2,1 # 2001 <CSR_CYCLE+0x1401>
+    8000121c:	01239393          	slli	t2,t2,0x12
+    80001220:	00008e37          	lui	t3,0x8
+    80001224:	005e0e1b          	addiw	t3,t3,5 # 8005 <Y_STRIDE+0x5>
+    80001228:	010e1e13          	slli	t3,t3,0x10
+    8000122c:	000c0eb7          	lui	t4,0xc0
+    80001230:	200e8e9b          	addiw	t4,t4,512 # c0200 <Y_WAVE_STEP+0x30200>
+    80001234:	00080f37          	lui	t5,0x80
+    80001238:	060f0f1b          	addiw	t5,t5,96 # 80060 <Y_STRIDE+0x78060>
+    8000123c:	00a00f93          	li	t6,10
+    80001240:	00c3d613          	srli	a2,t2,0xc
+    80001244:	00a61613          	slli	a2,a2,0xa
+    80001248:	00166613          	ori	a2,a2,1
+    8000124c:	00c2b023          	sd	a2,0(t0)
+    80001250:	00ce5613          	srli	a2,t3,0xc
+    80001254:	00a61613          	slli	a2,a2,0xa
+    80001258:	00166613          	ori	a2,a2,1
+    8000125c:	00c33023          	sd	a2,0(t1)
+    80001260:	00af1613          	slli	a2,t5,0xa
+    80001264:	0df66613          	ori	a2,a2,223
+    80001268:	00c3b023          	sd	a2,0(t2)
+    8000126c:	00ae9613          	slli	a2,t4,0xa
+    80001270:	0cf66613          	ori	a2,a2,207
+    80001274:	00ce3023          	sd	a2,0(t3)
+    80001278:	00828293          	addi	t0,t0,8
+    8000127c:	00830313          	addi	t1,t1,8
+    80001280:	000016b7          	lui	a3,0x1
+    80001284:	00d383b3          	add	t2,t2,a3
+    80001288:	00de0e33          	add	t3,t3,a3
+    8000128c:	20000693          	li	a3,512
+    80001290:	00de8eb3          	add	t4,t4,a3
+    80001294:	001f0f13          	addi	t5,t5,1
+    80001298:	ffff8f93          	addi	t6,t6,-1
+    8000129c:	fa0f92e3          	bnez	t6,80001240 <main+0x240>
+    800012a0:	000402b7          	lui	t0,0x40
+    800012a4:	00d2829b          	addiw	t0,t0,13 # 4000d <Y_STRIDE+0x3800d>
+    800012a8:	00d29293          	slli	t0,t0,0xd
+    800012ac:	04028293          	addi	t0,t0,64
+    800012b0:	00080337          	lui	t1,0x80
+    800012b4:	0193031b          	addiw	t1,t1,25 # 80019 <Y_STRIDE+0x78019>
+    800012b8:	00c31313          	slli	t1,t1,0xc
+    800012bc:	04030313          	addi	t1,t1,64
+    800012c0:	000c23b7          	lui	t2,0xc2
+    800012c4:	0083839b          	addiw	t2,t2,8 # c2008 <Y_WAVE_STEP+0x32008>
+    800012c8:	00080e37          	lui	t3,0x80
+    800012cc:	070e0e1b          	addiw	t3,t3,112 # 80070 <Y_STRIDE+0x78070>
+    800012d0:	03000e93          	li	t4,48
+    800012d4:	0df00f93          	li	t6,223
+    800012d8:	00a39613          	slli	a2,t2,0xa
+    800012dc:	0cf66613          	ori	a2,a2,207
+    800012e0:	00c2b023          	sd	a2,0(t0)
+    800012e4:	00ae1613          	slli	a2,t3,0xa
+    800012e8:	01f66633          	or	a2,a2,t6
+    800012ec:	00c33023          	sd	a2,0(t1)
+    800012f0:	04028293          	addi	t0,t0,64
+    800012f4:	04030313          	addi	t1,t1,64
+    800012f8:	00838393          	addi	t2,t2,8
+    800012fc:	001e0e13          	addi	t3,t3,1
+    80001300:	fffe8e93          	addi	t4,t4,-1
+    80001304:	fc0e9ae3          	bnez	t4,800012d8 <main+0x2d8>
+    80001308:	fff0029b          	addiw	t0,zero,-1
+    8000130c:	02c29293          	slli	t0,t0,0x2c
+    80001310:	00128293          	addi	t0,t0,1
+    80001314:	01329293          	slli	t0,t0,0x13
+    80001318:	01028293          	addi	t0,t0,16
+    8000131c:	68029073          	csrw	hgatp,t0
+    80001320:	fff0029b          	addiw	t0,zero,-1
+    80001324:	02c29293          	slli	t0,t0,0x2c
+    80001328:	00128293          	addi	t0,t0,1
+    8000132c:	01329293          	slli	t0,t0,0x13
+    80001330:	01428293          	addi	t0,t0,20
+    80001334:	28029073          	csrw	vsatp,t0
+    80001338:	12000073          	sfence.vma
+    8000133c:	22000073          	.word	0x22000073
+    80001340:	62000073          	.word	0x62000073
+    80001344:	0330000f          	fence	rw,rw
+    80001348:	00000413          	li	s0,0
+    8000134c:	00300a1b          	addiw	s4,zero,3
+    80001350:	01ea1a13          	slli	s4,s4,0x1e
+    80001354:	40600c37          	lui	s8,0x40600
+    80001358:	004c0c1b          	addiw	s8,s8,4 # 40600004 <UART_TX>
+    8000135c:	00001cb7          	lui	s9,0x1
+    80001360:	00000d13          	li	s10,0
+    80001364:	00000d93          	li	s11,0
+    80001368:	000022b7          	lui	t0,0x2
+    8000136c:	8002829b          	addiw	t0,t0,-2048 # 1800 <CSR_CYCLE+0xc00>
+    80001370:	3002b073          	csrc	mstatus,t0
+    80001374:	000012b7          	lui	t0,0x1
+    80001378:	8002829b          	addiw	t0,t0,-2048 # 800 <CSR_MNSTATUS+0xbc>
+    8000137c:	3002a073          	csrs	mstatus,t0
+    80001380:	0010029b          	addiw	t0,zero,1
+    80001384:	02729293          	slli	t0,t0,0x27
+    80001388:	3002a073          	csrs	mstatus,t0
+    8000138c:	00000297          	auipc	t0,0x0
+    80001390:	03428293          	addi	t0,t0,52 # 800013c0 <vs_warmup>
+    80001394:	34129073          	csrw	mepc,t0
+    80001398:	30200073          	mret
+    8000139c:	00000013          	nop
+    800013a0:	00000013          	nop
+    800013a4:	00000013          	nop
+    800013a8:	00000013          	nop
+    800013ac:	00000013          	nop
+    800013b0:	00000013          	nop
+    800013b4:	00000013          	nop
+    800013b8:	00000013          	nop
+    800013bc:	00000013          	nop
+
+00000000800013c0 <vs_warmup>:
+    800013c0:	000a0293          	mv	t0,s4
+    800013c4:	00800313          	li	t1,8
+    800013c8:	0002b383          	ld	t2,0(t0)
+    800013cc:	019282b3          	add	t0,t0,s9
+    800013d0:	fff30313          	addi	t1,t1,-1
+    800013d4:	fe031ae3          	bnez	t1,800013c8 <vs_warmup+0x8>
+    800013d8:	00800513          	li	a0,8
+    800013dc:	0c8572d7          	vsetvli	t0,a0,e16,m1,ta,ma
+    800013e0:	00100d93          	li	s11,1
+    800013e4:	6010029b          	addiw	t0,zero,1537
+    800013e8:	01529293          	slli	t0,t0,0x15
+    800013ec:	00a00313          	li	t1,10
+    800013f0:	002003b7          	lui	t2,0x200
+    800013f4:	00005e37          	lui	t3,0x5
+    800013f8:	5aae0e1b          	addiw	t3,t3,1450 # 55aa <CSR_CYCLE+0x49aa>
+    800013fc:	01c2b023          	sd	t3,0(t0)
+    80001400:	007282b3          	add	t0,t0,t2
+    80001404:	fff30313          	addi	t1,t1,-1
+    80001408:	fe031ae3          	bnez	t1,800013fc <vs_warmup+0x3c>
+    8000140c:	000402b7          	lui	t0,0x40
+    80001410:	08b2829b          	addiw	t0,t0,139 # 4008b <Y_STRIDE+0x3808b>
+    80001414:	00d29293          	slli	t0,t0,0xd
+    80001418:	00010eb7          	lui	t4,0x10
+    8000141c:	023e8e9b          	addiw	t4,t4,35 # 10023 <Y_STRIDE+0x8023>
+    80001420:	00fe9e93          	slli	t4,t4,0xf
+    80001424:	00c00313          	li	t1,12
+    80001428:	000103b7          	lui	t2,0x10
+    8000142c:	01c2b023          	sd	t3,0(t0)
+    80001430:	01ceb023          	sd	t3,0(t4)
+    80001434:	007282b3          	add	t0,t0,t2
+    80001438:	007e8eb3          	add	t4,t4,t2
+    8000143c:	fff30313          	addi	t1,t1,-1
+    80001440:	fe0316e3          	bnez	t1,8000142c <vs_warmup+0x6c>
+    80001444:	000802b7          	lui	t0,0x80
+    80001448:	1192829b          	addiw	t0,t0,281 # 80119 <Y_STRIDE+0x78119>
+    8000144c:	00c29293          	slli	t0,t0,0xc
+    80001450:	00040eb7          	lui	t4,0x40
+    80001454:	08de8e9b          	addiw	t4,t4,141 # 4008d <Y_STRIDE+0x3808d>
+    80001458:	00de9e93          	slli	t4,t4,0xd
+    8000145c:	00c00313          	li	t1,12
+    80001460:	000103b7          	lui	t2,0x10
+    80001464:	01c2b023          	sd	t3,0(t0)
+    80001468:	01ceb023          	sd	t3,0(t4)
+    8000146c:	007282b3          	add	t0,t0,t2
+    80001470:	007e8eb3          	add	t4,t4,t2
+    80001474:	fff30313          	addi	t1,t1,-1
+    80001478:	fe0316e3          	bnez	t1,80001464 <vs_warmup+0xa4>
+    8000147c:	00018ab7          	lui	s5,0x18
+    80001480:	401a8a9b          	addiw	s5,s5,1025 # 18401 <Y_STRIDE+0x10401>
+    80001484:	00fa9a93          	slli	s5,s5,0xf
+    80001488:	0000cb37          	lui	s6,0xc
+    8000148c:	201b0b1b          	addiw	s6,s6,513 # c201 <Y_STRIDE+0x4201>
+    80001490:	010b1b13          	slli	s6,s6,0x10
+    80001494:	00018bb7          	lui	s7,0x18
+    80001498:	403b8b9b          	addiw	s7,s7,1027 # 18403 <Y_STRIDE+0x10403>
+    8000149c:	00fb9b93          	slli	s7,s7,0xf
+    800014a0:	00006537          	lui	a0,0x6
+    800014a4:	1015051b          	addiw	a0,a0,257 # 6101 <CSR_CYCLE+0x5501>
+    800014a8:	01151513          	slli	a0,a0,0x11
+    800014ac:	000185b7          	lui	a1,0x18
+    800014b0:	4055859b          	addiw	a1,a1,1029 # 18405 <Y_STRIDE+0x10405>
+    800014b4:	00f59593          	slli	a1,a1,0xf
+    800014b8:	0000c637          	lui	a2,0xc
+    800014bc:	2036061b          	addiw	a2,a2,515 # c203 <Y_STRIDE+0x4203>
+    800014c0:	01061613          	slli	a2,a2,0x10
+    800014c4:	000186b7          	lui	a3,0x18
+    800014c8:	4076869b          	addiw	a3,a3,1031 # 18407 <Y_STRIDE+0x10407>
+    800014cc:	00f69693          	slli	a3,a3,0xf
+    800014d0:	00003737          	lui	a4,0x3
+    800014d4:	0817071b          	addiw	a4,a4,129 # 3081 <CSR_CYCLE+0x2481>
+    800014d8:	01271713          	slli	a4,a4,0x12
+    800014dc:	000187b7          	lui	a5,0x18
+    800014e0:	4097879b          	addiw	a5,a5,1033 # 18409 <Y_STRIDE+0x10409>
+    800014e4:	00f79793          	slli	a5,a5,0xf
+    800014e8:	0000c837          	lui	a6,0xc
+    800014ec:	2058081b          	addiw	a6,a6,517 # c205 <Y_STRIDE+0x4205>
+    800014f0:	01081813          	slli	a6,a6,0x10
+    800014f4:	000188b7          	lui	a7,0x18
+    800014f8:	40b8889b          	addiw	a7,a7,1035 # 1840b <Y_STRIDE+0x1040b>
+    800014fc:	00f89893          	slli	a7,a7,0xf
+    80001500:	000062b7          	lui	t0,0x6
+    80001504:	1032829b          	addiw	t0,t0,259 # 6103 <CSR_CYCLE+0x5503>
+    80001508:	01129293          	slli	t0,t0,0x11
+    8000150c:	00018337          	lui	t1,0x18
+    80001510:	40d3031b          	addiw	t1,t1,1037 # 1840d <Y_STRIDE+0x1040d>
+    80001514:	00f31313          	slli	t1,t1,0xf
+    80001518:	0000c3b7          	lui	t2,0xc
+    8000151c:	2073839b          	addiw	t2,t2,519 # c207 <Y_STRIDE+0x4207>
+    80001520:	01039393          	slli	t2,t2,0x10
+    80001524:	00018e37          	lui	t3,0x18
+    80001528:	40fe0e1b          	addiw	t3,t3,1039 # 1840f <Y_STRIDE+0x1040f>
+    8000152c:	00fe1e13          	slli	t3,t3,0xf
+    80001530:	00002eb7          	lui	t4,0x2
+    80001534:	841e8e9b          	addiw	t4,t4,-1983 # 1841 <CSR_CYCLE+0xc41>
+    80001538:	013e9e93          	slli	t4,t4,0x13
+    8000153c:	00018937          	lui	s2,0x18
+    80001540:	4119091b          	addiw	s2,s2,1041 # 18411 <Y_STRIDE+0x10411>
+    80001544:	00f91913          	slli	s2,s2,0xf
+    80001548:	0000c9b7          	lui	s3,0xc
+    8000154c:	2099899b          	addiw	s3,s3,521 # c209 <Y_STRIDE+0x4209>
+    80001550:	01099993          	slli	s3,s3,0x10
+    80001554:	000904b7          	lui	s1,0x90
+    80001558:	00300f13          	li	t5,3
+    8000155c:	0330000f          	fence	rw,rw
+    80001560:	c0002073          	rdcycle	zero
+    80001564:	00000013          	nop
+    80001568:	00000013          	nop
+    8000156c:	00000013          	nop
+    80001570:	00000013          	nop
+    80001574:	00000013          	nop
+    80001578:	00000013          	nop
+    8000157c:	00000013          	nop
+
+0000000080001580 <vs_trigger>:
+    80001580:	039f0f33          	mul	t5,t5,s9
+    80001584:	039f0f33          	mul	t5,t5,s9
+    80001588:	039f0f33          	mul	t5,t5,s9
+    8000158c:	039f0f33          	mul	t5,t5,s9
+    80001590:	039f0f33          	mul	t5,t5,s9
+    80001594:	039f0f33          	mul	t5,t5,s9
+    80001598:	039f0f33          	mul	t5,t5,s9
+    8000159c:	039f0f33          	mul	t5,t5,s9
+    800015a0:	039f0f33          	mul	t5,t5,s9
+    800015a4:	039f0f33          	mul	t5,t5,s9
+    800015a8:	039f0f33          	mul	t5,t5,s9
+    800015ac:	039f0f33          	mul	t5,t5,s9
+    800015b0:	01ef4fb3          	xor	t6,t5,t5
+    800015b4:	01fa0fb3          	add	t6,s4,t6
+
+00000000800015b8 <target_vld_head>:
+    800015b8:	0b9fd207          	vlse16.v	v4,(t6),s9
+    800015bc:	00000073          	ecall
+
+00000000800015c0 <uart_ch>:
+    800015c0:	00ac2023          	sw	a0,0(s8)
+    800015c4:	00008067          	ret
+
+00000000800015c8 <uart_hex64>:
+    800015c8:	00008f93          	mv	t6,ra
+    800015cc:	03c00f13          	li	t5,60
+    800015d0:	01e5d533          	srl	a0,a1,t5
+    800015d4:	00f57513          	andi	a0,a0,15
+    800015d8:	00a00e93          	li	t4,10
+    800015dc:	01d56663          	bltu	a0,t4,800015e8 <uart_hex64+0x20>
+    800015e0:	05750513          	addi	a0,a0,87
+    800015e4:	0080006f          	j	800015ec <uart_hex64+0x24>
+    800015e8:	03050513          	addi	a0,a0,48
+    800015ec:	fd5ff0ef          	jal	800015c0 <uart_ch>
+    800015f0:	ffcf0f13          	addi	t5,t5,-4
+    800015f4:	fc0f5ee3          	bgez	t5,800015d0 <uart_hex64+0x8>
+    800015f8:	000f8093          	mv	ra,t6
+    800015fc:	00008067          	ret
+
+Disassembly of section .trap:
+
+0000000080002000 <m_trap>:
+    80002000:	0a0d8a63          	beqz	s11,800020b4 <warmup_trap>
+    80002004:	342022f3          	csrr	t0,mcause
+    80002008:	34302373          	csrr	t1,mtval
+    8000200c:	34b023f3          	csrr	t2,mtval2
+    80002010:	34102e73          	csrr	t3,mepc
+
+0000000080002014 <trigger_trap>:
+    80002014:	00028913          	mv	s2,t0
+    80002018:	00030a13          	mv	s4,t1
+    8000201c:	00038a93          	mv	s5,t2
+    80002020:	000e0b13          	mv	s6,t3
+    80002024:	04300513          	li	a0,67
+    80002028:	d98ff0ef          	jal	800015c0 <uart_ch>
+    8000202c:	03d00513          	li	a0,61
+    80002030:	d90ff0ef          	jal	800015c0 <uart_ch>
+    80002034:	00090593          	mv	a1,s2
+    80002038:	d90ff0ef          	jal	800015c8 <uart_hex64>
+    8000203c:	02000513          	li	a0,32
+    80002040:	d80ff0ef          	jal	800015c0 <uart_ch>
+    80002044:	05600513          	li	a0,86
+    80002048:	d78ff0ef          	jal	800015c0 <uart_ch>
+    8000204c:	03d00513          	li	a0,61
+    80002050:	d70ff0ef          	jal	800015c0 <uart_ch>
+    80002054:	000a0593          	mv	a1,s4
+    80002058:	d70ff0ef          	jal	800015c8 <uart_hex64>
+    8000205c:	02000513          	li	a0,32
+    80002060:	d60ff0ef          	jal	800015c0 <uart_ch>
+    80002064:	04700513          	li	a0,71
+    80002068:	d58ff0ef          	jal	800015c0 <uart_ch>
+    8000206c:	03d00513          	li	a0,61
+    80002070:	d50ff0ef          	jal	800015c0 <uart_ch>
+    80002074:	000a8593          	mv	a1,s5
+    80002078:	d50ff0ef          	jal	800015c8 <uart_hex64>
+    8000207c:	02000513          	li	a0,32
+    80002080:	d40ff0ef          	jal	800015c0 <uart_ch>
+    80002084:	05700513          	li	a0,87
+    80002088:	d38ff0ef          	jal	800015c0 <uart_ch>
+    8000208c:	03d00513          	li	a0,61
+    80002090:	d30ff0ef          	jal	800015c0 <uart_ch>
+    80002094:	00040593          	mv	a1,s0
+    80002098:	d30ff0ef          	jal	800015c8 <uart_hex64>
+    8000209c:	00a00513          	li	a0,10
+    800020a0:	d20ff0ef          	jal	800015c0 <uart_ch>
+    800020a4:	01500293          	li	t0,21
+    800020a8:	06591663          	bne	s2,t0,80002114 <fail_bad_cause>
+
+00000000800020ac <pass_gpf_trapped>:
+    800020ac:	00000513          	li	a0,0
+    800020b0:	0000006b          	.word	0x0000006b
+
+00000000800020b4 <warmup_trap>:
+    800020b4:	34202f73          	csrr	t5,mcause
+    800020b8:	01500f93          	li	t6,21
+    800020bc:	01ff1c63          	bne	t5,t6,800020d4 <fail_warmup_cause>
+    800020c0:	00140413          	addi	s0,s0,1
+    800020c4:	34102f73          	csrr	t5,mepc
+    800020c8:	004f0f13          	addi	t5,t5,4
+    800020cc:	341f1073          	csrw	mepc,t5
+    800020d0:	30200073          	mret
+
+00000000800020d4 <fail_warmup_cause>:
+    800020d4:	000f0913          	mv	s2,t5
+    800020d8:	34302a73          	csrr	s4,mtval
+    800020dc:	02100513          	li	a0,33
+    800020e0:	ce0ff0ef          	jal	800015c0 <uart_ch>
+    800020e4:	05700513          	li	a0,87
+    800020e8:	cd8ff0ef          	jal	800015c0 <uart_ch>
+    800020ec:	00090593          	mv	a1,s2
+    800020f0:	cd8ff0ef          	jal	800015c8 <uart_hex64>
+    800020f4:	02000513          	li	a0,32
+    800020f8:	cc8ff0ef          	jal	800015c0 <uart_ch>
+    800020fc:	000a0593          	mv	a1,s4
+    80002100:	cc8ff0ef          	jal	800015c8 <uart_hex64>
+    80002104:	00a00513          	li	a0,10
+    80002108:	cb8ff0ef          	jal	800015c0 <uart_ch>
+    8000210c:	00100513          	li	a0,1
+    80002110:	0000006b          	.word	0x0000006b
+
+0000000080002114 <fail_bad_cause>:
+    80002114:	00200513          	li	a0,2
+    80002118:	0000006b          	.word	0x0000006b
+    8000211c:	00000013          	nop
+    80002120:	00000013          	nop
+    80002124:	00000013          	nop
+    80002128:	00000013          	nop
+    8000212c:	00000013          	nop
+    80002130:	00000013          	nop
+    80002134:	00000013          	nop
+    80002138:	00000013          	nop
+    8000213c:	00000013          	nop

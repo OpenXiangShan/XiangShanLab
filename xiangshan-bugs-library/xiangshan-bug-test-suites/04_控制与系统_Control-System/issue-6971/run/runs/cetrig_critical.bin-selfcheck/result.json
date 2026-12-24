@@ -1,0 +1,191 @@
+{
+  "_run_dir": "run/runs/cetrig_critical.bin-selfcheck",
+  "assertions": [],
+  "base_outcome": "limit",
+  "command": [
+    "artifacts/emulator/emu-1fd6f257469ba99a00004595c92a3e5d482e9619-KunminghuV2Config",
+    "-i",
+    "case/programs/bin/cetrig_critical.bin",
+    "--no-diff",
+    "--ram-size=256MB",
+    "-C",
+    "50000",
+    "--dump-wave-full",
+    "--wave-path=run/wave_full/cetrig_critical.bin-selfcheck.vcd",
+    "--enable-jtag",
+    "--remote-jtag-port",
+    "23334"
+  ],
+  "diffs": [],
+  "duration_seconds": 286.0,
+  "emu": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "L680: === 2026-12-18T11:17:36+08:00 make config=KunminghuV2Config threads=16 trace=1 difftest=1 chisel=1 jobs=8 ldflags=-static",
+      "L684: --target-dir build/rtl --config KunminghuV2Config --issue E.b --firtool-opt \"--repl-seq-mem --repl-seq-mem-file=SimTop.sv.conf\"",
+      "L685: --num-cores 1 --with-chiseldb --target systemverilog --enable-difftest --full-stacktrace",
+      "L3152: === 2026-12-18T12:00:08+08:00 make complete",
+      "L3153: ### 2026-12-18T12:00:10+08:00 unshare/make rc=0 timeout=False"
+    ],
+    "commit_verified": true,
+    "config": "KunminghuV2Config",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_source": "issue description Environment explicitly gives Configuration: KunminghuV2Config and one active hart; build log records --config KunminghuV2Config and --num-cores 1",
+    "config_verified": true,
+    "cores": "1",
+    "dirty": false,
+    "embedded_commit": "1fd6f25746",
+    "embedded_commit_marker": "Core  0's Commit SHA is: 1fd6f25746, dirty: 0",
+    "hash_matches_recorded": true,
+    "marker_status": "matched",
+    "observed_commit": "1fd6f25746",
+    "observed_config": "KunminghuV2Config",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-1fd6f257469ba99a00004595c92a3e5d482e9619-KunminghuV2Config",
+    "required_commit": "1fd6f257469ba99a00004595c92a3e5d482e9619",
+    "required_config": "KunminghuV2Config",
+    "required_cores": "1",
+    "sha": "1fd6f257469ba99a00004595c92a3e5d482e9619",
+    "sha256": "8a1e9e10d79aa45270c852d5d6f9777ac1b9f83169599edd07fda40d634b19e0",
+    "size_bytes": 295657344,
+    "status": "matched",
+    "target": "emu-1fd6f257469ba99a00004595c92a3e5d482e9619-KunminghuV2Config"
+  },
+  "env": {},
+  "events": [
+    {
+      "line": 7,
+      "text": "RESULT: dcsr=00000000400801C3 dpc=0000000080000060 mstatus=0000040A00000000 mnstatus=0000000000001800 mepc=0000000080007A00 mcause=0000000000000005 mtval=0000000000000055 state=OK"
+    },
+    {
+      "line": 8,
+      "text": "CRIT_ENTRY"
+    },
+    {
+      "line": 9,
+      "text": "BEFORE_CLEAR"
+    },
+    {
+      "line": 27921,
+      "text": "Core  0's Commit SHA is: 1fd6f25746, dirty: 0"
+    },
+    {
+      "line": 27924,
+      "text": "Core 0: EXCEEDING CYCLE/INSTR LIMIT"
+    },
+    {
+      "line": 27925,
+      "text": "Core-0 instrCnt = 14,012, cycleCnt = 50,000, IPC = 0.280240"
+    }
+  ],
+  "exit_code": 0,
+  "jtag_driver": {
+    "command": [
+      "python3",
+      "case/programs/src/jtag_driver.py",
+      "--port",
+      "23334",
+      "--emu-log",
+      "run/runs/cetrig_critical.bin-selfcheck/emu.log"
+    ],
+    "note": "JTAG remote bitbang driver: wait BOOT, activate DM, write PROGBUF trampoline, haltreq session 1 to set dcsr.CETRIG=1 and dpc=m_resume, resume, wait halting at critical-error Debug Mode after TRIGGER, then postexec debug_session2; keep JTAG alive until the cycle-limit terminal marker."
+  },
+  "kind": "selfcheck",
+  "log": "run/runs/cetrig_critical.bin-selfcheck/emu.log",
+  "metrics": {
+    "cycleCnt": 50000,
+    "instrCnt": 14012,
+    "terminal_event": "EXCEEDING CYCLE/INSTR LIMIT",
+    "terminal_pc_is_stable_signature": false,
+    "terminal_pc_note": "JTAG remote-bitbang 驱动由主机墙钟轮询/等待驱动，Debug 会话与 postexec 到达的 RTL 周期随主机速度略有偏移；因此 50,000 周期上限处的终端 PC 会落在 UART putc 辅助例程的不同指令上（原始运行 0x800000b8，隔离复跑 0x800000b0，instrCnt 14012 vs 14016）。实质结果（RESULT state=OK、CRIT_ENTRY、BEFORE_CLEAR、无 AFTER_CLEAR/DRET、cycleCnt=50000 的 EXCEEDING CYCLE/INSTR LIMIT）保持不变，故终端 PC 不作为稳定复跑签名，原始观测记录保留。",
+    "terminal_pc_observed_original": "0x800000b8"
+  },
+  "model": "selfcheck",
+  "origin": "constructed",
+  "outcome": "limit",
+  "program": "case/programs/bin/cetrig_critical.bin",
+  "reference": null,
+  "selfcheck": {
+    "expected": {
+      "forbidden_regexes": [
+        "^(?:AFTER_CLEAR|DRET_ATTEMPT|DRET_OK|MTRAP|HIT BAD TRAP|HIT GOOD TRAP|S1_BAD)$"
+      ],
+      "outcomes": [
+        "limit"
+      ],
+      "regexes": [
+        "^RESULT: .* state=OK$"
+      ],
+      "selfcheck_mismatch": false
+    },
+    "expected_mismatch": false,
+    "matches_expected": true,
+    "observed": {
+      "forbidden_hits": [],
+      "matched_regexes": [
+        "^RESULT: .* state=OK$"
+      ],
+      "missing_regexes": [],
+      "outcome": "limit"
+    }
+  },
+  "startup_error": false,
+  "timed_out": false,
+  "timeout_seconds": 900.0,
+  "timing_variance": {
+    "cycleCnt": 50000,
+    "isolated_rerun_instrCnt": 14016,
+    "isolated_rerun_terminal_pc": "0x800000b0",
+    "note": "JTAG remote-bitbang 驱动由主机墙钟轮询/等待驱动，Debug 会话与 postexec 到达的 RTL 周期随主机速度略有偏移；因此 50,000 周期上限处的终端 PC 会落在 UART putc 辅助例程的不同指令上（原始运行 0x800000b8，隔离复跑 0x800000b0，instrCnt 14012 vs 14016）。实质结果（RESULT state=OK、CRIT_ENTRY、BEFORE_CLEAR、无 AFTER_CLEAR/DRET、cycleCnt=50000 的 EXCEEDING CYCLE/INSTR LIMIT）保持不变，故终端 PC 不作为稳定复跑签名，原始观测记录保留。",
+    "original_instrCnt": 14012,
+    "original_terminal_pc": "0x800000b8",
+    "terminal_pc_is_stable_signature": false
+  },
+  "verified_embedded_commit": "1fd6f25746",
+  "verified_sha256": "8a1e9e10d79aa45270c852d5d6f9777ac1b9f83169599edd07fda40d634b19e0",
+  "wave": {
+    "full": {
+      "bytes": 9433747539,
+      "capture_command": [
+        "artifacts/emulator/emu-1fd6f257469ba99a00004595c92a3e5d482e9619-KunminghuV2Config",
+        "-i",
+        "case/programs/bin/cetrig_critical.bin",
+        "--no-diff",
+        "--ram-size=256MB",
+        "-C",
+        "50000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/cetrig_critical.bin-selfcheck.vcd",
+        "--enable-jtag",
+        "--remote-jtag-port",
+        "23334"
+      ],
+      "complete": true,
+      "format": "vcd",
+      "package_path": "run/wave_full/cetrig_critical.bin-selfcheck.vcd",
+      "path": "run/wave_full/cetrig_critical.bin-selfcheck.vcd",
+      "purge_reason": "finalize_after_analysis_report",
+      "purged": true,
+      "purged_at": "2026-12-23T15:57:02+08:00",
+      "run_relative_path": "cetrig_critical.bin-selfcheck.vcd",
+      "sha256": "1335ce72e42145d15294c6ac78d42ff3ab18a5cd148a4fa3afeef25b2366d8f0",
+      "truncated": false
+    },
+    "policy_version": 1,
+    "purge_reason": "finalize_after_analysis_report",
+    "purged": true,
+    "purged_at": "2026-12-23T15:57:02+08:00",
+    "required": true,
+    "status": "captured",
+    "trace_info": {
+      "format": "vcd",
+      "fst": false,
+      "supported": true,
+      "vcd": true
+    },
+    "trace_supported": true
+  },
+  "wave_policy_version": 1
+}

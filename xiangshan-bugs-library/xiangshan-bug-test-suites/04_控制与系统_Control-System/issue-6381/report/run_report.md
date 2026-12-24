@@ -11,6 +11,21 @@ RTL 提交 `e12436c7cba86b195deec24981976d78bc263661` · Config `DefaultConfig`/
 
 配置说明：issue 未显式给出 `CONFIG`/`NUM_CORES`。`e12436c7c` 的 Makefile 默认 `CONFIG ?= DefaultConfig`、`NUM_CORES ?= 1`，且匹配该提交的 EMU 由 build log 验证（`--config DefaultConfig`、`--num-cores 1`、`rc=0`）并在运行时输出 `Core  0's Commit SHA is: e12436c7cb, dirty: 0`。`metadata.json` 标明 `has_comments=false`，输入目录无评论文件，未抓取评论。
 
+## 触发条件合取式
+
+(RTL 提交 e12436c7cba86b195deec24981976d78bc263661)
+∧ (DefaultConfig)
+∧ (NUM_CORES=1)
+∧ (EXT_DBLTRP=true（已实现 Ssdbltrp）)
+∧ (执行前特权级为 M-mode)
+∧ (menvcfg.DTE=0)
+∧ (预先通过 csrrs mstatus,(1<<24) 将 mstatus.SDT 置 1)
+∧ (执行 0x80000022 的 csrs sstatus,t0)
+∧ (t0=2（仅写 sstatus.SIE=1，未写 sstatus.SDT=1）)
+
+完整规则：
+(RTL 提交 e12436c7cba86b195deec24981976d78bc263661) ∧ (DefaultConfig) ∧ (NUM_CORES=1) ∧ (EXT_DBLTRP=true（已实现 Ssdbltrp）) ∧ (执行前特权级为 M-mode) ∧ (menvcfg.DTE=0) ∧ (预先通过 csrrs mstatus,(1<<24) 将 mstatus.SDT 置 1) ∧ (执行 0x80000022 的 csrs sstatus,t0) ∧ (t0=2（仅写 sstatus.SIE=1，未写 sstatus.SDT=1）) ⇒ sstatus.SIE=1，且 mstatus.SIE=1，且 mstatus.SDT 保持 1，且 sstatus.SDT 读为 0
+
 ## 运行结果
 
 运行命令（包内可移植形式）：

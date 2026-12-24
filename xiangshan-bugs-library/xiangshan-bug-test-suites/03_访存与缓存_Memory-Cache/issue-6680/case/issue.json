@@ -1,0 +1,114 @@
+{
+  "number": 6680,
+  "title": "Cross-page HLV.D reports the upper half guest-page fault as a load page fault at the starting address",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/6680",
+  "branch": "kunminghu-v2",
+  "metadata": {
+    "number": 6680,
+    "title": "Cross-page HLV.D reports the upper half guest-page fault as a load page fault at the starting address",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/6680",
+    "state": "closed",
+    "labels": [
+      "type: bug/reported",
+      "module: unknown"
+    ],
+    "author": "nyh1",
+    "created_at": "2026-10-08T06:12:32Z",
+    "updated_at": "2026-10-08T06:18:35Z",
+    "submitted_at": "2026-10-08",
+    "source_files": [
+      "issue-6680/source/program-01.txt"
+    ],
+    "archive_files": [],
+    "branch": "kunminghu-v2",
+    "rtl_commit": "",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": false,
+    "commit_log_files": [],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "issue_body_note": "GitHub title/comment point to an HLV.D cross-page report (xs-rt-017-hlv.zip), but description.md body, program-01.txt, cited case.bin/gvma_addr_sel.S SHA256 and Possible cause all describe the address-specific hfence.gvma G-stage non-leaf page-table-cache bug. The body attachment link (files/33189607 xs-rt-017-hlv.zip) is a dead 9-byte link; the comment attachment (files/33189726 xs-rt-017-hlv.zip) is the HLV zip. The exact body-cited gvma artifacts (case.bin sha256 205f2281..., gvma_addr_sel.S sha256 fb9031...) were recovered from the hash-matching xs-rt-018-gvma.zip present in the sibling input issue-6681/source. Issue #6680 was closed by the same author 6 minutes after filing; open issue #6681 carries the same gvma report and program.",
+  "commit_candidates": [
+    {
+      "sha": "42f87803d10bc21bbc5df2807a2fc07db6c9dc89",
+      "source": "case/attachments/issue-6680/recovered-ISSUE.md (inside hash-matching xs-rt-018-gvma.zip); description.md Environment image/source SHA256 match",
+      "reason": "description.md 明确给出 Image case.bin SHA256 205f2281afde4a5ac57cf71ccba27104254b94702de77ebc2f0fc35e7e144341 与 Source gvma_addr_sel.S SHA256 fb903147df373c7ae8d402e5a7a2bd8aca0c3faa0ec70b944d8f06508bda4f3e；恢复到的 xs-rt-018-gvma.zip 内文件逐字节命中这两个 SHA256，其 ISSUE.md 记录复现环境为 Hunt release v2-42f87803-df72f83a922f、source 42f87803d10bc21bbc5df2807a2fc07db6c9dc89 (clean)。本地 EMU 索引存在该 commit 的 verified DefaultConfig 1-core trace-enabled EMU。"
+    },
+    {
+      "sha": "f86f50b834c26597426b5ede7c25afaff84d11ce",
+      "source": "description.md (Possible cause) / recovered-ISSUE.md",
+      "reason": "issue 首次发现及代码阅读参考 commit，仅作调试线索，未用于本次运行。"
+    }
+  ],
+  "expected_behavior": "地址限定 hfence.gvma（匹配 VMID）之后，所有仍可用于该 GPA 的 G-stage 转换缓存（包括指向旧下一级表的 non-leaf 条目）都必须失效；NEMU 应读到 0x3333333333333333，difftest 不应出现 `s2 different`，并应到达 HIT GOOD TRAP。",
+  "actual_behavior": "在 42f87803/DefaultConfig/1-core EMU 上运行 gvma_addr_sel.bin，目标加载指令 `0x800000d0: ld s2,0(a0)` 提交 s2=0x2222222222222222；随后 difftest 在 `0x80000112` 报 `s2 different at pc = 0x0080000112, right = 0x3333333333333333, wrong = 0x2222222222222222`，Core 0 ABORT，instrCnt=147、cycleCnt=9097。",
+  "assertion_text": "issue：s2 different at pc = 0x0080000112, right = 0x3333333333333333, wrong = 0x2222222222222222；Core 0: ABORT at pc = 0x80000112；instrCnt=147。运行观察与 issue 的 difftest 签名一致（本地 cycleCnt=9097，issue 报告为 5024）。",
+  "failing_pc": "0x800000d0",
+  "mismatch_pc": "0x80000112",
+  "failing_instruction": "ld s2,0(a0)",
+  "configuration": {
+    "issue": "kunminghu-v2 Hunt release v2-42f87803-df72f83a922f（commit 42f87803 取自 hash-matching 恢复附件 ISSUE.md）；description.md 报告 published Hunt Verilator emu sha256 9f402402f5f2e8d15d1ef730650c9437d02a712940f23409b4454b991bfb7c55（本地不可得），并要求使用 --diff=NEMU。",
+    "required_config": "DefaultConfig",
+    "required_cores": 1,
+    "local_emu": "DefaultConfig（1 core，trace=vcd，difftest=1）",
+    "local_emu_path": "artifacts/emulator/emu-42f87803d10bc21bbc5df2807a2fc07db6c9dc89",
+    "local_emu_build_log": "artifacts/emulator/build.log",
+    "local_emu_config_evidence": "artifacts/emulator/local_index.json",
+    "config_verified": true,
+    "config_match": true,
+    "note": "commit 42f87803 来自 hash-matching xs-rt-018-gvma.zip 的 ISSUE.md；本地仅有该 commit 的 DefaultConfig 1-core verified trace-enabled EMU。published emu 二进制 SHA256 与本地重建二进制不同，但源码 commit、配置路径与差异签名一致。"
+  },
+  "trigger_conditions": [
+    "Config=DefaultConfig",
+    "NUM_CORES=1",
+    "RTL commit=42f87803d10bc21bbc5df2807a2fc07db6c9dc89",
+    "在 M-mode 执行 gvma_addr_sel.bin",
+    "satp=0",
+    "vsatp=0",
+    "hgatp.mode=8（Sv39x4）",
+    "hgatp.vmid=1",
+    "hgatp.ppn=0x80004",
+    "mstatus.MPRV=1",
+    "mstatus.MPV=1",
+    "mstatus.MPP=01",
+    "pmpcfg0=0x1f",
+    "pmpaddr0=0xffffffffffffffff",
+    "g_root=0x80004000 的 L2 非叶项初始指向 g_l1",
+    "g_l1 的 L1 非叶项初始指向 g_l0",
+    "g_l0 的叶 PTE 初始指向 page_old（0x8000c000，值 0x1111111111111111）",
+    "此前已对 GPA=0x8000c000 完成 G-stage 转换并缓存 non-leaf 项",
+    "update_leaf 将 g_l0 叶 PTE 改为指向 page_new（0x8000d000，值 0x2222222222222222）",
+    "第一次执行地址限定 hfence.gvma",
+    "retarget_root 将 g_root 的 L2 非叶项改指向 g_l1b",
+    "g_l1b 的 L1 非叶项改指向 g_l0b",
+    "g_l0b 的叶 PTE 指向 page_third（0x8000e000，值 0x3333333333333333）",
+    "第二次执行地址限定 hfence.gvma a2,a1",
+    "rs1(a2)=0x20003000（page_old>>2）",
+    "rs2(a1)=1",
+    "a0=0x8000c000",
+    "执行 ld s2,0(a0)（pc=0x800000d0）",
+    "该 load 走 onlyStage2 转换路径（s2xlate=2）"
+  ],
+  "reference": {
+    "expected_model": "nemu",
+    "harness": "difftest",
+    "expected_value": "s2 = 0x3333333333333333",
+    "note": "issue 使用 `--diff=<nemu>` 并与 NEMU 对比；published NEMU sha256 848dc936d074b78675628cd08a4d12daee3ba326706eb55b13ed83521f0b5b85 本地不可得，本次使用包内 ready-nemu.so（SHA256 a7c3c3e3ac927085d951a7499bdade019642968b69ef5f8d02fce3363609cfc7，commit 38f4687bbf26f24045458bfac68b1620ead5bf48，commit 未独立验证）。该参考模型同样给出 right=0x3333333333333333。"
+  },
+  "rtl_evidence": [
+    "src/main/scala/xiangshan/cache/mmu/PageTableCache.scala:1221-1256 (42f87803d10bc21bbc5df2807a2fc07db6c9dc89): hfence.gvma 的地址限定分支（rs1!=0, rs2!=0）仅清除 l0v 与 spv，未更新 l1v/l2v；rs1==0 分支则按 VMID 清除 l0/l1/l2/sp。",
+    "src/main/scala/xiangshan/cache/mmu/PageTableCache.scala:1215-1219 (42f87803d10bc21bbc5df2807a2fc07db6c9dc89): 地址限定路径仅计算 l0hashVpn/l0vpnhit/l0flushMask，缺少对应的 l1/l2 non-leaf 失效掩码。",
+    "src/main/scala/xiangshan/cache/mmu/PageTableCache.scala:1235-1244 (42f87803d10bc21bbc5df2807a2fc07db6c9dc89): onlyStage2 的地址限定 hfence.gvma 仅对 l0v 与 spv 生效，解释了 L1 TLB refill 仍命中旧 L1/L2 non-leaf、读到旧叶页 0x2222... 而非新表 0x3333...。"
+  ],
+  "comments": {
+    "found_locally": false,
+    "fetched": true,
+    "count": 1,
+    "source": "case/comments.json / case/comments.md",
+    "note": "输入 metadata.json has_comments=false 但 GitHub API 实际返回 1 条 comment（nyh1 @ 2026-10-08T06:13:43Z，指向 xs-rt-017-hlv.zip 评论附件 https://github.com/user-attachments/files/33189726/xs-rt-017-hlv.zip，SHA256 fe583ac8c1dac0c3e90b7244aeeaa74de3f4e8176c7d21f4b286239958f1ece4）。该附件内容为 HLV 程序，与 description.md 正文的 gvma 报告不一致；已抓取并保存在 case/attachments/issue-6680/comment-xs-rt-017-hlv.zip。"
+  }
+}

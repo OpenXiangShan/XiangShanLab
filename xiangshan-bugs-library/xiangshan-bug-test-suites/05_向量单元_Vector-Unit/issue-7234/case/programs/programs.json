@@ -1,0 +1,79 @@
+{
+  "programs": [
+    {
+      "name": "s1_vse32_single_elem1_mret.bin",
+      "kind": "built",
+      "origin": "case/attachments/issue-7234/source/program-02.S",
+      "binary": "case/programs/bin/s1_vse32_single_elem1_mret.bin",
+      "elf": "case/programs/elf/s1_vse32_single_elem1_mret.elf",
+      "elf_kind": "built_from_issue_source",
+      "elf_origin": "built from case/programs/src/s1_vse32_single_elem1_mret.s with case/programs/src/build.sh and case/programs/src/link.ld; the issue source directory provides assembly sources and linker script only, without prebuilt ELF/BIN",
+      "disasm": "case/programs/disasm/s1_vse32_single_elem1_mret.disasm",
+      "source": "case/attachments/issue-7234/source/program-02.S",
+      "assembly": "case/programs/src/s1_vse32_single_elem1_mret.s",
+      "note": "issue 提供的 M-mode 单元步长 store 复现程序（program-02.S）：vl=4 e32，vse32.v 在 target_buf 上存储，单条 mcontrol6 Store EQ(target_buf+4) 命中元素 1；trap handler 清 trigger 后 mret，检查 target_buf[0..3]。与 issue 原始源相比，仅将所有 XSTrap 字从 0x0000006b 改为 0x0005006b（rs1=a0），使 a0 的 0/非零值成为 GOOD/BAD TRAP 退出码；指令宽度不变，控制流、触发配置与所有符号地址不变。",
+      "binary_sha256": "02f8069bd14324a5cffcad0071109baa17396b03f96ab17afc5924d2552dcee8",
+      "elf_sha256": "c8fec43ee25121ee60321b8d7a6936067af5a7e9a95054c91f6256e04c550434",
+      "disasm_sha256": "980d139ad7449d511aad5d103f988a072e75a225d6e08edb43ba670ad9dab2f6",
+      "assembly_sha256": "471f20f310ba8fea411aca17ca6b434321dc6520837bd08226c56ce14c2a93d0",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "745151a583bc71d51b7539d654bd2187fdaf9e1beebfaad6b695b8979d3e7cc5",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "988b8477ca6317064c02a9d7e2e28d7b5b5070dee2755139db0e4fa37aa69cbc",
+      "rebuild": {
+        "toolchain": "riscv64-unknown-elf-gcc 15.2.0 (xPack) + objcopy/objdump",
+        "march": "rv64gcvh_zfh_zvfh_zba_zbb_zbc_zbs",
+        "mabi": "lp64d",
+        "source": "case/programs/src/s1_vse32_single_elem1_mret.s",
+        "linker_script": "case/programs/src/link.ld",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh <output-dir>",
+        "rebuilt_bin_sha256": "02f8069bd14324a5cffcad0071109baa17396b03f96ab17afc5924d2552dcee8",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true,
+        "note": "原始 issue 未提供预编译 ELF/BIN，仅提供 .S 源与 link.ld；包内 ELF/BIN/disasm 均由该 .s 通过 build.sh 生成。在隔离临时目录用同一 build.sh 两次重建，BIN/ELF/disasm 均与包内产物逐字节一致。issue 使用 GCC 14.2.0，包内使用 GCC 15.2.0，PC 偏移与 issue 日志不同（本包 test_insn=0x80000080、bug_elem0_lost=0x800000e2），属工具链差异。"
+      }
+    },
+    {
+      "name": "s2_vle32_single_elem1_mret.bin",
+      "kind": "built",
+      "origin": "constructed/derived from case/attachments/issue-7234/description.md Minimal Reproducer 2 (vle32.v load variant)",
+      "binary": "case/programs/bin/s2_vle32_single_elem1_mret.bin",
+      "elf": "case/programs/elf/s2_vle32_single_elem1_mret.elf",
+      "elf_kind": "built_from_issue_source",
+      "elf_origin": "built from case/programs/src/s2_vle32_single_elem1_mret.s with case/programs/src/build.sh and case/programs/src/link.ld; the issue description specifies the load reproducer inline but source/ provides only the store program-02.S, without prebuilt ELF/BIN",
+      "disasm": "case/programs/disasm/s2_vle32_single_elem1_mret.disasm",
+      "source": "case/attachments/issue-7234/description.md",
+      "assembly": "case/programs/src/s2_vle32_single_elem1_mret.s",
+      "note": "由 issue description.md 的 Minimal Reproducer 2 描述构造的 M-mode 单元步长 load 复现程序：vl=4 e32，vle32.v 从 target_buf 读取，单条 mcontrol6 Load EQ(target_buf+4)（tdata1=0x6000000000000059）命中元素 1；trap handler 清 trigger 后 mret，将 v8 写回 readback_buf 并检查元素 0..3。XSTrap 字同样使用 0x0005006b 以将 a0 传播为 GOOD/BAD TRAP 退出码。",
+      "binary_sha256": "5ca3565fdcee3da8424c2d329ad9be685464293b2756319adefe19701184946a",
+      "elf_sha256": "b4924acc051c9872fd193ce7895991f1a6bc14215ea7198af7b381360e380ef8",
+      "disasm_sha256": "b249550dd71cc6621a21b8ad63a41e5cfb3d83d8005e8f5038b00315c98ddec5",
+      "assembly_sha256": "56d52d9decc39f8309689351e7a0eb23cdfe05ffa4b3c049631be6cf26a2ca07",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "745151a583bc71d51b7539d654bd2187fdaf9e1beebfaad6b695b8979d3e7cc5",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "988b8477ca6317064c02a9d7e2e28d7b5b5070dee2755139db0e4fa37aa69cbc",
+      "rebuild": {
+        "toolchain": "riscv64-unknown-elf-gcc 15.2.0 (xPack) + objcopy/objdump",
+        "march": "rv64gcvh_zfh_zvfh_zba_zbb_zbc_zbs",
+        "mabi": "lp64d",
+        "source": "case/programs/src/s2_vle32_single_elem1_mret.s",
+        "linker_script": "case/programs/src/link.ld",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh <output-dir>",
+        "rebuilt_bin_sha256": "5ca3565fdcee3da8424c2d329ad9be685464293b2756319adefe19701184946a",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true,
+        "note": "原始 issue 未提供预编译 ELF/BIN；本程序按 description.md 的 Minimal Reproducer 2 描述构造，在隔离临时目录用同一 build.sh 两次重建，BIN/ELF/disasm 均与包内产物逐字节一致。issue 使用 GCC 14.2.0，包内使用 GCC 15.2.0，PC 偏移与 issue 日志不同（本包 test_insn=0x80000080、bug_elem0_corrupt=0x800000d6）。"
+      }
+    }
+  ],
+  "warnings": [
+    "原始 issue 仅提供汇编源（source/program-02.S）与 link.ld（program-01.txt），未提供预编译 ELF/BIN；包内两个程序均为从 .s 通过 case/programs/src/build.sh 编译生成的四件套（kind=built）。",
+    "s2_vle32_single_elem1_mret.s 为根据 description.md 中 Minimal Reproducer 2 的描述构造的 load 变体（origin 以 constructed/ 开头）；issue source/ 目录未提供该 .S 文件，description.md 只给出文字说明与部分字段。",
+    "两个源文件均将 issue 原始 XSTrap 字 0x0000006b 改为 0x0005006b（rs1=a0），仅为让 a0 的 0/非零值正确传播为 GOOD/BAD TRAP 退出码；指令长度与控制流、符号地址不变。原始文件保持不变，保存在 case/attachments/issue-7234/source/。",
+    "两个程序在隔离临时目录重建后 BIN/ELF/disasm 与包内文件逐字节一致；由于没有原始预编译二进制，不存在与原始 BIN 的比对。",
+    "issue 环境使用 GCC 14.2.0，包内使用 GCC 15.2.0；地址布局（如 test_insn=0x80000080、s1 bug_elem0_lost=0x800000e2、s2 bug_elem0_corrupt=0x800000d6）与 issue 日志的 PC 数值不同，但触发条件与架构行为一致。"
+  ]
+}

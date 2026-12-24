@@ -1,0 +1,5 @@
+- Decode JAL and JALR as link-then-jump uop sequences and propagate explicit isJ/isJr metadata through vector decode.
+- Mark link uops for rename-time source tracking, then clear their unused source before they leave Rename.
+- Break the false link-destination-to-jump-source dependency and forward the link source physical register when the pair crosses a Rename cycle.
+- Generate trace jump types from the decoded jump flags to preserve correct JAL/JALR classification.
+- Fix pcMem read port index due to new linkUnit.

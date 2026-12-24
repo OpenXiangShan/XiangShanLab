@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "issue_id": 5849,
+  "build_kind": "shared_prebuilt_legacy_build",
+  "reason": "Issue 描述给出分支 kunminghu-v3 的 RTL commit 7a3e976da3c3a13fa612cea352b4a18750a50ce8，以及构建命令 make emu NO_DIFF=1 CONFIG=TLMinimalConfig EMU_THREADS=2 WITH_CHISELDB=0 -j32；共享 artifacts/legacy-build 中存在该 commit、TLMinimalConfig、NUM_CORES=1、trace=vcd、difftest=0、chiseldb=0 的已验证静态 EMU tlmin（内嵌标记 dirty: 0，构建日志最终 rc=0），与 issue 的 NO_DIFF=1/WITH_CHISELDB=0 精确对应，因此按 xs-repro 规则只读复制复用，不触发 /xs-static-emu 共享构建，也不修改共享索引或构建目录。",
+  "shared_source": {
+    "emu_path": "artifacts/legacy-build/emu-7a3e976da3c3a13fa612cea352b4a18750a50ce8-tlmin",
+    "emu_sha256": "9b61db827a16fca227fc7f388805ed4b4b1f488b42d3c22db929103103290fbf",
+    "build_log": "artifacts/legacy-build/logs/static-emu-7a3e976da3c3a13fa612cea352b4a18750a50ce8-tlmin.log",
+    "build_log_sha256": "6cecb8f5ebc6fddec94013f79ec7345b292b73c7e0127df33c59c40f1d1e29a3",
+    "query": "python3 tools/query_emu/query_emu.py --sha 7a3e976da3c3a13fa612cea352b4a18750a50ce8 --config TLMinimalConfig --cores 1 --trace vcd",
+    "query_result": "2 verified matches: emu-7a3e976da3c3a13fa612cea352b4a18750a50ce8-tlmin (difftest 0, chiseldb 0, threads 0, status verified, build_status done, embedded_commit 7a3e976da3, marker_status matched, log_config TLMinimalConfig, log_cores 1, log_has_rc0 true, sha256 9b61db827a16fca227fc7f388805ed4b4b1f488b42d3c22db929103103290fbf) and emu-7a3e976da3c3a13fa612cea352b4a18750a50ce8-tlmindiff (difftest 1, sha256 c10641ff77621b6b8d138caf24927909344a5e199ccd0ddb8a1fc1f882582702); selected tlmin because issue Build command sets NO_DIFF=1 and WITH_CHISELDB=0"
+  },
+  "rtl": {
+    "repository": "XiangShan",
+    "branch": "kunminghu-v3",
+    "commit": "7a3e976da3c3a13fa612cea352b4a18750a50ce8",
+    "short_commit": "7a3e976da3",
+    "commit_date": "2026-04-22 14:58:42 +0800",
+    "commit_subject": "power(tage): separate tage write ctr and write useful (#5782)"
+  },
+  "config": {
+    "required_config": "TLMinimalConfig",
+    "required_config_source": "explicit: description.md Build command 明确 `make emu NO_DIFF=1 CONFIG=TLMinimalConfig EMU_THREADS=2 WITH_CHISELDB=0 -j32`。",
+    "required_cores": 1,
+    "required_cores_source": "inferred_default: issue 未显式写 NUM_CORES；XiangShan emu 构建默认 --num-cores 1，共享精确匹配 EMU 构建日志记录 --num-cores 1 与 -DNUM_CORES=1。",
+    "make_args": [
+      "config=TLMinimalConfig",
+      "threads=0",
+      "trace=1",
+      "difftest=0",
+      "chisel=0",
+      "jobs=8",
+      "ldflags=-static"
+    ],
+    "generated_rtl": "--target-dir build/rtl --config TLMinimalConfig --issue E.b --num-cores 1 --target systemverilog --firtool-opt \"-O=release --disable-annotation-unknown --lowering-options=explicitBitcast,disallowLocalVariables,disallowPortDeclSharing,locationInfoStyle=none\" --split-verilog --dump-fir --enable-difftest --firtool-opt \"--default-layer-specialization=enable\" --full-stacktrace"
+  },
+  "emulator": {
+    "path": "artifacts/emulator/emu-7a3e976da3c3a13fa612cea352b4a18750a50ce8-tlmin",
+    "sha256": "9b61db827a16fca227fc7f388805ed4b4b1f488b42d3c22db929103103290fbf",
+    "bytes": 189367512,
+    "file": "ELF 64-bit LSB executable, x86-64, version 1 (SYSV), statically linked, for GNU/Linux 3.2.0, BuildID[sha1]=c69abefde75f6f61435c1e9e8f7e5fdb23da0c12, not stripped",
+    "embedded_commit": "7a3e976da3",
+    "embedded_marker": "Core  0's Commit SHA is: 7a3e976da3, dirty: 0",
+    "trace_format": "vcd",
+    "trace_symbols": [
+      "VerilatedVcd",
+      "VerilatedVcdC",
+      "VerilatedVcdFile"
+    ]
+  },
+  "build": {
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_sha256": "6cecb8f5ebc6fddec94013f79ec7345b292b73c7e0127df33c59c40f1d1e29a3",
+    "exit_code": 0,
+    "evidence": [
+      "artifacts/emulator/build.log:10329 === 2026-12-18T17:25:57+08:00 start emu-7a3e976da3c3a13fa612cea352b4a18750a50ce8-tlmin on wavefix-open10-w0 (config=TLMinimalConfig threads=0 trace=1 difftest=0 chisel=0)",
+      "artifacts/emulator/build.log:10388 HEAD is now at 7a3e976da3 power(tage): separate tage write ctr and write useful (#5782)",
+      "artifacts/emulator/build.log:10996 === 2026-12-18T17:29:32+08:00 make config=TLMinimalConfig threads=0 trace=1 difftest=0 chisel=0 jobs=8 ldflags=-static",
+      "artifacts/emulator/build.log:11001 mill ... --target-dir build/rtl --config TLMinimalConfig --issue E.b --num-cores 1 --target systemverilog ... --enable-difftest ...",
+      "artifacts/emulator/build.log:12329 [749] [CommitIDModule] SHA=7a3e976da3",
+      "artifacts/emulator/build.log:12330 [749] [CommitIDModule] dirty=0",
+      "artifacts/emulator/build.log:15624 verilator invocation includes -DNUM_CORES=1 -DCONFIG_NO_DIFFTEST -DREF_PROXY=NemuProxy --trace (no ENABLE_CHISEL_DB define)",
+      "artifacts/emulator/build.log:15642 === 2026-12-18T17:52:49+08:00 make complete",
+      "artifacts/emulator/build.log:15643 ### 2026-12-18T17:52:50+08:00 unshare/make rc=0 timeout=False"
+    ],
+    "notes": [
+      "build.log 为共享 static-emu tlmin 构建日志的原样复制（SHA256 与 artifacts/legacy-build/logs/static-emu-7a3e976da3c3a13fa612cea352b4a18750a50ce8-tlmin.log 一致），记录了多次构建尝试，其中最终成功 trace 构建位于 10329-15643 行，最终 rc=0 timeout=False。",
+      "复制到工作区的 emu 二进制 SHA256 与共享 legacy-build 记录一致；未执行新的 EMU 构建、未修改共享索引与 artifacts/legacy-build；使用时将共享预构建 EMU 复制为包内相对路径 artifacts/emulator/emu-7a3e976da3c3a13fa612cea352b4a18750a50ce8-tlmin 以便 isolated rerun。",
+      "issue build 命令 EMU_THREADS=2，共享精确匹配预构建 EMU 使用 EMU_THREADS=0（单线程）；两者均为相同 commit/config/cores 的 trace-enabled VCD EMU，程序输出与 issue 断言签名及 1345/1346 guest cycle 一致。",
+      "共享查询同时返回 tlmindiff（difftest=1）变体；因 issue 显式 NO_DIFF=1，选用 difftest=0/chiseldb=0 的 tlmin。"
+    ]
+  },
+  "generated_at": "2026-12-24T19:00:00+08:00"
+}

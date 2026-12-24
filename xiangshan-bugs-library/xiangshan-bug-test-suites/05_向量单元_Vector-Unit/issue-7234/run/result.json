@@ -1,0 +1,950 @@
+{
+  "actual_behavior": "在 7a1bbc6087/DefaultConfig/1-core EMU 上：s1 vse32.v 的 NEMU difftest 报告 Store Commit Event 差异——REF commits addr 0x80001040, data 0xaaaaaaaa, mask 0x0f；DUT commits data 0xbbbbbbbb00000000, mask 0xf0；DUT origin mask 0xfff0，随后 ABORT at pc=0x800000a2（50 instrs / 8681 cycles）。s2 vle32.v 的 NEMU difftest 报告 v8_low different at pc=0x008000009c, right=0xbbbbbbbb11111111, wrong=0xbbbbbbbbb639f6c8，随后 ABORT at pc=0x8000009c（43 instrs / 8588 cycles）。两个 --no-diff 自检运行均在 bug 标签处 HIT BAD TRAP：s1 pc=0x800000e4（bug_elem0_lost+2，60 instrs / 8722 cycles），s2 pc=0x800000d8（bug_elem0_corrupt+2，61 instrs / 8806 cycles）。",
+  "ai_triage": {
+    "alternate_explanation": "已排除程序错误与参考模型错误：s1/s2 在 --no-diff 模式下均由 RTL 自身执行到 bug 标签并 HIT BAD TRAP（s1 0x800000e4，s2 0x800000d8），且 NEMU 的 right 值正是程序期望的架构值（store 元素 0=0xaaaaaaaa、load v8[0]=0x11111111）；issue 描述的 StoreUnit/VMergeBuffer/StoreQueue/LoadUnit 根因与 difftest 观测逐项吻合。",
+    "evidence_lines": [
+      "run/runs/s1_vse32_single_elem1_mret.bin-nemu/emu.log L5: Core  0's Commit SHA is: 7a1bbc6087, dirty: 0",
+      "run/runs/s1_vse32_single_elem1_mret.bin-nemu/emu.log L12: Mismatch for store commits",
+      "run/runs/s1_vse32_single_elem1_mret.bin-nemu/emu.log L13:   REF commits addr 0x0000000080001040, data 0x00000000aaaaaaaa, mask 0x0f, pc 0x0000000080000080",
+      "run/runs/s1_vse32_single_elem1_mret.bin-nemu/emu.log L14:   DUT commits addr 0x0000000080001040, data 0xbbbbbbbb00000000, mask 0xf0, pc 0x0000000080000080, robidx 0x2a",
+      "run/runs/s1_vse32_single_elem1_mret.bin-nemu/emu.log L15:   DUT origin: addr 0x0000000080001040, high:0xddddddddcccccccc, low 0xbbbbbbbbaaaaaaaa, mask:0xfff0",
+      "run/runs/s1_vse32_single_elem1_mret.bin-nemu/emu.log L16: Core 0: ABORT at pc = 0x800000a2",
+      "run/runs/s1_vse32_single_elem1_mret.bin-nodiff/emu.log L29841: Core  0's Commit SHA is: 7a1bbc6087, dirty: 0",
+      "run/runs/s1_vse32_single_elem1_mret.bin-nodiff/emu.log L29844: Core 0: HIT BAD TRAP at pc = 0x800000e4",
+      "run/runs/s2_vle32_single_elem1_mret.bin-nemu/emu.log L5: Core  0's Commit SHA is: 7a1bbc6087, dirty: 0",
+      "run/runs/s2_vle32_single_elem1_mret.bin-nemu/emu.log L87:     mcause: 0x0000000000000003      mepc: 0x0000000080000080     mtval: 0x0000000080001044",
+      "run/runs/s2_vle32_single_elem1_mret.bin-nemu/emu.log L175:   vtype: 0x0000000000000090 vstart: 0x0000000000000001  vxsat: 0x0000000000000001",
+      "run/runs/s2_vle32_single_elem1_mret.bin-nemu/emu.log L185:  v8_low different at pc = 0x008000009c, right = 0xbbbbbbbb11111111, wrong = 0xbbbbbbbbb639f6c8",
+      "run/runs/s2_vle32_single_elem1_mret.bin-nemu/emu.log L186: Core 0: ABORT at pc = 0x8000009c",
+      "run/runs/s2_vle32_single_elem1_mret.bin-nodiff/emu.log L29841: Core  0's Commit SHA is: 7a1bbc6087, dirty: 0",
+      "run/runs/s2_vle32_single_elem1_mret.bin-nodiff/emu.log L29844: Core 0: HIT BAD TRAP at pc = 0x800000d8"
+    ],
+    "issue_expected": "vl=4,e32 单元步长 vse32.v/vle32.v 在元素 1（target_buf+4）命中单条 mcontrol6 数据地址 trigger 时，若报告 mcause=3、vstart=1，则元素 0（< vstart）必须已完成/保持正确（store 写 0xaaaaaaaa，load 保持 v8[0]=0x11111111），mret 从 vstart=1 恢复后四个元素应正确；或整拍不提交且报告 vstart=0，由 mret 重执行元素 0。",
+    "issue_observed": "issue 在 7a1bbc6087/DefaultConfig/1-core 报告：vse32.v 在 vstart=1 下未提交元素 0（DUT origin mask 0xfff0 / DUT commits mask 0xf0），vle32.v 在 vstart=1 下破坏 v8 低 32 位（killed DCache 数据），mret 后元素 0 永久丢失/破坏；本包运行复现同样的 store commit 差异、v8_low 差异以及 --no-diff HIT BAD TRAP。",
+    "issue_validity": "valid",
+    "reason": "两个复现程序的 NEMU difftest 观测与 issue 描述一致（store mask 0xfff0 / 0xf0 vs 0x0f，load v8_low wrong vs right 0xbbbbbbbb11111111），--no-diff 自检同样在 bug_elem0_lost/bug_elem0_corrupt 处 HIT BAD TRAP，排除参考模型问题；RTL 根因链（triggerVaddr→vstart=1、VMergeBuffer FLUSH/maskWithexceptionMask、StoreQueue toSbufferVecValid、LoadUnit s1_exception/vecldout）与现象逐项对应，属于运行时 RTL 缺陷。",
+    "semantic_verdict": "matches_issue"
+  },
+  "case": "case",
+  "commit": "7a1bbc60873e61307c0c8cbe7c7242392f9c07bb",
+  "commit_evidence": {
+    "reason": "issue explicitly records reproduction with 7a1bbc60873e61307c0c8cbe7c7242392f9c07bb / DefaultConfig / 1 core; shared index verified EMU for the exact commit/config/cores copied into package; build.log and embedded/runtime markers match SHA=7a1bbc6087, dirty: 0.",
+    "sha": "7a1bbc60873e61307c0c8cbe7c7242392f9c07bb",
+    "source": "case/attachments/issue-7234/description.md (Environment: XiangShan 7a1bbc60873e61307c0c8cbe7c7242392f9c07bb, DefaultConfig Verilator build, NEMU ready-to-run reference); artifacts/emulator/build.log; artifacts/emulator/local_index.json; EMU runtime marker"
+  },
+  "deliver": true,
+  "deterministic_evidence": "difftest_reports_store_commit_mask_mismatch_and_v8_low_mismatch_plus_nodiff_hit_bad_trap_at_bug_labels",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "L855: === 2026-12-18T02:19:59+08:00 start emu-7a1bbc60873e61307c0c8cbe7c7242392f9c07bb on static-w16 (config=DefaultConfig threads=16 trace=1 difftest=1 chisel=1)",
+      "L1232: make config=DefaultConfig threads=16 trace=1 difftest=1 chisel=1 jobs=12 ldflags=-static",
+      "L1236-1237: --config DefaultConfig ... --num-cores 1 --with-chiseldb ... --enable-difftest",
+      "L2820-2821: [CommitIDModule] SHA=7a1bbc6087; dirty=0",
+      "L3719: make -C ./difftest emu-mk NUM_CORES=1 RTL_SUFFIX=sv RTL_INCLUDE=\"\"",
+      "L3740: === 2026-12-18T02:57:55+08:00 make complete",
+      "L3741: ### 2026-12-18T02:57:57+08:00 unshare/make rc=0 timeout=False"
+    ],
+    "build_status": "done",
+    "chiseldb": "1",
+    "commit_verified": true,
+    "config": "DefaultConfig",
+    "config_evidence_file": "artifacts/emulator/local_index.json",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_verified": true,
+    "cores": "1",
+    "difftest": "1",
+    "dirty": false,
+    "embedded_commit": "7a1bbc6087",
+    "log_config": "DefaultConfig",
+    "log_cores": "1",
+    "log_has_rc0": true,
+    "log_path": "artifacts/emulator/build.log",
+    "marker_expected": true,
+    "marker_status": "matched",
+    "note": "Shared artifacts/emu/index.tsv verified row gives 7a1bbc60873e61307c0c8cbe7c7242392f9c07bb / DefaultConfig / 1 core / trace=vcd / EMU_THREADS=16 static-linked EMU (binary and build.log copied into package, local_index.json records the same entry); build.log records CONFIG=DefaultConfig, NUM_CORES=1, EMU_TRACE=1, EMU_THREADS=16, WITH_CHISELDB=1, rc=0, embedded marker SHA=7a1bbc6087, dirty: 0, SHA256 verified.",
+    "observed_commit": "7a1bbc6087",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-7a1bbc60873e61307c0c8cbe7c7242392f9c07bb",
+    "required_commit": "7a1bbc60873e61307c0c8cbe7c7242392f9c07bb",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "sha": "7a1bbc60873e61307c0c8cbe7c7242392f9c07bb",
+    "sha256": "f67e5409ab45a3aa9b007afa045a25ac70ac21df1209c8ddf0d4c989dbb75b32",
+    "size_bytes": 285875104,
+    "source": "artifacts/emu/index.tsv verified row (emu-7a1bbc60873e61307c0c8cbe7c7242392f9c07bb; legacy-build path); copied build binary and build log",
+    "status": "matched",
+    "target": "emu-7a1bbc60873e61307c0c8cbe7c7242392f9c07bb",
+    "threads": "16",
+    "trace": "vcd"
+  },
+  "expected_behavior": "RISC-V Vector 1.0 要求单元步长向量访存按元素 0..vl-1 有序并支持精确向量陷入：vl=4,e32 的 vse32.v/vle32.v 在元素 1（target_buf+4）命中单条 Sdtrig mcontrol6 数据地址 trigger 并报告 mcause=3、vstart=1 时，元素 0（< vstart）必须已经架构提交（store 写 target_buf[0]=0xaaaaaaaa；load 保持 v8[0]=0x11111111），或整拍不提交而报告 vstart=0 以便 mret 从元素 0 完整重执行；mret 后四个元素必须与 NEMU 一致并到达 pass_all_stored/pass_all_loaded（HIT GOOD TRAP）。",
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 7234,
+  "program_reproduced": true,
+  "programs": [
+    {
+      "assembly": "case/programs/src/s1_vse32_single_elem1_mret.s",
+      "assembly_sha256": "471f20f310ba8fea411aca17ca6b434321dc6520837bd08226c56ce14c2a93d0",
+      "binary": "case/programs/bin/s1_vse32_single_elem1_mret.bin",
+      "binary_sha256": "02f8069bd14324a5cffcad0071109baa17396b03f96ab17afc5924d2552dcee8",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "745151a583bc71d51b7539d654bd2187fdaf9e1beebfaad6b695b8979d3e7cc5",
+      "disasm": "case/programs/disasm/s1_vse32_single_elem1_mret.disasm",
+      "disasm_sha256": "980d139ad7449d511aad5d103f988a072e75a225d6e08edb43ba670ad9dab2f6",
+      "elf": "case/programs/elf/s1_vse32_single_elem1_mret.elf",
+      "elf_kind": "built_from_issue_source",
+      "elf_origin": "built from case/programs/src/s1_vse32_single_elem1_mret.s with case/programs/src/build.sh and case/programs/src/link.ld; the issue source directory provides assembly sources and linker script only, without prebuilt ELF/BIN",
+      "elf_sha256": "c8fec43ee25121ee60321b8d7a6936067af5a7e9a95054c91f6256e04c550434",
+      "kind": "built",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "988b8477ca6317064c02a9d7e2e28d7b5b5070dee2755139db0e4fa37aa69cbc",
+      "name": "s1_vse32_single_elem1_mret.bin",
+      "note": "issue 提供的 M-mode 单元步长 store 复现程序（program-02.S）：vl=4 e32，vse32.v 在 target_buf 上存储，单条 mcontrol6 Store EQ(target_buf+4) 命中元素 1；trap handler 清 trigger 后 mret，检查 target_buf[0..3]。与 issue 原始源相比，仅将所有 XSTrap 字从 0x0000006b 改为 0x0005006b（rs1=a0），使 a0 的 0/非零值成为 GOOD/BAD TRAP 退出码；指令宽度不变，控制流、触发配置与所有符号地址不变。",
+      "origin": "case/attachments/issue-7234/source/program-02.S",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64d",
+        "march": "rv64gcvh_zfh_zvfh_zba_zbb_zbc_zbs",
+        "note": "原始 issue 未提供预编译 ELF/BIN，仅提供 .S 源与 link.ld；包内 ELF/BIN/disasm 均由该 .s 通过 build.sh 生成。在隔离临时目录用同一 build.sh 两次重建，BIN/ELF/disasm 均与包内产物逐字节一致。issue 使用 GCC 14.2.0，包内使用 GCC 15.2.0，PC 偏移与 issue 日志不同（本包 test_insn=0x80000080、bug_elem0_lost=0x800000e2），属工具链差异。",
+        "rebuilt_bin_sha256": "02f8069bd14324a5cffcad0071109baa17396b03f96ab17afc5924d2552dcee8",
+        "source": "case/programs/src/s1_vse32_single_elem1_mret.s",
+        "toolchain": "riscv64-unknown-elf-gcc 15.2.0 (xPack) + objcopy/objdump"
+      },
+      "source": "case/attachments/issue-7234/source/program-02.S"
+    },
+    {
+      "assembly": "case/programs/src/s2_vle32_single_elem1_mret.s",
+      "assembly_sha256": "56d52d9decc39f8309689351e7a0eb23cdfe05ffa4b3c049631be6cf26a2ca07",
+      "binary": "case/programs/bin/s2_vle32_single_elem1_mret.bin",
+      "binary_sha256": "5ca3565fdcee3da8424c2d329ad9be685464293b2756319adefe19701184946a",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "745151a583bc71d51b7539d654bd2187fdaf9e1beebfaad6b695b8979d3e7cc5",
+      "disasm": "case/programs/disasm/s2_vle32_single_elem1_mret.disasm",
+      "disasm_sha256": "b249550dd71cc6621a21b8ad63a41e5cfb3d83d8005e8f5038b00315c98ddec5",
+      "elf": "case/programs/elf/s2_vle32_single_elem1_mret.elf",
+      "elf_kind": "built_from_issue_source",
+      "elf_origin": "built from case/programs/src/s2_vle32_single_elem1_mret.s with case/programs/src/build.sh and case/programs/src/link.ld; the issue description specifies the load reproducer inline but source/ provides only the store program-02.S, without prebuilt ELF/BIN",
+      "elf_sha256": "b4924acc051c9872fd193ce7895991f1a6bc14215ea7198af7b381360e380ef8",
+      "kind": "built",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "988b8477ca6317064c02a9d7e2e28d7b5b5070dee2755139db0e4fa37aa69cbc",
+      "name": "s2_vle32_single_elem1_mret.bin",
+      "note": "由 issue description.md 的 Minimal Reproducer 2 描述构造的 M-mode 单元步长 load 复现程序：vl=4 e32，vle32.v 从 target_buf 读取，单条 mcontrol6 Load EQ(target_buf+4)（tdata1=0x6000000000000059）命中元素 1；trap handler 清 trigger 后 mret，将 v8 写回 readback_buf 并检查元素 0..3。XSTrap 字同样使用 0x0005006b 以将 a0 传播为 GOOD/BAD TRAP 退出码。",
+      "origin": "constructed/derived from case/attachments/issue-7234/description.md Minimal Reproducer 2 (vle32.v load variant)",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64d",
+        "march": "rv64gcvh_zfh_zvfh_zba_zbb_zbc_zbs",
+        "note": "原始 issue 未提供预编译 ELF/BIN；本程序按 description.md 的 Minimal Reproducer 2 描述构造，在隔离临时目录用同一 build.sh 两次重建，BIN/ELF/disasm 均与包内产物逐字节一致。issue 使用 GCC 14.2.0，包内使用 GCC 15.2.0，PC 偏移与 issue 日志不同（本包 test_insn=0x80000080、bug_elem0_corrupt=0x800000d6）。",
+        "rebuilt_bin_sha256": "5ca3565fdcee3da8424c2d329ad9be685464293b2756319adefe19701184946a",
+        "source": "case/programs/src/s2_vle32_single_elem1_mret.s",
+        "toolchain": "riscv64-unknown-elf-gcc 15.2.0 (xPack) + objcopy/objdump"
+      },
+      "source": "case/attachments/issue-7234/description.md"
+    }
+  ],
+  "reason": "issue #7234 在精确匹配 RTL 提交 7a1bbc60873e61307c0c8cbe7c7242392f9c07bb、DefaultConfig、1 core 的 trace-enabled EMU 与 ready-to-run NEMU 参考模型上复现：s1 vse32.v 在元素 1 命中 mcontrol6 Store trigger 并报告 vstart=1 后，DUT 仅提交 mask 0xf0（0xbbbbbbbb00000000），未提交元素 0 的 0xaaaaaaaa（REF mask 0x0f），DUT origin mask=0xfff0，difftest ABORT；s2 vle32.v 在元素 1 命中 Load trigger 并报告 vstart=1 后，v8_low 被破坏（right=0xbbbbbbbb11111111，wrong=0xbbbbbbbbb639f6c8），difftest ABORT；两个 --no-diff 自检均在 bug_elem0_lost/bug_elem0_corrupt 处 HIT BAD TRAP，证明是运行时 RTL 缺陷而非参考模型或程序问题。",
+  "reference": {
+    "commit": "de1cb67b1a1d1c946ac0e985b869e04470d1719e",
+    "commit_source": "XiangShan 7a1bbc6087 ready-to-run submodule commit c5a45bc861b64db88e7048a62f6ed350c75639cf; its riscv64-nemu-interpreter-so git blob (d2bf8d2597805ca776d870df630d27b3ecf1621a) extracted to package ready-nemu.so matches SHA256 f0c3361b...; ready-to-run commit message 'Bump nemu ref in ready-to-run (#150)' records NEMU commit de1cb67b1a1d1c946ac0e985b869e04470d1719e with riscv64-xs-kmhv2-ref configs. Binary contains no readable standalone commit string, so commit_verified=false while ready-to-run blob provenance is verified.",
+    "commit_verified": false,
+    "model": "nemu",
+    "nemu": {
+      "commit": "de1cb67b1a1d1c946ac0e985b869e04470d1719e",
+      "commit_source": "XiangShan 7a1bbc6087 ready-to-run submodule commit c5a45bc861b64db88e7048a62f6ed350c75639cf; its riscv64-nemu-interpreter-so git blob extracted to package ready-nemu.so matches SHA256 f0c3361b...; ready-to-run commit message records NEMU commit de1cb67b1a1d1c946ac0e985b869e04470d1719e with riscv64-xs-kmhv2-ref configs. Binary contains no readable standalone commit string, so commit_verified=false while ready-to-run blob provenance is verified.",
+      "commit_verified": false,
+      "model": "nemu",
+      "path": "artifacts/references/ready-nemu.so",
+      "provenance_verified": true,
+      "ready_to_run_blob_sha256": "f0c3361bb8f3e186ad55567918a7e8b93c28341366e02ba354229e825cfb8d0f",
+      "ready_to_run_commit": "c5a45bc861b64db88e7048a62f6ed350c75639cf",
+      "sha256": "f0c3361bb8f3e186ad55567918a7e8b93c28341366e02ba354229e825cfb8d0f",
+      "sha256_verified": true,
+      "size_bytes": 1502000
+    },
+    "path": "artifacts/references/ready-nemu.so",
+    "provenance_verified": true,
+    "ready_to_run_blob_sha256": "f0c3361bb8f3e186ad55567918a7e8b93c28341366e02ba354229e825cfb8d0f",
+    "ready_to_run_commit": "c5a45bc861b64db88e7048a62f6ed350c75639cf",
+    "sha256": "f0c3361bb8f3e186ad55567918a7e8b93c28341366e02ba354229e825cfb8d0f",
+    "sha256_verified": true,
+    "size_bytes": 1502000
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "在匹配 RTL 7a1bbc60873e61307c0c8cbe7c7242392f9c07bb 的 DefaultConfig 1-core EMU 上，单元步长向量 load/store 的 16 字节 beat 中元素 1 命中 mcontrol6 数据地址 trigger 时，RTL 用 triggerVaddr - vecBaseVaddr 计算 vecVaddrOffset 并令 vstart=1（StoreUnit.scala:405-410,502；LoadUnit.scala:1155-1160,1436；Debug.scala:268-269 给出 triggerVaddr=tdata2、triggerMask=UIntToOH(tdata2(lowBitWidth-1,0))=0x0010）。Store 路径：VMergeBuffer.scala:114-120 在 hasExp 时发送 VecFeedbacks.FLUSH；StoreQueue.scala:1261 的 toSbufferVecValid 要求 !exceptionValid && !vecHasExceptionFlagValid，把包含元素 0 的整个 16 字节向量 store 流压掉；mret 从 vstart=1 恢复时 VSplit 屏蔽元素 0（mask 0xfff0），元素 0 永久丢失。Load 路径：LoadUnit.scala:929,964,968,984 在 s1_exception（breakPoint）时置 dcache.s1_kill 并关闭 sbuffer/ubuffer/forward，但 LoadUnit.scala:1860-1876 仍用被 kill 的 s3_merged_data_frm_pipe 驱动 vecldout；VMergeBuffer.scala:443-449 在 trigger 异常时用 maskWithexceptionMask = ~vecTriggerMask & mask（~0x0010 & 0xffff = 0xffef）合并数据，把被 kill 的 DCache 垃圾写入 v8[31:0]（元素 0）及触发字节之后的字节，并在 VMergeBuffer.scala:494-497 更新 entries(wbIndex).data；随后报告 vstart=1，mret 从元素 1 恢复，元素 0 的破坏永久保留。两条路径都使报告的 vstart=1 与元素 0 的架构状态不一致，违反 vstart 语义与精确向量陷入要求。",
+  "run": "run",
+  "runs": [
+    {
+      "_run_dir": "s1_vse32_single_elem1_mret.bin-nemu",
+      "assertions": [],
+      "base_outcome": "unknown_exit",
+      "command": [
+        "artifacts/emulator/emu-7a1bbc60873e61307c0c8cbe7c7242392f9c07bb",
+        "-i",
+        "case/programs/bin/s1_vse32_single_elem1_mret.bin",
+        "--diff",
+        "artifacts/references/ready-nemu.so",
+        "--ram-size=256MB",
+        "-C",
+        "30000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/s1_vse32_single_elem1_mret.bin-nemu.vcd"
+      ],
+      "diffs": [],
+      "difftest_enabled": true,
+      "duration_seconds": 91.983,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "7a1bbc6087",
+        "log_config": "DefaultConfig",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Shared index row is verified; build.log records CONFIG=DefaultConfig, NUM_CORES=1, EMU_TRACE=1, EMU_THREADS=16, WITH_CHISELDB=1, make complete and rc=0; embedded marker Core  0's Commit SHA is: 7a1bbc6087, dirty: 0; SHA256 verified.",
+        "observed_commit": "7a1bbc6087",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-7a1bbc60873e61307c0c8cbe7c7242392f9c07bb",
+        "required_commit": "7a1bbc60873e61307c0c8cbe7c7242392f9c07bb",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "7a1bbc60873e61307c0c8cbe7c7242392f9c07bb",
+        "sha256": "f67e5409ab45a3aa9b007afa045a25ac70ac21df1209c8ddf0d4c989dbb75b32",
+        "size_bytes": 285875104,
+        "source": "shared artifacts/emu/index.tsv verified row (emu-7a1bbc60873e61307c0c8cbe7c7242392f9c07bb; legacy-build path); copied build binary and build log",
+        "status": "matched",
+        "target": "emu-7a1bbc60873e61307c0c8cbe7c7242392f9c07bb",
+        "threads": "16",
+        "trace": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 5,
+          "text": "Core  0's Commit SHA is: 7a1bbc6087, dirty: 0"
+        },
+        {
+          "line": 16,
+          "text": "Core 0: ABORT at pc = 0x800000a2"
+        },
+        {
+          "line": 17,
+          "text": "Core-0 instrCnt = 50, cycleCnt = 8,681, IPC = 0.005760"
+        }
+      ],
+      "exit_code": 1,
+      "kind": "built",
+      "log": "run/runs/s1_vse32_single_elem1_mret.bin-nemu/emu.log",
+      "metrics": {
+        "cycleCnt": 8681,
+        "instrCnt": 50,
+        "pc": "0x800000a2",
+        "terminal_event": "ABORT"
+      },
+      "model": "nemu",
+      "origin": "case/programs/src/s1_vse32_single_elem1_mret.s",
+      "outcome": "unknown_exit",
+      "program": "case/programs/bin/s1_vse32_single_elem1_mret.bin",
+      "reference": {
+        "commit": "de1cb67b1a1d1c946ac0e985b869e04470d1719e",
+        "commit_source": "user_supplied_unverified",
+        "commit_verified": false,
+        "model": "nemu",
+        "path": "artifacts/references/ready-nemu.so",
+        "sha256": "f0c3361bb8f3e186ad55567918a7e8b93c28341366e02ba354229e825cfb8d0f",
+        "sha256_verified": true,
+        "size_bytes": 1502000
+      },
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [],
+          "outcomes": [
+            "unknown_exit"
+          ],
+          "regexes": [
+            "Mismatch for store commits",
+            "ABORT at pc",
+            "DUT origin:.*mask:0xfff0"
+          ],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [
+            "Mismatch for store commits",
+            "ABORT at pc",
+            "DUT origin:.*mask:0xfff0"
+          ],
+          "missing_regexes": [],
+          "outcome": "unknown_exit"
+        }
+      },
+      "startup_error": false,
+      "target_pc": "0x80000080",
+      "timed_out": false,
+      "timeout_seconds": 3600.0,
+      "verified_embedded_commit": "7a1bbc6087",
+      "verified_sha256": "f67e5409ab45a3aa9b007afa045a25ac70ac21df1209c8ddf0d4c989dbb75b32",
+      "wave": {
+        "full": {
+          "bytes": 1707110945,
+          "capture_command": [
+            "artifacts/emulator/emu-7a1bbc60873e61307c0c8cbe7c7242392f9c07bb",
+            "-i",
+            "case/programs/bin/s1_vse32_single_elem1_mret.bin",
+            "--diff",
+            "artifacts/references/ready-nemu.so",
+            "--ram-size=256MB",
+            "-C",
+            "30000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/s1_vse32_single_elem1_mret.bin-nemu.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/s1_vse32_single_elem1_mret.bin-nemu.vcd",
+          "path": "run/wave_full/s1_vse32_single_elem1_mret.bin-nemu.vcd",
+          "run_relative_path": "s1_vse32_single_elem1_mret.bin-nemu.vcd",
+          "sha256": "680f319b1d4838a4ea330bd878adfb8b89b5d091e0ff548f6f47d928850c213c",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-23T00:16:13+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-23T00:16:13+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    },
+    {
+      "_run_dir": "s1_vse32_single_elem1_mret.bin-nodiff",
+      "assertions": [],
+      "base_outcome": "bad_trap",
+      "command": [
+        "artifacts/emulator/emu-7a1bbc60873e61307c0c8cbe7c7242392f9c07bb",
+        "-i",
+        "case/programs/bin/s1_vse32_single_elem1_mret.bin",
+        "--no-diff",
+        "--ram-size=256MB",
+        "-C",
+        "30000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/s1_vse32_single_elem1_mret.bin-nodiff.vcd"
+      ],
+      "diffs": [],
+      "difftest_enabled": false,
+      "duration_seconds": 195.852,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "7a1bbc6087",
+        "log_config": "DefaultConfig",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Shared index row is verified; build.log records CONFIG=DefaultConfig, NUM_CORES=1, EMU_TRACE=1, EMU_THREADS=16, WITH_CHISELDB=1, make complete and rc=0; embedded marker Core  0's Commit SHA is: 7a1bbc6087, dirty: 0; SHA256 verified.",
+        "observed_commit": "7a1bbc6087",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-7a1bbc60873e61307c0c8cbe7c7242392f9c07bb",
+        "required_commit": "7a1bbc60873e61307c0c8cbe7c7242392f9c07bb",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "7a1bbc60873e61307c0c8cbe7c7242392f9c07bb",
+        "sha256": "f67e5409ab45a3aa9b007afa045a25ac70ac21df1209c8ddf0d4c989dbb75b32",
+        "size_bytes": 285875104,
+        "source": "shared artifacts/emu/index.tsv verified row (emu-7a1bbc60873e61307c0c8cbe7c7242392f9c07bb; legacy-build path); copied build binary and build log",
+        "status": "matched",
+        "target": "emu-7a1bbc60873e61307c0c8cbe7c7242392f9c07bb",
+        "threads": "16",
+        "trace": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 1612,
+          "text": "[PERF ][time=                8727] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    5"
+        },
+        {
+          "line": 6154,
+          "text": "[PERF ][time=                8727] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 29841,
+          "text": "Core  0's Commit SHA is: 7a1bbc6087, dirty: 0"
+        },
+        {
+          "line": 29844,
+          "text": "Core 0: HIT BAD TRAP at pc = 0x800000e4"
+        },
+        {
+          "line": 29845,
+          "text": "Core-0 instrCnt = 60, cycleCnt = 8,722, IPC = 0.006879"
+        }
+      ],
+      "exit_code": 1,
+      "kind": "built",
+      "log": "run/runs/s1_vse32_single_elem1_mret.bin-nodiff/emu.log",
+      "metrics": {
+        "cycleCnt": 8722,
+        "instrCnt": 60,
+        "pc": "0x800000e4",
+        "terminal_event": "HIT BAD TRAP"
+      },
+      "model": "selfcheck",
+      "origin": "case/programs/src/s1_vse32_single_elem1_mret.s",
+      "outcome": "bad_trap",
+      "program": "case/programs/bin/s1_vse32_single_elem1_mret.bin",
+      "reference": null,
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [],
+          "outcomes": [
+            "bad_trap"
+          ],
+          "regexes": [
+            "HIT BAD TRAP at pc = 0x800000e4"
+          ],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [
+            "HIT BAD TRAP at pc = 0x800000e4"
+          ],
+          "missing_regexes": [],
+          "outcome": "bad_trap"
+        }
+      },
+      "startup_error": false,
+      "target_pc": "0x80000080",
+      "timed_out": false,
+      "timeout_seconds": 3600.0,
+      "verified_embedded_commit": "7a1bbc6087",
+      "verified_sha256": "f67e5409ab45a3aa9b007afa045a25ac70ac21df1209c8ddf0d4c989dbb75b32",
+      "wave": {
+        "full": {
+          "bytes": 1717031002,
+          "capture_command": [
+            "artifacts/emulator/emu-7a1bbc60873e61307c0c8cbe7c7242392f9c07bb",
+            "-i",
+            "case/programs/bin/s1_vse32_single_elem1_mret.bin",
+            "--no-diff",
+            "--ram-size=256MB",
+            "-C",
+            "30000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/s1_vse32_single_elem1_mret.bin-nodiff.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/s1_vse32_single_elem1_mret.bin-nodiff.vcd",
+          "path": "run/wave_full/s1_vse32_single_elem1_mret.bin-nodiff.vcd",
+          "run_relative_path": "s1_vse32_single_elem1_mret.bin-nodiff.vcd",
+          "sha256": "97149433b1af2c7d553f4cf22a85406e2d8b6c7ceef103b6722da32490806047",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-23T00:16:13+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-23T00:16:13+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    },
+    {
+      "_run_dir": "s2_vle32_single_elem1_mret.bin-nemu",
+      "assertions": [],
+      "base_outcome": "diff_mismatch",
+      "command": [
+        "artifacts/emulator/emu-7a1bbc60873e61307c0c8cbe7c7242392f9c07bb",
+        "-i",
+        "case/programs/bin/s2_vle32_single_elem1_mret.bin",
+        "--diff",
+        "artifacts/references/ready-nemu.so",
+        "--ram-size=256MB",
+        "-C",
+        "30000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/s2_vle32_single_elem1_mret.bin-nemu.vcd"
+      ],
+      "diffs": [
+        {
+          "pc": "0x008000009c",
+          "register": "v8_low",
+          "right": "0xbbbbbbbb11111111",
+          "wrong": "0xbbbbbbbbb639f6c8"
+        }
+      ],
+      "difftest_enabled": true,
+      "duration_seconds": 125.24,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "7a1bbc6087",
+        "log_config": "DefaultConfig",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Shared index row is verified; build.log records CONFIG=DefaultConfig, NUM_CORES=1, EMU_TRACE=1, EMU_THREADS=16, WITH_CHISELDB=1, make complete and rc=0; embedded marker Core  0's Commit SHA is: 7a1bbc6087, dirty: 0; SHA256 verified.",
+        "observed_commit": "7a1bbc6087",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-7a1bbc60873e61307c0c8cbe7c7242392f9c07bb",
+        "required_commit": "7a1bbc60873e61307c0c8cbe7c7242392f9c07bb",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "7a1bbc60873e61307c0c8cbe7c7242392f9c07bb",
+        "sha256": "f67e5409ab45a3aa9b007afa045a25ac70ac21df1209c8ddf0d4c989dbb75b32",
+        "size_bytes": 285875104,
+        "source": "shared artifacts/emu/index.tsv verified row (emu-7a1bbc60873e61307c0c8cbe7c7242392f9c07bb; legacy-build path); copied build binary and build log",
+        "status": "matched",
+        "target": "emu-7a1bbc60873e61307c0c8cbe7c7242392f9c07bb",
+        "threads": "16",
+        "trace": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 5,
+          "text": "Core  0's Commit SHA is: 7a1bbc6087, dirty: 0"
+        },
+        {
+          "line": 185,
+          "text": " v8_low different at pc = 0x008000009c, right = 0xbbbbbbbb11111111, wrong = 0xbbbbbbbbb639f6c8"
+        },
+        {
+          "line": 186,
+          "text": "Core 0: ABORT at pc = 0x8000009c"
+        },
+        {
+          "line": 187,
+          "text": "Core-0 instrCnt = 43, cycleCnt = 8,588, IPC = 0.005007"
+        }
+      ],
+      "exit_code": 1,
+      "kind": "built",
+      "log": "run/runs/s2_vle32_single_elem1_mret.bin-nemu/emu.log",
+      "metrics": {
+        "cycleCnt": 8588,
+        "instrCnt": 43,
+        "pc": "0x8000009c",
+        "terminal_event": "ABORT"
+      },
+      "model": "nemu",
+      "origin": "case/programs/src/s2_vle32_single_elem1_mret.s",
+      "outcome": "diff_mismatch",
+      "program": "case/programs/bin/s2_vle32_single_elem1_mret.bin",
+      "reference": {
+        "commit": "de1cb67b1a1d1c946ac0e985b869e04470d1719e",
+        "commit_source": "user_supplied_unverified",
+        "commit_verified": false,
+        "model": "nemu",
+        "path": "artifacts/references/ready-nemu.so",
+        "sha256": "f0c3361bb8f3e186ad55567918a7e8b93c28341366e02ba354229e825cfb8d0f",
+        "sha256_verified": true,
+        "size_bytes": 1502000
+      },
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [],
+          "outcomes": [
+            "diff_mismatch"
+          ],
+          "regexes": [
+            "v8_low different at pc",
+            "ABORT at pc"
+          ],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [
+            "v8_low different at pc",
+            "ABORT at pc"
+          ],
+          "missing_regexes": [],
+          "outcome": "diff_mismatch"
+        }
+      },
+      "startup_error": false,
+      "target_pc": "0x80000080",
+      "timed_out": false,
+      "timeout_seconds": 3600.0,
+      "verified_embedded_commit": "7a1bbc6087",
+      "verified_sha256": "f67e5409ab45a3aa9b007afa045a25ac70ac21df1209c8ddf0d4c989dbb75b32",
+      "wave": {
+        "full": {
+          "bytes": 1685772021,
+          "capture_command": [
+            "artifacts/emulator/emu-7a1bbc60873e61307c0c8cbe7c7242392f9c07bb",
+            "-i",
+            "case/programs/bin/s2_vle32_single_elem1_mret.bin",
+            "--diff",
+            "artifacts/references/ready-nemu.so",
+            "--ram-size=256MB",
+            "-C",
+            "30000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/s2_vle32_single_elem1_mret.bin-nemu.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/s2_vle32_single_elem1_mret.bin-nemu.vcd",
+          "path": "run/wave_full/s2_vle32_single_elem1_mret.bin-nemu.vcd",
+          "run_relative_path": "s2_vle32_single_elem1_mret.bin-nemu.vcd",
+          "sha256": "9ee33bbfd0b4ef03dfc1987c3a310ce81ab4a4a72b208bc5d77882aae4e1e4d0",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-23T00:16:13+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-23T00:16:13+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    },
+    {
+      "_run_dir": "s2_vle32_single_elem1_mret.bin-nodiff",
+      "assertions": [],
+      "base_outcome": "bad_trap",
+      "command": [
+        "artifacts/emulator/emu-7a1bbc60873e61307c0c8cbe7c7242392f9c07bb",
+        "-i",
+        "case/programs/bin/s2_vle32_single_elem1_mret.bin",
+        "--no-diff",
+        "--ram-size=256MB",
+        "-C",
+        "30000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/s2_vle32_single_elem1_mret.bin-nodiff.vcd"
+      ],
+      "diffs": [],
+      "difftest_enabled": false,
+      "duration_seconds": 178.535,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "7a1bbc6087",
+        "log_config": "DefaultConfig",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Shared index row is verified; build.log records CONFIG=DefaultConfig, NUM_CORES=1, EMU_TRACE=1, EMU_THREADS=16, WITH_CHISELDB=1, make complete and rc=0; embedded marker Core  0's Commit SHA is: 7a1bbc6087, dirty: 0; SHA256 verified.",
+        "observed_commit": "7a1bbc6087",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-7a1bbc60873e61307c0c8cbe7c7242392f9c07bb",
+        "required_commit": "7a1bbc60873e61307c0c8cbe7c7242392f9c07bb",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "7a1bbc60873e61307c0c8cbe7c7242392f9c07bb",
+        "sha256": "f67e5409ab45a3aa9b007afa045a25ac70ac21df1209c8ddf0d4c989dbb75b32",
+        "size_bytes": 285875104,
+        "source": "shared artifacts/emu/index.tsv verified row (emu-7a1bbc60873e61307c0c8cbe7c7242392f9c07bb; legacy-build path); copied build binary and build log",
+        "status": "matched",
+        "target": "emu-7a1bbc60873e61307c0c8cbe7c7242392f9c07bb",
+        "threads": "16",
+        "trace": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 1612,
+          "text": "[PERF ][time=                8811] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    5"
+        },
+        {
+          "line": 6154,
+          "text": "[PERF ][time=                8811] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 29841,
+          "text": "Core  0's Commit SHA is: 7a1bbc6087, dirty: 0"
+        },
+        {
+          "line": 29844,
+          "text": "Core 0: HIT BAD TRAP at pc = 0x800000d8"
+        },
+        {
+          "line": 29845,
+          "text": "Core-0 instrCnt = 61, cycleCnt = 8,806, IPC = 0.006927"
+        }
+      ],
+      "exit_code": 1,
+      "kind": "built",
+      "log": "run/runs/s2_vle32_single_elem1_mret.bin-nodiff/emu.log",
+      "metrics": {
+        "cycleCnt": 8806,
+        "instrCnt": 61,
+        "pc": "0x800000d8",
+        "terminal_event": "HIT BAD TRAP"
+      },
+      "model": "selfcheck",
+      "origin": "case/programs/src/s2_vle32_single_elem1_mret.s",
+      "outcome": "bad_trap",
+      "program": "case/programs/bin/s2_vle32_single_elem1_mret.bin",
+      "reference": null,
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [],
+          "outcomes": [
+            "bad_trap"
+          ],
+          "regexes": [
+            "HIT BAD TRAP at pc = 0x800000d8"
+          ],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [
+            "HIT BAD TRAP at pc = 0x800000d8"
+          ],
+          "missing_regexes": [],
+          "outcome": "bad_trap"
+        }
+      },
+      "startup_error": false,
+      "target_pc": "0x80000080",
+      "timed_out": false,
+      "timeout_seconds": 3600.0,
+      "verified_embedded_commit": "7a1bbc6087",
+      "verified_sha256": "f67e5409ab45a3aa9b007afa045a25ac70ac21df1209c8ddf0d4c989dbb75b32",
+      "wave": {
+        "full": {
+          "bytes": 1735274486,
+          "capture_command": [
+            "artifacts/emulator/emu-7a1bbc60873e61307c0c8cbe7c7242392f9c07bb",
+            "-i",
+            "case/programs/bin/s2_vle32_single_elem1_mret.bin",
+            "--no-diff",
+            "--ram-size=256MB",
+            "-C",
+            "30000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/s2_vle32_single_elem1_mret.bin-nodiff.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/s2_vle32_single_elem1_mret.bin-nodiff.vcd",
+          "path": "run/wave_full/s2_vle32_single_elem1_mret.bin-nodiff.vcd",
+          "run_relative_path": "s2_vle32_single_elem1_mret.bin-nodiff.vcd",
+          "sha256": "a866c4d2c95530a1ead83660b3cb5cc5d77f38a36c5ff4cf4c2a603a57b74bdd",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-23T00:16:13+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-23T00:16:13+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "seconds": 591.61,
+  "semantic_verdict": "matches_issue",
+  "short_commit": "7a1bbc6087",
+  "verdict": "reproduced",
+  "warnings": [
+    "原始 issue 仅提供汇编源（source/program-02.S）与 link.ld（program-01.txt），未提供预编译 ELF/BIN；包内两个程序均为从 .s 通过 case/programs/src/build.sh 编译生成的四件套（kind=built）。",
+    "s2_vle32_single_elem1_mret.s 为根据 description.md 中 Minimal Reproducer 2 的描述构造的 load 变体（origin 以 constructed/ 开头）；issue source/ 目录未提供该 .S 文件，description.md 只给出文字说明与部分字段。",
+    "两个源文件均将 issue 原始 XSTrap 字 0x0000006b 改为 0x0005006b（rs1=a0），仅为让 a0 的 0/非零值正确传播为 GOOD/BAD TRAP 退出码；指令长度与控制流、符号地址不变。原始文件保持不变，保存在 case/attachments/issue-7234/source/。",
+    "两个程序在隔离临时目录重建后 BIN/ELF/disasm 与包内文件逐字节一致；由于没有原始预编译二进制，不存在与原始 BIN 的比对。",
+    "issue 环境使用 GCC 14.2.0，包内使用 GCC 15.2.0；地址布局（如 test_insn=0x80000080、s1 bug_elem0_lost=0x800000e2、s2 bug_elem0_corrupt=0x800000d6）与 issue 日志的 PC 数值不同，但触发条件与架构行为一致。",
+    "issue 描述使用 GCC 14.2.0，本包使用 riscv64-unknown-elf-gcc 15.2.0；地址布局与 issue 日志不同（本包 test_insn=0x80000080、s1 bug_elem0_lost=0x800000e2、s2 bug_elem0_corrupt=0x800000d6），但触发条件与架构观测一致。",
+    "s1 的 NEMU difftest 运行被 run_emu 解析为 unknown_exit（解析器未识别 'Mismatch for store commits' 日志格式），但 selfcheck 正则 'Mismatch for store commits'、'ABORT at pc'、'DUT origin:.*mask:0xfff0' 均匹配，且日志明确记录 REF/DUT store commit 差异与 ABORT；判定依据为原始日志证据。",
+    "NEMU 参考库 commit de1cb67b1a1d1c946ac0e985b869e04470d1719e 来自 RTL 7a1bbc6087 的 ready-to-run 子模块 c5a45bc861b64db88e7048a62f6ed350c75639cf 提交说明；包内 ready-nemu.so 的 git blob SHA1 d2bf8d2597805ca776d870df630d27b3ecf1621a 与该提交的 riscv64-nemu-interpreter-so 一致，二进制内无独立可读 commit 字符串，故 commit_verified=false，但 ready-to-run blob 关联已核验。",
+    "issue 描述中的对照程序 s3-s6 与 kunminghu-v3 对比 commit 04d38fe2acf604921bc3fe74b34e39a93a0115bc 未在本包运行。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 1707110945,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "f67e5409ab45a3aa9b007afa045a25ac70ac21df1209c8ddf0d4c989dbb75b32",
+        "format": "vcd",
+        "path": "run/wave_full/s1_vse32_single_elem1_mret.bin-nemu.vcd",
+        "program": "s1_vse32_single_elem1_mret.bin",
+        "purged": true,
+        "run": "s1_vse32_single_elem1_mret.bin-nemu",
+        "sha256": "680f319b1d4838a4ea330bd878adfb8b89b5d091e0ff548f6f47d928850c213c",
+        "source_run": "run/runs/s1_vse32_single_elem1_mret.bin-nemu/emu.log",
+        "purged_at": "2026-12-23T00:16:13+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      {
+        "bytes": 1717031002,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "f67e5409ab45a3aa9b007afa045a25ac70ac21df1209c8ddf0d4c989dbb75b32",
+        "format": "vcd",
+        "path": "run/wave_full/s1_vse32_single_elem1_mret.bin-nodiff.vcd",
+        "program": "s1_vse32_single_elem1_mret.bin",
+        "purged": true,
+        "run": "s1_vse32_single_elem1_mret.bin-nodiff",
+        "sha256": "97149433b1af2c7d553f4cf22a85406e2d8b6c7ceef103b6722da32490806047",
+        "source_run": "run/runs/s1_vse32_single_elem1_mret.bin-nodiff/emu.log",
+        "purged_at": "2026-12-23T00:16:13+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      {
+        "bytes": 1685772021,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "f67e5409ab45a3aa9b007afa045a25ac70ac21df1209c8ddf0d4c989dbb75b32",
+        "format": "vcd",
+        "path": "run/wave_full/s2_vle32_single_elem1_mret.bin-nemu.vcd",
+        "program": "s2_vle32_single_elem1_mret.bin",
+        "purged": true,
+        "run": "s2_vle32_single_elem1_mret.bin-nemu",
+        "sha256": "9ee33bbfd0b4ef03dfc1987c3a310ce81ab4a4a72b208bc5d77882aae4e1e4d0",
+        "source_run": "run/runs/s2_vle32_single_elem1_mret.bin-nemu/emu.log",
+        "purged_at": "2026-12-23T00:16:13+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      {
+        "bytes": 1735274486,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "f67e5409ab45a3aa9b007afa045a25ac70ac21df1209c8ddf0d4c989dbb75b32",
+        "format": "vcd",
+        "path": "run/wave_full/s2_vle32_single_elem1_mret.bin-nodiff.vcd",
+        "program": "s2_vle32_single_elem1_mret.bin",
+        "purged": true,
+        "run": "s2_vle32_single_elem1_mret.bin-nodiff",
+        "sha256": "a866c4d2c95530a1ead83660b3cb5cc5d77f38a36c5ff4cf4c2a603a57b74bdd",
+        "source_run": "run/runs/s2_vle32_single_elem1_mret.bin-nodiff/emu.log",
+        "purged_at": "2026-12-23T00:16:13+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "purged": true,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/s1_vse32_single_elem1_mret.bin-nemu_window.vcd",
+    "window_waveforms": [
+      "run/wave/s1_vse32_single_elem1_mret.bin-nemu_window.vcd",
+      "run/wave/s1_vse32_single_elem1_mret.bin-nodiff_window.vcd",
+      "run/wave/s2_vle32_single_elem1_mret.bin-nemu_window.vcd",
+      "run/wave/s2_vle32_single_elem1_mret.bin-nodiff_window.vcd"
+    ],
+    "purged_at": "2026-12-23T00:16:13+08:00",
+    "purge_reason": "analysis_and_report_complete",
+    "purged_full_waveforms": [
+      "run/wave_full/s1_vse32_single_elem1_mret.bin-nemu.vcd",
+      "run/wave_full/s1_vse32_single_elem1_mret.bin-nodiff.vcd",
+      "run/wave_full/s2_vle32_single_elem1_mret.bin-nemu.vcd",
+      "run/wave_full/s2_vle32_single_elem1_mret.bin-nodiff.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1
+}

@@ -1,0 +1,90 @@
+{
+  "checked_at": "2026-12-24T17:14:07+08:00",
+  "commands": [
+    {
+      "command": [
+        "artifacts/emulator/emu-1e64239649566a1217ea26efad20ace05771cb11",
+        "-i",
+        "case/programs/bin/program.bin",
+        "--diff",
+        "artifacts/references/ready-spike.so",
+        "-I",
+        "100000",
+        "-C",
+        "60000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/program-spike.vcd"
+      ],
+      "duration_seconds": 118.527,
+      "expected_exit_code": 1,
+      "expected_outcome": "diff_mismatch",
+      "observed_exit_code": 1,
+      "requested_command": [
+        "artifacts/emulator/emu-1e64239649566a1217ea26efad20ace05771cb11",
+        "-i",
+        "case/programs/bin/program.bin",
+        "--diff",
+        "artifacts/references/ready-spike.so",
+        "-I",
+        "100000",
+        "-C",
+        "60000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/program-spike.vcd"
+      ],
+      "run": "program-spike",
+      "status": "pass",
+      "wave_file": "run/wave_full/program-spike.vcd"
+    }
+  ],
+  "comparison": {
+    "all_checks_passed": true,
+    "all_expected_signatures_matched": true,
+    "expected_runs": 1,
+    "failed_runs": 0,
+    "observed_runs": 1,
+    "passed_runs": 1
+  },
+  "environment": "isolated_package_copy_same_host",
+  "issue_id": 5832,
+  "notes": [
+    "Executed from an isolated copy of the package under a temporary /dev/shm directory; the run used package-relative paths from validation/portability.json and did not rely on workplace/ or deliver/.",
+    "The isolated copy passed SHA256SUMS verification; external project environment variables were cleared; every emulator run was forced to capture a full waveform under the isolated run/wave_full/ directory.",
+    "The temporary isolated directory was removed after the passing rerun."
+  ],
+  "observed": {
+    "runs": [
+      {
+        "checks": {
+          "cycleCnt": true,
+          "diffs": true,
+          "event_signatures": true,
+          "exit_code": true,
+          "failure_signature": true,
+          "instrCnt": true,
+          "outcome": true,
+          "selfcheck_forbidden": true,
+          "selfcheck_regexes": true,
+          "trap_pc": true,
+          "uart_markers": true,
+          "wave_file": true
+        },
+        "duration_seconds": 118.527,
+        "finished_at": "2026-12-24T17:14:07+08:00",
+        "missing": [],
+        "observed_exit_code": 1,
+        "raw_returncode": 1,
+        "run": "program-spike",
+        "started_at": "2026-12-24T17:12:08+08:00",
+        "wave_files": [
+          {
+            "bytes": 1522798276,
+            "path": "run/wave_full/program-spike.vcd"
+          }
+        ]
+      }
+    ]
+  },
+  "schema_version": 1,
+  "status": "pass"
+}

@@ -1,0 +1,224 @@
+
+repro_sstateen0.elf:     file format elf64-littleriscv
+
+
+Disassembly of section .text.init:
+
+0000000080000000 <_start>:
+    80000000:	240002b7          	lui	x5,0x24000
+    80000004:	2712829b          	addiw	x5,x5,625 # 24000271 <_start-0x5bfffd8f>
+    80000008:	00d29293          	slli	x5,x5,0xd
+    8000000c:	80028293          	addi	x5,x5,-2048
+    80000010:	3002b073          	csrrc	x0,mstatus,x5
+    80000014:	000012b7          	lui	x5,0x1
+    80000018:	8002829b          	addiw	x5,x5,-2048 # 800 <_start-0x7ffff800>
+    8000001c:	3002a073          	csrrs	x0,mstatus,x5
+    80000020:	00000297          	auipc	x5,0x0
+    80000024:	23428293          	addi	x5,x5,564 # 80000254 <m_trap>
+    80000028:	30529073          	csrrw	x0,mtvec,x5
+    8000002c:	74445073          	csrrwi	x0,mnstatus,8
+    80000030:	fff00293          	addi	x5,x0,-1
+    80000034:	3b729073          	csrrw	x0,pmpaddr7,x5
+    80000038:	01f0029b          	addiw	x5,x0,31
+    8000003c:	03829293          	slli	x5,x5,0x38
+    80000040:	3a029073          	csrrw	x0,pmpcfg0,x5
+    80000044:	fff0029b          	addiw	x5,x0,-1
+    80000048:	03f29293          	slli	x5,x5,0x3f
+    8000004c:	00128293          	addi	x5,x5,1
+    80000050:	30c29073          	csrrw	x0,mstateen0,x5
+    80000054:	fff0029b          	addiw	x5,x0,-1
+    80000058:	03f29293          	slli	x5,x5,0x3f
+    8000005c:	60c29073          	csrrw	x0,hstateen0,x5
+    80000060:	00002997          	auipc	x19,0x2
+    80000064:	fa098993          	addi	x19,x19,-96 # 80002000 <begin_signature>
+    80000068:	30c022f3          	csrrs	x5,mstateen0,x0
+    8000006c:	0259b823          	sd	x5,48(x19)
+    80000070:	40000293          	addi	x5,x0,1024
+    80000074:	30229073          	csrrw	x0,medeleg,x5
+    80000078:	00000297          	auipc	x5,0x0
+    8000007c:	07828293          	addi	x5,x5,120 # 800000f0 <hs_read>
+    80000080:	10529073          	csrrw	x0,stvec,x5
+    80000084:	00000297          	auipc	x5,0x0
+    80000088:	01028293          	addi	x5,x5,16 # 80000094 <hs_begin>
+    8000008c:	34129073          	csrrw	x0,mepc,x5
+    80000090:	30200073          	mret
+
+0000000080000094 <hs_begin>:
+    80000094:	10017073          	csrrci	x0,sstatus,2
+    80000098:	10c05073          	csrrwi	x0,sstateen0,0
+    8000009c:	10c024f3          	csrrs	x9,sstateen0,x0
+    800000a0:	00002997          	auipc	x19,0x2
+    800000a4:	f6098993          	addi	x19,x19,-160 # 80002000 <begin_signature>
+    800000a8:	0099b023          	sd	x9,0(x19)
+    800000ac:	00000297          	auipc	x5,0x0
+    800000b0:	02028293          	addi	x5,x5,32 # 800000cc <vs_probe>
+    800000b4:	14129073          	csrrw	x0,sepc,x5
+    800000b8:	08000293          	addi	x5,x0,128
+    800000bc:	6002a073          	csrrs	x0,hstatus,x5
+    800000c0:	10000293          	addi	x5,x0,256
+    800000c4:	1002a073          	csrrs	x0,sstatus,x5
+    800000c8:	10200073          	sret
+
+00000000800000cc <vs_probe>:
+    800000cc:	10c0e073          	csrrsi	x0,sstateen0,1
+    800000d0:	10c02373          	csrrs	x6,sstateen0,x0
+    800000d4:	00002397          	auipc	x7,0x2
+    800000d8:	f2c38393          	addi	x7,x7,-212 # 80002000 <begin_signature>
+    800000dc:	0063b423          	sd	x6,8(x7)
+    800000e0:	00000073          	ecall
+    800000e4:	00000297          	auipc	x5,0x0
+    800000e8:	14428293          	addi	x5,x5,324 # 80000228 <hs_unexpected>
+    800000ec:	00028067          	jalr	x0,0(x5)
+
+00000000800000f0 <hs_read>:
+    800000f0:	00002997          	auipc	x19,0x2
+    800000f4:	f1098993          	addi	x19,x19,-240 # 80002000 <begin_signature>
+    800000f8:	142022f3          	csrrs	x5,scause,x0
+    800000fc:	0059b823          	sd	x5,16(x19)
+    80000100:	141022f3          	csrrs	x5,sepc,x0
+    80000104:	0059bc23          	sd	x5,24(x19)
+    80000108:	10c022f3          	csrrs	x5,sstateen0,x0
+    8000010c:	0259b023          	sd	x5,32(x19)
+    80000110:	60c022f3          	csrrs	x5,hstateen0,x0
+    80000114:	0259b423          	sd	x5,40(x19)
+    80000118:	100022f3          	csrrs	x5,sstatus,x0
+    8000011c:	0259bc23          	sd	x5,56(x19)
+    80000120:	600022f3          	csrrs	x5,hstatus,x0
+    80000124:	0459b023          	sd	x5,64(x19)
+    80000128:	0109b283          	ld	x5,16(x19)
+    8000012c:	00a00313          	addi	x6,x0,10
+    80000130:	0e629c63          	bne	x5,x6,80000228 <hs_unexpected>
+    80000134:	0009b283          	ld	x5,0(x19)
+    80000138:	0012f293          	andi	x5,x5,1
+    8000013c:	0e029663          	bne	x5,x0,80000228 <hs_unexpected>
+    80000140:	0089b283          	ld	x5,8(x19)
+    80000144:	0012f293          	andi	x5,x5,1
+    80000148:	0e029063          	bne	x5,x0,80000228 <hs_unexpected>
+    8000014c:	0209b283          	ld	x5,32(x19)
+    80000150:	0012f293          	andi	x5,x5,1
+    80000154:	00000913          	addi	x18,x0,0
+    80000158:	00028463          	beq	x5,x0,80000160 <hs_read+0x70>
+    8000015c:	00100913          	addi	x18,x0,1
+    80000160:	00003517          	auipc	x10,0x3
+    80000164:	ea050513          	addi	x10,x10,-352 # 80003000 <msg_result>
+    80000168:	15c000ef          	jal	x1,800002c4 <puts>
+    8000016c:	00003517          	auipc	x10,0x3
+    80000170:	e9d50513          	addi	x10,x10,-355 # 80003009 <msg_pre>
+    80000174:	150000ef          	jal	x1,800002c4 <puts>
+    80000178:	0009b503          	ld	x10,0(x19)
+    8000017c:	16c000ef          	jal	x1,800002e8 <puthex64>
+    80000180:	00003517          	auipc	x10,0x3
+    80000184:	e8f50513          	addi	x10,x10,-369 # 8000300f <msg_vs>
+    80000188:	13c000ef          	jal	x1,800002c4 <puts>
+    8000018c:	0089b503          	ld	x10,8(x19)
+    80000190:	158000ef          	jal	x1,800002e8 <puthex64>
+    80000194:	00003517          	auipc	x10,0x3
+    80000198:	e8050513          	addi	x10,x10,-384 # 80003014 <msg_post>
+    8000019c:	128000ef          	jal	x1,800002c4 <puts>
+    800001a0:	0209b503          	ld	x10,32(x19)
+    800001a4:	144000ef          	jal	x1,800002e8 <puthex64>
+    800001a8:	00003517          	auipc	x10,0x3
+    800001ac:	e7350513          	addi	x10,x10,-397 # 8000301b <msg_hstateen>
+    800001b0:	114000ef          	jal	x1,800002c4 <puts>
+    800001b4:	0289b503          	ld	x10,40(x19)
+    800001b8:	130000ef          	jal	x1,800002e8 <puthex64>
+    800001bc:	00003517          	auipc	x10,0x3
+    800001c0:	e6a50513          	addi	x10,x10,-406 # 80003026 <msg_mstateen>
+    800001c4:	100000ef          	jal	x1,800002c4 <puts>
+    800001c8:	0309b503          	ld	x10,48(x19)
+    800001cc:	11c000ef          	jal	x1,800002e8 <puthex64>
+    800001d0:	00003517          	auipc	x10,0x3
+    800001d4:	e6150513          	addi	x10,x10,-415 # 80003031 <msg_scause>
+    800001d8:	0ec000ef          	jal	x1,800002c4 <puts>
+    800001dc:	0109b503          	ld	x10,16(x19)
+    800001e0:	108000ef          	jal	x1,800002e8 <puthex64>
+    800001e4:	00003517          	auipc	x10,0x3
+    800001e8:	e5650513          	addi	x10,x10,-426 # 8000303a <msg_sepc>
+    800001ec:	0d8000ef          	jal	x1,800002c4 <puts>
+    800001f0:	0189b503          	ld	x10,24(x19)
+    800001f4:	0f4000ef          	jal	x1,800002e8 <puthex64>
+    800001f8:	00090863          	beq	x18,x0,80000208 <hs_read+0x118>
+    800001fc:	00003517          	auipc	x10,0x3
+    80000200:	e4b50513          	addi	x10,x10,-437 # 80003047 <msg_bug>
+    80000204:	00c0006f          	jal	x0,80000210 <hs_read+0x120>
+    80000208:	00003517          	auipc	x10,0x3
+    8000020c:	e3950513          	addi	x10,x10,-455 # 80003041 <msg_pass>
+    80000210:	0b4000ef          	jal	x1,800002c4 <puts>
+    80000214:	00a00513          	addi	x10,x0,10
+    80000218:	09c000ef          	jal	x1,800002b4 <putc>
+    8000021c:	00000513          	addi	x10,x0,0
+    80000220:	0005006b          	.word	0x0005006b
+    80000224:	0000006f          	jal	x0,80000224 <hs_read+0x134>
+
+0000000080000228 <hs_unexpected>:
+    80000228:	00003517          	auipc	x10,0x3
+    8000022c:	dd850513          	addi	x10,x10,-552 # 80003000 <msg_result>
+    80000230:	094000ef          	jal	x1,800002c4 <puts>
+    80000234:	00003517          	auipc	x10,0x3
+    80000238:	e4050513          	addi	x10,x10,-448 # 80003074 <msg_unexpected>
+    8000023c:	088000ef          	jal	x1,800002c4 <puts>
+    80000240:	00a00513          	addi	x10,x0,10
+    80000244:	070000ef          	jal	x1,800002b4 <putc>
+    80000248:	00000513          	addi	x10,x0,0
+    8000024c:	0005006b          	.word	0x0005006b
+    80000250:	0000006f          	jal	x0,80000250 <hs_unexpected+0x28>
+
+0000000080000254 <m_trap>:
+    80000254:	00002997          	auipc	x19,0x2
+    80000258:	dac98993          	addi	x19,x19,-596 # 80002000 <begin_signature>
+    8000025c:	342022f3          	csrrs	x5,mcause,x0
+    80000260:	0459b423          	sd	x5,72(x19)
+    80000264:	341022f3          	csrrs	x5,mepc,x0
+    80000268:	0459b823          	sd	x5,80(x19)
+    8000026c:	00003517          	auipc	x10,0x3
+    80000270:	deb50513          	addi	x10,x10,-533 # 80003057 <msg_mtrap>
+    80000274:	050000ef          	jal	x1,800002c4 <puts>
+    80000278:	0489b503          	ld	x10,72(x19)
+    8000027c:	06c000ef          	jal	x1,800002e8 <puthex64>
+    80000280:	00003517          	auipc	x10,0x3
+    80000284:	ded50513          	addi	x10,x10,-531 # 8000306d <msg_mepc>
+    80000288:	03c000ef          	jal	x1,800002c4 <puts>
+    8000028c:	0509b503          	ld	x10,80(x19)
+    80000290:	058000ef          	jal	x1,800002e8 <puthex64>
+    80000294:	00003517          	auipc	x10,0x3
+    80000298:	de050513          	addi	x10,x10,-544 # 80003074 <msg_unexpected>
+    8000029c:	028000ef          	jal	x1,800002c4 <puts>
+    800002a0:	00a00513          	addi	x10,x0,10
+    800002a4:	010000ef          	jal	x1,800002b4 <putc>
+    800002a8:	00000513          	addi	x10,x0,0
+    800002ac:	0005006b          	.word	0x0005006b
+    800002b0:	0000006f          	jal	x0,800002b0 <m_trap+0x5c>
+
+00000000800002b4 <putc>:
+    800002b4:	406002b7          	lui	x5,0x40600
+    800002b8:	0042829b          	addiw	x5,x5,4 # 40600004 <_start-0x3f9ffffc>
+    800002bc:	00a28023          	sb	x10,0(x5)
+    800002c0:	00008067          	jalr	x0,0(x1)
+
+00000000800002c4 <puts>:
+    800002c4:	00008f93          	addi	x31,x1,0
+    800002c8:	00050f13          	addi	x30,x10,0
+    800002cc:	000f4503          	lbu	x10,0(x30)
+    800002d0:	00050863          	beq	x10,x0,800002e0 <puts+0x1c>
+    800002d4:	fe1ff0ef          	jal	x1,800002b4 <putc>
+    800002d8:	001f0f13          	addi	x30,x30,1
+    800002dc:	ff1ff06f          	jal	x0,800002cc <puts+0x8>
+    800002e0:	000f8093          	addi	x1,x31,0
+    800002e4:	00008067          	jalr	x0,0(x1)
+
+00000000800002e8 <puthex64>:
+    800002e8:	00008e13          	addi	x28,x1,0
+    800002ec:	00050e93          	addi	x29,x10,0
+    800002f0:	03c00f13          	addi	x30,x0,60
+    800002f4:	01eedfb3          	srl	x31,x29,x30
+    800002f8:	00ffff93          	andi	x31,x31,15
+    800002fc:	00a00393          	addi	x7,x0,10
+    80000300:	007fc663          	blt	x31,x7,8000030c <puthex64+0x24>
+    80000304:	037f8513          	addi	x10,x31,55
+    80000308:	0080006f          	jal	x0,80000310 <puthex64+0x28>
+    8000030c:	030f8513          	addi	x10,x31,48
+    80000310:	fa5ff0ef          	jal	x1,800002b4 <putc>
+    80000314:	ffcf0f13          	addi	x30,x30,-4
+    80000318:	fc0f5ee3          	bge	x30,x0,800002f4 <puthex64+0xc>
+    8000031c:	000e0093          	addi	x1,x28,0
+    80000320:	00008067          	jalr	x0,0(x1)

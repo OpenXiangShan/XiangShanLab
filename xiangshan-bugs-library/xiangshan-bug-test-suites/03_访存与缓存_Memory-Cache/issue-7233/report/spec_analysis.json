@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "issue_id": 7233,
+  "manual": {
+    "title": "The RISC-V Instruction Set Manual, Volume II: Privileged Architecture",
+    "edition": "v20260120",
+    "edition_status": "latest_verified",
+    "volume": "privileged",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/"
+  },
+  "supplementary_manuals": [],
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "privileged",
+      "section": "§3.1.16",
+      "title": "Machine Trap Value (mtval) Register",
+      "printed_page": 52,
+      "pdf_page": 59,
+      "requirement": "If mtval is written with a nonzero value when a breakpoint, address-misaligned, access-fault, page-fault, or hardware-error exception occurs on an instruction fetch, load, or store, then mtval will contain the faulting virtual address.",
+      "quote": "If mtval is written with a nonzero value when a breakpoint, address-misaligned, access-fault, page-fault, or hardware-error exception occurs on an instruction fetch, load, or store, then mtval will contain the faulting virtual address.",
+      "expected": "For an AMO instruction (load/store operation) at 0x80000170 with rs1=0x80010000 that raises hardware error (mcause=0x13, cause 19), mtval must contain the faulting virtual address 0x80010000.",
+      "observed": "The RTL EMU traps with mcause=0x13, mepc=0x80000170, and mtval=0x20000000 (a stale address left by an earlier load access fault at 0x80000044), not the faulting AMO virtual address 0x80010000.",
+      "verdict": "violation",
+      "reasoning": "The AMO operation performs a load/store to virtual address 0x80010000. Its DCache response carries tl_corrupt, producing a hardware-error exception (cause 19) under Smblockctl cache-error enable. RISC-V Privileged Architecture §3.1.16 requires mtval to hold the faulting virtual address for a hardware-error exception on a load/store. The DUT writes 0x20000000 instead, violating the requirement. The root cause is that AtomicsUnit.scala sets exceptionVec(hardwareError) in s_cache_resp_latch without setting atom_override_xtval, so io.exceptionInfo.valid stays 0 and MemBlock selects lsq.io.exceptionAddr.vaddr instead of the AtomicsUnit vaddr.",
+      "evidence_refs": [
+        "run/runs/atom-cache-error-mtval.bin-selfcheck/emu.log",
+        "case/programs/disasm/atom-cache-error-mtval.disasm",
+        "report/wave_analysis.json",
+        "report/wave_analysis_report.md",
+        "RTL 7a1bbc6087:src/main/scala/xiangshan/mem/pipeline/AtomicsUnit.scala:390-394,421,436-437",
+        "RTL 7a1bbc6087:src/main/scala/xiangshan/mem/MemBlock.scala:1886-1933"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "privileged",
+      "section": "§3.1.15",
+      "title": "Machine Cause (mcause) Register - Exception Code table",
+      "printed_page": 50,
+      "pdf_page": 57,
+      "requirement": "Exception code 19 is defined as Hardware error.",
+      "quote": "19 Hardware error",
+      "expected": "A hardware-error exception has mcause exception code 19 (0x13 with the interrupt bit clear).",
+      "observed": "The program observes mcause=0x13 (exception code 19), confirming the exception class; the violation is in mtval (see F1).",
+      "verdict": "not_applicable",
+      "reasoning": "The cause encoding matches the manual. This finding confirms the trap is a hardware-error exception to which §3.1.16 applies; the normative violation is recorded in F1 and F3.",
+      "evidence_refs": [
+        "run/runs/atom-cache-error-mtval.bin-selfcheck/emu.log",
+        "report/wave_analysis.json"
+      ]
+    },
+    {
+      "id": "F3",
+      "volume": "privileged",
+      "section": "§12.1.9",
+      "title": "Supervisor Trap Value (stval) Register",
+      "printed_page": 121,
+      "pdf_page": 128,
+      "requirement": "If stval is written with a nonzero value when a breakpoint, address-misaligned, access-fault, page-fault, or hardware-error exception occurs on an instruction fetch, load, or store, then stval will contain the faulting virtual address.",
+      "quote": "If stval is written with a nonzero value when a breakpoint, address-misaligned, access-fault, page-fault, or hardware-error exception occurs on an instruction fetch, load, or store, then stval will contain the faulting virtual address.",
+      "expected": "When the same AtomicsUnit cache-error hardware fault is taken in S/HS mode, stval must contain the faulting AMO virtual address (e.g. 0x80010000), not a stale address.",
+      "observed": "Source analysis shows the same AtomicsUnit/MemBlock path feeds exceptionVaddr into the supervisor trap-value CSR; the defect would write the stale 0x20000000 into stval. The delivered bare-metal program runs in M-mode and does not execute an S-mode trap.",
+      "verdict": "violation",
+      "reasoning": "The manual applies the same faulting-virtual-address rule to stval. The RTL defect is mode-independent in the exception vaddr selection; the M-mode runtime evidence in F1 demonstrates the wrong vaddr source, and source inspection shows the same exceptionVaddr reaches stval. This S-mode exposure is a source-level conclusion, not separately executed in the delivered program.",
+      "evidence_refs": [
+        "RTL 7a1bbc6087:src/main/scala/xiangshan/mem/MemBlock.scala:1886-1933",
+        "report/wave_analysis.json"
+      ]
+    }
+  ],
+  "not_verified": [
+    "S-mode runtime exposure of the same defect (stval) was not separately executed; only M-mode traps are exercised by the delivered program.",
+    "The kunminghu-v3 whole-system effect is masked by ExceptionInfoGen all-invalid port selection; the v3 finding rests on unit-level issue evidence and source inspection.",
+    "No external architectural reference model was used because NEMU/Spike do not model the L1D pseudo-error injection and corrupt L2 writeback path used to trigger tl_corrupt."
+  ],
+  "references": [
+    {
+      "volume": "privileged",
+      "section": "§3.1.16",
+      "title": "Machine Trap Value (mtval) Register",
+      "printed_page": 52,
+      "pdf_page": 59,
+      "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=59"
+    },
+    {
+      "volume": "privileged",
+      "section": "§3.1.15",
+      "title": "Machine Cause (mcause) Register",
+      "printed_page": 50,
+      "pdf_page": 57,
+      "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=57"
+    },
+    {
+      "volume": "privileged",
+      "section": "§12.1.9",
+      "title": "Supervisor Trap Value (stval) Register",
+      "printed_page": 121,
+      "pdf_page": 128,
+      "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=128"
+    }
+  ]
+}

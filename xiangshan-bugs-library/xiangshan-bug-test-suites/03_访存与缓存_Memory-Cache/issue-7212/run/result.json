@@ -1,0 +1,300 @@
+{
+  "actual_behavior": "在精确匹配 commit 47611becf66bebe8e48856b1accb5993ba71ff23 / DefaultConfig / 1 core 的 trace-enabled EMU 上以 --no-diff -C 30000 运行 case/programs/bin/repro_misaligned_pbmt.bin：UART 输出 `C1 04 00002000`, `C2 06 00002000`, `C3 04 00002000`, `C4 06 00002000`（Case 1–4 的 mcause 为 4/6/4/6 但 mtval 均为页对齐尾地址 0x2000，而非 0x1ffd/0x1fff）；对照 `C5 04 00002ffd`, `C6 0d 00004000`, `C7 0f 00004000`, `C8 deadbeefcafebabe 0000000000000000`, `E 000`；随后 `HIT GOOD TRAP at pc = 0x80000324`，instrCnt=1885, cycleCnt=19831。Case 5–7 与 issue 期望一致；Case 8 零 trap 且 s1=0xdeadbeefcafebabe 与 issue 期望一致（issue 未断言 s2 值；构造程序读到 s2=0，作为诊断列记录）。",
+  "assertion_text": "C1 04 00002000\nC2 06 00002000\nC3 04 00002000\nC4 06 00002000\nC5 04 00002ffd\nC6 0d 00004000\nC7 0f 00004000\nC8 deadbeefcafebabe 0000000000000000\nE 000\nCore 0: HIT GOOD TRAP at pc = 0x80000324",
+  "case": "case",
+  "commit": "47611becf66bebe8e48856b1accb5993ba71ff23",
+  "commit_evidence": {
+    "reason": "issue 明确在 47611becf66bebe8e48856b1accb5993ba71ff23 / DefaultConfig 上验证并给出该 commit 的 NewLoadUnit/NewStoreUnit 行号；共享 verified EMU 同 commit/config/cores 且 trace-enabled，build.log 与内嵌/运行期 marker 均为 SHA=47611becf6, dirty:0。",
+    "sha": "47611becf66bebe8e48856b1accb5993ba71ff23",
+    "source": "case/attachments/issue-7212/description.md (Environment: verified against kunminghu-v3 HEAD 47611becf66bebe8e48856b1accb5993ba71ff23, DefaultConfig); artifacts/emulator/build.log; artifacts/emulator/local_index.json; EMU runtime marker"
+  },
+  "deliver": true,
+  "deterministic_evidence": "selfcheck_signature",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "L2: === config DefaultConfig",
+      "L3: === cores 1",
+      "L4: === target 47611becf66b DefaultConfig c1 tvcd th16 db1 ci0 d1",
+      "L5: === sha 47611becf66bebe8e48856b1accb5993ba71ff23",
+      "L9: === 2026-12-22T13:05:56+08:00 worktree add",
+      "L14: ### worktree HEAD=47611becf66bebe8e48856b1accb5993ba71ff23 expected=47611becf66bebe8e48856b1accb5993ba71ff23",
+      "L250: make CONFIG=DefaultConfig emu NOOP_HOME=... NUM_CORES=1 EMU_TRACE=1 EMU_THREADS=16 WITH_CHISELDB=1 WITH_CONSTANTIN=0 USER_LDFLAGS=-static -j16",
+      "L254: mill --config DefaultConfig ...",
+      "L2620: [709] [CommitIDModule] SHA=47611becf6",
+      "L5006: ### exit=0 timeout=0 2026-12-22T14:10:59+08:00",
+      "L5007: === build_exit=0 2026-12-22T14:10:59+08:00",
+      "EMU runtime marker: Core  0's Commit SHA is: 47611becf6, dirty: 0 (run/runs/repro-misaligned-pbmt-selfcheck/emu.log L35291)"
+    ],
+    "build_status": "done",
+    "chiseldb": "1",
+    "commit_verified": true,
+    "config": "DefaultConfig",
+    "config_evidence_file": "artifacts/emulator/local_index.json",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_verified": true,
+    "cores": "1",
+    "difftest": "1",
+    "embedded_commit": "47611becf6",
+    "log_config": "DefaultConfig",
+    "log_cores": "1",
+    "log_has_rc0": true,
+    "log_path": "artifacts/emulator/build.log",
+    "marker_expected": true,
+    "marker_status": "matched",
+    "note": "共享 artifacts/emu verified 条目（artifact:47611becf66b/DefaultConfig-c1-tvcd-th16-db1-ci0-d1）的 EMU 二进制及 build.log/commit.txt/emu.sha256/metadata.json/submodules.txt 已复制到包内，local_index.json 记录同一 verified 行；build.log 记录 checkout 47611becf66bebe8e48856b1accb5993ba71ff23、CONFIG=DefaultConfig、NUM_CORES=1、EMU_TRACE=1 (VCD)、EMU_THREADS=16、WITH_CHISELDB=1、make complete 与 rc=0，内嵌及运行期 marker 为 SHA=47611becf6、dirty: 0，SHA256 已核验。issue 指定 commit/config/cores 精确匹配；运行命令传 --no-diff。",
+    "observed_commit": "47611becf6",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-47611becf66bebe8e48856b1accb5993ba71ff23",
+    "required_commit": "47611becf66bebe8e48856b1accb5993ba71ff23",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "sha": "47611becf66bebe8e48856b1accb5993ba71ff23",
+    "sha256": "895ca6a9e756b5fb5469a65a205b0e0df195653fcc84cc46821f301b6423baa2",
+    "size_bytes": 346491184,
+    "source": "shared artifacts/emu verified row (artifact:47611becf66b/DefaultConfig-c1-tvcd-th16-db1-ci0-d1); copied binary and build evidence",
+    "status": "matched",
+    "target": "artifact:47611becf66b/DefaultConfig-c1-tvcd-th16-db1-ci0-d1",
+    "threads": "16",
+    "trace": "vcd"
+  },
+  "expected_behavior": "按 RISC-V Privileged Specification v20260120 §3.1.16 Machine Trap Value (mtval) Register（printed p.52, PDF p.59），当 misaligned load/store 引发 address-misaligned（cause 4/6）且 mtval 非零时，mtval 必须含 faulting virtual address，即触发指令的 misaligned 有效地址 0x1ffd / 0x1fff；仅当 misaligned load/store 导致 access-fault、page-fault 或 hardware-error 时，mtval 才报告引起故障的那一部分访问的虚拟地址（此时 0x2000 / 0x4000 可接受）。因此 issue 表中 Case 1–4 期望 (4,0x1ffd)/(6,0x1ffd)/(4,0x1fff)/(6,0x1fff)；Case 5 (4,0x2ffd)、Case 6/7 (13/15,0x4000)；Case 8 应 0 trap 且 s1=0xdeadbeefcafebabe。",
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 7212,
+  "issue_validity": "valid",
+  "program_reproduced": true,
+  "programs": [
+    {
+      "assembly": "case/programs/src/repro_misaligned_pbmt.s",
+      "assembly_sha256": "d0d5fc76deff258fd8b53538e53548ea93164bc830878c454311f9b4317ba043",
+      "binary": "case/programs/bin/repro_misaligned_pbmt.bin",
+      "binary_sha256": "2ed04841a0e17e1ade45e0401157cda6594b54cc172093e3a04b45721bea62c9",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "3e45b539a367f9d6c266c6aec05adcf5535cb4a5362b6d773e51c42406be71be",
+      "disasm": "case/programs/disasm/repro_misaligned_pbmt.disasm",
+      "disasm_sha256": "474c1760e7c359ce900ef56f2e896be3494e2c01e1dad6d5e6337ae423661d12",
+      "elf": "case/programs/elf/repro_misaligned_pbmt.elf",
+      "elf_kind": "constructed",
+      "elf_origin": "built from case/programs/src/repro_misaligned_pbmt.s with case/programs/src/build.sh and case/programs/src/link.ld",
+      "elf_sha256": "7282f57dc40d1bf042ca566bcdb7f79ebfd75a8ebe659e45d435e3fa9e378a79",
+      "kind": "built",
+      "name": "repro_misaligned_pbmt.bin",
+      "note": "按 issue 指向的 gist 源程序构造的带程序复现（8 个 case 全保留）：在 S-mode 依次执行 4 个跨 PMA->NC 的 misaligned load/store、3 个对照与 1 个 PMA->PMA/aligned-NC 对照，M-mode trap handler 记录 {mcause, mtval}，UART 输出 C1..C8 与 E 000 后通过 HIT GOOD TRAP 退出。重建 BIN/ELF/disasm 在不同输出目录两次构建逐字节一致。",
+      "origin": "constructed/adapted from case/attachments/issue-7212/gist/repro_misaligned_pbmt.S (gist e89e9d51e15a8d9296341ca46cf9e6c3): same 8 probes and Sv39/PBMT setup, plus UART signature printing and `E 000` HIT GOOD TRAP exit",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "elf_note": "包内 ELF/disasm 由同一 .s 与 link.ld 生成；在 /dev/shm 两个独立输出目录重建时 bin/elf/disasm 三者均逐字节一致。",
+        "mabi": "lp64d",
+        "march": "rv64gc",
+        "rebuilt_bin_sha256": "2ed04841a0e17e1ade45e0401157cda6594b54cc172093e3a04b45721bea62c9",
+        "source": "case/programs/src/repro_misaligned_pbmt.s",
+        "toolchain": "clang-19 + riscv64-linux-gnu-ld + llvm-objcopy-19 + riscv64-unknown-elf-objdump"
+      },
+      "selfcheck": {
+        "expected_outcome": "good_trap",
+        "expected_regex": "(?m)^E 000$",
+        "forbidden_regex": "HIT BAD TRAP|EXCEEDING CYCLE/INSTR LIMIT",
+        "mode": "selfcheck",
+        "source": "case/attachments/issue-7212/description.md"
+      },
+      "source": "case/attachments/issue-7212/gist/repro_misaligned_pbmt.S"
+    }
+  ],
+  "reason": "在精确匹配 issue 所给 RTL commit 47611becf66bebe8e48856b1accb5993ba71ff23 / DefaultConfig / 1 core 的 trace-enabled EMU 上以 --no-diff -C 30000 运行构造复现程序 repro_misaligned_pbmt.bin，UART 输出 C1 04 00002000、C2 06 00002000、C3 04 00002000、C4 06 00002000：跨 PMA->Svpbmt NC 页的 4 个 misaligned load/store 均触发预期 cause 4/6，但 mtval 为 4 KiB 页对齐尾地址 0x2000，而不是指令的 misaligned 有效地址 0x1ffd/0x1fff，与 issue 表的 XSTop orig 结果完全一致。对照 C5 04 00002ffd（NC->PMA）、C6 0d 00004000（PMA->PF ld）、C7 0f 00004000（PMA->PF sd）、C8 0 trap 且 s1=deadbeefcafebabe、E 000 与 HIT GOOD TRAP 也与 issue 一致，说明异常处理、页表和别的 split 路径正常，缺陷局限于 head 无异常而 tail 产生 AddrMisaligned 时的 fullva 选择。",
+  "reference": {
+    "classification": "selfcheck",
+    "model": "selfcheck",
+    "note": "issue 的独立 testbench/XSTop 使用程序内 trap 记录和预期表自检；本包构造程序通过 UART 输出 C1..C8/E 000 与 HIT GOOD TRAP 退出签名自检，emu 运行传 --no-diff，未使用 Spike/NEMU 外部参考库，因此 reference 路径为空。",
+    "selfcheck": true
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "跨 4 KiB 页 PMA->Svpbmt NC 的 misaligned scalar load/store 被拆成 PMA head 与 4 KiB 页对齐 NC tail。Stage 2 中 head 无异常，NC tail 因 am = !align && isScalar && isNC && !pmpInaccessible 产生 loadAddrMisaligned(cause 4)/storeAddrMisaligned(cause 6)。Stage 3 拼接时 NewLoadUnit.scala 用 vaddr = Mux(s4HeadValid, s4HeadVAddr, in.vaddr) 恢复原始地址，但 exceptionFullva = Mux(s4HeadValid && s4HeadHasException, s4Head.fullva, in.fullva)（47611becf6 L1449；am 定义在 L947-L958，exceptionInfo.vaddr 在 L1703）仅按 head 是否有异常选择，head 无异常时错误选择 tail 的页对齐 fullva（0x2000）；NewStoreUnit.scala 同理 headHasException=false 时 wbData.fullva := Mux(headHasException, head.fullva, in.fullva)（L762-L769，io.exceptionInfo.bits.vaddr := sxData.fullva 在 L834）选择 tail 页对齐 0x2000，且未同步选择 head.tlbException.vaNeedExt。于是 mtval/stval/vstval 在地址未对齐异常上写入 0x2000 而非触发指令的错误对齐有效地址 0x1ffd/0x1fff，违背 RISC-V Privileged Spec v20260120 §3.1.16 对 address-misaligned 必须报告 faulting virtual address 的要求，并会使固件 misaligned-access 模拟处理按错误地址执行。",
+  "run": "run",
+  "run_targets": [
+    {
+      "run": "repro-misaligned-pbmt-selfcheck",
+      "target_pc": "0x8000015c"
+    }
+  ],
+  "runs": [
+    {
+      "_run_dir": "repro-misaligned-pbmt-selfcheck",
+      "assertions": [],
+      "base_outcome": "good_trap",
+      "command": [
+        "artifacts/emulator/emu-47611becf66bebe8e48856b1accb5993ba71ff23",
+        "-i",
+        "case/programs/bin/repro_misaligned_pbmt.bin",
+        "--no-diff",
+        "-C",
+        "30000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/repro-misaligned-pbmt-selfcheck.vcd"
+      ],
+      "diffs": [],
+      "duration_seconds": 92.046,
+      "emu": {
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "embedded_commit": "47611becf6",
+        "marker_status": "matched",
+        "observed_commit": "47611becf6",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-47611becf66bebe8e48856b1accb5993ba71ff23",
+        "required_commit": "47611becf66bebe8e48856b1accb5993ba71ff23",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "47611becf66bebe8e48856b1accb5993ba71ff23",
+        "sha256": "895ca6a9e756b5fb5469a65a205b0e0df195653fcc84cc46821f301b6423baa2",
+        "status": "matched",
+        "target": "emu-47611becf66bebe8e48856b1accb5993ba71ff23"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 2731,
+          "text": "[PERF ][time=               19836] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    4"
+        },
+        {
+          "line": 6665,
+          "text": "[PERF ][time=               19836] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 35291,
+          "text": "Core  0's Commit SHA is: 47611becf6, dirty: 0"
+        },
+        {
+          "line": 35294,
+          "text": "Core 0: HIT GOOD TRAP at pc = 0x80000324"
+        },
+        {
+          "line": 35295,
+          "text": "Core-0 instrCnt = 1,885, cycleCnt = 19,831, IPC = 0.095053"
+        }
+      ],
+      "exit_code": 0,
+      "kind": "built",
+      "log": "run/runs/repro-misaligned-pbmt-selfcheck/emu.log",
+      "metrics": {
+        "cycleCnt": 19831,
+        "instrCnt": 1885,
+        "pc": "0x80000324",
+        "terminal_event": "HIT GOOD TRAP"
+      },
+      "model": "selfcheck",
+      "origin": "constructed/adapted from case/attachments/issue-7212/gist/repro_misaligned_pbmt.S (gist e89e9d51e15a8d9296341ca46cf9e6c3): same 8 probes and Sv39/PBMT setup, plus UART signature printing and `E 000` HIT GOOD TRAP exit",
+      "outcome": "good_trap",
+      "program": "case/programs/bin/repro_misaligned_pbmt.bin",
+      "reference": null,
+      "selfcheck": null,
+      "startup_error": false,
+      "target_pc": "0x8000015c",
+      "timed_out": false,
+      "timeout_seconds": 2400.0,
+      "verified_embedded_commit": "47611becf6",
+      "verified_sha256": "895ca6a9e756b5fb5469a65a205b0e0df195653fcc84cc46821f301b6423baa2",
+      "wave": {
+        "full": {
+          "bytes": 2882067968,
+          "capture_command": [
+            "artifacts/emulator/emu-47611becf66bebe8e48856b1accb5993ba71ff23",
+            "-i",
+            "case/programs/bin/repro_misaligned_pbmt.bin",
+            "--no-diff",
+            "-C",
+            "30000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/repro-misaligned-pbmt-selfcheck.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/repro-misaligned-pbmt-selfcheck.vcd",
+          "path": "run/wave_full/repro-misaligned-pbmt-selfcheck.vcd",
+          "run_relative_path": "repro-misaligned-pbmt-selfcheck.vcd",
+          "sha256": "0814f4abb3196f54f0d02c9123717aa2d19ba021d4041badc3f2376efdbc7329",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-23T13:33:37+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-23T13:33:37+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "semantic_verdict": "matches_issue",
+  "short_commit": "47611becf6",
+  "verdict": "reproduced",
+  "warnings": [
+    "Issue metadata has_comments=false；输入目录无评论文件，未抓取 GitHub 评论。issue 无 archive_files；复现所需 gist 原始文件已下载到 case/attachments/issue-7212/gist/，因 gist API 超时未取得 gist 元数据。",
+    "复现程序由 issue 指向的 gist repro_misaligned_pbmt.S 加入 UART 输出与 HIT GOOD TRAP 退出路径构造（kind=built, origin=constructed/...），不是 issue 原始附件 BIN（issue 未附可执行镜像）。",
+    "Case 8 对照的 s1 为 0xdeadbeefcafebabe 且 0 trap，与 issue 表一致；程序附加诊断打印的 aligned NC ld s2 读到 0（程序曾初始化 PA 0x80022000=0x5566778899aabbcc），issue 表与 xstop_runs.log 均未断言/记录 s2，故仅记录为诊断观察，不作为 issue 复现判据。",
+    "本次运行使用 47611becf6/DefaultConfig/1-core trace-enabled EMU（EMU_THREADS=16, trace VCD），而非 issue 原 XSTop 3c75c53c90 的独立 Verilator testbench；issue 明确声明自己也在 47611becf6 DefaultConfig 上验证，故精确匹配该 commit 的 EMU 作为复现运行环境。",
+    "完整波形暂存 workplace/run/wave_full 用于强制波形分析，分析报告完成后按策略清理并保留 path/bytes/sha256/complete/purged 元数据；不进入 deliver。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 2882067968,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "895ca6a9e756b5fb5469a65a205b0e0df195653fcc84cc46821f301b6423baa2",
+        "format": "vcd",
+        "path": "run/wave_full/repro-misaligned-pbmt-selfcheck.vcd",
+        "program": "repro_misaligned_pbmt.bin",
+        "purged": true,
+        "run": "repro-misaligned-pbmt-selfcheck",
+        "sha256": "0814f4abb3196f54f0d02c9123717aa2d19ba021d4041badc3f2376efdbc7329",
+        "source_run": "run/runs/repro-misaligned-pbmt-selfcheck/emu.log",
+        "purged_at": "2026-12-23T13:33:37+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "purged": true,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/repro-misaligned-pbmt-selfcheck_window.vcd",
+    "window_waveforms": [
+      "run/wave/repro-misaligned-pbmt-selfcheck_window.vcd"
+    ],
+    "purged_at": "2026-12-23T13:33:37+08:00",
+    "purge_reason": "analysis_and_report_complete",
+    "purged_full_waveforms": [
+      "run/wave_full/repro-misaligned-pbmt-selfcheck.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1
+}

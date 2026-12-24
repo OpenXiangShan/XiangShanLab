@@ -1,0 +1,71 @@
+{
+  "programs": [
+    {
+      "name": "mcontrol6_chain_dmode.bin",
+      "kind": "raw",
+      "origin": "constructed:case/programs/src/mcontrol6_chain_dmode.s",
+      "binary": "case/programs/bin/mcontrol6_chain_dmode.bin",
+      "elf": "case/programs/elf/mcontrol6_chain_dmode.elf",
+      "disasm": "case/programs/disasm/mcontrol6_chain_dmode.disasm",
+      "source": "case/programs/src/mcontrol6_chain_dmode.s",
+      "assembly": "case/programs/src/mcontrol6_chain_dmode.s",
+      "binary_sha256": "b8945ef7c1c43e5af6f104bfeb43c8b609f4c0c1f417144152b0c06cb9e6ecb7",
+      "elf_sha256": "3091c29c2bac1c9c4bb6b00e725758d55a340443e1394d1b74161eca89df8e03",
+      "disasm_sha256": "ce1645bd2b2a587c0100608e7092eeebf878ecbc1b625dce19c17f5e1e8c7f7c",
+      "selfcheck": {
+        "mode": "uart_result_regex",
+        "expected_regex": "^RESULT: .* BUG_REPRODUCED$",
+        "expected_outcome": "good_trap",
+        "source": "case/programs/src/mcontrol6_chain_dmode.s"
+      },
+      "note": "Constructed minimal pure-assembly self-check program for issue-5721 (issue input has only AM source folders in chain-dmode-poc.zip and command snippets; no prebuilt .bin/.elf). Prints BOOT/READY, waits in a branch-first loop (`li s11,0; wait_done: beqz s11,wait_done`) and is driven over JTAG by case/programs/src/jtag_driver.py. The wait-loop branch is placed as the first instruction of its FTQ fetch block (ftqOffset=1, non-RVC) so a debug interrupt redirect keeps the debug-ROM fetch's mmioFtqPtr on the already-committed previous FTQ entry instead of stalling IfuUncacheUnit in WaitLastCommit. In Debug Mode, debug_routine at 0x80002000 writes trigger[1] tdata1=0x6800000000001044 (type=Mcontrol6, dmode=1, action=1 DebugMode, M=1, EXECUTE=1, chain=0) and tdata2=&target_func, holds tselect/tdata stable for the delayed frontend trigger update, records the readback, sets done_flag, releases the M-mode wait loop (`li s11,1`), emits marker D, and jumps directly back to the debug ROM entry 0x38020800 so the ROM FLAGS polling loop is re-entered and the driver's resumereq is serviced. After resume, M-mode reads trigger[1], then writes trigger[0] tdata2=0xDEAD0000 and tdata1=0x6000000000000844 (type=Mcontrol6, dmode=0, chain=1, M=1, EXECUTE=1), reads back trigger[0] tdata1/tdata2, extracts chain bit 11, and if chain==1 calls target_func (which should halt via chained trigger[1] action=1 if chain gating worked). Emits `RESULT: t1_tdata1=... t1_tdata2=... t0_tdata1=... t0_tdata2=... chain=... continued=... BUG_REPRODUCED` and executes AM _halt(1) at 0x8000017c, observed as HIT GOOD TRAP. Isolated rebuild with case/programs/src/build.sh reproduces BIN byte-for-byte; ELF instructions/data and disassembly instruction text match, while the ELF symbol table records the GCC temporary object name and the retained disassembly header is normalized to the relative ELF basename (`mcontrol6_chain_dmode.elf: file format elf64-littleriscv`).",
+      "key_addresses": {
+        "wait_done": "0x8000001c",
+        "read_trigger1_tdata1": "0x80000030",
+        "write_trigger0_tdata2": "0x8000004c",
+        "write_trigger0_tdata1": "0x80000064",
+        "read_trigger0_tdata1": "0x800000a8",
+        "read_trigger0_tdata2": "0x800000ac",
+        "branch_chain": "0x800000c0",
+        "call_target_func": "0x800000c4",
+        "target_func": "0x80000184",
+        "print_result": "0x800000d0",
+        "selfcheck_halt": "0x8000017c",
+        "debug_routine": "0x80002000",
+        "debug_write_trigger1_tdata2": "0x80002010",
+        "debug_write_trigger1_tdata1": "0x80002028",
+        "debug_read_trigger1_tdata1": "0x8000206c",
+        "debug_write_done_flag": "0x80002090",
+        "debug_return_rom": "0x800020b0"
+      },
+      "rebuild": {
+        "script": "case/programs/src/build.sh",
+        "linker": "case/programs/src/link.ld",
+        "toolchain": "Simular riscv-toolchain (riscv64-unknown-elf-gcc 16.1.0; rebuild-time toolchain)",
+        "verified": true,
+        "note": "执行 `case/programs/src/build.sh <out-dir>` 可重建 mcontrol6_chain_dmode.bin/elf/disasm；BIN 与保留产物逐字节一致（SHA256 相同），ELF 指令/数据与 disasm 指令文本一致。ELF 的 symtab 含 GCC 临时对象名，disasm 首行含 ELF 输出路径，因此 ELF/disasm 文件哈希可能随临时名或输出目录变化。"
+      },
+      "jtag_driver": "case/programs/src/jtag_driver.py",
+      "assembly_sha256": "dc9b0096f0ea243177ae688c26db20d7c4b32a548cddca71417aba0f666a954a"
+    }
+  ],
+  "warnings": [
+    "issue-5721 输入只有描述、metadata、chain-dmode-poc.zip（含 AM 源码）与 OpenOCD 命令片段，没有预编译 .bin/.elf；已依据 issue 的 Debug Mode 场景与 RTL 构造纯汇编最小自检程序 mcontrol6_chain_dmode.s。",
+    "重建一致性：在隔离临时目录重新执行 build.sh，mcontrol6_chain_dmode.bin 与保留文件逐字节一致（SHA256 相同）；ELF 指令/数据与 disasm 指令文本一致，但 ELF symtab 的 GCC 临时对象名会导致 ELF 文件哈希随构建变化；保留 disasm 首行已规范化为相对文件名。",
+    "该缺陷的触发需要 trigger[1].dmode=1/action=1，只能通过 Debug Mode 写入；因此配套使用 case/programs/src/jtag_driver.py 通过 remote bitbang 驱动 JTAG，写入 PROGBUF 跳转指令并执行 debug_routine；本次使用 --no-diff 程序内自检。",
+    "metadata.json 标明 has_comments=true；已抓取 1 条评论保存为 case/comments.json 与 case/comments.md。",
+    "完整波形保留在 workplace 的 run/wave_full，不随 deliver 交付。",
+    "独立环境复跑由 scripts/isolated_rerun.py 在收尾阶段执行。"
+  ],
+  "constructed": {
+    "sources": [
+      "case/programs/src/mcontrol6_chain_dmode.s",
+      "case/programs/src/link.ld",
+      "case/programs/src/build.sh",
+      "case/programs/src/jtag_driver.py"
+    ],
+    "warnings": [
+      "未使用参考模型 diff；自检期望来自 RISC-V Debug Specification 对 mcontrol6.chain forward dmode 检查的要求与 issue 的 Expected behavior。"
+    ]
+  }
+}

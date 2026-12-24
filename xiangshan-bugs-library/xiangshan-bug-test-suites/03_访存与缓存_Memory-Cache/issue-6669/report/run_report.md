@@ -8,6 +8,34 @@ RTL 提交 `09453ff8f44e9d2b526e6149c60e1dc3f08c7192` · Config `DefaultConfig`/
 候选程序 1 个 · 实际运行 1 次
 - `xs_ppn_high_seq_g.bin` 反汇编：`case/programs/disasm/xs_ppn_high_seq_g.disasm`（目标 `0x8000213a: ld t4,0(a4)`）
 
+## 触发条件合取式
+
+(DefaultConfig)
+∧ (1 core)
+∧ (RTL commit 09453ff8f44e9d2b526e6149c60e1dc3f08c7192)
+∧ (pmpaddr0=0xffffffffffffffff)
+∧ (pmpcfg0=0x1f)
+∧ (satp=0x8000000000080003 启用 Sv39)
+∧ (mret 后处于 S-mode)
+∧ (l0[0..6] 为指向 PPN=0x80006 的合法叶 PTE)
+∧ (此前通过 l0[0..6] 依次访问 0x40000000..0x40006000)
+∧ (该访问使 L0 页表缓存缓存了同一 8-PTE 块)
+∧ (l0[7] 的 PTE=0x00100000200018cf)
+∧ (l0[7] 的 PTE bit 52 置位)
+∧ (l0[7] 的完整 PPN=0x40000080006)
+∧ (虚拟地址 0x40007000 的 vpn=0x40007)
+∧ (在 0x8000213a 执行 ld t4,0(a4))
+∧ (a4=0x40007000)
+∧ (l0[7] 命中 L0 页表缓存)
+∧ (L0 页表缓存条目仅保存 38 位 PPN)
+∧ (L0 页表缓存条目未保存 ppn_af 状态)
+∧ (L0 页表缓存命中路径返回截断 PPN=0x80006)
+∧ (L0 页表缓存命中路径返回 af=false)
+∧ (未命中更高优先级 page fault)
+
+完整规则：
+(DefaultConfig) ∧ (1 core) ∧ (RTL commit 09453ff8f44e9d2b526e6149c60e1dc3f08c7192) ∧ (pmpaddr0=0xffffffffffffffff) ∧ (pmpcfg0=0x1f) ∧ (satp=0x8000000000080003 启用 Sv39) ∧ (mret 后处于 S-mode) ∧ (l0[0..6] 为指向 PPN=0x80006 的合法叶 PTE) ∧ (此前通过 l0[0..6] 依次访问 0x40000000..0x40006000) ∧ (该访问使 L0 页表缓存缓存了同一 8-PTE 块) ∧ (l0[7] 的 PTE=0x00100000200018cf) ∧ (l0[7] 的 PTE bit 52 置位) ∧ (l0[7] 的完整 PPN=0x40000080006) ∧ (虚拟地址 0x40007000 的 vpn=0x40007) ∧ (在 0x8000213a 执行 ld t4,0(a4)) ∧ (a4=0x40007000) ∧ (l0[7] 命中 L0 页表缓存) ∧ (L0 页表缓存条目仅保存 38 位 PPN) ∧ (L0 页表缓存条目未保存 ppn_af 状态) ∧ (L0 页表缓存命中路径返回截断 PPN=0x80006) ∧ (L0 页表缓存命中路径返回 af=false) ∧ (未命中更高优先级 page fault) ⇒ 在 0x8000213a 触发 load access fault，mcause=5，mepc=0x8000213a，mtval=0x40007000
+
 ## 运行环境与配置
 
 - RTL：`09453ff8f44e9d2b526e6149c60e1dc3f08c7192`（2026-09-28 19:35:48 +0200 `feat(sim): integrate bosc IOMMU with DMAC and IOPMP (#6560)`）。issue 分支文本写 `kunminghu-v2`，但 Environment 明确给出的精确 commit 实际包含于 `origin/kunminghu-v3` 等分支；本次以 Environment 的精确 commit 为准，原 v2 分支参考 `e7bab53e66dfb3c4a1d11cf9519b0396f8576cae` 仅作记录。

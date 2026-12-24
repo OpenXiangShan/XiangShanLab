@@ -12,6 +12,24 @@ RTL 提交 `e12436c7cba86b195deec24981976d78bc263661` · Config `DefaultConfig` 
 
 配置说明：issue 仅给出 branch `kunminghu-v2` 与 RTL commit `e12436c7c`，未显式指定 `CONFIG`/`NUM_CORES`。`e12436c7c` 的 Makefile 默认 `CONFIG ?= DefaultConfig`、`NUM_CORES ?= 1`；匹配该提交的 EMU 构建日志记录 `--config DefaultConfig`、`--num-cores 1`、`rc=0`，且运行时打印 `Core  0's Commit SHA is: e12436c7cb, dirty: 0`。该缺陷依赖 Debug Mode，因此使用 `--enable-jtag --remote-jtag-port 23334` 启动 EMU，并由 `jtag_driver.py` 通过 remote bitbang 写入 PROGBUF 跳转指令、执行 `debug_routine`。
 
+## 触发条件合取式
+
+(RTL 提交 e12436c7cba86b195deec24981976d78bc263661)
+∧ (DefaultConfig)
+∧ (NUM_CORES=1)
+∧ (核经 JTAG haltreq 进入 Debug Mode)
+∧ (Debug Mode 中执行 csrw dcsr,t0 将 dcsr.stopcount 置 1)
+∧ (dcsr.stopcount 读回 1)
+∧ (debugModeStopCount=1)
+∧ (mcountinhibit.CY=0)
+∧ (mcountinhibit.IR=0)
+∧ (Debug Mode 下时钟持续走拍)
+∧ (Debug Mode 下 ROB 持续退休指令)
+∧ (Debug Mode 内先后两次读取 mcycle、minstret、cycle、instret)
+
+完整规则：
+(RTL 提交 e12436c7cba86b195deec24981976d78bc263661) ∧ (DefaultConfig) ∧ (NUM_CORES=1) ∧ (核经 JTAG haltreq 进入 Debug Mode) ∧ (Debug Mode 中执行 csrw dcsr,t0 将 dcsr.stopcount 置 1) ∧ (dcsr.stopcount 读回 1) ∧ (debugModeStopCount=1) ∧ (mcountinhibit.CY=0) ∧ (mcountinhibit.IR=0) ∧ (Debug Mode 下时钟持续走拍) ∧ (Debug Mode 下 ROB 持续退休指令) ∧ (Debug Mode 内先后两次读取 mcycle、minstret、cycle、instret) ⇒ mcycle 与 minstret 在 Debug Mode 内停止递增，cycle 与 instret 保持冻结快照值不变且与 mcycle/minstret 一致，dret 返回后 cycle/instret 不发生追赶跳变
+
 ## AI 语义复核
 
 - 复核结论：`matches_issue`；置信度 `0.99`；语义复核状态 `ok`。

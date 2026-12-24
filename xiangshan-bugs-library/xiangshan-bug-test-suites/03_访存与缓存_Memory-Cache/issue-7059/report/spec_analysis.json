@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "issue_id": 7059,
+  "manual": {
+    "title": "RISC-V Debug Specification (Sdtrig)",
+    "edition": "commit 40e5c3546638279f6b7ca189b0bdcc0dcfe1c8b3",
+    "edition_status": "issue_cited_official_github_commit",
+    "volume": "Debug Specification (Sdtrig) — not included in RISC-V ISA Manual Volume I/II",
+    "url": "https://github.com/riscv/riscv-debug-spec/tree/40e5c3546638279f6b7ca189b0bdcc0dcfe1c8b3",
+    "page_note": "Sdtrig XML/AsciiDoc source files have no numbered printed/PDF pages; findings use section/field names and source line anchors and do not invent page numbers.",
+    "isa_manual_verification": {
+      "skill": "xs-riscv-manual",
+      "edition": "v20260120",
+      "edition_status": "latest_verified",
+      "url": "https://docs.riscv.org/reference/isa/",
+      "finding": "The verified latest official ISA manual Volume I (Unprivileged) and Volume II (Privileged) do not include the Sdtrig debug specification; Sdtrig normative text is taken from the issue-cited official riscv-debug-spec repository commit."
+    }
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "Debug Specification (Sdtrig) — mcontrol6",
+      "section": "mcontrol6.select field (bits 21), value v=0 name=\"address\"",
+      "location": "xml/hwbp_registers.xml lines 799-809 (commit 40e5c3546638279f6b7ca189b0bdcc0dcfe1c8b3)",
+      "title": "mcontrol6 select=0 address match: compare value contains the lowest virtual address of the access",
+      "printed_page": null,
+      "pdf_page": null,
+      "page_note": "No numbered printed/PDF page in the cited official source; anchored by field, file and line numbers.",
+      "requirement": "With mcontrol6.select=0 (address), there is at least one compare value and it contains the lowest virtual address of the access; additional compare values for other accessed virtual addresses are recommended.",
+      "quote": "There is at least one compare value and it contains the lowest virtual address of the access. In addition, it is recommended that there are additional compare values for the other accessed virtual addresses match. (E.g. on a 32-bit read from 0x4000, the lowest address is 0x4000 and the other addresses are 0x4001, 0x4002, and 0x4003.)",
+      "expected": "For misaligned scalar store `sd zero,13(s0)` at EA=0x800003bd, the lowest architecturally accessed address is 0x800003bd. A compare value tdata2=0x800003b8 (EA-5, outside the accessed bytes [0x800003bd,0x800003c5)) must not match, so no breakpoint trap should occur and STORE_FALSE_HIT_COUNT should be 0.",
+      "observed": "On commit 5c94a1cc1074 with matched KunminghuV2Config EMU, the probe reports STORE_FALSE_HIT_COUNT=1, TRAP_MCAUSE=3, TRAP_MEPC=0x80000188, TRAP_MTVAL=0x800003b8, TDATA2_READ=0x800003b8. The RTL computes internal low split vaddr = req.vaddr - 5 (StoreMisalignBuffer.scala:488-498) and forwards the split vaddr for the replayed sub-store to storeTrigger via s1_frm_mabuf (StoreUnit.scala:349), so TriggerCmp matches tdata2=0x800003b8 instead of the architectural lowest address 0x800003bd.",
+      "verdict": "violation",
+      "reasoning": "The trigger fires based on an internal split sub-access address that is not the lowest architectural virtual address of the access and is outside all accessed bytes. This directly contravenes the mcontrol6 select=0 address-match rule and produces an architecturally spurious breakpoint exception with mtval set to tdata2.",
+      "evidence_refs": [
+        "run/runs/store_misalign_trigger-selfcheck/emu.log",
+        "case/programs/disasm/store_misalign_trigger.disasm",
+        "src/main/scala/xiangshan/mem/lsqueue/StoreMisalignBuffer.scala:488-498",
+        "src/main/scala/xiangshan/mem/pipeline/StoreUnit.scala:349",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/Debug.scala:277-298"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "Debug Specification (Sdtrig)",
+      "section": "Combined Accesses",
+      "location": "Sdtrig.adoc lines 238-246 (commit 40e5c3546638279f6b7ca189b0bdcc0dcfe1c8b3)",
+      "title": "Combined Accesses: vector loads/stores match as individual SEW-sized accesses; mcontrol6 select=0 uses lowest accessed virtual address",
+      "printed_page": null,
+      "pdf_page": null,
+      "page_note": "No numbered printed/PDF page in the cited official source; anchored by section, file and line numbers.",
+      "requirement": "Some instructions cause multiple memory accesses, including vector loads and stores; the Trigger Module should match such accesses as if they all happened individually, e.g. a vector load as multiple loads of size SEW. Combined with mcontrol6.select=0, the matched address must be a lowest virtual address of an architecturally accessed element, not an internal aligned split address.",
+      "quote": "Some instructions lead a hart to perform multiple memory accesses. This includes vector loads and stores, as well as `cm.push` and `cm.pop` instructions. The Trigger Module should match such accesses as if they all happened individually. E.g. a vector load should be treated as if it performed multiple loads of size SEW (selected element width), and `cm.push` should be treated as if it performed multiple stores of size XLEN.",
+      "expected": "For `vlseg2e32.v v2,(s0)` with vl=1, EEW=32, LMUL=1, nf=2 at EA=0x800003cd, the vector load is matched as individual 4-byte accesses at [0x800003cd,0x800003d1) and [0x800003d1,0x800003d5). With tdata2=0x800003c8 (=EA-5, outside both accesses), no breakpoint should fire and VECTOR_FALSE_HIT_COUNT should be 0.",
+      "observed": "The probe reports VECTOR_FALSE_HIT_COUNT=1, TRAP_MCAUSE=3, TRAP_MEPC=0x80000198, TRAP_MTVAL=0x800003c8, TDATA2_READ=0x800003c8. VSegmentUnit computes misalignLowVaddr = Cat(latchVaddr(XLEN-1,3),0) (EA rounded down by 8, yielding 0x800003c8) and drives segmentTrigger.io.fromLoadStore.vaddr from Mux(isMisalignReg, misalignVaddr, latchVaddr) (VSegmentUnit.scala:431-440,540); VSegmentTrigger then compares that internal aligned address with tdata2 (Debug.scala:328-347) and fires.",
+      "verdict": "violation",
+      "reasoning": "The vector segment access is matched using an internal 8-byte-aligned split address that is not one of the architectural SEW-sized access addresses and is not the lowest accessed virtual address. This violates both the Combined Accesses individual-access matching rule and the mcontrol6 select=0 lowest-access-address rule, causing a spurious architectural breakpoint.",
+      "evidence_refs": [
+        "run/runs/vector_misalign_trigger-selfcheck/emu.log",
+        "case/programs/disasm/vector_misalign_trigger.disasm",
+        "src/main/scala/xiangshan/mem/vector/VSegmentUnit.scala:431-440",
+        "src/main/scala/xiangshan/mem/vector/VSegmentUnit.scala:540",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/Debug.scala:328-347"
+      ]
+    }
+  ],
+  "not_verified": [
+    "No numbered printed/PDF page numbers were available for the issue-cited Debug Specification source files (xml/hwbp_registers.xml and Sdtrig.adoc); findings use exact file/section/line anchors instead of inventing pages.",
+    "The verified latest ISA manual v20260120 Volume I/II does not contain Sdtrig; its official PDF page numbers therefore do not apply to these Sdtrig findings.",
+    "The issue mentions kunminghu-v3 commit 120f25407b34454154b8ef8a5605784ceac908b0 as a comparison where the scalar probe reportedly does not false-hit and the vector probe was not tested; v3 was not executed or judged in this kmhv2 audit."
+  ],
+  "references": [
+    "https://github.com/riscv/riscv-debug-spec/tree/40e5c3546638279f6b7ca189b0bdcc0dcfe1c8b3",
+    "https://github.com/riscv/riscv-debug-spec/blob/40e5c3546638279f6b7ca189b0bdcc0dcfe1c8b3/xml/hwbp_registers.xml",
+    "https://github.com/riscv/riscv-debug-spec/blob/40e5c3546638279f6b7ca189b0bdcc0dcfe1c8b3/Sdtrig.adoc",
+    "https://docs.riscv.org/reference/isa/",
+    "report/spec_analysis_report.md",
+    "report/wave_analysis_report.md",
+    "run/runs/store_misalign_trigger-selfcheck/emu.log",
+    "run/runs/vector_misalign_trigger-selfcheck/emu.log"
+  ]
+}

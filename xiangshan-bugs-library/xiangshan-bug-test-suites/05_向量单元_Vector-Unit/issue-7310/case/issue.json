@@ -1,0 +1,70 @@
+{
+  "number": 7310,
+  "title": "TLB: stale GPA after vleff non-zero element fault corrupts mtval2 across sfence.vma",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/7310",
+  "branch": "kunminghu-v2",
+  "metadata": {
+    "number": 7310,
+    "title": "TLB: stale GPA after vleff non-zero element fault corrupts mtval2 across sfence.vma",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/7310",
+    "state": "open",
+    "labels": [
+      "type: bug/reported",
+      "module: memory",
+      "version: kunminghu-v2"
+    ],
+    "author": "DFPMTS",
+    "created_at": "2026-12-20T14:33:11Z",
+    "updated_at": "2026-12-20T14:33:11Z",
+    "submitted_at": "2026-12-20",
+    "source_files": [
+      "issue-7310/source/tlb-vleff-need-gpa-stale-mtval2.zip",
+      "issue-7310/source/program-01.scala",
+      "issue-7310/source/program-02.scala",
+      "issue-7310/source/program-03.scala",
+      "issue-7310/source/program-04.scala",
+      "issue-7310/source/program-05.txt",
+      "issue-7310/source/program-06.txt"
+    ],
+    "archive_files": [
+      "issue-7310/source/tlb-vleff-need-gpa-stale-mtval2.zip"
+    ],
+    "branch": "kunminghu-v2",
+    "rtl_commit": "",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": false,
+    "commit_log_files": [],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "commit_candidates": [
+    {
+      "sha": "f2145ad6dd8cd2568711123c28ea5859ef1a60f6",
+      "source": "description.md (Environment)",
+      "reason": "Issue Environment explicitly states XiangShan kunminghu-v2 `f2145ad6dd`, `KunminghuV2Config`, 1 core, Verilator emu with and without NEMU difftest; build command `make emu CONFIG=KunminghuV2Config NUM_CORES=1 WITH_CHISELDB=1 WITH_CONSTANTIN=1 EMU_THREADS=8 EMU_TRACE=fst`. The shared index contains verified EMU rows for this exact commit/config/cores; build.log and embedded marker `Core  0's Commit SHA is: f2145ad6dd, dirty: 0` match."
+    }
+  ],
+  "expected_behavior": "Under VS-mode Sv39 (vsatp) + Sv39x4 (hgatp) two-stage translation, after vle8ff.v truncates vl on a non-zero element G-stage fault, software remaps 0x40001000 to faulting GPA 0x40005000 and executes sfence.vma. The subsequent scalar ld from 0x40001238 must take Load Guest Page Fault (mcause=21) with mtval2 = 0x1000148e (0x40005238 >> 2, matching NEMU) and the program must print G=000000001000148e, L=0000000000000010 and exit with a0=0 (HIT GOOD TRAP at pc=0x800002c4). The control image built with -DCONTROL_NO_VLEFF (vle8ff replaced by nop) must print G=000000001000148e, L=0000000000000020 and HIT GOOD TRAP at pc=0x800002c4.",
+  "actual_behavior": "Issue reports on f2145ad6dd/KunminghuV2Config/1-core: vleff-stale-mtval2.bin with NEMU difftest fails with `mtval2 different ..., right = 0x000000001000148e, wrong = 0x0000000030000c8e` and Core 0: ABORT at instrCnt=74; with --no-diff it prints `C=0000000000000015 V=0000000040001238 G=0000000030000c8e L=0000000000000010` and HIT BAD TRAP at pc=0x800002d0. Control-no-vleff.bin prints `C=0000000000000015 V=0000000040001238 G=000000001000148e L=0000000000000020` and HIT GOOD TRAP at pc=0x800002c4.",
+  "assertion_text": "mtval2 different at pc: right = 0x000000001000148e, wrong = 0x0000000030000c8e (difftest); C=0000000000000015 V=0000000040001238 G=0000000030000c8e L=0000000000000010 / HIT BAD TRAP at pc = 0x800002d0 (--no-diff)",
+  "failing_pc": "0x8000014c",
+  "triggering_instruction_pc": "0x8000013c",
+  "failing_instruction": "r2_pc (0x8000014c): ld s11,0(s7) from VA 0x40001238 taking Load Guest Page Fault (mcause=21) after vleff_pc (0x8000013c): vle8ff.v v8,(a1) faulted on a non-zero element; TLB reports stale GPA 0xC0003238 -> mtval2=0x30000c8e instead of 0x1000148e",
+  "mismatch_pc": "0x8000014c",
+  "reference_command": "artifacts/emulator/emu-f2145ad6dd8cd2568711123c28ea5859ef1a60f6-KunminghuV2Config-c1-tvcd-th0 -i case/programs/bin/vleff-stale-mtval2.bin --diff artifacts/references/ready-nemu.so -C 30000 --dump-wave-full",
+  "configuration": {
+    "config": "KunminghuV2Config",
+    "cores": 1,
+    "reference_model": "nemu",
+    "flags": [
+      "--diff",
+      "artifacts/references/ready-nemu.so",
+      "-C",
+      "30000"
+    ],
+    "note": "Issue Environment states CONFIG=KunminghuV2Config, NUM_CORES=1, Verilator emu with and without NEMU difftest, build flags WITH_CHISELDB=1 WITH_CONSTANTIN=1 EMU_THREADS=8 EMU_TRACE=fst. Packaged EMU is the verified shared build of the same RTL commit/config/cores with EMU_THREADS=0 and EMU_TRACE=1 (VCD); NEMU reference library comes from the ready-to-run submodule pinned by RTL commit f2145ad6dd (05f8ea688bfae924d1189edd8aaec05b5e2f5ab8, NEMU de1cb67b1a1d1c946ac0e985b869e04470d1719e, riscv64-xs-kmhv2 configs)."
+  }
+}

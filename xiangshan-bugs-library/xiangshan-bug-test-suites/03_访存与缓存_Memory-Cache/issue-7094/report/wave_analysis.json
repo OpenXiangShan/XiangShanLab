@@ -1,0 +1,781 @@
+{
+  "bug_consistency": {
+    "checks": [
+      {
+        "detail": "reproduced=true 且 is_rtl_bug=true，触发强制波形分析",
+        "evidence": [],
+        "id": "C1",
+        "name": "reproduced_and_rtl_bug",
+        "status": "pass"
+      },
+      {
+        "detail": "目标 PC 0x80000228 来源：cli:--target-pc",
+        "evidence": [
+          "cli:--target-pc=0x80000228",
+          "issue/result text=0x80000308"
+        ],
+        "id": "C2",
+        "name": "target_pc_resolved",
+        "status": "pass"
+      },
+      {
+        "detail": "反汇编 case/programs/disasm/raw-age-wrap.disasm: 80000228:\t0e0f8663          \tbeqz\tt6,80000314 <loop+0x2c8>",
+        "evidence": [
+          "case/programs/disasm/raw-age-wrap.disasm"
+        ],
+        "id": "C3",
+        "name": "target_pc_in_disasm",
+        "status": "pass"
+      },
+      {
+        "detail": "在 9 个波形事件中观察到目标 PC",
+        "evidence": [
+          "rob_commit@4356",
+          "rob_commit@4357",
+          "rob_commit@4360",
+          "rob_commit@4361",
+          "rob_commit@4465",
+          "rob_commit@4561",
+          "rob_commit@4646",
+          "rob_commit@4647"
+        ],
+        "id": "C4",
+        "name": "target_pc_in_waveform",
+        "status": "pass"
+      },
+      {
+        "detail": "仿真在 Verilator 断言触发后中止（VCD 最后采样 cycle 4648 / time 9296），未读取到 trap CSR 更新（mcause/scause/vscause 与 mepc/sepc/vsepc/mtval/stval 等）",
+        "evidence": [],
+        "id": "C5",
+        "name": "trap_mepc_matches_target",
+        "status": "unknown"
+      },
+      {
+        "detail": "人工按 07 文档复核：issue 报告的 RTL 实际行为由波形直接证据支持——LoadQueueRAW 于 cycle 4644 选择已提交 robIdx {flag=1,value=0x3d=61} 为 rollback 目标，cycle 4646 该目标传播为 ROB/FTQ redirect，cycle 4647-4648 FTQ 与 ROB 指针条件同时满足三条断言",
+        "evidence": [
+          "cycle=4644 rollback target robIdx={1,0x3d}, ftqIdx={1,0xc}, ftqOffset=0xa",
+          "cycle=4644 ROB deqPtr={1,0x90}, target isBefore(deq)=true",
+          "cycle=4646 ROB io_redirect_valid=1 robIdx={1,0x3d}, backend->FTQ ftqIdx={1,0xc} offset=0xa",
+          "cycle=4648 FTQ commPtr={1,0x19} ifuWbPtr={1,0xd}; ROB enqPtr={1,0x3d} deqPtr={0,0x0}",
+          "run/runs/raw-age-wrap.bin-nemu/emu.log: Ftq received a redirect after its commit; commPtr is before ifuWbPtr!; deqPtr is older than enqPtr!"
+        ],
+        "id": "C6",
+        "name": "reported_actual_matches_waveform",
+        "status": "pass"
+      },
+      {
+        "detail": "断言中止早于程序自检/UART 输出，无自检 RESULT 行且未观察到有效 UART 文本",
+        "evidence": [],
+        "id": "C7",
+        "name": "uart_matches_run_result",
+        "status": "unknown"
+      },
+      {
+        "detail": "cycle 4644（time 9288）LoadQueueRAW rollbaclValid_probe、allRedirect_1_valid 与 io_rollback_1_valid 同周期为 1，rollback 目标为 robIdx {flag=1,value=0x3d=61}、ftqIdx {flag=1,value=0xc=12}、ftqOffset=0xa=10",
+        "evidence": [
+          "cycle=4644/T9288 rollbaclValid_probe=1 allRedirect_1_valid=1 io_rollback_1_valid=1",
+          "io_rollback_1_bits_robIdx_flag=1 value=0x3d; ftqIdx_flag=1 value=0xc; ftqOffset=0xa"
+        ],
+        "id": "M1",
+        "name": "raw_rollback_target_observed",
+        "status": "pass"
+      },
+      {
+        "detail": "cycle 4644 ROB deqPtrVec_0={flag=1,value=0x90=144}，enqPtrVec_0={flag=0,value=0x45}；rollback 目标 robIdx={flag=1,value=0x3d=61} 与 deqPtr 同 flag 且 61<144，按 CircularQueuePtr `isBefore` 为真，目标位于 ROB 未提交头之前（已退休）",
+        "evidence": [
+          "cycle=4644/T9288 rob.deqPtrVec_0_flag=1 deqPtrVec_0_value=0x90",
+          "cycle=4644/T9288 rob.enqPtrVec_0_flag=0 enqPtrVec_0_value=0x45",
+          "cycle=4644/T9288 rollback robIdx={1,0x3d}; differentFlag=0, 61<144 => isBefore(target,deq)=true"
+        ],
+        "id": "M2",
+        "name": "rollback_target_already_committed",
+        "status": "pass"
+      },
+      {
+        "detail": "cycle 4644 LoadQueue 与 LoadQueueRAW 的 stAddrReadySqPtr 均为 {flag=1,value=0x20=32}，LoadQueueRAW io_stIssuePtr 为 {flag=1,value=0x21=33}；entry 在该周期仍被选中产生 rollback。RTL LoadQueueRAW.scala:183-188 释放条件仅为 stAddrReadySqPtr 越过 entry 的 sqIdx 或 needCancel，commit 不释放",
+        "evidence": [
+          "cycle=4644/T9288 loadQueue.io_sq_stAddrReadySqPtr={1,0x20}; loadQueueRAW.io_stAddrReadySqPtr={1,0x20}; io_stIssuePtr={1,0x21}",
+          "src/main/scala/xiangshan/mem/lsqueue/LoadQueueRAW.scala:183-188 deqNotBlock=Mux(!allAddrCheck,!isBefore(io.stAddrReadySqPtr,uop(i).sqIdx),true.B)"
+        ],
+        "id": "M3",
+        "name": "raw_release_pointer_state",
+        "status": "pass"
+      },
+      {
+        "detail": "cycle 4646（time 9292）ROB io_redirect_valid=1，目标 robIdx={1,0x3d=61}、level=1；backend io_frontend_toFtq_redirect_valid=1 与 FTQ io_fromBackend_redirect_valid=1 均为 1，ftqIdx={1,0xc=12}、ftqOffset=0xa、level=1。FTQ commPtr={1,0x17=23}，同 flag 且 12<23、非 full，满足 `Ftq received a redirect after its commit` 断言条件",
+        "evidence": [
+          "cycle=4646/T9292 rob.io_redirect_valid=1 robIdx={1,0x3d} level=1",
+          "cycle=4646/T9292 backend.io_frontend_toFtq_redirect_valid=1 ftqIdx={1,0xc} ftqOffset=0xa level=1",
+          "cycle=4646/T9292 ftq.io_fromBackend_redirect_valid=1; ftq.commPtr={1,0x17}",
+          "src/main/scala/xiangshan/frontend/NewFtq.scala:1364 isBefore(redirect.ftqIdx,commPtr)"
+        ],
+        "id": "M4",
+        "name": "redirect_after_commit_condition",
+        "status": "pass"
+      },
+      {
+        "detail": "cycle 4647（time 9294）FTQ ifuWbPtr 从 {1,0x29} 跳变为 {1,0xd=13}，commPtr 为 {1,0x18=24}；cycle 4648（time 9296）commPtr={1,0x19=25}、ifuWbPtr={1,0xd=13}。同 flag 且 13<25、非 full，满足 NewFtq.scala:813 `commPtr is before ifuWbPtr!` 条件",
+        "evidence": [
+          "cycle=4647/T9294 ftq.ifuWbPtr={1,0xd}; ftq.commPtr={1,0x18}",
+          "cycle=4648/T9296 ftq.ifuWbPtr={1,0xd}; ftq.commPtr={1,0x19}",
+          "differentFlag=0, 13<25 => isBefore(ifuWb,comm)=true; values differ => !isFull=true"
+        ],
+        "id": "M5",
+        "name": "ftq_pointer_assertion_condition",
+        "status": "pass"
+      },
+      {
+        "detail": "cycle 4647-4648 ROB enqPtrVec_0={flag=1,value=0x3d=61}、deqPtrVec_0={flag=0,value=0x0}。按 CircularQueuePtr `isBefore` 语义 differentFlag=1 XOR (61<0=false) = true，且 values 不等使 isFull=false，满足 Rob.scala:1311 `deqPtr is older than enqPtr!` 条件",
+        "evidence": [
+          "cycle=4647/T9294 rob.enqPtrVec_0={1,0x3d}; rob.deqPtrVec_0={0,0x0}",
+          "cycle=4648/T9296 rob.enqPtrVec_0={1,0x3d}; rob.deqPtrVec_0={0,0x0}",
+          "src/main/scala/xiangshan/backend/rob/Rob.scala:1311 isBefore(enqPtr,deqPtr) && !isFull(enqPtr,deqPtr)"
+        ],
+        "id": "M6",
+        "name": "rob_pointer_assertion_condition",
+        "status": "pass"
+      },
+      {
+        "detail": "VCD 最后采样 cycle 4648（time 9296）三条指针断言条件同时成立；emu.log 末尾打印对应三条 Ftq/Rob 断言文本与 Ftq.sv:5753、Ftq.sv:5801、Rob.sv:90008，并 ABORT at pc=0x80000228、instrCnt=665、cycleCnt=4,594、主观测日志 time=4598（emu.log 的 time/cycleCnt 计数起点与 VCD cycle/time 不同，未将二者数值等同）",
+        "evidence": [
+          "cycle=4648/T9296 FTQ ifuWbPtr={1,0xd} commPtr={1,0x19}; ROB enqPtr={1,0x3d} deqPtr={0,0x0}",
+          "run/runs/raw-age-wrap.bin-nemu/emu.log L10-L12 Ftq.sv:5753, Ftq.sv:5801, Rob.sv:90008",
+          "run/runs/raw-age-wrap.bin-nemu/emu.log L14-L15 ABORT pc 0x80000228, instrCnt 665, cycleCnt 4,594",
+          "run/runs/raw-age-wrap.bin-nemu/emu.log L24-L27 time 4598 three assertion messages"
+        ],
+        "id": "M7",
+        "name": "three_assertions_match_emu_log",
+        "status": "pass"
+      },
+      {
+        "detail": "cycle 4646 ROB redirect 目标 robIdx={1,0x3d=61} 于 cycle 4647 传播到 ROB 重绕（enqPtrVec_0={1,0x3d}）和 LoadQueueRAW（io_redirect_valid=1，io_redirect_bits_robIdx={1,0x3d}）；同周期 LoadQueueRAW io_stIssuePtr 从 {1,0x21} 跳到 {1,0x31}，形成 rollback→redirect→rewind 的连续因果链",
+        "evidence": [
+          "cycle=4646/T9292 rob.io_redirect_valid=1 robIdx={1,0x3d}",
+          "cycle=4647/T9294 rob.enqPtrVec_0={1,0x3d}; loadQueueRAW.io_redirect_valid=1 robIdx={1,0x3d}",
+          "cycle=4647/T9294 loadQueueRAW.io_stIssuePtr 0x21->0x31"
+        ],
+        "id": "M8",
+        "name": "redirect_propagation_and_rob_rewind",
+        "status": "pass"
+      }
+    ],
+    "confidence": "high",
+    "contradictions": [],
+    "unverified": [
+      "C5 trap_mepc_matches_target: 仿真在 Verilator 断言触发后中止，波形未到达 trap CSR 更新，未验证 mcause/mepc/mtval/scause/sepc/stval",
+      "C7 uart_matches_run_result: 断言中止早于 UART 自检输出，未观察到 RESULT/GOOD TRAP 文本",
+      "raw-control.bin 未在本包运行，未做对照程序的波形与 GOOD TRAP 对照",
+      "原始完整波形在分析/报告完成后清理，仅保留路径、字节数、SHA256、complete 与清理元数据"
+    ],
+    "verdict": "consistent"
+  },
+  "clock": "TOP.clock",
+  "covered": {
+    "programs": [
+      "raw-age-wrap.bin"
+    ],
+    "signals": [
+      "TOP.clock",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.deqPtrVec_0_flag",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.deqPtrVec_0_value[7:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.enqPtrVec_0_flag",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.enqPtrVec_0_value[7:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_redirect_bits_level",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_redirect_bits_robIdx_flag",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_redirect_bits_robIdx_value[7:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_redirect_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.io_frontend_toFtq_redirect_bits_ftqIdx_flag",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.io_frontend_toFtq_redirect_bits_ftqIdx_value[5:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.io_frontend_toFtq_redirect_bits_ftqOffset[3:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.io_frontend_toFtq_redirect_bits_level",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.io_frontend_toFtq_redirect_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ftq.commPtr_flag",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ftq.commPtr_value[5:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ftq.ifuWbPtr_flag",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ftq.ifuWbPtr_value[5:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ftq.io_fromBackend_redirect_bits_cfiUpdate_pc[50:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ftq.io_fromBackend_redirect_bits_cfiUpdate_target[50:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ftq.io_fromBackend_redirect_bits_ftqIdx_flag",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ftq.io_fromBackend_redirect_bits_ftqIdx_value[5:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ftq.io_fromBackend_redirect_bits_ftqOffset[3:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ftq.io_fromBackend_redirect_bits_level",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ftq.io_fromBackend_redirect_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.io_rob_pendingPtr_flag",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.io_rob_pendingPtr_value[7:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.io_sq_stAddrReadySqPtr_flag",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.io_sq_stAddrReadySqPtr_value[5:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.allRedirect_1_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.io_redirect_bits_robIdx_flag",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.io_redirect_bits_robIdx_value[7:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.io_redirect_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.io_rollback_1_bits_ftqIdx_flag",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.io_rollback_1_bits_ftqIdx_value[5:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.io_rollback_1_bits_ftqOffset[3:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.io_rollback_1_bits_robIdx_flag",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.io_rollback_1_bits_robIdx_value[7:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.io_rollback_1_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.io_stAddrReadySqPtr_flag",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.io_stAddrReadySqPtr_value[5:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.io_stIssuePtr_flag",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.io_stIssuePtr_value[5:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.rollbaclValid_probe",
+      "TOP.SimTop.difftest_uart_out_ch[7:0]",
+      "TOP.SimTop.difftest_uart_out_valid",
+      "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_valid",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]"
+    ],
+    "time_windows": [
+      {
+        "end_cycle": 4648,
+        "end_time": 9296,
+        "start_cycle": 4206,
+        "start_time": 8412
+      }
+    ]
+  },
+  "disasm": "case/programs/disasm/raw-age-wrap.disasm",
+  "findings": [
+    {
+      "claim": "目标 PC 0x80000228 在波形中被观察到",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 4356,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+          "value": "0x80000228"
+        },
+        {
+          "cycle": 4357,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+          "value": "0x80000228"
+        },
+        {
+          "cycle": 4360,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+          "value": "0x80000228"
+        },
+        {
+          "cycle": 4361,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+          "value": "0x80000228"
+        },
+        {
+          "cycle": 4465,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+          "value": "0x80000228"
+        },
+        {
+          "cycle": 4561,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+          "value": "0x80000228"
+        },
+        {
+          "cycle": 4646,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x80000228"
+        },
+        {
+          "cycle": 4647,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x80000228"
+        },
+        {
+          "cycle": 4648,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+          "value": "0x80000228"
+        }
+      ],
+      "id": "W1"
+    },
+    {
+      "claim": "目标 PC 与反汇编指令对应",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 4356,
+          "detail": "beqz\tt6,80000314 <loop+0x2c8>",
+          "signal": "disasm",
+          "value": "0e0f8663"
+        }
+      ],
+      "id": "W4"
+    },
+    {
+      "claim": "cycle 4644 LoadQueueRAW 产生 rollback，选择 robIdx {flag=1,value=0x3d=61}、ftqIdx {flag=1,value=0xc=12}、ftqOffset=0xa 作为回滚目标",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 4644,
+          "detail": "同周期 allRedirect_1_valid=1、io_rollback_1_valid=1",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.rollbaclValid_probe",
+          "time": 9288,
+          "value": "0x1"
+        },
+        {
+          "cycle": 4644,
+          "detail": "robIdx_value=0x3d (61)",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.io_rollback_1_bits_robIdx_flag",
+          "time": 9288,
+          "value": "0x1"
+        },
+        {
+          "cycle": 4644,
+          "detail": "rollback target robIdx={flag=1,value=61}",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.io_rollback_1_bits_robIdx_value[7:0]",
+          "time": 9288,
+          "value": "0x3d"
+        },
+        {
+          "cycle": 4644,
+          "detail": "ftqIdx_value=0xc (12)",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.io_rollback_1_bits_ftqIdx_flag",
+          "time": 9288,
+          "value": "0x1"
+        },
+        {
+          "cycle": 4644,
+          "detail": "ftqIdx={flag=1,value=12}",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.io_rollback_1_bits_ftqIdx_value[5:0]",
+          "time": 9288,
+          "value": "0xc"
+        },
+        {
+          "cycle": 4644,
+          "detail": "ftqOffset=10",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.io_rollback_1_bits_ftqOffset[3:0]",
+          "time": 9288,
+          "value": "0xa"
+        }
+      ],
+      "id": "W5"
+    },
+    {
+      "claim": "rollback 目标 robIdx={1,61} 位于 ROB deqPtr={1,144} 之前（同 flag 61<144，isBefore 为真），即目标 load 已被 ROB 退休/提交",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 4644,
+          "detail": "deqPtrVec_0_value=0x90 (144)",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.deqPtrVec_0_flag",
+          "time": 9288,
+          "value": "0x1"
+        },
+        {
+          "cycle": 4644,
+          "detail": "ROB 未提交头 deqPtr={flag=1,value=144}",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.deqPtrVec_0_value[7:0]",
+          "time": 9288,
+          "value": "0x90"
+        },
+        {
+          "cycle": 4644,
+          "detail": "enqPtrVec_0_value=0x45；ROB 已绕回 flag 0",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.enqPtrVec_0_flag",
+          "time": 9288,
+          "value": "0x0"
+        },
+        {
+          "cycle": 4644,
+          "detail": "不同 flag=0, 61<144 => isBefore(target,deq)=true",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.io_rollback_1_bits_robIdx_value[7:0]",
+          "time": 9288,
+          "value": "0x3d"
+        }
+      ],
+      "id": "W6"
+    },
+    {
+      "claim": "cycle 4644 LoadQueue/RAW 的 stAddrReadySqPtr={1,0x20}、RAW io_stIssuePtr={1,0x21}，RAW 仍有表项可被选中；源释放条件要求 stAddrReadySqPtr 越过 sqIdx 或 needCancel，commit 不释放",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 4644,
+          "detail": "flag=1；LoadQueue 侧 sq stAddrReadySqPtr={1,0x20=32}",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.io_sq_stAddrReadySqPtr_value[5:0]",
+          "time": 9288,
+          "value": "0x20"
+        },
+        {
+          "cycle": 4644,
+          "detail": "RAW 侧 stAddrReadySqPtr={1,0x20=32}",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.io_stAddrReadySqPtr_value[5:0]",
+          "time": 9288,
+          "value": "0x20"
+        },
+        {
+          "cycle": 4644,
+          "detail": "stIssuePtr={1,0x21=33}；cycle 4647 才跳到 0x31",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.io_stIssuePtr_value[5:0]",
+          "time": 9288,
+          "value": "0x21"
+        },
+        {
+          "cycle": 4644,
+          "detail": "deqNotBlock = Mux(!allAddrCheck, !isBefore(io.stAddrReadySqPtr, uop(i).sqIdx), true.B)；释放不依赖 commit",
+          "signal": "src/main/scala/xiangshan/mem/lsqueue/LoadQueueRAW.scala:183-188",
+          "time": 9288,
+          "value": "deqNotBlock || needCancel"
+        }
+      ],
+      "id": "W7"
+    },
+    {
+      "claim": "cycle 4646 已提交目标 robIdx={1,61} 作为 redirect 从 ROB 传播到 FTQ；目标 ftqIdx={1,12} 早于 FTQ commPtr={1,23}，满足 redirect-after-commit 断言条件",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 4646,
+          "detail": "io_redirect_bits_robIdx={1,0x3d}, level=1",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_redirect_valid",
+          "time": 9292,
+          "value": "0x1"
+        },
+        {
+          "cycle": 4646,
+          "detail": "ftqIdx={1,0xc}, ftqOffset=0xa, level=1",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.io_frontend_toFtq_redirect_valid",
+          "time": 9292,
+          "value": "0x1"
+        },
+        {
+          "cycle": 4646,
+          "detail": "FTQ 接收同目标 redirect；commPtr={1,0x17=23}",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ftq.io_fromBackend_redirect_valid",
+          "time": 9292,
+          "value": "0x1"
+        },
+        {
+          "cycle": 4646,
+          "detail": "commPtr_flag=1；isBefore({1,12},{1,23})=true 且非 full",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ftq.commPtr_value[5:0]",
+          "time": 9292,
+          "value": "0x17"
+        }
+      ],
+      "id": "W8"
+    },
+    {
+      "claim": "cycle 4647 FTQ ifuWbPtr 跳变到 {1,13}，cycle 4648 commPtr={1,25}，满足 commPtr is before ifuWbPtr! 断言条件",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 4647,
+          "detail": "ifuWbPtr_flag=1，从 0x29 跳变为 0xd",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ftq.ifuWbPtr_value[5:0]",
+          "time": 9294,
+          "value": "0xd"
+        },
+        {
+          "cycle": 4648,
+          "detail": "commPtr_flag=1；ifuWbPtr={1,0xd}，同 flag 13<25",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ftq.commPtr_value[5:0]",
+          "time": 9296,
+          "value": "0x19"
+        },
+        {
+          "cycle": 4648,
+          "detail": "isBefore(ifuWb,comm)=true 且 13!=25 非 full",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ftq.ifuWbPtr_value[5:0]",
+          "time": 9296,
+          "value": "0xd"
+        }
+      ],
+      "id": "W9"
+    },
+    {
+      "claim": "cycle 4647-4648 ROB enqPtr 重绕为 {1,61}、deqPtr={0,0}，满足 deqPtr is older than enqPtr! 断言条件",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 4647,
+          "detail": "enqPtrVec_0_value=0x3d (61)",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.enqPtrVec_0_flag",
+          "time": 9294,
+          "value": "0x1"
+        },
+        {
+          "cycle": 4648,
+          "detail": "deqPtrVec_0={flag=0,value=0}；flags 不同",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.enqPtrVec_0_value[7:0]",
+          "time": 9296,
+          "value": "0x3d"
+        },
+        {
+          "cycle": 4648,
+          "detail": "differentFlag=1 XOR false => isBefore(enq,deq)=true；values 不等非 full",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.deqPtrVec_0_value[7:0]",
+          "time": 9296,
+          "value": "0x0"
+        }
+      ],
+      "id": "W10"
+    },
+    {
+      "claim": "RTL 源缺陷与上游修复对应波形机制：LoadQueueRAW 未在 load 到达 ROB 头后移除 RAW 检查，robIdx 同索引不同 flag 时 isAfter(j,S) 把已提交 load 判为年轻",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 4644,
+          "detail": "entry 仅在 stAddrReadySqPtr 越过 sqIdx 或 cancel 时释放，commit 不释放",
+          "signal": "src/main/scala/xiangshan/mem/lsqueue/LoadQueueRAW.scala:183-188",
+          "time": 9288,
+          "value": "deqNotBlock / needCancel only"
+        },
+        {
+          "cycle": 4644,
+          "detail": "entryNeedCheck 未排除已提交/已到 ROB 头的 load",
+          "signal": "src/main/scala/xiangshan/mem/lsqueue/LoadQueueRAW.scala:297-299",
+          "time": 9288,
+          "value": "isAfter(uop(j).robIdx, storeIn(i).bits.uop.robIdx)"
+        },
+        {
+          "cycle": 4644,
+          "detail": "addrReadyPtrExt 每拍最多越过 4 个 StoreQueue 表项，三条 vsse8.v 共 48 项至少 12 周期",
+          "signal": "src/main/scala/xiangshan/mem/lsqueue/StoreQueue.scala:430-438",
+          "time": 9288,
+          "value": "IssuePtrMoveStride=4"
+        },
+        {
+          "cycle": 4644,
+          "detail": "robIdx 值域 160，j 与 160 条后的 store S 同索引不同 flag，wrap 比较导致 isAfter(j,S)=true",
+          "signal": "src/main/scala/xiangshan/backend/rob/Parameters.scala:178",
+          "time": 9288,
+          "value": "RobSize: Int = 160"
+        },
+        {
+          "cycle": 4644,
+          "detail": "fix(LoadQueueRAW): drop a load from the RAW check once it reaches the ROB head (#7174), Fixes #7094；LoadQueue.scala 连接 io.robHeadPtr := io.rob.pendingPtrNext",
+          "signal": "upstream fix 050bbe89bf8024dadd59061e0747428abedd56e4",
+          "time": 9288,
+          "value": "robHeadPtr / olderCommittedVec"
+        }
+      ],
+      "id": "W11"
+    },
+    {
+      "claim": "三条断言条件与 emu.log 输出的 Ftq/Rob 断言文本一致；日志的 time=4598/cycleCnt=4594 与 VCD cycle/time 计数起点不同，分别如实记录",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 4648,
+          "detail": "emu.log L24-L27 在 [ERROR][time=4598] 打印三条断言；L10-L12 Ftq.sv:5753 / Ftq.sv:5801 / Rob.sv:90008",
+          "signal": "run/runs/raw-age-wrap.bin-nemu/emu.log",
+          "time": 9296,
+          "value": "Ftq received a redirect after its commit, check backend or replay; deqPtr is older than enqPtr!; commPtr is before ifuWbPtr!"
+        },
+        {
+          "cycle": 4648,
+          "detail": "emu.log L14-L15；与 VCD 最后采样 cycle 4648 / time 9296 为不同计数口径，未等同",
+          "signal": "run/runs/raw-age-wrap.bin-nemu/emu.log",
+          "time": 9296,
+          "value": "ABORT at pc = 0x80000228; instrCnt = 665, cycleCnt = 4,594, IPC = 0.144754"
+        }
+      ],
+      "id": "W12"
+    }
+  ],
+  "full_waveforms": [
+    {
+      "bytes": 929638716,
+      "complete": true,
+      "delivery_included": false,
+      "emu_sha256": "87cef6a82b9c2fd27c0783272c51960ce2c8a5491a0150e0ed07b6f757c864b0",
+      "format": "vcd",
+      "path": "run/wave_full/raw-age-wrap.bin-nemu.vcd",
+      "program": "raw-age-wrap.bin",
+      "purged": true,
+      "sha256": "d8f0bd7199ca36f314c88512244e3f114584dff62e8789fd055d576452628aff",
+      "source_run": "run/runs/raw-age-wrap.bin-nemu/emu.log",
+      "purged_at": "2026-12-23T11:50:51+08:00",
+      "purge_reason": "analysis_and_report_complete"
+    }
+  ],
+  "generated_at": "2026-12-23T11:42:51+08:00",
+  "issue_id": 7094,
+  "not_covered": [
+    "仅运行并分析主程序 raw-age-wrap.bin；raw-control.bin 未在本包运行，未做对照程序的波形与 HIT GOOD TRAP 对照",
+    "仿真在 VCD 最后采样 cycle 4648（time 9296）后因 Verilator 断言停止，之后无波形；trap CSR 更新、trap handler 与 UART 自检输出未发生，C5/C7 因此为 unknown",
+    "窗口 VCD 仅包含 83 个选定/探针信号；未直接捕获 load j 的 sqIdx、StoreQueue 内部条目或 store S 地址就绪的逐项事件，相关机制依据捕获的 LoadQueueRAW/StoreQueue 指针与 RTL 源码对应",
+    "完整波形 run/wave_full/ 只用于分析，报告完成后清理并保留路径、字节数、SHA256、complete 与清理元数据，不随 deliver 交付"
+  ],
+  "notes": [
+    "关键因果链：cycle 4644/T9288 LoadQueueRAW 产生 rollback，目标 robIdx={flag=1,value=0x3d=61}、ftqIdx={flag=1,value=0xc=12}、ftqOffset=0xa；同周期 ROB deqPtr={flag=1,value=0x90=144}，目标与 deq 同 flag 且 61<144（isBefore 为真），表明目标已退休/提交。cycle 4646/T9292 redirect 经 ROB 传到 FTQ（同目标），FTQ commPtr={1,0x17=23} 晚于 redirect 目标 {1,12}，满足 redirect-after-commit 条件。cycle 4647/T9294 ifuWbPtr 跳到 {1,0xd=13} 且 ROB enqPtr 重绕到 {1,0x3d=61}；cycle 4648/T9296 commPtr={1,0x19=25}、ifuWbPtr={1,0xd=13}，以及 ROB enqPtr={1,0x3d}、deqPtr={0,0}，同时满足 FTQ `commPtr is before ifuWbPtr!` 与 ROB `deqPtr is older than enqPtr!` 条件。",
+    "VCD 时间口径：wavekit 记录 window cycles 4206..4648、time 8412..9296（time 与 cycle 按 2 倍映射，4648 对应 9296），VCD 最后采样为 cycle 4648 / time 9296。emu.log 的 [ERROR][time=4598]、cycleCnt=4,594、ABORT pc=0x80000228、instrCnt=665 是仿真心跳/日志口径，与 VCD cycle/time 起点不同；报告分别记录，不将 9296 与 4598 或 4648 与 4594 等同。",
+    "cfiUpdate_pc 与 cfiUpdate_target 在 cycle 4646 波形读数为 0x80000300，但 LoadQueueRAW.scala 输出 rollback redirect 时 cfiUpdate.target := DontCare，故未将 cfiUpdate 字段作为语义证据；语义依据为 robIdx/ftqIdx/ftqOffset/level 及 ROB/FTQ 指针。",
+    "LoadQueueRAW rollback probe 信号名在 RTL 中为 rollbaclValid_probe（按原拼写保留）；window VCD 的 83 个信号包含自动 PC/CSR/UART 信号与本次分析补充的 43 个微架构探针信号。",
+    "raw-control.bin 未在本包运行；本包波形证据来自 raw-age-wrap.bin 单次主运行。完整波形 run/wave_full/raw-age-wrap.bin-nemu.vcd（929,638,716 bytes，SHA256 d8f0bd7199ca36f314c88512244e3f114584dff62e8789fd055d576452628aff）在分析/报告完成后由 purge 清理，仅保留元数据且不进入 deliver。"
+  ],
+  "programs": [
+    "raw-age-wrap.bin"
+  ],
+  "sampling_edge": "posedge",
+  "schema_version": 2,
+  "source_runs": [
+    "run/runs/raw-age-wrap.bin-nemu/emu.log"
+  ],
+  "status": "pass",
+  "target_candidates": [
+    {
+      "source": "cli:--target-pc",
+      "value": "0x80000228"
+    },
+    {
+      "source": "issue/result text",
+      "value": "0x80000308"
+    }
+  ],
+  "target_instruction": "beqz\tt6,80000314 <loop+0x2c8>",
+  "target_pc": "0x80000228",
+  "tool": {
+    "name": "wavekit",
+    "version": "0.8.3"
+  },
+  "wave_policy_version": 1,
+  "window_waveforms": [
+    {
+      "bytes": 73845,
+      "derived": true,
+      "format": "vcd",
+      "notes": "selected-signal window derived from full waveform using wavekit; not a binary truncation of the full file",
+      "path": "run/wave/raw-age-wrap_window.vcd",
+      "sha256": "04a81c45ccc826399a3fe5a9cceca6d94b294b7ae4f43aeaec5ca039d39cdf9f",
+      "signals": [
+        "TOP.clock",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.deqPtrVec_0_flag",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.deqPtrVec_0_value[7:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.enqPtrVec_0_flag",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.enqPtrVec_0_value[7:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_redirect_bits_level",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_redirect_bits_robIdx_flag",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_redirect_bits_robIdx_value[7:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_redirect_valid",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.io_frontend_toFtq_redirect_bits_ftqIdx_flag",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.io_frontend_toFtq_redirect_bits_ftqIdx_value[5:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.io_frontend_toFtq_redirect_bits_ftqOffset[3:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.io_frontend_toFtq_redirect_bits_level",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.io_frontend_toFtq_redirect_valid",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ftq.commPtr_flag",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ftq.commPtr_value[5:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ftq.ifuWbPtr_flag",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ftq.ifuWbPtr_value[5:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ftq.io_fromBackend_redirect_bits_cfiUpdate_pc[50:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ftq.io_fromBackend_redirect_bits_cfiUpdate_target[50:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ftq.io_fromBackend_redirect_bits_ftqIdx_flag",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ftq.io_fromBackend_redirect_bits_ftqIdx_value[5:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ftq.io_fromBackend_redirect_bits_ftqOffset[3:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ftq.io_fromBackend_redirect_bits_level",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.frontend.inner_ftq.io_fromBackend_redirect_valid",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.io_rob_pendingPtr_flag",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.io_rob_pendingPtr_value[7:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.io_sq_stAddrReadySqPtr_flag",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.io_sq_stAddrReadySqPtr_value[5:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.allRedirect_1_valid",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.io_redirect_bits_robIdx_flag",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.io_redirect_bits_robIdx_value[7:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.io_redirect_valid",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.io_rollback_1_bits_ftqIdx_flag",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.io_rollback_1_bits_ftqIdx_value[5:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.io_rollback_1_bits_ftqOffset[3:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.io_rollback_1_bits_robIdx_flag",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.io_rollback_1_bits_robIdx_value[7:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.io_rollback_1_valid",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.io_stAddrReadySqPtr_flag",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.io_stAddrReadySqPtr_value[5:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.io_stIssuePtr_flag",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.io_stIssuePtr_value[5:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_lsq.loadQueue.loadQueueRAW.rollbaclValid_probe",
+        "TOP.SimTop.difftest_uart_out_ch[7:0]",
+        "TOP.SimTop.difftest_uart_out_valid",
+        "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_valid",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]"
+      ],
+      "source_full": "run/wave_full/raw-age-wrap.bin-nemu.vcd",
+      "source_full_sha256": "d8f0bd7199ca36f314c88512244e3f114584dff62e8789fd055d576452628aff",
+      "window": {
+        "end_cycle": 4648,
+        "end_time": 9296,
+        "start_cycle": 4206,
+        "start_time": 8412
+      }
+    }
+  ]
+}

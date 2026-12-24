@@ -1,0 +1,70 @@
+{
+  "programs": [
+    {
+      "name": "repro.bin",
+      "kind": "built",
+      "origin": "constructed/issue-7215-repro.S",
+      "binary": "case/programs/bin/repro.bin",
+      "elf": "case/programs/elf/repro.elf",
+      "disasm": "case/programs/disasm/repro.disasm",
+      "source": "case/attachments/issue-7215/source/program-03.S",
+      "assembly": "case/programs/src/repro.s",
+      "note": "从 issue description.md / source/program-03.S 的 repro.S 与 source/program-02.txt 的 linker.ld 构造；构建命令与 issue 的 Compile 命令一致，使用 case/programs/src/build.sh 隔离重建的 BIN/ELF 与保留产物逐字节一致。",
+      "binary_sha256": "34031331ae5102215413da6d8e0a936d7781d4f5c155b00061a03105549d8fe3",
+      "elf_sha256": "72562c0cd192272e839f20d07ce934f48e9ce0808e4602c7fd7158a1414766cb",
+      "disasm_sha256": "63e48189cc9a657013172fad257b4d93a40461669e535be62e6de056b3ffe402",
+      "assembly_sha256": "3ea6df94c7bbb2107bc9ad640cb289c5d78ccc34ace829a007d591b8327b1d5b",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "4ca0bb6439920fe7cc6a6088e79c705787cb31bdedea4769aae759e5971ac202",
+      "linker_script": "case/programs/src/linker.ld",
+      "linker_script_sha256": "11266f7901df2441274fe2743efe826b1b55d537c9487eb80dbed8b32a68a7e0",
+      "rebuild": {
+        "toolchain": "riscv64-unknown-elf-gcc 15.2.0 (xPack) + objcopy",
+        "march": "rv64gcv_zfh_zvfh_zba_zbb_zbc_zbs",
+        "mabi": "lp64d",
+        "source": "case/programs/src/repro.s",
+        "linker_script": "case/programs/src/linker.ld",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh <output-dir>",
+        "rebuilt_bin_sha256": "34031331ae5102215413da6d8e0a936d7781d4f5c155b00061a03105549d8fe3",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true
+      }
+    },
+    {
+      "name": "control_valid_ram.bin",
+      "kind": "built",
+      "origin": "constructed/issue-7215-repro.S-valid-ram-control",
+      "binary": "case/programs/bin/control_valid_ram.bin",
+      "elf": "case/programs/elf/control_valid_ram.elf",
+      "disasm": "case/programs/disasm/control_valid_ram.disasm",
+      "source": "case/programs/src/control_valid_ram.s",
+      "assembly": "case/programs/src/control_valid_ram.s",
+      "note": "对照程序：仅将 repro.s 的 `li x1, 0x2468ace`（未映射地址）改为 `li x1, 0x80010100`（有效 RAM 基址），其余完全相同；用于验证程序本身可正常执行并在未触发冷 MemRegCache 断言时 HIT GOOD TRAP。",
+      "binary_sha256": "134d659d9b5bd53ec34c97d9d2fddb9a99eef39a5b9ca6c4c3f806522dec03b5",
+      "elf_sha256": "b0c2b5f74e94354d93f41e21cbea8487281733f0fdb3ea8cf73ba45cf929bdf4",
+      "disasm_sha256": "97e235ddfb01574694477d5ad0cab351b356c290e19c6b87729281acd05d5842",
+      "assembly_sha256": "d06da945350a6048c8f7b237c7350199ba6698872a304a894509f4dc9caa68ed",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "4ca0bb6439920fe7cc6a6088e79c705787cb31bdedea4769aae759e5971ac202",
+      "linker_script": "case/programs/src/linker.ld",
+      "linker_script_sha256": "11266f7901df2441274fe2743efe826b1b55d537c9487eb80dbed8b32a68a7e0",
+      "rebuild": {
+        "toolchain": "riscv64-unknown-elf-gcc 15.2.0 (xPack) + objcopy",
+        "march": "rv64gcv_zfh_zvfh_zba_zbb_zbc_zbs",
+        "mabi": "lp64d",
+        "source": "case/programs/src/control_valid_ram.s",
+        "linker_script": "case/programs/src/linker.ld",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh <output-dir>",
+        "rebuilt_bin_sha256": "134d659d9b5bd53ec34c97d9d2fddb9a99eef39a5b9ca6c4c3f806522dec03b5",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true
+      }
+    }
+  ],
+  "warnings": [
+    "原始 issue 仅提供汇编源（program-03.S）与 linker.ld（program-02.txt）及构建/运行命令，未附带预编译 ELF/BIN；case/programs/{bin,elf,disasm} 均由 issue 给出的源码和命令在隔离目录重建，重建 BIN/ELF 与保留产物逐字节一致。",
+    "control_valid_ram.bin 为本次审计构造的对照程序（仅把 lh 的基址从 0x2468ace 改为有效 RAM 地址 0x80010100）；作为语义复核对照，不在 issue 原始材料中。"
+  ]
+}

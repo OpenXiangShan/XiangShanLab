@@ -1,0 +1,107 @@
+{
+  "attempts": [
+    {
+      "emulator": {
+        "available": true,
+        "commit_verified": true,
+        "config_match": true,
+        "config_verified": true,
+        "dirty": false,
+        "embedded_commit": "87d03b2cc0",
+        "hash_matches_recorded": true,
+        "observed_config": "DefaultConfig",
+        "observed_cores": 1,
+        "path": "artifacts/emulator/emu-87d03b2cc066980ce7133f4ccbe3030bdf0e6236",
+        "required_config": "DefaultConfig",
+        "required_cores": 1,
+        "sha256": "f2ebd608e614e66174cebbbba5e55e08296c8dda3dc525c80738c17872d7babc",
+        "status": "matched"
+      },
+      "reason": "Issue uses xs-static-emu overrides sha_overrides[kmhv3/issue-5721]=87d03b2c; exact DefaultConfig/1-core verified trace-enabled EMU.",
+      "resolved": "87d03b2cc066980ce7133f4ccbe3030bdf0e6236",
+      "sha": "87d03b2cc066980ce7133f4ccbe3030bdf0e6236",
+      "source": {
+        "available": true,
+        "commit_info": "2026-03-24 21:50:12 +0800 misc(CODEOWNERS): modify CODEOWNERS for frontend (#5717)",
+        "commit_verified": true,
+        "repository": "/nfs/home/yaoliping/xs-env/XiangShan"
+      },
+      "usable": true
+    }
+  ],
+  "commit": "87d03b2cc066980ce7133f4ccbe3030bdf0e6236",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "L670: make config=DefaultConfig threads=16 trace=1 difftest=1 chisel=1 jobs=12 ldflags=-static",
+      "L674: --target-dir build/rtl --config DefaultConfig ... --with-chiseldb --target systemverilog ... --enable-difftest",
+      "L675: --num-cores 1 ...",
+      "L7570: make complete",
+      "L7571: unshare/make rc=0 timeout=False"
+    ],
+    "commit_verified": true,
+    "config": "DefaultConfig",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_source": "issue description states Config: DefaultConfig; verified EMU index entry for 87d03b2c is DefaultConfig/1 core; build.log records make config=DefaultConfig and --config DefaultConfig --num-cores 1 rc=0",
+    "config_verified": true,
+    "cores": "1",
+    "dirty": false,
+    "embedded_commit": "87d03b2cc0",
+    "embedded_commit_marker": "Core  0's Commit SHA is: 87d03b2cc0, dirty: 0",
+    "hash_matches_recorded": true,
+    "marker_status": "matched",
+    "observed_commit": "87d03b2cc0",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-87d03b2cc066980ce7133f4ccbe3030bdf0e6236",
+    "required_commit": "87d03b2cc066980ce7133f4ccbe3030bdf0e6236",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "sha": "87d03b2cc066980ce7133f4ccbe3030bdf0e6236",
+    "sha256": "f2ebd608e614e66174cebbbba5e55e08296c8dda3dc525c80738c17872d7babc",
+    "size_bytes": 314833560,
+    "status": "matched",
+    "target": "emu-87d03b2cc066980ce7133f4ccbe3030bdf0e6236"
+  },
+  "issue_id": 5721,
+  "programs": [
+    {
+      "assembly": "case/programs/src/mcontrol6_chain_dmode.s",
+      "assembly_sha256": "dc9b0096f0ea243177ae688c26db20d7c4b32a548cddca71417aba0f666a954a",
+      "binary": "case/programs/bin/mcontrol6_chain_dmode.bin",
+      "binary_sha256": "b8945ef7c1c43e5af6f104bfeb43c8b609f4c0c1f417144152b0c06cb9e6ecb7",
+      "disasm": "case/programs/disasm/mcontrol6_chain_dmode.disasm",
+      "disasm_sha256": "ce1645bd2b2a587c0100608e7092eeebf878ecbc1b625dce19c17f5e1e8c7f7c",
+      "elf": "case/programs/elf/mcontrol6_chain_dmode.elf",
+      "elf_sha256": "3091c29c2bac1c9c4bb6b00e725758d55a340443e1394d1b74161eca89df8e03",
+      "kind": "raw",
+      "name": "mcontrol6_chain_dmode.bin",
+      "origin": "constructed:case/programs/src/mcontrol6_chain_dmode.s",
+      "source": "case/programs/src/mcontrol6_chain_dmode.s"
+    }
+  ],
+  "reference": {
+    "classification": "selfcheck",
+    "model": "unknown",
+    "note": "issue 由 Debug Mode 下 OpenOCD/trigger 场景发现；本次在匹配 RTL 提交的 EMU 上通过 JTAG 进入 Debug Mode 并运行纯汇编自检程序，以 RESULT 行与随后的 HIT GOOD TRAP 判定，未使用 difftest reference。",
+    "selfcheck": true
+  },
+  "short_commit": "87d03b2cc0",
+  "source": {
+    "available": true,
+    "commit_info": "2026-03-24 21:50:12 +0800 misc(CODEOWNERS): modify CODEOWNERS for frontend (#5717)",
+    "commit_verified": true,
+    "repository": "/nfs/home/yaoliping/xs-env/XiangShan"
+  },
+  "status": "ok",
+  "warnings": [
+    "issue-5721 输入只有描述、metadata、chain-dmode-poc.zip（含 AM 源码）与 OpenOCD 命令片段，没有预编译 .bin/.elf；已依据 issue 的 Debug Mode 场景与 RTL 构造纯汇编最小自检程序 mcontrol6_chain_dmode.s。",
+    "重建一致性：在隔离临时目录重新执行 build.sh，mcontrol6_chain_dmode.bin 与保留文件逐字节一致（SHA256 相同）；ELF 指令/数据与 disasm 指令文本一致，但 ELF symtab 的 GCC 临时对象名会导致 ELF 文件哈希随构建变化；保留 disasm 首行已规范化为相对文件名。",
+    "该缺陷的触发需要 trigger[1].dmode=1/action=1，只能通过 Debug Mode 写入；因此配套使用 case/programs/src/jtag_driver.py 通过 remote bitbang 驱动 JTAG，写入 PROGBUF 跳转指令并执行 debug_routine；本次使用 --no-diff 程序内自检。",
+    "metadata.json 标明 has_comments=true；已抓取 1 条评论保存为 case/comments.json 与 case/comments.md。",
+    "完整波形保留在 workplace 的 run/wave_full，不随 deliver 交付。",
+    "独立环境复跑由 scripts/isolated_rerun.py 在收尾阶段执行。"
+  ]
+}

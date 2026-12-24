@@ -1,0 +1,39 @@
+=== 1. Full-Core XSTop (DefaultConfig @ 3c75c53c90) on repro_misaligned_pbmt.S ===
+ST c=8999 a=80002000 d=0000000000000004 h=0000000000000000 m=00ff   <- Case 1 (LD 0x1ffd PMA->NC): mcause = 4
+ST c=9002 a=80002000 d=0000000000000000 h=0000000000002000 m=ff00   <- Case 1: mtval = 0x2000 (expected 0x1ffd)
+ST c=9081 a=80002010 d=0000000000000006 h=0000000000000000 m=00ff   <- Case 2 (SD 0x1ffd PMA->NC): mcause = 6
+ST c=9084 a=80002010 d=0000000000000000 h=0000000000002000 m=ff00   <- Case 2: mtval = 0x2000 (expected 0x1ffd)
+ST c=9162 a=80002020 d=0000000000000004 h=0000000000000000 m=00ff   <- Case 3 (LH 0x1fff PMA->NC): mcause = 4
+ST c=9165 a=80002020 d=0000000000000000 h=0000000000002000 m=ff00   <- Case 3: mtval = 0x2000 (expected 0x1fff)
+ST c=9244 a=80002030 d=0000000000000006 h=0000000000000000 m=00ff   <- Case 4 (SH 0x1fff PMA->NC): mcause = 6
+ST c=9247 a=80002030 d=0000000000000000 h=0000000000002000 m=ff00   <- Case 4: mtval = 0x2000 (expected 0x1fff)
+ST c=9324 a=80002040 d=0000000000000004 h=0000000000000000 m=00ff   <- Case 5 (Ctrl 1: LD 0x2ffd NC->PMA): mcause = 4
+ST c=9328 a=80002040 d=0000000000000000 h=0000000000002ffd m=ff00   <- Case 5: mtval = 0x2ffd
+ST c=9406 a=80002050 d=000000000000000d h=0000000000000000 m=00ff   <- Case 6 (Ctrl 2: LD 0x3ffd PMA->PF): mcause = 13
+ST c=9409 a=80002050 d=0000000000000000 h=0000000000004000 m=ff00   <- Case 6: mtval = 0x4000 (portion VA on page fault)
+ST c=9488 a=80002060 d=000000000000000f h=0000000000000000 m=00ff   <- Case 7 (Ctrl 3: SD 0x3ffd PMA->PF): mcause = 15
+ST c=9491 a=80002060 d=0000000000000000 h=0000000000004000 m=ff00   <- Case 7: mtval = 0x4000 (portion VA on page fault)
+ST c=9729 a=80002070 d=deadbeefcafebabe h=0000000000000000 m=00ff   <- Case 8 (Ctrl 4: SD+LD 0x0ffd PMA->PMA & aligned NC LD 0x2000): 0 traps
+TOHOST c=9740 value=0x1
+RESULT PASS tohost=0x1 fail_code=0 cycles=9741 commits=220
+
+=== 2. Standalone NewLoadUnit + NewStoreUnit + ExceptionInfoGen + TrapEntry Verilator (tb_misaligned_pbmt.sv) ===
+--- [ORIG] ---
+[FAIL] T1_S_LD_PMA_to_NC_mtval: valid=1 cause=4(exp 4) xtval=0xffffffff80001000(exp 0xffffffff80000ffd) xtval2/htval=0x0000000000000000(exp 0x0000000000000000)
+[FAIL] T2_S_SD_PMA_to_NC_mtval: valid=1 cause=6(exp 6) xtval=0xffffffff80001000(exp 0xffffffff80000ffd) xtval2/htval=0x0000000000000000(exp 0x0000000000000000)
+[FAIL] T3_VS_LD_PMA_to_NC_stval: valid=1 cause=4(exp 4) xtval=0xffffffff80001000(exp 0xffffffff80000ffd) xtval2/htval=0x0000000000000000(exp 0x0000000000000000)
+[FAIL] T4_VS_SD_PMA_to_NC_stval: valid=1 cause=6(exp 6) xtval=0xffffffff80001000(exp 0xffffffff80000ffd) xtval2/htval=0x0000000000000000(exp 0x0000000000000000)
+[PASS] T5_CTRL_LD_PMA_to_PF_portion_va: valid=1 cause=13 xtval=0xffffffff80001000 xtval2/htval=0x0000000000000000
+[PASS] T6_CTRL_SD_PMA_to_PF_portion_va: valid=1 cause=15 xtval=0xffffffff80001000 xtval2/htval=0x0000000000000000
+[PASS] T7_CTRL_LD_NC_to_PMA_mtval: valid=1 cause=4 xtval=0xffffffff80000ffd xtval2/htval=0x0000000000000000
+SUMMARY: pass=3 fail=4
+
+--- [FIX] ---
+[PASS] T1_S_LD_PMA_to_NC_mtval: valid=1 cause=4 xtval=0xffffffff80000ffd xtval2/htval=0x0000000000000000
+[PASS] T2_S_SD_PMA_to_NC_mtval: valid=1 cause=6 xtval=0xffffffff80000ffd xtval2/htval=0x0000000000000000
+[PASS] T3_VS_LD_PMA_to_NC_stval: valid=1 cause=4 xtval=0xffffffff80000ffd xtval2/htval=0x0000000000000000
+[PASS] T4_VS_SD_PMA_to_NC_stval: valid=1 cause=6 xtval=0xffffffff80000ffd xtval2/htval=0x0000000000000000
+[PASS] T5_CTRL_LD_PMA_to_PF_portion_va: valid=1 cause=13 xtval=0xffffffff80001000 xtval2/htval=0x0000000000000000
+[PASS] T6_CTRL_SD_PMA_to_PF_portion_va: valid=1 cause=15 xtval=0xffffffff80001000 xtval2/htval=0x0000000000000000
+[PASS] T7_CTRL_LD_NC_to_PMA_mtval: valid=1 cause=4 xtval=0xffffffff80000ffd xtval2/htval=0x0000000000000000
+SUMMARY: pass=7 fail=0

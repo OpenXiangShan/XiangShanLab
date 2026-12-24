@@ -1,0 +1,46 @@
+{
+  "programs": [
+    {
+      "name": "repro.bin",
+      "kind": "built",
+      "origin": "constructed/issue-5654-sv39-noncanonical-backend-jump",
+      "binary": "case/programs/bin/repro.bin",
+      "elf": "case/programs/elf/repro.elf",
+      "disasm": "case/programs/disasm/repro.disasm",
+      "source": "case/programs/src/repro.s",
+      "assembly": "case/programs/src/repro.s",
+      "note": "Minimal self-checking reproducer constructed for this audit: M-mode sets up Sv39 page tables (VA 0x40000000 -> PA 0x80000000 code page, VA 0x40001000 -> PA 0x80001000 ecall witness page), enters S-mode, and executes jr to non-canonical VA 0x0000010040001000. Expected (Sv39) trap: mcause=12, mepc=mtval=0x0000010040001000 -> prints RESULT: PASS. Buggy RTL loses the backend-injected instruction page fault, executes the low alias VA 0x40001000 and traps on its ecall with mcause=9, mepc=0x40001000, mtval=0 -> prints RESULT: BUG_REPRODUCED. puthex64 uses a1 as its hex/letter threshold so trap_entry t0/t1/t2 (mcause/mepc/mtval) survive the fail-path printouts. Rebuilt in isolated temporary directories with case/programs/src/build.sh; BIN/ELF/disasm match retained files byte-for-byte.",
+      "binary_sha256": "c57865cfd22da0edfb7182473bd244ac03b786c3e49dabdbcbcf5ddc4b592d62",
+      "elf_sha256": "ef127949adbedbd064b458605af2df189b134b603c05658513413042bb6738b6",
+      "disasm_sha256": "c0f36d654a7f2305206d30e3dad39240511b6f20b1c262c55b36074f4fd91155",
+      "assembly_sha256": "27ede177a741c98280a23e933cd3d1608746a33e7fb93adc8433b75caafc5987",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "feca62bf8be926ea14ede0406c6977c0a99d03dd926accd16763a793fbcbeca1",
+      "linker_script": "case/programs/src/repro.ld",
+      "linker_script_sha256": "616e2075c4f0c295a8607a78f6d6d790584b603b8068f87e526f852d33676d9a",
+      "rebuild": {
+        "toolchain": "riscv64-unknown-elf-gcc 16.1.0 + objcopy/objdump",
+        "march": "rv64gc",
+        "mabi": "lp64",
+        "source": "case/programs/src/repro.s",
+        "linker_script": "case/programs/src/repro.ld",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh <output-dir>",
+        "rebuilt_bin_sha256": "c57865cfd22da0edfb7182473bd244ac03b786c3e49dabdbcbcf5ddc4b592d62",
+        "rebuilt_elf_sha256": "ef127949adbedbd064b458605af2df189b134b603c05658513413042bb6738b6",
+        "rebuilt_disasm_sha256": "c0f36d654a7f2305206d30e3dad39240511b6f20b1c262c55b36074f4fd91155",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true,
+        "cmp_s_elf": true,
+        "elf_byte_identical": true,
+        "cmp_s_disasm": true,
+        "disasm_byte_identical": true
+      }
+    }
+  ],
+  "warnings": [
+    "Issue #5654 原始材料没有提供任何运行程序、附件或源代码；本程序是审计期间根据 RTL 缺陷机制独立构造的最小自检复现程序。",
+    "程序自带架构期望判定：按 RISC-V Sv39，非规范跳转目标必须触发指令页异常（mcause=12, mepc/mtval=0x0000010040001000）并打印 RESULT: PASS；缺陷 RTL 执行低 39 位别名后在 0x40001000 的 ecall 处陷入，打印 RESULT: BUG_REPRODUCED 及实际 mcause/mepc/mtval（ab5c6ce 实测 mcause=9, mepc=0x40001000, mtval=0）。",
+    "case/programs/{bin,elf,disasm} 均由 case/programs/src/repro.s 经 build.sh 在隔离临时目录重建，与保留产物逐字节一致；无原始 ELF/BIN 可比对。"
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "issue_id": 7212,
+  "manual": {
+    "title": "RISC-V Privileged Architecture",
+    "edition": "v20260120",
+    "edition_status": "latest_verified",
+    "volume": "privileged",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf"
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "privileged",
+      "section": "3.1.15",
+      "title": "Machine Cause (mcause) Register",
+      "printed_page": 50,
+      "pdf_page": 57,
+      "requirement": "mcause exception codes: 4=Load address misaligned, 6=Store/AMO address misaligned, 13=Load page fault, 15=Store/AMO page fault.",
+      "quote": "4 Load address misaligned; 6 Store/AMO address misaligned; 13 Load page fault; 15 Store/AMO page fault.",
+      "expected": "C1/C3/C5 cause=4, C2/C4 cause=6, C6 cause=13, C7 cause=15.",
+      "observed": "C1 (4,0x2000), C2 (6,0x2000), C3 (4,0x2000), C4 (6,0x2000), C5 (4,0x2ffd), C6 (13,0x4000), C7 (15,0x4000).",
+      "verdict": "compliant",
+      "reasoning": "The exception cause encodings are correct for load/store address-misaligned and page-fault cases. The violation is in mtval, not mcause.",
+      "evidence_refs": [
+        "run/runs/repro-misaligned-pbmt-selfcheck/emu.log",
+        "run/runs/repro-misaligned-pbmt-selfcheck/result.json",
+        "report/wave_analysis_report.md",
+        "report/wave_analysis.json"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "privileged",
+      "section": "3.1.16",
+      "title": "Machine Trap Value (mtval) Register",
+      "printed_page": 52,
+      "pdf_page": 59,
+      "requirement": "When mtval is written with a nonzero value for an address-misaligned load or store exception, mtval must contain the faulting virtual address (the effective virtual address of the misaligned access). The separate rule allowing the VA of the faulting portion applies only to access-fault, page-fault, or hardware-error exceptions.",
+      "quote": "If mtval is written with a nonzero value when a breakpoint, address-misaligned, access-fault, page-fault, or hardware-error exception occurs on an instruction fetch, load, or store, then mtval will contain the faulting virtual address. If mtval is written with a nonzero value when a misaligned load or store causes an access-fault, page-fault, or hardware-error exception, then mtval will contain the virtual address of the portion of the access that caused the fault.",
+      "expected": "C1 ld at 0x1ffd => mtval=0x1ffd; C2 sd at 0x1ffd => mtval=0x1ffd; C3 lh at 0x1fff => mtval=0x1fff; C4 sh at 0x1fff => mtval=0x1fff.",
+      "observed": "C1 (cause 4, mtval=0x2000), C2 (cause 6, mtval=0x2000), C3 (cause 4, mtval=0x2000), C4 (cause 6, mtval=0x2000). Waveform CSR cycles 8857/8939/9020/9102 show mtval=0x2000; LoadUnit/StoreUnit exceptionInfo.vaddr selects the NC tail fullva 0x2000 because head 0x1ffd/0x1fff has no exception.",
+      "verdict": "violation",
+      "reasoning": "These are address-misaligned exceptions, and mtval is written with the nonzero page-aligned tail address 0x2000 rather than the faulting virtual address of the instruction (0x1ffd or 0x1fff). The portion-VA rule for misaligned accesses is limited to access-fault/page-fault/hardware-error, so it does not authorize 0x2000 for cause 4/6. C5 with an NC head returns 0x2ffd via the head-exception branch, confirming the defective selector condition.",
+      "evidence_refs": [
+        "run/runs/repro-misaligned-pbmt-selfcheck/emu.log",
+        "run/runs/repro-misaligned-pbmt-selfcheck/result.json",
+        "case/programs/disasm/repro_misaligned_pbmt.disasm",
+        "report/wave_analysis_report.md",
+        "report/wave_analysis.json"
+      ]
+    },
+    {
+      "id": "F3",
+      "volume": "privileged",
+      "section": "3.1.16",
+      "title": "Machine Trap Value (mtval) Register",
+      "printed_page": 52,
+      "pdf_page": 59,
+      "requirement": "When a misaligned load/store causes a page fault, mtval contains the virtual address of the portion of the access that caused the fault.",
+      "quote": "If mtval is written with a nonzero value when a misaligned load or store causes an access-fault, page-fault, or hardware-error exception, then mtval will contain the virtual address of the portion of the access that caused the fault.",
+      "expected": "C6 cross-page load at 0x3ffd faults on unmapped tail page => mtval=0x4000; C7 cross-page store at 0x3ffd => mtval=0x4000.",
+      "observed": "C6 (cause 13, mepc=0x800001b8, mtval=0x4000); C7 (cause 15, mepc=0x800001c4, mtval=0x4000); waveform CSR cycles 9264/9346.",
+      "verdict": "compliant",
+      "reasoning": "For page-fault exceptions on a misaligned cross-page access, reporting the faulting tail portion 0x4000 matches the specification's portion-VA rule. This control also shows the selection path is intentionally tail-VA for page faults and wrong specifically for address-misaligned.",
+      "evidence_refs": [
+        "run/runs/repro-misaligned-pbmt-selfcheck/emu.log",
+        "case/programs/disasm/repro_misaligned_pbmt.disasm",
+        "report/wave_analysis_report.md"
+      ]
+    },
+    {
+      "id": "F4",
+      "volume": "privileged",
+      "section": "12.1.9",
+      "title": "Supervisor Trap Value (stval) Register",
+      "printed_page": 121,
+      "pdf_page": 128,
+      "requirement": "stval has the analogous rule: for an address-misaligned load/store exception written with nonzero stval, stval contains the faulting virtual address; the portion-VA rule applies to access-fault/page-fault/hardware-error.",
+      "quote": "If stval is written with a nonzero value when a breakpoint, address-misaligned, access-fault, page-fault, or hardware-error exception occurs on an instruction fetch, load, or store, then stval will contain the faulting virtual address. If stval is written with a nonzero value when a misaligned load or store causes an access-fault, page-fault, or hardware-error exception, then stval will contain the virtual address of the portion of the access that caused the fault.",
+      "expected": "Analogous address-misaligned stval should report 0x1ffd/0x1fff, not 0x2000, when the same exception is delivered to S-mode with stval written nonzero.",
+      "observed": "Direct run took the traps in M-mode and directly observed mtval=0x2000 in CSR; shared RTL exceptionInfo.vaddr path is used for trap value generation, but delegated stval was not directly exercised in this program.",
+      "verdict": "not_covered",
+      "reasoning": "The normative rule is violated by the same mechanism inferred from the shared exception address source and analogous text, but direct delegated S-mode stval observation was not performed; recording as not_covered keeps the directly observed violation in F2 precise.",
+      "evidence_refs": [
+        "run/runs/repro-misaligned-pbmt-selfcheck/emu.log",
+        "report/wave_analysis_report.md",
+        "report/spec_analysis_report.md"
+      ]
+    }
+  ],
+  "not_verified": [
+    "Delegated S-mode/VS-mode stval/vstval CSR values were not directly exercised; traps were recorded in M-mode.",
+    "Sv48/Sv57 translation modes, AMO/vector misaligned accesses, PMP-inaccessible access-fault combinations, and other PBMT combinations were not tested.",
+    "C8 s2 diagnostic value (0 vs initial 0x5566778899aabbcc) was not asserted by the issue/gist and was not investigated as part of the specification verdict.",
+    "RTL source references are to XiangShan commit 47611becf66bebe8e48856b1accb5993ba71ff23 at repository-relative paths, not bundled source files."
+  ],
+  "references": [
+    "https://docs.riscv.org/reference/isa/",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=57",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=59",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=128",
+    "case/attachments/issue-7212/description.md",
+    "case/programs/disasm/repro_misaligned_pbmt.disasm",
+    "run/runs/repro-misaligned-pbmt-selfcheck/emu.log",
+    "report/wave_analysis_report.md",
+    "report/wave_analysis.json"
+  ]
+}

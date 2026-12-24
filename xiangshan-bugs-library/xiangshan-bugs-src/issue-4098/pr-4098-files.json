@@ -1,0 +1,14 @@
+[
+  {
+    "sha": "93b5b85c9b1dd1ed82121cbf832f6b611ba010e1",
+    "filename": "src/main/scala/xiangshan/cache/mmu/PageTableWalker.scala",
+    "status": "modified",
+    "additions": 5,
+    "deletions": 0,
+    "changes": 5,
+    "blob_url": "https://github.com/OpenXiangShan/XiangShan/blob/0d651adbb981059f8265c923f5fef80f22e27539/src%2Fmain%2Fscala%2Fxiangshan%2Fcache%2Fmmu%2FPageTableWalker.scala",
+    "raw_url": "https://github.com/OpenXiangShan/XiangShan/raw/0d651adbb981059f8265c923f5fef80f22e27539/src%2Fmain%2Fscala%2Fxiangshan%2Fcache%2Fmmu%2FPageTableWalker.scala",
+    "contents_url": "https://api.github.com/repos/OpenXiangShan/XiangShan/contents/src%2Fmain%2Fscala%2Fxiangshan%2Fcache%2Fmmu%2FPageTableWalker.scala?ref=0d651adbb981059f8265c923f5fef80f22e27539",
+    "patch": "@@ -444,6 +444,11 @@ class PTW()(implicit p: Parameters) extends XSModule with HasPtwConst with HasPe\n     }\n   }\n \n+  when (io.resp.fire) {\n+    // After io.resp.fire, full_gvpn_reg is no longer valid. \n+    // Clear it to prevent nonsense guest page fault from it.\n+    full_gvpn_reg := 0.U\n+  }\n \n   when (flush) {\n     idle := true.B"
+  }
+]

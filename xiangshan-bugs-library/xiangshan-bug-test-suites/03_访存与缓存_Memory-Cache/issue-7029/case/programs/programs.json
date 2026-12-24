@@ -1,0 +1,196 @@
+{
+  "programs": [
+    {
+      "name": "repro-fill71.bin",
+      "kind": "raw",
+      "origin": "case/attachments/issue-7029/attachment/vlq-nc-stale-commit/repro-fill71.bin",
+      "binary": "case/programs/bin/repro-fill71.bin",
+      "elf": "case/programs/elf/repro-fill71.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/repro-fill71.s with case/programs/src/build.sh and case/programs/src/link.ld; the original attachment vlq-nc-stale-commit.zip provided raw BIN files, shared assembly sources and build.sh only, without a prebuilt ELF",
+      "disasm": "case/programs/disasm/repro-fill71.disasm",
+      "source": "case/attachments/issue-7029/attachment/vlq-nc-stale-commit/repro.S",
+      "assembly": "case/programs/src/repro-fill71.s",
+      "note": "FILL=71 单核复现镜像：A 为 PBMT=NC load，后接 71 次独立 ld ABUF，使 B 复用 A 的 VirtualLoadQueue lqIdx.value；B、C 同地址，8 个同 set evict load 标记 C 可释放；100 次迭代后以陷阱指令退出 0。",
+      "binary_sha256": "eaee99b21c7f60a6000a4821d7c50166717cf4c33bc2fb392c7c051690d058ec",
+      "elf_sha256": "9cd48113444687411e5848faab31f0a048f15a13cc285d06bd6c493eaa4e9e76",
+      "disasm_sha256": "0674e3c50689a425c421b549121e51889fbe9fdd1338b5ec17d82875ee2ce6b9",
+      "assembly_sha256": "0d34b270fdab2720e337fa77412451be178f6e954991b7ead38af3431dd928da",
+      "source_sha256": "0d34b270fdab2720e337fa77412451be178f6e954991b7ead38af3431dd928da",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "f74553cdb0250283c9029803944807e7c2f82e7f51bc1ea0a093cc7c5c4f059f",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "1d43e421196e7b7bb5d3319b5f796b66233fc1ff26e106229851b360f062b574",
+      "rebuild": {
+        "toolchain": "clang-19 (Ubuntu clang 19.1.1) + llvm-objcopy-19 + llvm-objdump-19 + riscv64-unknown-elf-gcc 16.1.0 linker (GNU ld 2.42)",
+        "march": "rv64gc",
+        "mabi": "lp64d",
+        "source": "case/programs/src/repro-fill71.s",
+        "linker_script": "case/programs/src/link.ld",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh <output-dir>",
+        "rebuilt_bin_sha256": "eaee99b21c7f60a6000a4821d7c50166717cf4c33bc2fb392c7c051690d058ec",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true,
+        "elf_note": "原始附件未提供 ELF；包内 repro-fill71.elf 是由已验证 repro-fill71.s + link.ld 重建的 ELF（reconstructed），不声称与不存在的原始 ELF 逐字节一致。"
+      },
+      "key_addresses": {
+        "entry": "0x80000000",
+        "loop": "0x800001bc",
+        "nc_load_A": "0x800001c8",
+        "fill_ld_first": "0x800001cc",
+        "fill_ld_last": "0x800002e4",
+        "same_line_B": "0x800002f0",
+        "same_line_C": "0x800002f4",
+        "evict_first": "0x800002f8",
+        "evict_last": "0x80000314",
+        "exit_trap": "0x80000338",
+        "trap_handler": "0x80000400"
+      },
+      "warnings": [
+        "原始附件仅提供 raw BIN、共享 .S 源与 build.sh，未提供预编译 ELF；包内 ELF/disasm 由 .s + link.ld + build.sh 重建（elf_kind=reconstructed），重建 BIN 与附件原 BIN 逐字节一致且 SHA256 等于附件 SHA256SUMS。"
+      ]
+    },
+    {
+      "name": "control-fill70.bin",
+      "kind": "raw",
+      "origin": "case/attachments/issue-7029/attachment/vlq-nc-stale-commit/repro.S",
+      "binary": "case/programs/bin/control-fill70.bin",
+      "elf": "case/programs/elf/control-fill70.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/control-fill70.s with case/programs/src/build.sh and case/programs/src/link.ld; the original attachment vlq-nc-stale-commit.zip provided raw BIN files, shared assembly sources and build.sh only, without a prebuilt ELF",
+      "disasm": "case/programs/disasm/control-fill70.disasm",
+      "source": "case/attachments/issue-7029/attachment/vlq-nc-stale-commit/repro.S",
+      "assembly": "case/programs/src/control-fill70.s",
+      "note": "FILL=70 单核对照镜像：B 不与 A 复用同一 lqIdx.value，应观察到 LoadQueueRAR ld-ld violation 计数上升。 源码由附件 repro.S 仅将 `#define FILL 71` 改为 `#define FILL 70` 生成（与原 build.sh 的 -DFILL=70 等价），其余字节相同。",
+      "binary_sha256": "017be7d77274e409f44a82ab177960bd472f38dcabeebb7ce616666ba877ca56",
+      "elf_sha256": "fa203bdbce66c69a5b0d78959ec056e832f36cf8e0e34c960cf8ffe16f8537bb",
+      "disasm_sha256": "d18193e83a161e6ff362b9aca0599e29b91900b6d1638e7c5ab42afb8a3a6d8d",
+      "assembly_sha256": "cf43885ccf08cd4035e4b8f4faeb734bd8939fa2537288bad36771eecc68e6fb",
+      "source_sha256": "0d34b270fdab2720e337fa77412451be178f6e954991b7ead38af3431dd928da",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "f74553cdb0250283c9029803944807e7c2f82e7f51bc1ea0a093cc7c5c4f059f",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "1d43e421196e7b7bb5d3319b5f796b66233fc1ff26e106229851b360f062b574",
+      "rebuild": {
+        "toolchain": "clang-19 (Ubuntu clang 19.1.1) + llvm-objcopy-19 + llvm-objdump-19 + riscv64-unknown-elf-gcc 16.1.0 linker (GNU ld 2.42)",
+        "march": "rv64gc",
+        "mabi": "lp64d",
+        "source": "case/programs/src/control-fill70.s",
+        "linker_script": "case/programs/src/link.ld",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh <output-dir>",
+        "rebuilt_bin_sha256": "017be7d77274e409f44a82ab177960bd472f38dcabeebb7ce616666ba877ca56",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true,
+        "elf_note": "原始附件未提供 ELF；包内 control-fill70.elf 是由已验证 control-fill70.s + link.ld 重建的 ELF（reconstructed），不声称与不存在的原始 ELF 逐字节一致。"
+      },
+      "key_addresses": {
+        "entry": "0x80000000",
+        "loop": "0x800001bc",
+        "nc_load_A": "0x800001c8",
+        "fill_ld_first": "0x800001cc",
+        "fill_ld_last": "0x800002e0",
+        "same_line_B": "0x800002ec",
+        "same_line_C": "0x800002f0",
+        "evict_first": "0x800002f4",
+        "evict_last": "0x80000310",
+        "exit_trap": "0x80000334",
+        "trap_handler": "0x800003fc"
+      },
+      "warnings": [
+        "原始附件仅提供 raw BIN、共享 .S 源与 build.sh，未提供预编译 ELF；包内 ELF/disasm 由 .s + link.ld + build.sh 重建（elf_kind=reconstructed），重建 BIN 与附件原 BIN 逐字节一致且 SHA256 等于附件 SHA256SUMS。",
+        "控制组 .s 仅把 `#define FILL 71` 改为 70，等价于原 build.sh 的 -DFILL=70；隔离重建 BIN 与附件 control 镜像逐字节一致。"
+      ]
+    },
+    {
+      "name": "repro-2core-fill71.bin",
+      "kind": "raw",
+      "origin": "case/attachments/issue-7029/attachment/vlq-nc-stale-commit/repro-2core-fill71.bin",
+      "binary": "case/programs/bin/repro-2core-fill71.bin",
+      "elf": "case/programs/elf/repro-2core-fill71.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/repro-2core-fill71.s with case/programs/src/build.sh and case/programs/src/link.ld; the original attachment vlq-nc-stale-commit.zip provided raw BIN files, shared assembly sources and build.sh only, without a prebuilt ELF",
+      "disasm": "case/programs/disasm/repro-2core-fill71.disasm",
+      "source": "case/attachments/issue-7029/attachment/vlq-nc-stale-commit/repro-2core.S",
+      "assembly": "case/programs/src/repro-2core-fill71.s",
+      "note": "FILL=71 双核复现镜像：hart0 运行相同 A/B/C 序列 1500 次并统计 C<B 的 read-read 违规次数；hart1 以 mcycle 周期增量更新 Z_ADDR。",
+      "binary_sha256": "2c65661a68819199fd53c1ad148a40f65aa38fa8480d412201c6b6942ba0f4d2",
+      "elf_sha256": "6188e0d1adb48782840b760e4be7de847dba22585498abed75ee20765b4504f4",
+      "disasm_sha256": "56ac8771aa2a4f95aa4522bb4ec396cb29bc74265f0b417e4feb272d466fc5a6",
+      "assembly_sha256": "e62a98aed7dc3aa14af748063e2ed698b83a45740ba4733cd5e27b078eb2934f",
+      "source_sha256": "e62a98aed7dc3aa14af748063e2ed698b83a45740ba4733cd5e27b078eb2934f",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "f74553cdb0250283c9029803944807e7c2f82e7f51bc1ea0a093cc7c5c4f059f",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "1d43e421196e7b7bb5d3319b5f796b66233fc1ff26e106229851b360f062b574",
+      "rebuild": {
+        "toolchain": "clang-19 (Ubuntu clang 19.1.1) + llvm-objcopy-19 + llvm-objdump-19 + riscv64-unknown-elf-gcc 16.1.0 linker (GNU ld 2.42)",
+        "march": "rv64gc",
+        "mabi": "lp64d",
+        "source": "case/programs/src/repro-2core-fill71.s",
+        "linker_script": "case/programs/src/link.ld",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh <output-dir>",
+        "rebuilt_bin_sha256": "2c65661a68819199fd53c1ad148a40f65aa38fa8480d412201c6b6942ba0f4d2",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true,
+        "elf_note": "原始附件未提供 ELF；包内 repro-2core-fill71.elf 是由已验证 repro-2core-fill71.s + link.ld 重建的 ELF（reconstructed），不声称与不存在的原始 ELF 逐字节一致。"
+      },
+      "key_addresses": {
+        "entry": "0x80000000"
+      },
+      "warnings": [
+        "原始附件仅提供 raw BIN、共享 .S 源与 build.sh，未提供预编译 ELF；包内 ELF/disasm 由 .s + link.ld + build.sh 重建（elf_kind=reconstructed），重建 BIN 与附件原 BIN 逐字节一致且 SHA256 等于附件 SHA256SUMS。"
+      ]
+    },
+    {
+      "name": "control-2core-fill70.bin",
+      "kind": "raw",
+      "origin": "case/attachments/issue-7029/attachment/vlq-nc-stale-commit/repro-2core.S",
+      "binary": "case/programs/bin/control-2core-fill70.bin",
+      "elf": "case/programs/elf/control-2core-fill70.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/control-2core-fill70.s with case/programs/src/build.sh and case/programs/src/link.ld; the original attachment vlq-nc-stale-commit.zip provided raw BIN files, shared assembly sources and build.sh only, without a prebuilt ELF",
+      "disasm": "case/programs/disasm/control-2core-fill70.disasm",
+      "source": "case/attachments/issue-7029/attachment/vlq-nc-stale-commit/repro-2core.S",
+      "assembly": "case/programs/src/control-2core-fill70.s",
+      "note": "FILL=70 双核对照镜像：B 不与 A 复用同一 lqIdx.value，应无 C<B 违规。 源码由附件 repro-2core.S 仅将 `#define FILL 71` 改为 `#define FILL 70` 生成（与原 build.sh 的 -DFILL=70 等价），其余字节相同。",
+      "binary_sha256": "1b6df0fee95da3b2a370b455f535e828abf433abc23e9700dfab6891aaa024ed",
+      "elf_sha256": "861ca4e3e8b0e03f5de709de10ce87012faa24121829e5648bca154f4f19aa95",
+      "disasm_sha256": "eaa4145fd72314d3bd7914c8c3f6fbe703a7efe3fdb0f9ab72b52e17b02006fb",
+      "assembly_sha256": "d58ace7a6f2cf296af244109e322ac269efbac30b9c70581b468d782fa1b92b1",
+      "source_sha256": "e62a98aed7dc3aa14af748063e2ed698b83a45740ba4733cd5e27b078eb2934f",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "f74553cdb0250283c9029803944807e7c2f82e7f51bc1ea0a093cc7c5c4f059f",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "1d43e421196e7b7bb5d3319b5f796b66233fc1ff26e106229851b360f062b574",
+      "rebuild": {
+        "toolchain": "clang-19 (Ubuntu clang 19.1.1) + llvm-objcopy-19 + llvm-objdump-19 + riscv64-unknown-elf-gcc 16.1.0 linker (GNU ld 2.42)",
+        "march": "rv64gc",
+        "mabi": "lp64d",
+        "source": "case/programs/src/control-2core-fill70.s",
+        "linker_script": "case/programs/src/link.ld",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh <output-dir>",
+        "rebuilt_bin_sha256": "1b6df0fee95da3b2a370b455f535e828abf433abc23e9700dfab6891aaa024ed",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true,
+        "elf_note": "原始附件未提供 ELF；包内 control-2core-fill70.elf 是由已验证 control-2core-fill70.s + link.ld 重建的 ELF（reconstructed），不声称与不存在的原始 ELF 逐字节一致。"
+      },
+      "key_addresses": {
+        "entry": "0x80000000"
+      },
+      "warnings": [
+        "原始附件仅提供 raw BIN、共享 .S 源与 build.sh，未提供预编译 ELF；包内 ELF/disasm 由 .s + link.ld + build.sh 重建（elf_kind=reconstructed），重建 BIN 与附件原 BIN 逐字节一致且 SHA256 等于附件 SHA256SUMS。",
+        "控制组 .s 仅把 `#define FILL 71` 改为 70，等价于原 build.sh 的 -DFILL=70；隔离重建 BIN 与附件 control 镜像逐字节一致。"
+      ]
+    }
+  ],
+  "warnings": [
+    "原始附件 vlq-nc-stale-commit.zip 提供四个 raw BIN、repro.S、repro-2core.S、build.sh、SHA256SUMS 与 README，未提供 ELF；包内四件套 ELF/disasm 由验证过的 .s 重建（elf_kind=reconstructed），四个重建 BIN 与附件原 BIN 逐字节一致。",
+    "clang-19 编译小写 .s 需显式 -x assembler-with-cpp；build.sh 使用该选项以保持与原 build.sh 相同的预处理结果。",
+    "issue 原始命令包含 -C 400000/2000000；本包为完整波形采集省略窗口/周期截断以外的波形参数（-b/-e），单核使用 -C 400000。",
+    "双核镜像已在包内提供四件套，但本次未运行（完整波形体积超出可用磁盘空间），详见 README 与 run_report 的已知限制。"
+  ]
+}

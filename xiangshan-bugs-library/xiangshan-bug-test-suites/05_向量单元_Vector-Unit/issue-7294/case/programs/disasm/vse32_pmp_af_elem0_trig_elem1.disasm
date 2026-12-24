@@ -1,0 +1,68 @@
+
+vse32_pmp_af_elem0_trig_elem1.elf:     file format elf64-littleriscv
+
+
+Disassembly of section .text.init:
+
+0000000080000000 <_start>:
+    80000000:	200802b7          	lui	t0,0x20080
+    80000004:	5ff2829b          	addiw	t0,t0,1535 # 200805ff <_start-0x5ff7fa01>
+    80000008:	3b029073          	csrw	pmpaddr0,t0
+    8000000c:	fff00293          	li	t0,-1
+    80000010:	3b129073          	csrw	pmpaddr1,t0
+    80000014:	000022b7          	lui	t0,0x2
+    80000018:	f982829b          	addiw	t0,t0,-104 # 1f98 <_start-0x7fffe068>
+    8000001c:	3a029073          	csrw	pmpcfg0,t0
+    80000020:	12000073          	sfence.vma
+    80000024:	60800293          	li	t0,1544
+    80000028:	30029073          	csrw	mstatus,t0
+    8000002c:	30401073          	csrw	mie,zero
+    80000030:	00000297          	auipc	t0,0x0
+    80000034:	06828293          	addi	t0,t0,104 # 80000098 <trap_handler>
+    80000038:	30529073          	csrw	mtvec,t0
+    8000003c:	cd027057          	vsetivli	zero,4,e32,m1,ta,ma
+    80000040:	00801073          	csrw	vstart,zero
+    80000044:	7a001073          	csrw	tselect,zero
+    80000048:	000802b7          	lui	t0,0x80
+    8000004c:	2012829b          	addiw	t0,t0,513 # 80201 <_start-0x7ff7fdff>
+    80000050:	00c29293          	slli	t0,t0,0xc
+    80000054:	00428293          	addi	t0,t0,4
+    80000058:	7a229073          	csrw	tdata2,t0
+    8000005c:	0030029b          	addiw	t0,zero,3
+    80000060:	03d29293          	slli	t0,t0,0x3d
+    80000064:	05a28293          	addi	t0,t0,90
+    80000068:	7a129073          	csrw	tdata1,t0
+    8000006c:	00000013          	nop
+    80000070:	00000013          	nop
+    80000074:	00000013          	nop
+    80000078:	00000013          	nop
+    8000007c:	00080437          	lui	s0,0x80
+    80000080:	2014041b          	addiw	s0,s0,513 # 80201 <_start-0x7ff7fdff>
+    80000084:	00c41413          	slli	s0,s0,0xc
+
+0000000080000088 <test_insn>:
+    80000088:	02046427          	vse32.v	v8,(s0)
+
+000000008000008c <bad>:
+    8000008c:	00100513          	li	a0,1
+    80000090:	0005006b          	.word	0x0005006b
+    80000094:	0000006f          	j	80000094 <bad+0x8>
+
+0000000080000098 <trap_handler>:
+    80000098:	342022f3          	csrr	t0,mcause
+    8000009c:	00700313          	li	t1,7
+    800000a0:	fe6296e3          	bne	t0,t1,8000008c <bad>
+    800000a4:	343022f3          	csrr	t0,mtval
+    800000a8:	00080337          	lui	t1,0x80
+    800000ac:	2013031b          	addiw	t1,t1,513 # 80201 <_start-0x7ff7fdff>
+    800000b0:	00c31313          	slli	t1,t1,0xc
+    800000b4:	fc629ce3          	bne	t0,t1,8000008c <bad>
+    800000b8:	008022f3          	csrr	t0,vstart
+    800000bc:	fc0298e3          	bnez	t0,8000008c <bad>
+    800000c0:	341022f3          	csrr	t0,mepc
+    800000c4:	00000317          	auipc	t1,0x0
+    800000c8:	fc430313          	addi	t1,t1,-60 # 80000088 <test_insn>
+    800000cc:	fc6290e3          	bne	t0,t1,8000008c <bad>
+    800000d0:	00000513          	li	a0,0
+    800000d4:	0005006b          	.word	0x0005006b
+    800000d8:	0000006f          	j	800000d8 <trap_handler+0x40>

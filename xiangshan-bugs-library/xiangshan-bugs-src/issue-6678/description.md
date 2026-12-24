@@ -1,0 +1,1 @@
+When the same instruction has both `RAR` and RAW violations at the same time, because `loadUnit` has a higher priority, it will trigger `RAR`'s rollback first. RAW requires re-fetch the current instruction, but `RAR` doesn't, which causes the current load instruction to get the wrong data.

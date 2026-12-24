@@ -1,0 +1,70 @@
+{
+  "programs": [
+    {
+      "name": "cetrig_critical.bin",
+      "kind": "raw",
+      "elf_kind": "reconstructed",
+      "origin": "constructed:case/programs/src/cetrig_critical.s",
+      "binary": "case/programs/bin/cetrig_critical.bin",
+      "elf": "case/programs/elf/cetrig_critical.elf",
+      "disasm": "case/programs/disasm/cetrig_critical.disasm",
+      "source": "case/programs/src/cetrig_critical.s",
+      "assembly": "case/programs/src/cetrig_critical.s",
+      "binary_sha256": "32a6db2f187a55cd7265b2687311c3f2905907494d32f1b909660609d2ce2297",
+      "elf_sha256": "6891d02d11c68944e3d91ef91d4d5639f79dd1b102cc5ef0cbd9a65e3b102ab4",
+      "disasm_sha256": "5ee37453039cac42a634439f714b7671b056a1947a47435699a452340484ae97",
+      "assembly_sha256": "f9e4546afb2615fdb839a82edeae0cfab73ca6f04a6ce955452f4092d62f920b",
+      "selfcheck": {
+        "mode": "uart_result_regex",
+        "expected_regex": "^RESULT: .* state=OK$",
+        "expected_outcome": "limit",
+        "source": "case/programs/src/cetrig_critical.s"
+      },
+      "note": "Constructed minimal self-check program for issue-6971. Issue input has only description.md, metadata.json and two source snippets (program-01.txt, program-02.scala), with no prebuilt .bin/.elf. The program boot ROM sets mnstatus.NMIE=1; mtvec points to ecall_insn so the first ECALL takes TrapEntryMN (clears NMIE, redirects to re-execute), and the second ECALL with NMIE=0 and mstatus.MDT=1 enters critical-error Debug Mode cause 7. JTAG driver halts once to set CETRIG=1 and dpc=m_resume, resumes, then runs debug_session2 which self-checks the saved state, prints RESULT/CRIT_ENTRY/BEFORE_CLEAR, and executes csrrc zero,dcsr,t0 with t0=0x80000 at 0x80002204. Buggy RTL accepts the CSR write and clears CETRIG, but retirement freezes so AFTER_CLEAR/DRET_ATTEMPT/DRET_OK never appear and the run ends at the cycle limit. Isolated rebuild with case/programs/src/build.sh reproduces BIN/ELF/disasm byte-for-byte.",
+      "key_addresses": {
+        "wait_halt": "0x80000024",
+        "m_resume": "0x80000028",
+        "ecall_insn": "0x80000060",
+        "post_dret": "0x80000064",
+        "putc_sb": "0x800000b8",
+        "debug_routine": "0x80002000",
+        "debug_ebreak_session1": "0x8000206c",
+        "debug_ebreak_bad_session1": "0x8000207c",
+        "debug_session2": "0x80002080",
+        "clear_cetrig_insn": "0x80002204",
+        "readback_dcsr": "0x80002208",
+        "set_dpc_post_dret": "0x8000222c",
+        "dret_insn": "0x8000223c",
+        "session_flag": "0x800030c0",
+        "trap_mepc_val": "0x800030c8",
+        "vals": "0x800030d0"
+      },
+      "rebuild": {
+        "script": "case/programs/src/build.sh",
+        "linker": "case/programs/src/link.ld",
+        "toolchain": "Simular riscv-toolchain riscv64-unknown-elf-as/ld/objcopy/objdump",
+        "verified": true,
+        "note": "Isolated build with case/programs/src/build.sh produces byte-identical BIN, ELF and disasm (SHA256 match all four artifacts); build uses as/ld --strip-all avoiding GCC temporary object names."
+      },
+      "jtag_driver": "case/programs/src/jtag_driver.py"
+    }
+  ],
+  "warnings": [
+    "issue-6971 输入只有描述、metadata 与两段源码片段（case/attachments/issue-6971/source/program-01.txt、program-02.scala），没有预编译 .bin/.elf；依据 issue 描述构造了纯汇编最小自检程序 cetrig_critical.s；ELF 由 .s 重建并明确标注 elf_kind=reconstructed。",
+    "模拟器内置 boot ROM 在进入 0x80000000 前执行 csrrsi zero,mnstatus,8 将 mnstatus.NMIE 置 1；程序将 mtvec 设为 ecall_insn，使第一次 ECALL 走 TrapEntryMN 清 NMIE 并重定向重执行，第二次 ECALL 在 NMIE=0、MDT=1 下进入 critical-error Debug Mode。",
+    "该缺陷只在 Debug Mode 下触发；EMU 用 --enable-jtag --remote-jtag-port 23334 启动，由 case/programs/src/jtag_driver.py 通过 remote bitbang 驱动两次调试会话并写入 PROGBUF 跳转；本次使用 --no-diff 程序内自检，无外部参考模型差分。",
+    "metadata.json 标明 has_comments=false；issue 输入目录没有评论文件，未抓取 GitHub 评论。",
+    "完整波形 9,433,747,539 bytes 保留在 workplace 的 run/wave_full，不随 deliver 交付；分析完成后由收尾流程清理。"
+  ],
+  "constructed": {
+    "sources": [
+      "case/programs/src/cetrig_critical.s",
+      "case/programs/src/link.ld",
+      "case/programs/src/build.sh",
+      "case/programs/src/jtag_driver.py"
+    ],
+    "warnings": [
+      "未使用参考模型 diff；自检判据来自 RISC-V Debug Specification 1.0 §4.9.1 dcsr.cetrig 与 Privileged Architecture Smdbltrp 的 critical-error 状态语义，以及 issue 描述的 Expected behavior。"
+    ]
+  }
+}

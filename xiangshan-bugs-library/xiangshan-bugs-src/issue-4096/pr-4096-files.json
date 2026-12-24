@@ -1,0 +1,26 @@
+[
+  {
+    "sha": "f33f748a8ccd7dbd6c52e8fbc949fc4ed78186c9",
+    "filename": "src/main/scala/xiangshan/mem/lsqueue/LoadQueueUncache.scala",
+    "status": "modified",
+    "additions": 4,
+    "deletions": 3,
+    "changes": 7,
+    "blob_url": "https://github.com/OpenXiangShan/XiangShan/blob/89efb8b5eed2a7951aacf6e9850d665c0a118f79/src%2Fmain%2Fscala%2Fxiangshan%2Fmem%2Flsqueue%2FLoadQueueUncache.scala",
+    "raw_url": "https://github.com/OpenXiangShan/XiangShan/raw/89efb8b5eed2a7951aacf6e9850d665c0a118f79/src%2Fmain%2Fscala%2Fxiangshan%2Fmem%2Flsqueue%2FLoadQueueUncache.scala",
+    "contents_url": "https://api.github.com/repos/OpenXiangShan/XiangShan/contents/src%2Fmain%2Fscala%2Fxiangshan%2Fmem%2Flsqueue%2FLoadQueueUncache.scala?ref=89efb8b5eed2a7951aacf6e9850d665c0a118f79",
+    "patch": "@@ -324,11 +324,12 @@ class LoadQueueUncache(implicit p: Parameters) extends XSModule\n    *    ready: freelist can allocate\n    ******************************************************************/\n   \n-  val s1_req = VecInit(io.req.map(_.bits))\n-  val s1_valid = VecInit(io.req.map(_.valid))\n+  val s1_sortedVec = HwSort(VecInit(io.req.map { case x => DataWithPtr(x.valid, x.bits, x.bits.uop.robIdx) }))\n+  val s1_req = VecInit(s1_sortedVec.map(_.bits))\n+  val s1_valid = VecInit(s1_sortedVec.map(_.valid))\n   val s2_enqueue = Wire(Vec(LoadPipelineWidth, Bool()))\n   io.req.zipWithIndex.foreach{ case (r, i) =>\n-    r.ready := !s2_enqueue(i) || freeList.io.canAllocate(i)\n+    r.ready := true.B\n   }\n \n   // s2: enqueue"
+  },
+  {
+    "sha": "8de7c4243d731d1baec9ca8e22bb40bd0543f2e0",
+    "filename": "utility",
+    "status": "modified",
+    "additions": 1,
+    "deletions": 1,
+    "changes": 2,
+    "blob_url": null,
+    "raw_url": null,
+    "contents_url": "https://api.github.com/repos/OpenXiangShan/XiangShan/contents/utility?ref=89efb8b5eed2a7951aacf6e9850d665c0a118f79",
+    "patch": "@@ -1 +1 @@\n-Subproject commit b42008b7e9ad0e908ee87e1fa13f94dffd7cfc77\n+Subproject commit 8de7c4243d731d1baec9ca8e22bb40bd0543f2e0"
+  }
+]

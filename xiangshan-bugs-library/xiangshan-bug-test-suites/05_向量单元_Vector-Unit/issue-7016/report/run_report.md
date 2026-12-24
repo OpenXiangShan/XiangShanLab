@@ -7,6 +7,30 @@
 RTL 提交 `e520652de55eb6823bc0d419207f32391cb3d89b` · Config `DefaultConfig`/`DefaultConfig` · EMU `matched` · `artifacts/emulator/emu-e520652de55eb6823bc0d419207f32391cb3d89b`
 参考模型：selfcheck（无包内 NEMU 参考库；使用 `--no-diff` + 自检断言，原始附件 NEMU difftest 日志作对照）
 
+## 触发条件合取式
+
+(RTL commit=e520652de55eb6823bc0d419207f32391cb3d89b)
+∧ (DefaultConfig)
+∧ (1 core)
+∧ (S-mode 执行且 mstatus.SUM=0)
+∧ (向量扩展已启用且 mstatus.VS=Dirty)
+∧ (Sv39 分页启用且 satp.MODE=8)
+∧ (PMP 允许 S-mode 访问目标地址且 pmpcfg0=0x1f)
+∧ (vsetvli 配置 e8,m1 且 VLEN=128)
+∧ (执行前 vl=16)
+∧ (执行前 vstart=0)
+∧ (执行 vle8ff.v v8,(a1))
+∧ (a1=0x40000ff1)
+∧ (element 0 地址 0x40000ff1 位于页 0 用户页且 PTE flags=0xd7)
+∧ (element 15 地址 0x40001000 位于页 1 且 PTE flags=0x00)
+∧ (16 字节 unit-stride 访问跨越页 0 与页 1)
+∧ (element 0 发生 load page fault)
+∧ (element 15 也发生 load page fault)
+∧ (后到达的 element 15 异常先于 element 0 异常到达合并缓冲)
+
+完整规则：
+(RTL commit=e520652de55eb6823bc0d419207f32391cb3d89b) ∧ (DefaultConfig) ∧ (1 core) ∧ (S-mode 执行且 mstatus.SUM=0) ∧ (向量扩展已启用且 mstatus.VS=Dirty) ∧ (Sv39 分页启用且 satp.MODE=8) ∧ (PMP 允许 S-mode 访问目标地址且 pmpcfg0=0x1f) ∧ (vsetvli 配置 e8,m1 且 VLEN=128) ∧ (执行前 vl=16) ∧ (执行前 vstart=0) ∧ (执行 vle8ff.v v8,(a1)) ∧ (a1=0x40000ff1) ∧ (element 0 地址 0x40000ff1 位于页 0 用户页且 PTE flags=0xd7) ∧ (element 15 地址 0x40001000 位于页 1 且 PTE flags=0x00) ∧ (16 字节 unit-stride 访问跨越页 0 与页 1) ∧ (element 0 发生 load page fault) ∧ (element 15 也发生 load page fault) ∧ (后到达的 element 15 异常先于 element 0 异常到达合并缓冲) ⇒ 进入 load page fault trap，mcause=13，mtval=0x40000ff1，vstart=0，且 trap handler 与 mret 后读到的 vl 均保持为 16（H=S=0x10）
+
 候选程序 9 个 · 实际运行 2 次
 - `u_inv15.bin` 反汇编：`case/programs/disasm/u_inv15.disasm`
 - `u_inv8.bin` 反汇编：`case/programs/disasm/u_inv8.disasm`

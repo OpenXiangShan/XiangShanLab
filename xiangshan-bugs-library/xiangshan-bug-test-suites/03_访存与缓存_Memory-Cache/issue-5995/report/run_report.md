@@ -1,5 +1,7 @@
 # #5995 带程序复现 · reproduced
 
+核心bug:HLVX 请求在最终 PMA/PMP 检查前丢失 hlvx 旁带、仅保留 TlbCmd.read，使 pma_check/pmp_check 对 R=1、X=0 的物理区域只校验读权限而不校验执行权限，导致 HLVX.WU 非法读出目标页数据且未产生 load access fault。
+
 原始 difftest 判定：`reproduced`（`selfcheck_assertion`；difftest 已启用但未报 mismatch，退出码 1，`HIT BAD TRAP at pc = 0x800002ca`）
 
 RTL 提交 `4d1d56db9374d8163c1475e0ebf41265ec85d240` · EMU matched（`XSNoCTopConfig`，`NUM_CORES=1`） · `artifacts/emulator/emu-4d1d56db9374d8163c1475e0ebf41265ec85d240`
@@ -7,6 +9,22 @@ RTL 提交 `4d1d56db9374d8163c1475e0ebf41265ec85d240` · EMU matched（`XSNoCTop
 
 候选程序 1 个 · 实际运行 1 次
 - `hlvx-pma-xperm-riscv64-xs.elf` 反汇编：`case/programs/disasm/hlvx-pma-xperm-riscv64-xs.disasm`
+
+## 触发条件合取式
+
+(XSNoCTopConfig --enable-difftest NUM_CORES=1)
+∧ (RTL 提交 4d1d56db9374d8163c1475e0ebf41265ec85d240)
+∧ (pmaaddr0 将目标页 0x80002000 配置为 4KB NAPOT 区域)
+∧ (pmacfg0 将该区域权限配置为 R=1、W=1、X=0、C=1)
+∧ (hstatus bit 8 清零)
+∧ (执行 0x800001fe 处的 hlvx.wu a0,(a1))
+∧ (a1=0x80002000)
+∧ (目标页首 4 字节为 5a a5 3c c3)
+∧ (页表权限检查允许该 HLVX 访问)
+∧ (最终 pma_check/pmp_check 未收到 hlvx 旁带仅收到 cmd)
+
+完整规则：
+(XSNoCTopConfig --enable-difftest NUM_CORES=1) ∧ (RTL 提交 4d1d56db9374d8163c1475e0ebf41265ec85d240) ∧ (pmaaddr0 将目标页 0x80002000 配置为 4KB NAPOT 区域) ∧ (pmacfg0 将该区域权限配置为 R=1、W=1、X=0、C=1) ∧ (hstatus bit 8 清零) ∧ (执行 0x800001fe 处的 hlvx.wu a0,(a1)) ∧ (a1=0x80002000) ∧ (目标页首 4 字节为 5a a5 3c c3) ∧ (页表权限检查允许该 HLVX 访问) ∧ (最终 pma_check/pmp_check 未收到 hlvx 旁带仅收到 cmd) ⇒ 产生 load access fault，mcause=5，mtval=0x80002000，mtval2=0x0，htval=0x0，且 a0 不返回目标页数据
 
 ## 可直接运行产物
 
@@ -33,7 +51,7 @@ RTL 提交 `4d1d56db9374d8163c1475e0ebf41265ec85d240` · EMU matched（`XSNoCTop
   - L9: `hlvx-pma-xperm start`
   - L10: `trap_count=0 mcause=0 mtval=0x0 mtval2=0x0 htval=0x0 hlvx=0xc33ca55a`
   - L11: `FAIL hlvx bypassed PMA execute permission`
-  - L12: `Assertion fail at .../build/bug-hunt/session-002/cases/hlvx-pma-xperm/main.c:124`
+  - L12: `Assertion fail at .../cases/hlvx-pma-xperm/main.c:124`（原日志该行包含远端构建绝对路径，已省略路径前缀）
   - L27920: `Core 0: HIT BAD TRAP at pc = 0x800002ca`（raw 日志中该行与一条未换行的 `[PERF ]` 行拼接，已按原始字节确认）
   - L27921: `Core-0 instrCnt = 7956, cycleCnt = 38136, IPC = 0.208622`
   - 说明：目标页写入字节 `5a a5 3c c3`，`hlvx.wu` 返回 `0xc33ca55a` 且 `trap_count=0`，与 Issue 中 pre-fix 失败签名逐项一致。
@@ -57,7 +75,7 @@ RTL 提交 `4d1d56db9374d8163c1475e0ebf41265ec85d240` · EMU matched（`XSNoCTop
 - 替代解释：无。NEMU 不建模动态 PMA CSR 更新，因此 difftest 未报 mismatch 可由参考模型限制解释，不影响 PoC 自检结论；本次使用匹配 commit 的干净 EMU，排除了构建版本差异。
   - 证据：L10: `trap_count=0 mcause=0 mtval=0x0 mtval2=0x0 htval=0x0 hlvx=0xc33ca55a`
   - 证据：L11: `FAIL hlvx bypassed PMA execute permission`
-  - 证据：L12: `Assertion fail at .../build/bug-hunt/session-002/cases/hlvx-pma-xperm/main.c:124`
+  - 证据：L12: `Assertion fail at .../cases/hlvx-pma-xperm/main.c:124`（原日志路径前缀已省略）
   - 证据：L27920: `Core 0: HIT BAD TRAP at pc = 0x800002ca`
   - 证据：L27921: `Core-0 instrCnt = 7956, cycleCnt = 38136, IPC = 0.208622`
   - 证据：`800001fe: 6835c573 .word 0x6835c573 (hlvx.wu a0, (a1))`

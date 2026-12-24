@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "issue_id": 5846,
+  "programs": [
+    {
+      "name": "test",
+      "kind": "provided_bin_elf_with_reconstructed_source",
+      "origin": "source/bug-report.tar.gz:test.bin,test.elf,disasm",
+      "elf_kind": "provided",
+      "elf_origin": "source/bug-report.tar.gz:test.elf",
+      "binary": "case/programs/bin/test.bin",
+      "elf": "case/programs/elf/test.elf",
+      "disasm": "case/programs/disasm/test.disasm",
+      "source": "case/programs/src/test.s",
+      "assembly": "case/programs/src/test.s",
+      "note": "归档 bug-report.tar.gz 提供 test.bin、test.elf 与反汇编输出；bin/test.bin 与 elf/test.elf 逐字节保留。归档 disasm 第 2 行含原始构建绝对路径，仅将该行规范化为 `test.elf:     file format elf64-littleriscv`，其余正文与归档一致且与从保留 ELF 重新 objdump 的结果逐字节一致。case/programs/src/test.s 由保留 ELF 反汇编并重建 ELF 段/符号/压缩指令宽度与只读数据得到；用 build.sh 重建的 test.bin 与原始 test.bin 逐字节一致，但重建 test.elf 与原始 test.elf 并非逐字节一致（工具链/元数据差异见 rebuild）。",
+      "binary_sha256": "d47f5c8c8b82295316342ea2bd844fea128cdea3fdb75d806d217e4d23b56afd",
+      "elf_sha256": "31b4477a3f5f4a6073205f781515293d04903fe82b3f4de5429ebe4e953de1b7",
+      "disasm_sha256": "016befefee1752c8b4b20ac26f096b405e6072805aa79758edc9d2fc08074eb8",
+      "assembly_sha256": "b00f2ce4220cb6a8651c117285c39be4799e30953c3fab8eba8197952afd5dc6",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "c758f733de9725e6969fe49f5ff31bf2dcb5a59c88a137c00a29c6451a989622",
+      "linker_script": "case/programs/src/test.ld",
+      "linker_script_sha256": "3c6d482ee28e43241d5377ab26b5e606b474bade307748ae481627c2d6b15629",
+      "rebuild": {
+        "toolchain": "xPack GNU RISC-V Embedded GCC 15.2.0 (riscv-none-elf-as/ld/objcopy/objdump; GNU binutils 2.45)",
+        "march": "rv64gcv_zicbop_zicsr_zifencei_zmmul",
+        "mabi": "lp64",
+        "source": "case/programs/src/test.s",
+        "linker_script": "case/programs/src/test.ld",
+        "build_script": "case/programs/src/build.sh",
+        "command": "bash case/programs/src/build.sh <output-dir>",
+        "rebuilt_bin_sha256": "d47f5c8c8b82295316342ea2bd844fea128cdea3fdb75d806d217e4d23b56afd",
+        "rebuilt_elf_sha256": "00697530a21dc42f63bf210507f7c6320f491237bd404601d09f3ef123ea4bdb",
+        "rebuilt_disasm_sha256": "016befefee1752c8b4b20ac26f096b405e6072805aa79758edc9d2fc08074eb8",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true,
+        "cmp_s_elf": false,
+        "elf_byte_identical": false,
+        "cmp_s_disasm": true,
+        "disasm_byte_identical": true,
+        "notes": "重建在隔离临时目录执行，未改动保留四件套。test.bin 逐字节一致；test.disasm 与规范化后的归档/保留反汇编逐字节一致；test.elf 原始 SHA256=31b4477a3f5f4a6073205f781515293d04903fe82b3f4de5429ebe4e953de1b7，重建 SHA256=00697530a21dc42f63bf210507f7c6320f491237bd404601d09f3ef123ea4bdb，不逐字节一致。差异来自重建工具链元数据而非可执行指令/数据：原始 .text 段对齐 16，重建为 2；.riscv.attributes 新增 stack_align=16 且架构字符串规范化多出 _zca1p0_zcd1p0、大小 0xd8 对 0xca、VMA 从 0 变为 0x80011b98 且带 A 标志；.comment 段 VMA 从 0 变为 0x80011b98；.symtab 因映射符号从 175 项增至 639 项；.eh_frame 重建时告警无 .eh_frame_hdr。重建 build.sh 还打印 .comment 段属性告警与 LOAD RWX 告警。",
+        "warnings": [
+          "ld: warning: setting incorrect section attributes for .comment",
+          "ld: error in test.o(.eh_frame); no .eh_frame_hdr table will be created",
+          "ld: warning: test.elf has a LOAD segment with RWX permissions"
+        ]
+      }
+    }
+  ],
+  "warnings": [
+    "归档仅提供 test.bin/test.elf/disasm，未提供原始汇编源码；case/programs/src/test.s 是从保留 test.elf 反汇编重建的汇编源（.word 编码、.rodata/.eh_frame 原始字节、.comment 字符串），可逐字节重建 BIN 与规范化 disasm，但重建 ELF 与原 ELF 在段对齐/属性表/符号表等元数据上不同，已在 rebuild 中逐项记录，未宣称 ELF 逐字节一致。",
+    "归档 disasm 第 2 行原包含原始构建者绝对路径，保留副本仅将该行规范化；这是保留 disasm 与归档 disasm SHA256 不同的唯一原因（归档 SHA256=3f066738ab47bb77f84ddfee0e6d1d17b85f9144e480cf49672ca8834ee2bd21，保留 SHA256=016befefee1752c8b4b20ac26f096b405e6072805aa79758edc9d2fc08074eb8）。",
+    "issue 未显式声明 CONFIG 与 NUM_CORES；按归档仓库默认与共享精确匹配 EMU 构建日志推断为 DefaultConfig 与 NUM_CORES=1，并已写入 issue.json 说明来源。",
+    "参考模型 ready-nemu.so 的 SHA256 已核对，但其内嵌 commit 未在运行时验证，记录 commit_verified=false、commit_source=user_supplied_unverified。",
+    "所有 EMU 运行均使用 trace-enabled EMU 并生成完整波形；完整波形在分析与报告完成后清理，不进入 deliver/manifest.json/SHA256SUMS。"
+  ]
+}

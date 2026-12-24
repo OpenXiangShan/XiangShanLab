@@ -1,0 +1,14 @@
+[
+  {
+    "sha": "a854aa1e1403f1c832e7cad9f61844820bf917f8",
+    "filename": "src/main/scala/xiangshan/frontend/icache/ICacheMissUnit.scala",
+    "status": "modified",
+    "additions": 8,
+    "deletions": 1,
+    "changes": 9,
+    "blob_url": "https://github.com/OpenXiangShan/XiangShan/blob/41ee097b7eac030ace59146c13898f14c9759184/src%2Fmain%2Fscala%2Fxiangshan%2Ffrontend%2Ficache%2FICacheMissUnit.scala",
+    "raw_url": "https://github.com/OpenXiangShan/XiangShan/raw/41ee097b7eac030ace59146c13898f14c9759184/src%2Fmain%2Fscala%2Fxiangshan%2Ffrontend%2Ficache%2FICacheMissUnit.scala",
+    "contents_url": "https://api.github.com/repos/OpenXiangShan/XiangShan/contents/src%2Fmain%2Fscala%2Fxiangshan%2Ffrontend%2Ficache%2FICacheMissUnit.scala?ref=41ee097b7eac030ace59146c13898f14c9759184",
+    "patch": "@@ -345,8 +345,15 @@ class ICacheMissUnit(edge: TLEdgeOut)(implicit p: Parameters) extends ICacheModu\n   // if any beat is corrupt, the whole response (to mainPipe/metaArray/dataArray) is corrupt\n   private val corrupt_r = RegInit(false.B)\n   when(io.mem_grant.fire && edge.hasData(io.mem_grant.bits) && io.mem_grant.bits.corrupt) {\n+    // Set corrupt_r when any beat is corrupt\n+    // This is actually when(xxx.fire && xxx.hasData) { corrupt_r := corrupt_r || io.mem_grant.bits.corrupt }\n     corrupt_r := true.B\n-  }.elsewhen(io.fetch_resp.fire) {\n+  }.elsewhen(last_fire_r) {\n+    // Clear corrupt_r when response it sent to mainPipe\n+    // This used to be io.fetch_resp.valid (last_fire_r && mshr_resp.valid) but when mshr is flushed by io.flush/fencei,\n+    // mshr_resp.valid is false.B and corrupt_r will never be cleared, that's not correct\n+    // so we remove mshr_resp.valid here, and the condition leftover is last_fire_r\n+    // or, actually, io.fetch_resp.valid || (last_fire_r && !mshr_resp.valid)\n     corrupt_r := false.B\n   }\n "
+  }
+]

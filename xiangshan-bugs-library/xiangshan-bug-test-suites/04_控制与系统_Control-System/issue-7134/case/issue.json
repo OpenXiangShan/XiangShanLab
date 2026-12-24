@@ -1,0 +1,95 @@
+{
+  "number": 7134,
+  "title": "[Bug][NewCSR] vsstatus.SDT latches writes while DTE=0, exposing illegal (vsstatus.SDT=1 && vsstatus.SIE=1)",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/7134",
+  "branch": "kunminghu-v3",
+  "metadata": {
+    "number": 7134,
+    "title": "[Bug][NewCSR] vsstatus.SDT latches writes while DTE=0, exposing illegal (vsstatus.SDT=1 && vsstatus.SIE=1)",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/7134",
+    "state": "open",
+    "labels": [
+      "type: bug/reported",
+      "module: backend"
+    ],
+    "author": "docluka77",
+    "created_at": "2026-12-05T10:49:36Z",
+    "updated_at": "2026-12-06T08:03:34Z",
+    "submitted_at": "2026-12-05",
+    "source_files": [
+      "issue-7134/source/program-01.scala",
+      "issue-7134/source/program-02.S"
+    ],
+    "archive_files": [],
+    "branch": "kunminghu-v3 (also verified identically on kunminghu-v2)",
+    "rtl_commit": "",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": false,
+    "commit_log_files": [],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "commit_candidates": [
+    {
+      "sha": "3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+      "source": "case/attachments/issue-7134/description.md (Branch: kunminghu-v3; VirtualSupervisorLevel.scala L40-50); artifacts/emulator/emu-3c75c53c90d86bcff671db46bfe981d3d2845c6f; artifacts/emulator/build.log; run/runs/repro_vsstatus_sdt.bin-selfcheck/emu.log",
+      "reason": "issue 指定 kunminghu-v3（并注明 kunminghu-v2 亦然），给出 VirtualSupervisorLevel.scala:40-50 的缺陷代码，行号与 3c75c53c90 匹配；PR #7135 的 v3 修复分支亦基于该 commit。本次使用共享索引中已验证的同 commit、DefaultConfig、1-core trace-enabled 打包 EMU；build.log 记录 --config DefaultConfig、--num-cores 1、[CommitIDModule] SHA=3c75c53c90 dirty=0、make complete 与 rc=0，运行内嵌 marker 为 3c75c53c90、dirty: 0。"
+    },
+    {
+      "sha": "015cc225bb165353b4deab0673ba0fbfe4643587",
+      "source": "case/attachments/issue-7134/description.md (Branch: kunminghu-v3 (also verified identically on kunminghu-v2)); shared artifacts/emu/index.tsv",
+      "reason": "issue 另行声明 kunminghu-v2 同样可复现；共享索引存在 015cc225... 的 verified DefaultConfig/1-core trace-enabled EMU，作为备选证据记录，未用于本包主裁决。"
+    }
+  ],
+  "expected_behavior": "在 RISC-V Ssdbltrp 下，当 menvcfg.DTE==0 或 henvcfg.DTE==0 时，vsstatus.SDT（bit 24）为 read-only zero，对 vsstatus.SDT 的写入必须被忽略且读取恒为 0；vsstatus 也不得同时保持 SDT==1 与 SIE==1。子测试 R0/R1/R2 在写入 vsstatus=(SDT|SIE)=0x01000002 并使能两个 DTE 后，掩码读取结果均应为 0x0000000000000002（SDT=0, SIE=1；Spike 行为），程序输出 PASS。",
+  "actual_behavior": "在 3c75c53c90 / DefaultConfig / 1-core 打包 EMU 上运行构造自检程序，UART RESULT 行输出 r0=0000000001000002 r1=0000000001000002 r2=0000000001000002（scause=0xA、sepc=0x80000140）并分类为 BUG_REPRODUCED；即 R0（henvcfg.DTE=0 窗口写）、R1（live VS-mode 经 sstatus 别名读）和 R2（menvcfg.DTE=0 且 henvcfg.DTE=0 窗口写）均读到 SDT=1 与 SIE=1 同时为 1 的非法状态 0x01000002。",
+  "assertion_text": "程序自检签名（run/runs/repro_vsstatus_sdt.bin-selfcheck/emu.log 的 UART RESULT 行）：RESULT:  r0=0000000001000002 r1=0000000001000002 r2=0000000001000002 scause=000000000000000A sepc=0000000080000140 BUG_REPRODUCED；终态 HIT GOOD TRAP at pc = 0x8000025c。",
+  "failing_pc": "0x80000074",
+  "issue_reported_pc": "R0 csrw vsstatus, (SDT|SIE) (无具体 PC)",
+  "mismatch_pc": "0x8000007c",
+  "target_pc": "0x80000074",
+  "target_instruction": "csrrw x0,vsstatus,x9",
+  "failing_instruction": "R0 at 0x80000074: csrrw x0,vsstatus,x9（henvcfg.DTE=0 时写 vsstatus=0x01000002；规范要求 SDT 只读零，但底层 reg.SDT 仍锁存 1，使后续 0x8000007c csrrs x5,vsstatus,x0 读到 0x01000002）；R2 at 0x80000094 与 R1 的 VS-mode csrr sstatus at 0x8000012c 同样暴露。",
+  "configuration": {
+    "issue": "issue 指定 Branch kunminghu-v3（also verified identically on kunminghu-v2），未明确写 CONFIG/NUM_CORES；描述为 RV64 with H and Ssdbltrp 配置下的指令序列。",
+    "required_config": "DefaultConfig",
+    "required_cores": 1,
+    "local_emu": "DefaultConfig，1 core，trace=vcd，difftest/chiseldb 编入但运行时 --no-diff",
+    "local_emu_path": "artifacts/emulator/emu-3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+    "local_emu_build_log": "artifacts/emulator/build.log",
+    "local_emu_config_evidence": "artifacts/emulator/local_index.json",
+    "config_verified": true,
+    "config_match": true,
+    "trace": "VCD",
+    "difftest": "disabled at runtime (--no-diff); program self-check via UART RESULT",
+    "run_command": [
+      "artifacts/emulator/emu-3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+      "-i",
+      "case/programs/bin/repro_vsstatus_sdt.bin",
+      "--no-diff",
+      "-C",
+      "30000",
+      "--dump-wave-full",
+      "--wave-path=run/wave_full/repro_vsstatus_sdt.bin-selfcheck.vcd"
+    ],
+    "note": "issue 未指定 CONFIG/NUM_CORES；本次使用共享索引中 3c75c53c90 / DefaultConfig / 1-core 的 verified trace-enabled EMU（threads=16，trace=vcd，difftest=1，chiseldb=1）。build.log 记录 --config DefaultConfig、--num-cores 1、[CommitIDModule] SHA=3c75c53c90 dirty=0、make complete 与 unshare/make rc=0；运行内嵌 marker 为 Core  0's Commit SHA is: 3c75c53c90, dirty: 0。备选 v2 commit 015cc225... 的 verified DefaultConfig/1-core EMU 存在但未用于本包。"
+  },
+  "reference": {
+    "expected_model": "selfcheck",
+    "harness": "standard packaged --no-diff EMU + constructed UART RESULT self-check program",
+    "note": "issue 未附带可运行程序或参考模型日志，仅描述 Spike 应读回 0x0000000000000002；共享 artifacts/legacy-build/refs 缺少与 v3 ready-to-run sha 86874aec... 精确匹配的参考库，因此不静默替换参考模型，采用按 issue 描述构造的 bare-metal 自检程序，通过 UART RESULT 行观测 R0/R1/R2 值、scause/sepc 作为裁决。"
+  },
+  "issue_validity": "valid",
+  "rtl_evidence": [
+    "src/main/scala/xiangshan/backend/fu/NewCSR/VirtualSupervisorLevel.scala:40-50 @ 3c75c53c90: writeSDT := Mux(menvcfg.DTE && henvcfg.DTE, w.wdataFields.SDT.asBool, 0.U); when (!(menvcfg.DTE && henvcfg.DTE)) { regOut.SDT := false.B }; when (writeSDT && w.wen) { reg.SIE := false.B }。",
+    "src/main/scala/xiangshan/backend/fu/NewCSR/CSRModule.scala @ 3c75c53c90: RWType() 通过 field.addOtherUpdate(wen, wdata.elements(str)) 更新底层存储字段；子模块对 regOut.SDT 的组合掩码不阻止 w.wen 对 reg.SDT 的写入。",
+    "src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala @ 3c75c53c90: csrRwMap 写循环对可写 RW 字段产生 wBundle.wen := wenLegalReg && addr === id.U、wBundle.wdata := wdata；csrReg 更新直接到达 vsstatus 的底层 reg。",
+    "缺陷机制：DTE 组合为 0 时 writeSDT=0，因此 reg.SDT 仍按 w.wen 锁存写入值 1，而 reg.SIE 因 writeSDT&&w.wen 为假没有清零，导致 backing register 同时为 SDT=1、SIE=1；待 menvcfg.DTE=1 且 henvcfg.DTE=1 后 regOut.SDT 不再被掩为零，非法值 0x01000002 暴露。"
+  ],
+  "bug_categories": [
+    "04_控制与系统_Control-System"
+  ]
+}

@@ -1,0 +1,887 @@
+{
+  "actual_behavior": "On the matched commit/config/1-core trace-enabled EMU with --no-diff -C 10000: min-fwd-err.bin prints S, R, A 04 (mcycle low bits 0017d3) and then no trap and no E line; it ends at `EXCEEDING CYCLE/INSTR LIMIT at pc = 0x800000f0`, instrCnt=395, cycleCnt=10000. min-control-noerr.bin prints S, R, A 04 and `E 000 000`, then `HIT GOOD TRAP at pc = 0x800001a8`, instrCnt=494, cycleCnt=7456. min-control-nonuke.bin prints S, R, A 04, `tE 001 000`, then `HIT GOOD TRAP at pc = 0x800001d8`, instrCnt=518, cycleCnt=7727. The issue's original fwd-err.bin / control-noerr.bin / control-nonuke.bin have the same qualitative signatures at 700000/188097/211437 cycles as reported in the issue; the full-cost original runs were not executed in this package, but the minimal reproducer and controls preserve attempt 4 and reproduce the same hang and control behavior on the exact EMU.",
+  "ai_triage": {
+    "alternate_explanation": "已排除外部参考模型影响（--no-diff 自检）；两个对照在相同 EMU 上分别无挂起并以预期签名完成，排除了启动/镜像/自检逻辑问题；min-fwd-err 的挂起只在 corrupt 转发与 same-cycle nuke 同时发生的 attempt 4 出现，与 issue 描述的原 fwd-err attempt 4 一致。",
+    "confidence": 0.99,
+    "evidence_lines": [
+      "min-fwd-err emu.log L27923: Core  0's Commit SHA is: 3624cdcaa6, dirty: 0",
+      "min-fwd-err emu.log L27926: Core 0: EXCEEDING CYCLE/INSTR LIMIT at pc = 0x800000f0",
+      "min-fwd-err emu.log L27927: Core-0 instrCnt = 395, cycleCnt = 10,000",
+      "min-fwd-err emu.log L5: A 04 0017d3 (no trap/E line)",
+      "min-control-noerr emu.log L5-6: A 04 001758 / E 000 000; L27927: HIT GOOD TRAP at pc = 0x800001a8; instrCnt=494 cycleCnt=7,456",
+      "min-control-nonuke emu.log L5-6: A 04 0017d3 / tE 001 000; L27927: HIT GOOD TRAP at pc = 0x800001d8; instrCnt=518 cycleCnt=7,727",
+      "Waveform min-fwd-err cycle 6693 inner_LoadUnit_2: s2_fwd_frm_d_chan=1 s2_d_corrupt=1 s2_d_denied=0 s2_nuke=1 s2_exception=0 s2_real_exception=1 s2_real_exceptionVec_19=1 robIdx=101 pc=0x80000254",
+      "Waveform min-fwd-err cycle 6694: io_ldout_valid=1 robIdx=101 exceptionVec_19=1 and io_fast_rep_out_valid=1 simultaneously; cycle 6696 replay s2_in_r_uop_exceptionVec_19=1 s2_exception=1; cycle 6697 second io_ldout_valid=1 robIdx=101 exceptionVec_19=1",
+      "Waveform ROB entry 101: uopNum 1 (c6674) -> 0 (c6696) -> 127 (c6699); needFlush=1 valid=1 through c10055; last commitValid strobe c6870; deqPtr stuck at 101 after c6871"
+    ],
+    "issue_expected": "带 corrupt 转发的 load 应与 same-cycle nuke 互斥：要么带硬件错误（cause 19）写回一次，要么 fast replay，不能同时发生；ROB 表项应提交并最终产生 cause 19 trap。min-fwd-err.bin 应 trap 一次 cause 19 后完成；noerr 对照 E 000 000 完成；nonuke 对照 tE 001 000 完成。",
+    "model": "selfcheck",
+    "observed": "min-fwd-err.bin 打印 S、R、A 04 后在 10,000 周期周期上限处结束（pc=0x800000f0，instrCnt=395），无 trap/完成；min-control-noerr.bin 打印 S、R、A 04、E 000 000 并以 HIT GOOD TRAP at pc=0x800001a8 完成（494 instr / 7456 cycle）；min-control-nonuke.bin 打印 S、R、A 04、tE 001 000 并以 HIT GOOD TRAP at pc=0x800001d8 完成（518 instr / 7727 cycle）。完整波形显示 min-fwd-err 的 inner_LoadUnit_2 在 corrupt 转发+nuke 时同时写回和 fast replay，重放后再次写回，ROB 表项 101 uopNum 1→0→127 且永不提交；两个对照分别只 fast replay（最终正常写回并完成）和只写回并触发 cause 19（完成）。",
+    "program": "min-fwd-err.bin / min-control-noerr.bin / min-control-nonuke.bin",
+    "reason": "最小复现与两个控制程序在匹配 commit/config/cores 的 trace-enabled EMU 上给出的日志签名和波形事件链与 issue 描述的机制、控制对照逐项一致：corrupt 转发只进入 s2_real_exceptionVec 未进入 s2_exception，与 same-cycle nuke 并存时同时发生 s3 写回和 fast replay，重放携带 exceptionVec(19) 后再次写回同 ROB 表项，ROB 7 位 uopNum 下溢回绕且不提交；去掉 corrupt 或去掉 nuke 任一合取项均不出现双写回/挂起。",
+    "run_model": "claude",
+    "status": "ok",
+    "verdict": "matches_issue"
+  },
+  "assertion_text": "Core 0: EXCEEDING CYCLE/INSTR LIMIT at pc = 0x800000f0\nCore-0 instrCnt = 395, cycleCnt = 10,000",
+  "case": "case",
+  "commit": "3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+  "commit_evidence": {
+    "full_sha": "3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+    "reason": "description.md Environment 给出 XiangShan kunminghu-v2 3624cdcaa6、CONFIG=KunminghuV2Config、NUM_CORES=1、--no-diff；build.log 最终 trace=1 段记录 checkout 3624cdcaa6e8db6f969120fb983d800a2d9005d7、[CommitIDModule] SHA=3624cdcaa6、dirty=0 与 rc=0，三次运行日志均打印 Core  0's Commit SHA is: 3624cdcaa6, dirty: 0。",
+    "sha": "3624cdcaa6",
+    "source": "case/attachments/issue-7108/description.md (Environment: XiangShan kunminghu-v2 3624cdcaa6); artifacts/emulator/build.log; artifacts/emulator/local_index.json; runtime EMU marker"
+  },
+  "deliver": true,
+  "deterministic_evidence": "selfcheck_signature",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "L3735: === 2026-12-18T17:25:42+08:00 start emu-3624cdcaa6e8db6f969120fb983d800a2d9005d7 on wavefix-open11-w0 (config=KunminghuV2Config threads=0 trace=1 difftest=1 chisel=1)",
+      "L3793: === 2026-12-18T17:25:42+08:00 checkout 3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+      "L4413: === 2026-12-18T17:29:52+08:00 make config=KunminghuV2Config threads=0 trace=1 difftest=1 chisel=1 jobs=16 ldflags=-static",
+      "L4418: --num-cores 1 --with-chiseldb --target systemverilog ... --enable-difftest --full-stacktrace",
+      "L5979-5980: [860] [CommitIDModule] SHA=3624cdcaa6; dirty=0",
+      "L6882: === 2026-12-18T18:00:35+08:00 make complete",
+      "L6883: ### 2026-12-18T18:00:36+08:00 unshare/make rc=0 timeout=False",
+      "EMU runtime marker: Core  0's Commit SHA is: 3624cdcaa6, dirty: 0 (run/runs/min-fwd-err-selfcheck/emu.log L27923; same in all three run logs)"
+    ],
+    "build_status": "done",
+    "chiseldb": "1",
+    "commit_verified": true,
+    "config": "KunminghuV2Config",
+    "config_evidence_file": "artifacts/emulator/local_index.json",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_verified": true,
+    "cores": "1",
+    "difftest": "1",
+    "embedded_commit": "3624cdcaa6",
+    "log_config": "KunminghuV2Config",
+    "log_cores": "1",
+    "log_has_rc0": true,
+    "log_path": "artifacts/emulator/build.log",
+    "marker_expected": true,
+    "marker_status": "matched",
+    "note": "共享 verified legacy-build EMU 条目（artifacts/legacy-build 中同 commit/config/cores 的 trace-enabled difftest 构建）已复制二进制与 build.log 到包内，local_index.json 记录同一 verified 行；build.log 最终 trace=1 段记录 checkout 3624cdcaa6e8db6f969120fb983d800a2d9005d7、config=KunminghuV2Config、threads=0、trace=1、difftest=1、chisel=1、--num-cores 1、--enable-difftest、make complete 与 rc=0，内嵌 marker 与运行期 marker 均为 SHA=3624cdcaa6、dirty: 0，SHA256 已核验。issue description 指定 XiangShan 3624cdcaa6、KunminghuV2Config、1 core、--no-diff；本包使用同 RTL commit/config/cores 的 trace-enabled VCD 变体（threads=0），--no-diff 由运行命令传入。",
+    "observed_commit": "3624cdcaa6",
+    "observed_config": "KunminghuV2Config",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+    "required_commit": "3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+    "required_config": "KunminghuV2Config",
+    "required_cores": "1",
+    "sha": "3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+    "sha256": "87cef6a82b9c2fd27c0783272c51960ce2c8a5491a0150e0ed07b6f757c864b0",
+    "size_bytes": 296436240,
+    "source": "artifacts/legacy-build verified row (emu-3624cdcaa6e8db6f969120fb983d800a2d9005d7); copied build binary and build log",
+    "status": "matched",
+    "target": "emu-3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+    "threads": "0",
+    "trace": "vcd"
+  },
+  "evidence": "selfcheck_signature",
+  "expected_behavior": "The load is either written back once with the hardware error (cause 19) or fast-replayed, not both. Its ROB entry completes and the hardware-error trap is taken. In the original fwd-err.bin, attempts 00–03 trap once each and attempt 04 hangs; the noerr control (no corrupt injection) completes with zero traps (`E 000 000`), and the nonuke control (store does not overlap the load) completes with one cause-19 trap per attempt (`E 060 000`). In the constructed minimal program min-fwd-err.bin, attempt 4 should trap once with cause 19 and complete; its noerr control should complete with zero traps (`E 000 000`), and its nonuke control should complete with one cause-19 trap (`tE 001 000`).",
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 7108,
+  "issue_validity": "valid",
+  "program_reproduced": true,
+  "programs": [
+    {
+      "assembly": "case/programs/src/fwd-err.s",
+      "assembly_sha256": "4276f9bb1e821cafe0e11b164a9c2da0f6f6db672680e9701dfa6dbdeb78db13",
+      "binary": "case/programs/bin/fwd-err.bin",
+      "binary_sha256": "9e180171c30e46a88f780ef2a37bb7807182584c45833f19ce3f6db10773254b",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "5907b3483923246c95e91bd338c171736f122cdcee0f7b5fa800ceac6f81b4dd",
+      "disasm": "case/programs/disasm/fwd-err.disasm",
+      "disasm_sha256": "e9e03ee2ec2c6a4b5894ece0cf3a127f86d7817aca11f7000daa476ecd52d91b",
+      "elf": "case/programs/elf/fwd-err.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/fwd-err.s with case/programs/src/build.sh; the original attachment load-fwd-err-replay.zip provided raw BIN files, shared fwd-err.S/build.sh and SHA256SUMS only, without prebuilt ELF",
+      "elf_sha256": "cd81b4c7518ee54875aa68a2aca9ed3e9c2d17efd149f9c5762a9f1451b21de5",
+      "kind": "raw",
+      "name": "fwd-err.bin",
+      "note": "原始附件默认变体（无 -DNOINJ/-DNONUKE）：arm CtrlUnit 注入、store 与 load 地址重叠。 原程序 ELF/disasm 由已验证 .s 重建（elf_kind=reconstructed），重建 BIN 与原始附件 BIN 逐字节一致。",
+      "origin": "case/attachments/issue-7108/attachment/fwd-err.bin",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "elf_note": "原始附件未提供 ELF；包内 ELF 是由已验证 .s 生成的 ELF，不声称与不存在的原始 ELF 逐字节一致。",
+        "mabi": "lp64d",
+        "march": "rv64gc",
+        "rebuilt_bin_sha256": "9e180171c30e46a88f780ef2a37bb7807182584c45833f19ce3f6db10773254b",
+        "source": "case/programs/src/fwd-err.s",
+        "toolchain": "clang-19 + riscv64-linux-gnu-ld + llvm-objcopy-19"
+      },
+      "source": "case/attachments/issue-7108/attachment/fwd-err.S"
+    },
+    {
+      "assembly": "case/programs/src/control-noerr.s",
+      "assembly_sha256": "685dbaba7b268d6b16cb9e5d9748076ccd6fa62df9cc3a9064b9608324d37624",
+      "binary": "case/programs/bin/control-noerr.bin",
+      "binary_sha256": "e2c15d7a7dc4e40c632694c347cb55af535c066754f725598f9d42e991c5d96e",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "5907b3483923246c95e91bd338c171736f122cdcee0f7b5fa800ceac6f81b4dd",
+      "disasm": "case/programs/disasm/control-noerr.disasm",
+      "disasm_sha256": "35815a2820afe338f96b1ecbb0eb49ee6293ea930bb059c0212e594d70f6696c",
+      "elf": "case/programs/elf/control-noerr.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/control-noerr.s with case/programs/src/build.sh; the original attachment load-fwd-err-replay.zip provided raw BIN files, shared fwd-err.S/build.sh and SHA256SUMS only, without prebuilt ELF",
+      "elf_sha256": "b8a43827f98f63e3df6075294a0ac62f3dd0e2ca61550ff7e8136582f5487ea0",
+      "kind": "raw",
+      "name": "control-noerr.bin",
+      "note": "原始附件对照变体（-DNOINJ）：不写 CtrlUnit，无 corrupt 注入。 原程序 ELF/disasm 由已验证 .s 重建（elf_kind=reconstructed），重建 BIN 与原始附件 BIN 逐字节一致。",
+      "origin": "case/attachments/issue-7108/attachment/control-noerr.bin",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "elf_note": "原始附件未提供 ELF；包内 ELF 是由已验证 .s 生成的 ELF，不声称与不存在的原始 ELF 逐字节一致。",
+        "mabi": "lp64d",
+        "march": "rv64gc",
+        "rebuilt_bin_sha256": "e2c15d7a7dc4e40c632694c347cb55af535c066754f725598f9d42e991c5d96e",
+        "source": "case/programs/src/control-noerr.s",
+        "toolchain": "clang-19 + riscv64-linux-gnu-ld + llvm-objcopy-19"
+      },
+      "source": "case/attachments/issue-7108/attachment/fwd-err.S"
+    },
+    {
+      "assembly": "case/programs/src/control-nonuke.s",
+      "assembly_sha256": "b9ca0d4cb0d8c79f61348f5a1a23153085681c1bd4bac6fe438eb0208fd62ddc",
+      "binary": "case/programs/bin/control-nonuke.bin",
+      "binary_sha256": "1bfe626e0bc237769dab9dff48995f493c6efc25cfb9a7b53d5abf5a07028201",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "5907b3483923246c95e91bd338c171736f122cdcee0f7b5fa800ceac6f81b4dd",
+      "disasm": "case/programs/disasm/control-nonuke.disasm",
+      "disasm_sha256": "5ce625c7348eb840fc7ea7504c9b70a63bef9c94af61b61db93530ecf2a79e4b",
+      "elf": "case/programs/elf/control-nonuke.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/control-nonuke.s with case/programs/src/build.sh; the original attachment load-fwd-err-replay.zip provided raw BIN files, shared fwd-err.S/build.sh and SHA256SUMS only, without prebuilt ELF",
+      "elf_sha256": "dacfd5200187e2f080871961509d607555e6e540a0e396a5e256342c203f2d1b",
+      "kind": "raw",
+      "name": "control-nonuke.bin",
+      "note": "原始附件对照变体（-DNONUKE）：store 写到 Y_i+8，不与 load 字节重叠。 原程序 ELF/disasm 由已验证 .s 重建（elf_kind=reconstructed），重建 BIN 与原始附件 BIN 逐字节一致。",
+      "origin": "case/attachments/issue-7108/attachment/control-nonuke.bin",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "elf_note": "原始附件未提供 ELF；包内 ELF 是由已验证 .s 生成的 ELF，不声称与不存在的原始 ELF 逐字节一致。",
+        "mabi": "lp64d",
+        "march": "rv64gc",
+        "rebuilt_bin_sha256": "1bfe626e0bc237769dab9dff48995f493c6efc25cfb9a7b53d5abf5a07028201",
+        "source": "case/programs/src/control-nonuke.s",
+        "toolchain": "clang-19 + riscv64-linux-gnu-ld + llvm-objcopy-19"
+      },
+      "source": "case/attachments/issue-7108/attachment/fwd-err.S"
+    },
+    {
+      "assembly": "case/programs/src/min-fwd-err.s",
+      "assembly_sha256": "a5bb06f08577a54ca56a4fbb60a41a9fcaa20fc78aaa29f403dd928c6128e966",
+      "binary": "case/programs/bin/min-fwd-err.bin",
+      "binary_sha256": "d87f79c08443150d6a78821d70ef1a50504ea891f0e2c2917d35ebe792a56327",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "5907b3483923246c95e91bd338c171736f122cdcee0f7b5fa800ceac6f81b4dd",
+      "disasm": "case/programs/disasm/min-fwd-err.disasm",
+      "disasm_sha256": "aea122de1d91793fafbb7beb031743b5ca58a4053257401210b2d2a57037a5e8",
+      "elf": "case/programs/elf/min-fwd-err.elf",
+      "elf_kind": "constructed",
+      "elf_origin": "built from case/programs/src/min-fwd-err.s with case/programs/src/build.sh",
+      "elf_sha256": "ec1f2334910ddc36d93f40a03a321c3f17d17ccc20e106481fde6b100a9e2064",
+      "kind": "constructed",
+      "name": "min-fwd-err.bin",
+      "note": "构造的最小复现程序（无宏）：Y_4=0x80500100 被注入并 evict 为 corrupt，真实 attempt 4 的 ld Y_4 触发 hang/周期上限。",
+      "origin": "constructed from case/attachments/issue-7108/attachment/fwd-err.S",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "elf_note": "构造程序由包内 .s 生成，重建 BIN 与包内 BIN 逐字节一致。",
+        "mabi": "lp64d",
+        "march": "rv64gc",
+        "rebuilt_bin_sha256": "d87f79c08443150d6a78821d70ef1a50504ea891f0e2c2917d35ebe792a56327",
+        "source": "case/programs/src/min-fwd-err.s",
+        "toolchain": "clang-19 + riscv64-linux-gnu-ld + llvm-objcopy-19"
+      },
+      "selfcheck": {
+        "expected_outcome": "limit",
+        "expected_regex": "A 04",
+        "forbidden_regex": "HIT GOOD TRAP|HIT BAD TRAP|^E 0",
+        "mode": "regex_and_outcome",
+        "source": "case/programs/src/min-fwd-err.s"
+      },
+      "source": "case/programs/src/min-fwd-err.s"
+    },
+    {
+      "assembly": "case/programs/src/min-control-noerr.s",
+      "assembly_sha256": "adbfd46074318b27cef992ba6ee2f70d6945695a7cf90abb87d9891c110369de",
+      "binary": "case/programs/bin/min-control-noerr.bin",
+      "binary_sha256": "c38039a7fa2b35817aa2746b7d0596d47d309a950b494d24680b6abd76abd322",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "5907b3483923246c95e91bd338c171736f122cdcee0f7b5fa800ceac6f81b4dd",
+      "disasm": "case/programs/disasm/min-control-noerr.disasm",
+      "disasm_sha256": "c3a1b3d6ccde1c04c9fdad7e81e025a34cd1e85c82b370d79a5680aa44e43663",
+      "elf": "case/programs/elf/min-control-noerr.elf",
+      "elf_kind": "constructed",
+      "elf_origin": "built from case/programs/src/min-control-noerr.s with case/programs/src/build.sh",
+      "elf_sha256": "1ab32f826eb6d0d604b9f2674a65b10d104dbfb7599c2217e963de0e48309d29",
+      "kind": "constructed",
+      "name": "min-control-noerr.bin",
+      "note": "构造的最小对照（#define NOINJ 1）：无 corrupt 注入，attempt 4 完成并打印 E 000 000。",
+      "origin": "constructed from case/attachments/issue-7108/attachment/fwd-err.S",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "elf_note": "构造程序由包内 .s 生成，重建 BIN 与包内 BIN 逐字节一致。",
+        "mabi": "lp64d",
+        "march": "rv64gc",
+        "rebuilt_bin_sha256": "c38039a7fa2b35817aa2746b7d0596d47d309a950b494d24680b6abd76abd322",
+        "source": "case/programs/src/min-control-noerr.s",
+        "toolchain": "clang-19 + riscv64-linux-gnu-ld + llvm-objcopy-19"
+      },
+      "selfcheck": {
+        "expected_outcome": "good_trap",
+        "expected_regex": "E 000 000 / HIT GOOD TRAP at pc = 0x800001a8",
+        "forbidden_regex": "^tE |^X ",
+        "mode": "regex_and_outcome",
+        "source": "case/programs/src/min-control-noerr.s"
+      },
+      "source": "case/programs/src/min-control-noerr.s"
+    },
+    {
+      "assembly": "case/programs/src/min-control-nonuke.s",
+      "assembly_sha256": "3d524c14fd565638a6a01361a771beee3a2c34cfe31c5e04d4cc19d70c434718",
+      "binary": "case/programs/bin/min-control-nonuke.bin",
+      "binary_sha256": "4da2af6cde69f8275bdf9da73062063c161c23363cc14f806fbb2788bd2d20a6",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "5907b3483923246c95e91bd338c171736f122cdcee0f7b5fa800ceac6f81b4dd",
+      "disasm": "case/programs/disasm/min-control-nonuke.disasm",
+      "disasm_sha256": "cbefb5eb80c6b8abbfa306c1788d7904fd6afd44924444769240641d3b0d9231",
+      "elf": "case/programs/elf/min-control-nonuke.elf",
+      "elf_kind": "constructed",
+      "elf_origin": "built from case/programs/src/min-control-nonuke.s with case/programs/src/build.sh",
+      "elf_sha256": "ec2000e86b7221ceb528000a6254e9012f1ea5d21a3ec65936499773c64ef55f",
+      "kind": "constructed",
+      "name": "min-control-nonuke.bin",
+      "note": "构造的最小对照（#define NONUKE 1）：注入存在但 store 写 Y_4+8 不重叠，ld Y_4 触发一次 cause 19 并完成，打印 tE 001 000。",
+      "origin": "constructed from case/attachments/issue-7108/attachment/fwd-err.S",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "elf_note": "构造程序由包内 .s 生成，重建 BIN 与包内 BIN 逐字节一致。",
+        "mabi": "lp64d",
+        "march": "rv64gc",
+        "rebuilt_bin_sha256": "4da2af6cde69f8275bdf9da73062063c161c23363cc14f806fbb2788bd2d20a6",
+        "source": "case/programs/src/min-control-nonuke.s",
+        "toolchain": "clang-19 + riscv64-linux-gnu-ld + llvm-objcopy-19"
+      },
+      "selfcheck": {
+        "expected_outcome": "good_trap",
+        "expected_regex": "tE 001 000 / HIT GOOD TRAP at pc = 0x800001d8",
+        "forbidden_regex": "E 000 000",
+        "mode": "regex_and_outcome",
+        "source": "case/programs/src/min-control-nonuke.s"
+      },
+      "source": "case/programs/src/min-control-nonuke.s"
+    }
+  ],
+  "reason": "issue #7108 在精确匹配 RTL 提交 3624cdcaa6e8db6f969120fb983d800a2d9005d7、KunminghuV2Config、1 core 的 trace-enabled EMU 上按 issue 命令以 --no-diff 复现：由原附件 fwd-err.S 的 attempt 4 构造的最小程序 min-fwd-err.bin 打印 S、R、A 04 后不再产生 trap/完成输出，在 10,000 周期处被周期上限截断（pc=0x800000f0，instrCnt=395），与 issue 中 fwd-err.bin attempt 4 挂起的机制一致。完整波形显示 inner_LoadUnit_2 在 cycle 6693 出现 s2_fwd_frm_d_chan=1 && s2_d_corrupt=1 && s2_nuke=1 时 s2_real_exception=1 但 s2_exception=0；cycle 6694 同一周期同时产生 io_ldout.valid（robIdx=101, exceptionVec_19=1）与 io_fast_rep_out.valid=1；cycle 6696 重放 uop 携带 exceptionVec_19=1 使 s2_exception=1；cycle 6697 再次 io_ldout.valid 写回同一 ROB 表项；ROB 表项 101 的 uopNum 由 1→0→127（7 位回绕）且 needFlush=1、valid=1，deqPtr 停在 101，最后一次 commitValid 脉冲在 cycle 6870，此后到 10055 无提交。两个对照在相同 EMU 上验证合取条件：min-control-noerr.bin（无 corrupt 注入，cycle 6569 仅 nuke+s2_fwd）只触发 fast replay，最终 E 000 000 并以 HIT GOOD TRAP 完成（494 instr / 7456 cycle）；min-control-nonuke.bin（有 corrupt 但 store 写 Y_4+8 不重叠，cycle 6691 corrupt 转发但 nuke=0）只写回一次并触发 cause 19 trap（tE 001 000），以 HIT GOOD TRAP 完成（518 instr / 7727 cycle）。三者行为与 issue 描述的 fwd-err/control-noerr/control-nonuke 结构一致。",
+  "reference": {
+    "classification": "selfcheck",
+    "model": "selfcheck",
+    "note": "issue Environment 指定 Verilator emu 使用 `--no-diff`，附件程序通过 UART 输出、trap 计数、退出路径和 HIT GOOD TRAP/周期上限自检；未使用 Spike/NEMU 外部参考库，因此 reference 路径为空。",
+    "selfcheck": true
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "LoadUnit 的 s2_exception 仅由 s2_exception_vec 计算（src/main/scala/xiangshan/mem/pipeline/LoadUnit.scala:1262-1263），而由 D-channel/MSHR 转发 corrupt 数据导致的 hardwareError（LoadUnit.scala:1373-1375）只并入 s2_real_exceptionVec；当同一 s2 周期发生 nuke（同一地址的较旧 store 解析）时，转发有效掩掉了 miss/nack 异常（LoadUnit.scala:1284-1290），s2_troublem 的 !s2_exception 条件仍成立并选中 fast replay（LoadUnit.scala:1334-1357）。于是 s2_safe_writeback（LoadUnit.scala:1387）因 s2_real_exception 为真而在 s3 写回一次（LoadUnit.scala:1658），同周期 s3_fast_rep 又因 s3_late_writeback_error 只检查延迟 DCache 错误（LoadUnit.scala:1731-1733、1851）而发出 fast replay。被重放的 uop 携带 s2_real_exceptionVec 写入的 exceptionVec(19)（LoadUnit.scala:1444），第二次进入 s2 时 s2_exception=1 不再重放，却再次写回同一 ROB 表项。ROB 在 flush 分支对每次写回无下界检查地递减 uopNum（src/main/scala/xiangshan/backend/rob/Rob.scala:1053-1056），使 7 位 uopNum 由 1→0→127，isWritebacked（src/main/scala/xiangshan/backend/rob/RobBundles.scala:99）永远不成立，表项不提交、deqPtr 停滞，核心挂起。波形 cycle 6693/6694/6696/6697 与 ROB 表项 101 的 uopNum 1→0→127、最后 commitValid cycle 6870 直接证明了该机制。",
+  "run": "run",
+  "run_targets": [
+    {
+      "run": "min-fwd-err-selfcheck",
+      "target_pc": "0x80000254"
+    },
+    {
+      "run": "min-control-noerr-selfcheck",
+      "target_pc": "0x80000228"
+    },
+    {
+      "run": "min-control-nonuke-selfcheck",
+      "target_pc": "0x80000258"
+    }
+  ],
+  "runs": [
+    {
+      "_run_dir": "min-fwd-err-selfcheck",
+      "assertions": [],
+      "base_outcome": "limit",
+      "command": [
+        "artifacts/emulator/emu-3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+        "-i",
+        "case/programs/bin/min-fwd-err.bin",
+        "--no-diff",
+        "-C",
+        "10000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/min-fwd-err-selfcheck.vcd"
+      ],
+      "diffs": [],
+      "duration_seconds": 161.502,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "KunminghuV2Config",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "3624cdcaa6",
+        "log_config": "KunminghuV2Config",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Shared index row is verified; final build segment records config=KunminghuV2Config threads=0 trace=1 difftest=1 chisel=1, --num-cores 1, --enable-difftest, make complete and rc=0; embedded marker Core 0's Commit SHA is: 3624cdcaa6, dirty: 0; SHA256 verified.",
+        "observed_commit": "3624cdcaa6",
+        "observed_config": "KunminghuV2Config",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+        "required_commit": "3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+        "required_config": "KunminghuV2Config",
+        "required_cores": "1",
+        "sha": "3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+        "sha256": "87cef6a82b9c2fd27c0783272c51960ce2c8a5491a0150e0ed07b6f757c864b0",
+        "size_bytes": 296436240,
+        "source": "artifacts/legacy-build verified row (emu-3624cdcaa6e8db6f969120fb983d800a2d9005d7); copied build binary and build log",
+        "status": "matched",
+        "target": "emu-3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+        "threads": "0",
+        "trace": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 1494,
+          "text": "[PERF ][time=               10005] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    5"
+        },
+        {
+          "line": 6066,
+          "text": "[PERF ][time=               10005] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 27923,
+          "text": "Core  0's Commit SHA is: 3624cdcaa6, dirty: 0"
+        },
+        {
+          "line": 27926,
+          "text": "Core 0: EXCEEDING CYCLE/INSTR LIMIT at pc = 0x800000f0"
+        },
+        {
+          "line": 27927,
+          "text": "Core-0 instrCnt = 395, cycleCnt = 10,000, IPC = 0.039500"
+        }
+      ],
+      "exit_code": 0,
+      "kind": "constructed",
+      "log": "run/runs/min-fwd-err-selfcheck/emu.log",
+      "metrics": {
+        "cycleCnt": 10000,
+        "instrCnt": 395,
+        "pc": "0x800000f0",
+        "terminal_event": "EXCEEDING CYCLE/INSTR LIMIT"
+      },
+      "model": "selfcheck",
+      "origin": "constructed from case/attachments/issue-7108/attachment/fwd-err.S",
+      "outcome": "limit",
+      "program": "case/programs/bin/min-fwd-err.bin",
+      "reference": null,
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [
+            "HIT GOOD TRAP|HIT BAD TRAP|^E 0"
+          ],
+          "outcomes": [
+            "limit"
+          ],
+          "regexes": [
+            "A 04"
+          ],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [
+            "A 04"
+          ],
+          "missing_regexes": [],
+          "outcome": "limit"
+        }
+      },
+      "startup_error": false,
+      "target_pc": "0x80000254",
+      "timed_out": false,
+      "timeout_seconds": 1800.0,
+      "verified_embedded_commit": "3624cdcaa6",
+      "verified_sha256": "87cef6a82b9c2fd27c0783272c51960ce2c8a5491a0150e0ed07b6f757c864b0",
+      "wave": {
+        "full": {
+          "bytes": 1916546283,
+          "capture_command": [
+            "artifacts/emulator/emu-3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+            "-i",
+            "case/programs/bin/min-fwd-err.bin",
+            "--no-diff",
+            "-C",
+            "10000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/min-fwd-err-selfcheck.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/min-fwd-err-selfcheck.vcd",
+          "path": "run/wave_full/min-fwd-err-selfcheck.vcd",
+          "run_relative_path": "min-fwd-err-selfcheck.vcd",
+          "sha256": "37db9eab4228f553e121a5001b96ce35885bb3fde9b3c70fec8125b957efda41",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-23T12:07:55+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-23T12:07:55+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    },
+    {
+      "_run_dir": "min-control-noerr-selfcheck",
+      "assertions": [],
+      "base_outcome": "good_trap",
+      "command": [
+        "artifacts/emulator/emu-3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+        "-i",
+        "case/programs/bin/min-control-noerr.bin",
+        "--no-diff",
+        "-C",
+        "10000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/min-control-noerr-selfcheck.vcd"
+      ],
+      "diffs": [],
+      "duration_seconds": 169.817,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "KunminghuV2Config",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "3624cdcaa6",
+        "log_config": "KunminghuV2Config",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Shared index row is verified; final build segment records config=KunminghuV2Config threads=0 trace=1 difftest=1 chisel=1, --num-cores 1, --enable-difftest, make complete and rc=0; embedded marker Core 0's Commit SHA is: 3624cdcaa6, dirty: 0; SHA256 verified.",
+        "observed_commit": "3624cdcaa6",
+        "observed_config": "KunminghuV2Config",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+        "required_commit": "3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+        "required_config": "KunminghuV2Config",
+        "required_cores": "1",
+        "sha": "3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+        "sha256": "87cef6a82b9c2fd27c0783272c51960ce2c8a5491a0150e0ed07b6f757c864b0",
+        "size_bytes": 296436240,
+        "source": "artifacts/legacy-build verified row (emu-3624cdcaa6e8db6f969120fb983d800a2d9005d7); copied build binary and build log",
+        "status": "matched",
+        "target": "emu-3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+        "threads": "0",
+        "trace": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 1495,
+          "text": "[PERF ][time=                7461] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    4"
+        },
+        {
+          "line": 6067,
+          "text": "[PERF ][time=                7461] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 27924,
+          "text": "Core  0's Commit SHA is: 3624cdcaa6, dirty: 0"
+        },
+        {
+          "line": 27927,
+          "text": "Core 0: HIT GOOD TRAP at pc = 0x800001a8"
+        },
+        {
+          "line": 27928,
+          "text": "Core-0 instrCnt = 494, cycleCnt = 7,456, IPC = 0.066255"
+        }
+      ],
+      "exit_code": 0,
+      "kind": "constructed",
+      "log": "run/runs/min-control-noerr-selfcheck/emu.log",
+      "metrics": {
+        "cycleCnt": 7456,
+        "instrCnt": 494,
+        "pc": "0x800001a8",
+        "terminal_event": "HIT GOOD TRAP"
+      },
+      "model": "selfcheck",
+      "origin": "constructed from case/attachments/issue-7108/attachment/fwd-err.S",
+      "outcome": "good_trap",
+      "program": "case/programs/bin/min-control-noerr.bin",
+      "reference": null,
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [
+            "^tE |^X "
+          ],
+          "outcomes": [
+            "good_trap"
+          ],
+          "regexes": [
+            "E 000 000",
+            "HIT GOOD TRAP at pc = 0x800001a8"
+          ],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [
+            "E 000 000",
+            "HIT GOOD TRAP at pc = 0x800001a8"
+          ],
+          "missing_regexes": [],
+          "outcome": "good_trap"
+        }
+      },
+      "startup_error": false,
+      "target_pc": "0x80000228",
+      "timed_out": false,
+      "timeout_seconds": 1800.0,
+      "verified_embedded_commit": "3624cdcaa6",
+      "verified_sha256": "87cef6a82b9c2fd27c0783272c51960ce2c8a5491a0150e0ed07b6f757c864b0",
+      "wave": {
+        "full": {
+          "bytes": 1510918346,
+          "capture_command": [
+            "artifacts/emulator/emu-3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+            "-i",
+            "case/programs/bin/min-control-noerr.bin",
+            "--no-diff",
+            "-C",
+            "10000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/min-control-noerr-selfcheck.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/min-control-noerr-selfcheck.vcd",
+          "path": "run/wave_full/min-control-noerr-selfcheck.vcd",
+          "run_relative_path": "min-control-noerr-selfcheck.vcd",
+          "sha256": "c9a0d622d5dae061dc94ea9bee3b31ff96c7db3f40a5cad068f8cd5e96eb0ea3",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-23T12:07:55+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-23T12:07:55+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    },
+    {
+      "_run_dir": "min-control-nonuke-selfcheck",
+      "assertions": [],
+      "base_outcome": "good_trap",
+      "command": [
+        "artifacts/emulator/emu-3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+        "-i",
+        "case/programs/bin/min-control-nonuke.bin",
+        "--no-diff",
+        "-C",
+        "10000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/min-control-nonuke-selfcheck.vcd"
+      ],
+      "diffs": [],
+      "duration_seconds": 151.982,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "KunminghuV2Config",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "3624cdcaa6",
+        "log_config": "KunminghuV2Config",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Shared index row is verified; final build segment records config=KunminghuV2Config threads=0 trace=1 difftest=1 chisel=1, --num-cores 1, --enable-difftest, make complete and rc=0; embedded marker Core 0's Commit SHA is: 3624cdcaa6, dirty: 0; SHA256 verified.",
+        "observed_commit": "3624cdcaa6",
+        "observed_config": "KunminghuV2Config",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+        "required_commit": "3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+        "required_config": "KunminghuV2Config",
+        "required_cores": "1",
+        "sha": "3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+        "sha256": "87cef6a82b9c2fd27c0783272c51960ce2c8a5491a0150e0ed07b6f757c864b0",
+        "size_bytes": 296436240,
+        "source": "artifacts/legacy-build verified row (emu-3624cdcaa6e8db6f969120fb983d800a2d9005d7); copied build binary and build log",
+        "status": "matched",
+        "target": "emu-3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+        "threads": "0",
+        "trace": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 1495,
+          "text": "[PERF ][time=                7732] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    4"
+        },
+        {
+          "line": 6067,
+          "text": "[PERF ][time=                7732] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 27924,
+          "text": "Core  0's Commit SHA is: 3624cdcaa6, dirty: 0"
+        },
+        {
+          "line": 27927,
+          "text": "Core 0: HIT GOOD TRAP at pc = 0x800001d8"
+        },
+        {
+          "line": 27928,
+          "text": "Core-0 instrCnt = 518, cycleCnt = 7,727, IPC = 0.067038"
+        }
+      ],
+      "exit_code": 0,
+      "kind": "constructed",
+      "log": "run/runs/min-control-nonuke-selfcheck/emu.log",
+      "metrics": {
+        "cycleCnt": 7727,
+        "instrCnt": 518,
+        "pc": "0x800001d8",
+        "terminal_event": "HIT GOOD TRAP"
+      },
+      "model": "selfcheck",
+      "origin": "constructed from case/attachments/issue-7108/attachment/fwd-err.S",
+      "outcome": "good_trap",
+      "program": "case/programs/bin/min-control-nonuke.bin",
+      "reference": null,
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [
+            "E 000 000"
+          ],
+          "outcomes": [
+            "good_trap"
+          ],
+          "regexes": [
+            "tE 001 000",
+            "HIT GOOD TRAP at pc = 0x800001d8"
+          ],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [
+            "tE 001 000",
+            "HIT GOOD TRAP at pc = 0x800001d8"
+          ],
+          "missing_regexes": [],
+          "outcome": "good_trap"
+        }
+      },
+      "startup_error": false,
+      "target_pc": "0x80000258",
+      "timed_out": false,
+      "timeout_seconds": 1800.0,
+      "verified_embedded_commit": "3624cdcaa6",
+      "verified_sha256": "87cef6a82b9c2fd27c0783272c51960ce2c8a5491a0150e0ed07b6f757c864b0",
+      "wave": {
+        "full": {
+          "bytes": 1566760551,
+          "capture_command": [
+            "artifacts/emulator/emu-3624cdcaa6e8db6f969120fb983d800a2d9005d7",
+            "-i",
+            "case/programs/bin/min-control-nonuke.bin",
+            "--no-diff",
+            "-C",
+            "10000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/min-control-nonuke-selfcheck.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/min-control-nonuke-selfcheck.vcd",
+          "path": "run/wave_full/min-control-nonuke-selfcheck.vcd",
+          "run_relative_path": "min-control-nonuke-selfcheck.vcd",
+          "sha256": "b78f2531b98546176bff3dc4871da72ef7ec5c73f89c4483350d8ebea5baf44a",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-23T12:07:55+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-23T12:07:55+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "seconds": 483.301,
+  "semantic_verdict": "matches_issue",
+  "short_commit": "3624cdcaa6",
+  "verdict": "reproduced",
+  "warnings": [
+    "原始附件 load-fwd-err-replay.zip 提供三个 raw BIN（fwd-err.bin、control-noerr.bin、control-nonuke.bin）、共享汇编源 fwd-err.S、build.sh、README.md 与 SHA256SUMS，未提供 ELF；包内三个原程序的 ELF/disasm 为从已验证 .s 重建的产物（elf_kind=reconstructed），重建 BIN 与原始附件 BIN 均逐字节一致。",
+    "control-noerr.s 与 control-nonuke.s 正文与 fwd-err.s 相同，仅文件头分别追加 `#define NOINJ 1` 与 `#define NONUKE 1`（原构建通过 -DNOINJ / -DNONUKE 选择变体），使全部 .s 可用同一 build.sh 独立回编译。",
+    "min-fwd-err / min-control-noerr / min-control-nonuke 是为控制单次完整波形运行成本，从原始 fwd-err.S 构造的最小复现程序（origin 以 constructed 开头）：仅保留一条被污染缓存行 Y_4=0x80500100 与 Z_4=0x80602100、一次 dry 预热和一次真实 attempt 4（8 个依赖 divu、ld Z、sd Y、4 个 ori、ld Y），保留原始尝试 4 的地址与相对时序以及 trap/原因 19 自检逻辑；控制变体以 -DNOINJ / -DNONUKE 方式生成。",
+    "原始三个附件程序已打包并验证可逐字节回编译，但未在本包运行：原始 fwd-err.bin 需 700000 cycles、control-noerr.bin 约 188097 cycles、control-nonuke.bin 约 211437 cycles，单次 trace 完整 VCD 将达约 50–180 GB 且耗时数小时，超出当前工作区磁盘/时间预算；issue 描述给出的三组结果作为输入证据保留，最小复现与其两个控制在匹配 EMU 上验证同一 LoadUnit 转发错误+nuke 双重写回机制。",
+    "issue metadata 标明 has_comments=false；issue 输入目录没有评论文件，未抓取 GitHub 评论。",
+    "完整波形保留在 workplace 的 run/wave_full，不随 deliver 交付；分析与报告完成后按策略清理并保留 path/bytes/sha256/complete/purged 元数据。",
+    "本次运行使用与 issue 相同 RTL commit/config/cores 的 trace-enabled VCD 静态 EMU（threads=0），并传递 issue 的 `--no-diff -C 10000` 参数；原始附件三个 BIN 已保留在 case/programs 但未运行（700000/188097/211437 周期，完整 VCD 成本过高），issue 给出的结果作为输入证据；最小复现和两个控制程序由原 fwd-err.S 构造并完整运行验证。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 1916546283,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "87cef6a82b9c2fd27c0783272c51960ce2c8a5491a0150e0ed07b6f757c864b0",
+        "format": "vcd",
+        "path": "run/wave_full/min-fwd-err-selfcheck.vcd",
+        "program": "min-fwd-err.bin",
+        "purged": true,
+        "run": "min-fwd-err-selfcheck",
+        "sha256": "37db9eab4228f553e121a5001b96ce35885bb3fde9b3c70fec8125b957efda41",
+        "source_run": "run/runs/min-fwd-err-selfcheck/emu.log",
+        "purged_at": "2026-12-23T12:07:55+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      {
+        "bytes": 1510918346,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "87cef6a82b9c2fd27c0783272c51960ce2c8a5491a0150e0ed07b6f757c864b0",
+        "format": "vcd",
+        "path": "run/wave_full/min-control-noerr-selfcheck.vcd",
+        "program": "min-control-noerr.bin",
+        "purged": true,
+        "run": "min-control-noerr-selfcheck",
+        "sha256": "c9a0d622d5dae061dc94ea9bee3b31ff96c7db3f40a5cad068f8cd5e96eb0ea3",
+        "source_run": "run/runs/min-control-noerr-selfcheck/emu.log",
+        "purged_at": "2026-12-23T12:07:55+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      {
+        "bytes": 1566760551,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "87cef6a82b9c2fd27c0783272c51960ce2c8a5491a0150e0ed07b6f757c864b0",
+        "format": "vcd",
+        "path": "run/wave_full/min-control-nonuke-selfcheck.vcd",
+        "program": "min-control-nonuke.bin",
+        "purged": true,
+        "run": "min-control-nonuke-selfcheck",
+        "sha256": "b78f2531b98546176bff3dc4871da72ef7ec5c73f89c4483350d8ebea5baf44a",
+        "source_run": "run/runs/min-control-nonuke-selfcheck/emu.log",
+        "purged_at": "2026-12-23T12:07:55+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "purged": true,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/min-fwd-err-selfcheck_window.vcd",
+    "window_waveforms": [
+      "run/wave/min-fwd-err-selfcheck_window.vcd",
+      "run/wave/min-control-noerr-selfcheck_window.vcd",
+      "run/wave/min-control-nonuke-selfcheck_window.vcd"
+    ],
+    "purged_at": "2026-12-23T12:07:55+08:00",
+    "purge_reason": "analysis_and_report_complete",
+    "purged_full_waveforms": [
+      "run/wave_full/min-control-noerr-selfcheck.vcd",
+      "run/wave_full/min-control-nonuke-selfcheck.vcd",
+      "run/wave_full/min-fwd-err-selfcheck.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1
+}

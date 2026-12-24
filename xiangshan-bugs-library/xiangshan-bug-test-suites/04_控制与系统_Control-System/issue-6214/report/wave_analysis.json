@@ -1,0 +1,899 @@
+{
+  "bug_consistency": {
+    "checks": [
+      {
+        "detail": "reproduced=true 且 is_rtl_bug=true，触发强制波形分析",
+        "evidence": [],
+        "id": "R1.C1",
+        "name": "reproduced_and_rtl_bug",
+        "run": "pm-load-trigger-len16-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "目标 PC 0x800000c8 来源：cli:--target-pc",
+        "evidence": [
+          "cli:--target-pc=0x800000c8",
+          "issue/result text=0x80000300"
+        ],
+        "id": "R1.C2",
+        "name": "target_pc_resolved",
+        "run": "pm-load-trigger-len16-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "反汇编 case/programs/disasm/pm-load-trigger-len16.disasm: 800000c8:\t00053283          \tld\tt0,0(a0)",
+        "evidence": [
+          "case/programs/disasm/pm-load-trigger-len16.disasm"
+        ],
+        "id": "R1.C3",
+        "name": "target_pc_in_disasm",
+        "run": "pm-load-trigger-len16-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "在 33 个波形事件中观察到目标 PC",
+        "evidence": [
+          "rob_commit@8489",
+          "rob_commit@8497",
+          "rob_commit@8498",
+          "rob_commit@8499",
+          "rob_commit@8500",
+          "rob_commit@8501",
+          "rob_commit@8502",
+          "rob_commit@8503"
+        ],
+        "id": "R1.C4",
+        "name": "target_pc_in_waveform",
+        "run": "pm-load-trigger-len16-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "主运行按缺陷行为未触发 trap：全窗口 mcause/mepc/mtval 保持 0，未进入 trap_handler；无法用 trap CSR 校验 mepc",
+        "evidence": [
+          "cycle=8573..8675 mcause=0 mepc=0 mtval=0"
+        ],
+        "id": "R1.C5",
+        "name": "trap_mepc_matches_target",
+        "run": "pm-load-trigger-len16-selfcheck",
+        "status": "unknown"
+      },
+      {
+        "detail": "issue 描述的实际行为（raw vaddr 未做 PMM 掩码导致未命中触发器、load 正常完成）与主波形一致",
+        "evidence": [
+          "loadTrigger compare vaddr=0x0003000080001030 != tdata2=0x80001030",
+          "tiggerVaddrHit_0=0, triggerFireVec_0=0, breakPointExp=0",
+          "io_ldout_bits_data=0x1122334455667788, commit PC 0x800000c8@8657, bug_triggered@8675"
+        ],
+        "id": "R1.C6",
+        "name": "reported_actual_matches_waveform",
+        "run": "pm-load-trigger-len16-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "无自检 RESULT 行或波形 UART 信号不可用",
+        "evidence": [],
+        "id": "R1.C7",
+        "name": "uart_matches_run_result",
+        "run": "pm-load-trigger-len16-selfcheck",
+        "status": "unknown"
+      },
+      {
+        "detail": "reproduced=true 且 is_rtl_bug=true，触发强制波形分析",
+        "evidence": [],
+        "id": "R2.C1",
+        "name": "reproduced_and_rtl_bug",
+        "run": "trigger-control-untagged-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "目标 PC 0x80000098 来源：cli:--target-pc",
+        "evidence": [
+          "cli:--target-pc=0x80000098",
+          "case/issue.json:failing_pc=0x800000c8",
+          "issue/result text=0x80000300"
+        ],
+        "id": "R2.C2",
+        "name": "target_pc_resolved",
+        "run": "trigger-control-untagged-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "反汇编 case/programs/disasm/trigger-control-untagged.disasm: 80000098:\t00053283          \tld\tt0,0(a0)",
+        "evidence": [
+          "case/programs/disasm/trigger-control-untagged.disasm"
+        ],
+        "id": "R2.C3",
+        "name": "target_pc_in_disasm",
+        "run": "trigger-control-untagged-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "在 36 个波形事件中观察到目标 PC",
+        "evidence": [
+          "rob_commit@8463",
+          "rob_commit@8467",
+          "rob_commit@8468",
+          "rob_commit@8469",
+          "rob_commit@8470",
+          "rob_commit@8471",
+          "rob_commit@8472",
+          "rob_commit@8473"
+        ],
+        "id": "R2.C4",
+        "name": "target_pc_in_waveform",
+        "run": "trigger-control-untagged-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "在 cycle 8557 观察到 mcause=0x3, mepc=0x80000098",
+        "evidence": [
+          "cycle=8557 mcause=0x3 mepc=0x80000098"
+        ],
+        "id": "R2.C5",
+        "name": "trap_mepc_matches_target",
+        "run": "trigger-control-untagged-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "对照组未加标签地址命中触发器并产生 breakpointExp 与定位断点异常，与预期行为一致",
+        "evidence": [
+          "loadTrigger compare vaddr=0x80001030 == tdata2=0x80001030",
+          "tiggerVaddrHit_0=1, breakPointExp=1",
+          "cycle=8557 mcause=0x3 mepc=0x80000098 mtval=0x80001030"
+        ],
+        "id": "R2.C6",
+        "name": "reported_actual_matches_waveform",
+        "run": "trigger-control-untagged-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "无自检 RESULT 行或波形 UART 信号不可用",
+        "evidence": [],
+        "id": "R2.C7",
+        "name": "uart_matches_run_result",
+        "run": "trigger-control-untagged-selfcheck",
+        "status": "unknown"
+      },
+      {
+        "detail": "wavekit 深度追踪：主运行 loadTrigger 输入为原始带标签 vaddr 0x0003000080001030，而 TLB 掩码后 fullva 与 tdata2 均为 0x80001030；EQ 比较失败",
+        "evidence": [
+          "cycle=8573/8593/8613/8633/8653 loadTrigger.tdataVec_io_fromLoadStore_vaddr=0x0003000080001030",
+          "tdata2=0x80001030, tiggerVaddrHit_0=0, breakPointExp=0"
+        ],
+        "id": "R1.C8",
+        "name": "trigger_compare_uses_raw_vaddr",
+        "run": "pm-load-trigger-len16-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "wavekit 深度追踪：load 正常返回 0x1122334455667788 且无 trap，目标指令 cycle 8657 提交，最终到达 bug_triggered 标记 0x80000300",
+        "evidence": [
+          "cycle=8635/8655 io_ldout_bits_data=0x1122334455667788",
+          "cycle=8657 isCommit=1 PC=0x800000c8 instr=0x00053283",
+          "cycle=8675 commit PC=0x80000300"
+        ],
+        "id": "R1.C9",
+        "name": "no_trap_load_completes_bug_marker",
+        "run": "pm-load-trigger-len16-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "wavekit 深度追踪：对照组目标 load 在 s1 比较未带标签 vaddr=0x80001030 与 tdata2 相等，hit/fire/breakPointExp 均置位",
+        "evidence": [
+          "cycle=8462/8546 s1_in_r_vaddr=0x80001030",
+          "tiggerVaddrHit_0=1, triggerCanFireVec_0=1, triggerFireVec_0=1, breakPointExp=1"
+        ],
+        "id": "R2.C8",
+        "name": "trigger_hit_and_fire_untagged",
+        "run": "trigger-control-untagged-selfcheck",
+        "status": "pass"
+      },
+      {
+        "detail": "wavekit 深度追踪：cycle 8557 断点异常进入 trap_handler，mcause=0x3、mepc=0x80000098、mtval=0x80001030",
+        "evidence": [
+          "cycle=8557 mcause=0x3 mepc=0x80000098 mtval=0x80001030 mstatus=0x40a00001880"
+        ],
+        "id": "R2.C9",
+        "name": "trap_cause_epc_mtval_matches_target",
+        "run": "trigger-control-untagged-selfcheck",
+        "status": "pass"
+      }
+    ],
+    "confidence": "high",
+    "contradictions": [],
+    "unverified": [
+      "pm-load-trigger-len16-selfcheck R1.C5 trap_mepc_matches_target: 缺陷路径不触发 trap，mcause/mepc/mtval 保持 0，未进入 trap_handler（符合缺陷行为，非因果链缺口）",
+      "pm-load-trigger-len16-selfcheck R1.C7 uart_matches_run_result: 无自检 RESULT 行或波形 UART 信号不可用；程序通过 marker PC 自检",
+      "trigger-control-untagged-selfcheck R2.C7 uart_matches_run_result: 无自检 RESULT 行或波形 UART 信号不可用；程序通过 marker PC 自检",
+      "StoreUnit storeTrigger 对称缺陷（StoreUnit.scala:347）仅由 RTL 源码与上游修复确认，本包未运行 store 触发程序",
+      "完整流水线逐指令追踪聚焦于目标 load 的 s1/trigger/TLB/ROB/CSR 关键信号，未覆盖所有无关流水级"
+    ],
+    "verdict": "consistent"
+  },
+  "clock": "TOP.clock",
+  "covered": {
+    "programs": [
+      "pm-load-trigger-len16.bin",
+      "trigger-control-untagged.bin"
+    ],
+    "signals": [
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+      "TOP.SimTop.difftest_uart_out_ch[7:0]",
+      "TOP.SimTop.difftest_uart_out_valid",
+      "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_valid",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]",
+      "TOP.clock"
+    ],
+    "time_windows": [
+      {
+        "end_cycle": 8678,
+        "end_time": 17356,
+        "run": "pm-load-trigger-len16-selfcheck",
+        "start_cycle": 8339,
+        "start_time": 16678
+      },
+      {
+        "end_cycle": 8602,
+        "end_time": 17204,
+        "run": "trigger-control-untagged-selfcheck",
+        "start_cycle": 8313,
+        "start_time": 16626
+      }
+    ]
+  },
+  "disasm": "case/programs/disasm/pm-load-trigger-len16.disasm",
+  "findings": [
+    {
+      "claim": "[pm-load-trigger-len16-selfcheck] 目标 PC 0x800000c8 在波形中被观察到",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 8489,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x800000c8"
+        },
+        {
+          "cycle": 8497,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+          "value": "0x800000c8"
+        },
+        {
+          "cycle": 8498,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+          "value": "0x800000c8"
+        },
+        {
+          "cycle": 8499,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+          "value": "0x800000c8"
+        },
+        {
+          "cycle": 8500,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+          "value": "0x800000c8"
+        },
+        {
+          "cycle": 8501,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+          "value": "0x800000c8"
+        },
+        {
+          "cycle": 8502,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+          "value": "0x800000c8"
+        },
+        {
+          "cycle": 8503,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+          "value": "0x800000c8"
+        },
+        {
+          "cycle": 8504,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+          "value": "0x800000c8"
+        },
+        {
+          "cycle": 8505,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+          "value": "0x800000c8"
+        },
+        {
+          "cycle": 8506,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+          "value": "0x800000c8"
+        },
+        {
+          "cycle": 8507,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+          "value": "0x800000c8"
+        }
+      ],
+      "id": "R1.W1",
+      "run": "pm-load-trigger-len16-selfcheck"
+    },
+    {
+      "claim": "[pm-load-trigger-len16-selfcheck] 目标 PC 与反汇编指令对应",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 8489,
+          "detail": "ld\tt0,0(a0)",
+          "signal": "disasm",
+          "value": "00053283"
+        }
+      ],
+      "id": "R1.W4",
+      "run": "pm-load-trigger-len16-selfcheck"
+    },
+    {
+      "claim": "[trigger-control-untagged-selfcheck] 目标 PC 0x80000098 在波形中被观察到",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 8463,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+          "value": "0x80000098"
+        },
+        {
+          "cycle": 8467,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+          "value": "0x80000098"
+        },
+        {
+          "cycle": 8468,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+          "value": "0x80000098"
+        },
+        {
+          "cycle": 8469,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+          "value": "0x80000098"
+        },
+        {
+          "cycle": 8470,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+          "value": "0x80000098"
+        },
+        {
+          "cycle": 8471,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+          "value": "0x80000098"
+        },
+        {
+          "cycle": 8472,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+          "value": "0x80000098"
+        },
+        {
+          "cycle": 8473,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+          "value": "0x80000098"
+        },
+        {
+          "cycle": 8474,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+          "value": "0x80000098"
+        },
+        {
+          "cycle": 8475,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+          "value": "0x80000098"
+        },
+        {
+          "cycle": 8476,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+          "value": "0x80000098"
+        },
+        {
+          "cycle": 8477,
+          "detail": "stage=rob_commit match=exact",
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+          "value": "0x80000098"
+        }
+      ],
+      "id": "R2.W1",
+      "run": "trigger-control-untagged-selfcheck"
+    },
+    {
+      "claim": "[trigger-control-untagged-selfcheck] 约在目标指令窗口内观察到 trap/CSR 状态更新",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 8557,
+          "signal": "csr.mcause,mepc,mstatus,mtval",
+          "value": "hstatus=0x200000000, mcause=0x3, mepc=0x80000098, mstatus=0x40a00001880, mtval=0x80001030, mtvec=0x800000a0, privilegeMode=0x3, sstatus=0x200000000, vsscratch=0xd86f00babf3b80cb, vsstatus=0x200000000"
+        }
+      ],
+      "id": "R2.W2",
+      "run": "trigger-control-untagged-selfcheck"
+    },
+    {
+      "claim": "[trigger-control-untagged-selfcheck] 目标 PC 与反汇编指令对应",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 8463,
+          "detail": "ld\tt0,0(a0)",
+          "signal": "disasm",
+          "value": "00053283"
+        }
+      ],
+      "id": "R2.W4",
+      "run": "trigger-control-untagged-selfcheck"
+    },
+    {
+      "id": "R1.W5",
+      "run": "pm-load-trigger-len16-selfcheck",
+      "claim": "主运行在 LoadUnit s1 阶段将带标签的原始 vaddr 送入 loadTrigger 与 tdata2 比较，导致触发器未命中",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 8573,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memPool.inner_LoadUnit_2.s1_valid",
+          "value": "1",
+          "detail": "s1_fire_probe=1, s1_in_r_uop_pc=0x800000c8"
+        },
+        {
+          "cycle": 8573,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.s1_in_r_vaddr[49:0]",
+          "value": "0x0003000080001030",
+          "detail": "原始带标签虚拟地址，tag bits 49:48=0b11"
+        },
+        {
+          "cycle": 8573,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.io_tlb_resp_bits_fullva[63:0]",
+          "value": "0x80001030",
+          "detail": "TLB 已按 PMM=PMLEN16 掩码后的 fullva"
+        },
+        {
+          "cycle": 8573,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.loadTrigger.tdataVec_io_fromLoadStore_vaddr[49:0]",
+          "value": "0x0003000080001030",
+          "detail": "loadTrigger 实际收到的比较地址为原始 s1_vaddr"
+        },
+        {
+          "cycle": 8573,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.loadTrigger.tdataVec_io_fromCsrTrigger_tdataVec_0_tdata2[63:0]",
+          "value": "0x80001030",
+          "detail": "tdata2=&cell"
+        },
+        {
+          "cycle": 8573,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.loadTrigger.tiggerVaddrHit_0",
+          "value": "0",
+          "detail": "比较不匹配"
+        },
+        {
+          "cycle": 8573,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.loadTrigger.breakPointExp",
+          "value": "0",
+          "detail": "breakPointExp=0, s1_trigger_breakpoint=0"
+        },
+        {
+          "cycle": 8573,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.io_ooo_to_mem_tlbCsr_pmm_mseccfg[1:0]",
+          "value": "3",
+          "detail": "mseccfg.PMM=PMLEN16 已生效"
+        },
+        {
+          "cycle": 8573,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.loadTrigger.tdataVec_io_fromCsrTrigger_tdataVec_0_load",
+          "value": "1",
+          "detail": "tEnableVec_0=1, matchType=0(EQ), triggerCanRaiseBpExp=1"
+        },
+        {
+          "cycle": 8633,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.loadTrigger.tdataVec_io_fromLoadStore_vaddr[49:0]",
+          "value": "0x0003000080001030",
+          "detail": "窗口内 8573/8593/8613/8633/8653 目标 load 进入 s1 时重复同一比较结果：tiggerVaddrHit_0=0, triggerCanFireVec_0=0, triggerFireVec_0=0"
+        }
+      ]
+    },
+    {
+      "id": "R1.W6",
+      "run": "pm-load-trigger-len16-selfcheck",
+      "claim": "主运行 load 读回期望值 0x1122334455667788，未触发 breakpoint，目标指令于 cycle 8657 提交并最终进入 bug_triggered(0x80000300)",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 8635,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.io_ldout_bits_data[63:0]",
+          "value": "0x1122334455667788",
+          "detail": "指针掩码后的实际访存正常完成并返回值（8655 亦同）"
+        },
+        {
+          "cycle": 8635,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.io_ldout_bits_debug_paddr[47:0]",
+          "value": "0x80001030",
+          "detail": "物理地址为掩码后的 cell"
+        },
+        {
+          "cycle": 8635,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.io_ldout_bits_debug_vaddr[49:0]",
+          "value": "0x0003000080001030",
+          "detail": "调试输出保留原始带标签 vaddr"
+        },
+        {
+          "cycle": 8657,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_isCommit",
+          "value": "1",
+          "detail": "lane 0 commitValid=1, commit PC=0x800000c8, instr=0x00053283 (ld t0,0(a0))"
+        },
+        {
+          "cycle": 8675,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+          "value": "0x80000300",
+          "detail": "提交 PC 0x80000300 bug_triggered, instr=0x0000006b"
+        },
+        {
+          "cycle": 8573,
+          "signal": "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+          "value": "0",
+          "detail": "全窗口 mcause/mepc/mtval 保持 0，未进入 mtvec=0x80000100 trap_handler"
+        }
+      ]
+    },
+    {
+      "id": "R2.W5",
+      "run": "trigger-control-untagged-selfcheck",
+      "claim": "对照组（PMM=0、未加标签 a0=0x80001030）在目标 load 上正确命中地址触发器并产生 breakpointExp",
+      "confidence": "high",
+      "evidence": [
+        {
+          "cycle": 8462,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.s1_in_r_uop_pc[49:0]",
+          "value": "0x80000098",
+          "detail": "目标 PC 处于 s1，s1_fire_probe=0"
+        },
+        {
+          "cycle": 8546,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.s1_in_r_vaddr[49:0]",
+          "value": "0x80001030",
+          "detail": "未带标签 vaddr，与 fullva 相同"
+        },
+        {
+          "cycle": 8546,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.loadTrigger.tdataVec_io_fromLoadStore_vaddr[49:0]",
+          "value": "0x80001030",
+          "detail": "比较输入等于 tdata2=0x80001030"
+        },
+        {
+          "cycle": 8546,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.loadTrigger.tiggerVaddrHit_0",
+          "value": "1",
+          "detail": "triggerCanFireVec_0=1, triggerFireVec_0=1, fireBreakpointExpVec_0=1"
+        },
+        {
+          "cycle": 8546,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.loadTrigger.breakPointExp",
+          "value": "1",
+          "detail": "s1_trigger_breakpoint=1; pmm_mseccfg=0"
+        },
+        {
+          "cycle": 8557,
+          "signal": "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+          "value": "0x3",
+          "detail": "mepc=0x80000098, mtval=0x80001030, mstatus=0x40a00001880"
+        }
+      ]
+    }
+  ],
+  "full_waveforms": [
+    {
+      "bytes": 1703607870,
+      "complete": true,
+      "delivery_included": false,
+      "emu_sha256": "86ff2bc7a38aebcd6030a80126a3a4c7f2162f519549fac20deb98d65b6236d5",
+      "format": "vcd",
+      "path": "run/wave_full/pm-load-trigger-len16-selfcheck.vcd",
+      "program": "pm-load-trigger-len16.bin",
+      "purged": true,
+      "run": "pm-load-trigger-len16-selfcheck",
+      "sha256": "e02a062d462127d4a86c59c3e9d1519efae632bf92b86b0b949849587f9e0ef6",
+      "source_run": "run/runs/pm-load-trigger-len16-selfcheck/emu.log",
+      "purged_at": "2026-12-24T05:21:39+08:00",
+      "purge_reason": "analysis_and_report_complete"
+    },
+    {
+      "bytes": 1684237088,
+      "complete": true,
+      "delivery_included": false,
+      "emu_sha256": "86ff2bc7a38aebcd6030a80126a3a4c7f2162f519549fac20deb98d65b6236d5",
+      "format": "vcd",
+      "path": "run/wave_full/trigger-control-untagged-selfcheck.vcd",
+      "program": "trigger-control-untagged.bin",
+      "purged": true,
+      "run": "trigger-control-untagged-selfcheck",
+      "sha256": "46a5dfce5921842b293de5283fdc51be7f12da16e9eaa2af1f0ecda1f1a92553",
+      "source_run": "run/runs/trigger-control-untagged-selfcheck/emu.log",
+      "purged_at": "2026-12-24T05:21:39+08:00",
+      "purge_reason": "analysis_and_report_complete"
+    }
+  ],
+  "generated_at": "2026-12-24T05:14:24+08:00",
+  "issue_id": 6214,
+  "not_covered": [
+    "已分析全部 2 个 run；两个 run 均完成 wavekit 自动分析与人工深度追踪",
+    "未运行 store 路径复现程序；StoreUnit.scala:347 raw s1_in.vaddr 问题由源码与上游 PR #6311 修复 diff 支持",
+    "波形 UART 信号不可用，自检结论由终端 HIT GOOD TRAP 标记 PC 与波形提交 PC/CSR 状态共同核对",
+    "关键窗口为选定信号的派生 VCD；完整波形位于 run/wave_full/，分析/报告完成后清理并保留元数据，不随 deliver 交付"
+  ],
+  "notes": [],
+  "programs": [
+    "pm-load-trigger-len16.bin",
+    "trigger-control-untagged.bin"
+  ],
+  "run_targets": [
+    {
+      "run": "pm-load-trigger-len16-selfcheck",
+      "target_pc": "0x800000c8"
+    },
+    {
+      "run": "trigger-control-untagged-selfcheck",
+      "target_pc": "0x80000098"
+    }
+  ],
+  "sampling_edge": "posedge",
+  "schema_version": 2,
+  "source_runs": [
+    "run/runs/pm-load-trigger-len16-selfcheck/emu.log",
+    "run/runs/trigger-control-untagged-selfcheck/emu.log"
+  ],
+  "status": "pass",
+  "target_candidates": [
+    {
+      "source": "cli:--target-pc",
+      "value": "0x800000c8"
+    },
+    {
+      "source": "issue/result text",
+      "value": "0x80000300"
+    },
+    {
+      "source": "cli:--target-pc",
+      "value": "0x80000098"
+    },
+    {
+      "source": "case/issue.json:failing_pc",
+      "value": "0x800000c8"
+    }
+  ],
+  "target_instruction": "ld\tt0,0(a0)",
+  "target_pc": "0x800000c8",
+  "tool": {
+    "name": "wavekit",
+    "version": "0.8.3"
+  },
+  "wave_policy_version": 1,
+  "window_waveforms": [
+    {
+      "bytes": 33733,
+      "derived": true,
+      "format": "vcd",
+      "notes": "selected-signal window derived from full waveform using wavekit; not a binary truncation of the full file",
+      "path": "run/wave/pm-load-trigger-len16-selfcheck_window.vcd",
+      "run": "pm-load-trigger-len16-selfcheck",
+      "sha256": "6a66feb803d69f6034a8ab8faa6c78cd992b6e6b7a6957381958503de929aca8",
+      "signals": [
+        "TOP.clock",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+        "TOP.SimTop.difftest_uart_out_ch[7:0]",
+        "TOP.SimTop.difftest_uart_out_valid",
+        "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_valid",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]"
+      ],
+      "source_full": "run/wave_full/pm-load-trigger-len16-selfcheck.vcd",
+      "source_full_sha256": "e02a062d462127d4a86c59c3e9d1519efae632bf92b86b0b949849587f9e0ef6",
+      "source_run": "run/runs/pm-load-trigger-len16-selfcheck/emu.log",
+      "window": {
+        "end_cycle": 8678,
+        "end_time": 17356,
+        "start_cycle": 8339,
+        "start_time": 16678
+      }
+    },
+    {
+      "bytes": 30511,
+      "derived": true,
+      "format": "vcd",
+      "notes": "selected-signal window derived from full waveform using wavekit; not a binary truncation of the full file",
+      "path": "run/wave/trigger-control-untagged-selfcheck_window.vcd",
+      "run": "trigger-control-untagged-selfcheck",
+      "sha256": "6dd94d270364c51a7250533664da0b80731a386c8eca9ee9daa49955cdeaa878",
+      "signals": [
+        "TOP.clock",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+        "TOP.SimTop.difftest_uart_out_ch[7:0]",
+        "TOP.SimTop.difftest_uart_out_valid",
+        "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_valid",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]"
+      ],
+      "source_full": "run/wave_full/trigger-control-untagged-selfcheck.vcd",
+      "source_full_sha256": "46a5dfce5921842b293de5283fdc51be7f12da16e9eaa2af1f0ecda1f1a92553",
+      "source_run": "run/runs/trigger-control-untagged-selfcheck/emu.log",
+      "window": {
+        "end_cycle": 8602,
+        "end_time": 17204,
+        "start_cycle": 8313,
+        "start_time": 16626
+      }
+    }
+  ],
+  "deep_trace": {
+    "performed_by": "manual wavekit trace on complete VCDs (2026-12-24)",
+    "rtl_commit": "61c446f0be59c77e1954b8cef05ba2406f79b310",
+    "main_run": {
+      "run": "pm-load-trigger-len16-selfcheck",
+      "target_pc": "0x800000c8",
+      "target_load_cycles": [
+        8573,
+        8593,
+        8613,
+        8633,
+        8653
+      ],
+      "s1_in_r_vaddr": "0x0003000080001030",
+      "tlb_resp_fullva": "0x80001030",
+      "trigger_compare_vaddr": "0x0003000080001030",
+      "tdata2": "0x80001030",
+      "pmm_mseccfg": "3",
+      "trigger_hit": "0",
+      "breakPointExp": "0",
+      "ldout_data": "0x1122334455667788",
+      "commit_cycle": 8657,
+      "bug_triggered_commit_cycle": 8675,
+      "trap_csrs": "mcause=0 mepc=0 mtval=0 throughout window"
+    },
+    "control_run": {
+      "run": "trigger-control-untagged-selfcheck",
+      "target_pc": "0x80000098",
+      "target_load_cycles": [
+        8462,
+        8546
+      ],
+      "s1_in_r_vaddr": "0x80001030",
+      "trigger_compare_vaddr": "0x80001030",
+      "tdata2": "0x80001030",
+      "pmm_mseccfg": "0",
+      "trigger_hit": "1",
+      "breakPointExp": "1",
+      "trap_cycle": 8557,
+      "trap_csrs": "mcause=0x3 mepc=0x80000098 mtval=0x80001030 mstatus=0x40a00001880"
+    },
+    "rtl_source_at_commit": [
+      "src/main/scala/xiangshan/mem/pipeline/LoadUnit.scala:941-943 s1_vaddr := Cat(s1_in.vaddr(VAddrBits-1,6), s1_in.vaddr(5,0))",
+      "src/main/scala/xiangshan/mem/pipeline/LoadUnit.scala:1009-1011 s1_out.fullva := Mux(s1_in.isFrmMisAlignBuf, s1_in.vaddr, io.tlb.resp.bits.fullva)",
+      "src/main/scala/xiangshan/mem/pipeline/LoadUnit.scala:1137 loadTrigger.io.fromLoadStore.vaddr := s1_vaddr",
+      "src/main/scala/xiangshan/backend/fu/util/Trigger.scala:239-249 TriggerCmp compares data(VAddrBits-1,0) === tdata(VAddrBits-1,0)",
+      "src/main/scala/xiangshan/backend/fu/NewCSR/Debug.scala:290-295 triggerHitVec uses TriggerCmp(vaddr, tdata2, matchType, enable)",
+      "src/main/scala/xiangshan/cache/mmu/TLB.scala:162-198 EffectiveVa applies csr.pmm.mseccfg; PMLEN16 ZeroExt(fullva(47,0),XLEN) in M-mode Bare",
+      "src/main/scala/xiangshan/mem/pipeline/StoreUnit.scala:305 s1_fullva, :347 storeTrigger.io.fromLoadStore.vaddr := s1_in.vaddr",
+      "fix commit 130149fc5f9547e735e8f1b647790d9409ff7e88 changes LoadUnit:1137 s1_vaddr->s1_out.fullva and StoreUnit:347 s1_in.vaddr->s1_fullva"
+    ]
+  }
+}

@@ -1,0 +1,158 @@
+{
+  "exit_code": 1,
+  "timed_out": false,
+  "timeout_seconds": 1800.0,
+  "startup_error": false,
+  "duration_seconds": 73.251,
+  "outcome": "assertion",
+  "base_outcome": "assertion",
+  "events": [
+    {
+      "line": 5,
+      "text": "Core  0's Commit SHA is: 9c53db086a, dirty: 0"
+    },
+    {
+      "line": 8,
+      "text": "Assertion failed at /nfs/home/yaoliping/xs_workspace/TASK/XiangShan-bug-repro/build/mnt/static/ws/build/rtl/PtwCache.sv:6405."
+    },
+    {
+      "line": 9,
+      "text": "The simulation stopped. There might be some assertion failed."
+    },
+    {
+      "line": 10,
+      "text": "Core 0: ABORT at pc = 0x80000038"
+    },
+    {
+      "line": 11,
+      "text": "Core-0 instrCnt = 6,349, cycleCnt = 6,497, IPC = 0.977220"
+    },
+    {
+      "line": 14,
+      "text": "[ERROR][time=                6501] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.ptw.ptw.cache: normal page and super page both hitAssertion failed"
+    }
+  ],
+  "diffs": [],
+  "assertions": [
+    "Assertion failed at /nfs/home/yaoliping/xs_workspace/TASK/XiangShan-bug-repro/build/mnt/static/ws/build/rtl/PtwCache.sv:6405.",
+    "The simulation stopped. There might be some assertion failed.",
+    "[ERROR][time=                6501] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.ptw.ptw.cache: normal page and super page both hitAssertion failed",
+    "at LogUtils.scala:133 assert(false.B) //assert at current module for better error location"
+  ],
+  "metrics": {
+    "instrCnt": 6349,
+    "cycleCnt": 6497,
+    "terminal_event": "ABORT",
+    "pc": "0x80000038"
+  },
+  "selfcheck": {
+    "expected": {
+      "regexes": [
+        "normal page and super page both hit"
+      ],
+      "forbidden_regexes": [],
+      "outcomes": [
+        "assertion"
+      ],
+      "selfcheck_mismatch": false
+    },
+    "observed": {
+      "matched_regexes": [
+        "normal page and super page both hit"
+      ],
+      "missing_regexes": [],
+      "forbidden_hits": [],
+      "outcome": "assertion"
+    },
+    "expected_mismatch": false,
+    "matches_expected": true
+  },
+  "command": [
+    "artifacts/emulator/emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config-c1-tvcd-th16-db1",
+    "-i",
+    "case/programs/bin/repro_ld.bin",
+    "--no-diff",
+    "-C",
+    "200000",
+    "--dump-wave-full",
+    "--wave-path=run/wave_full/repro_ld.bin-selfcheck.vcd"
+  ],
+  "emu": {
+    "target": "emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config-c1-tvcd-th16-db1",
+    "sha": "9c53db086a3b5bfe7a95a57e18de0e9662d64a38",
+    "config": "KunminghuV2Config",
+    "cores": "1",
+    "threads": "16",
+    "trace": "vcd",
+    "difftest": "1",
+    "chiseldb": "1",
+    "status": "matched",
+    "build_status": "done",
+    "path": "artifacts/emulator/emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config-c1-tvcd-th16-db1",
+    "log_path": "artifacts/emulator/build.log",
+    "size_bytes": 296821848,
+    "sha256": "7ac5f2f8e34985e5d88b974c4660002f0750bfcc8add5b0fa1f6d406a7223e92",
+    "embedded_commit": "9c53db086a",
+    "marker_status": "matched",
+    "marker_expected": true,
+    "log_config": "KunminghuV2Config",
+    "log_cores": "1",
+    "log_has_rc0": true,
+    "source": "artifacts/legacy-build verified row (emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config); copied build binary and build log",
+    "note": "Shared index row is verified; build log records config=KunminghuV2Config threads=16 trace=1 difftest=1 chisel=1, --num-cores 1, --enable-difftest, make complete and rc=0; embedded marker Core 0's Commit SHA is: 9c53db086a, dirty: 0; SHA256 verified.",
+    "required_commit": "9c53db086a3b5bfe7a95a57e18de0e9662d64a38",
+    "required_config": "KunminghuV2Config",
+    "required_cores": "1",
+    "observed_commit": "9c53db086a",
+    "observed_config": "KunminghuV2Config",
+    "observed_cores": "1",
+    "commit_verified": true,
+    "config_verified": true,
+    "config_match": true
+  },
+  "verified_sha256": "7ac5f2f8e34985e5d88b974c4660002f0750bfcc8add5b0fa1f6d406a7223e92",
+  "verified_embedded_commit": "9c53db086a",
+  "reference": null,
+  "program": "case/programs/bin/repro_ld.bin",
+  "log": "run/runs/repro_ld.bin-selfcheck/emu.log",
+  "env": {},
+  "wave_policy_version": 1,
+  "wave": {
+    "policy_version": 1,
+    "required": true,
+    "status": "captured",
+    "trace_supported": true,
+    "trace_info": {
+      "supported": true,
+      "format": "vcd",
+      "vcd": true,
+      "fst": false
+    },
+    "full": {
+      "path": "run/wave_full/repro_ld.bin-selfcheck.vcd",
+      "run_relative_path": "repro_ld.bin-selfcheck.vcd",
+      "package_path": "run/wave_full/repro_ld.bin-selfcheck.vcd",
+      "format": "vcd",
+      "capture_command": [
+        "artifacts/emulator/emu-9c53db086a3b5bfe7a95a57e18de0e9662d64a38-KunminghuV2Config-c1-tvcd-th16-db1",
+        "-i",
+        "case/programs/bin/repro_ld.bin",
+        "--no-diff",
+        "-C",
+        "200000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/repro_ld.bin-selfcheck.vcd"
+      ],
+      "bytes": 1463116287,
+      "sha256": "804893d57ded3ff7c47860da39d40ded31963f612bf2501b8000b8bc8373df3d",
+      "complete": true,
+      "truncated": false,
+      "purged": true,
+      "purged_at": "2026-12-23T10:49:50+08:00",
+      "purge_reason": "finalize_after_analysis_report"
+    },
+    "purged": true,
+    "purged_at": "2026-12-23T10:49:50+08:00",
+    "purge_reason": "finalize_after_analysis_report"
+  }
+}

@@ -1,0 +1,10 @@
+CASE=VUSTM01
+CASE_ROOT="$PWD/kunminghu-v2-risk-hunt-20261129/cases"
+SIM="$PWD/output/kunminghu-v2-mmu-difftest/runtime/emu"
+BOOT="$PWD/output/kunminghu-v2-mmu-difftest/runtime/boot.bin"
+
+timeout --signal=TERM --kill-after=5s 180s "$SIM" \
+  -i "$CASE_ROOT/$CASE/case.elf" \
+  "--flash=$BOOT" --ram-size=256MB \
+  --max-cycles=30000 --max-instr=4096 --no-squash --seed=1 \
+  --dump-commit-trace --log-begin=0 --log-end=30000 --no-diff

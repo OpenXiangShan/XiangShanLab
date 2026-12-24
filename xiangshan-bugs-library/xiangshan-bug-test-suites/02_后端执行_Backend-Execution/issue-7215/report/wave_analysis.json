@@ -1,0 +1,1016 @@
+{
+  "bug_consistency": {
+    "checks": [
+      {
+        "detail": "reproduced=true 且 is_rtl_bug=true，触发强制波形分析",
+        "evidence": [],
+        "id": "R1.C1",
+        "name": "reproduced_and_rtl_bug",
+        "run": "repro.bin-nodiff",
+        "status": "pass"
+      },
+      {
+        "detail": "目标 PC 0x80000044 来源：case/issue.json:failing_pc",
+        "evidence": [
+          "case/issue.json:failing_pc=0x80000044",
+          "issue/result text=0x80000058"
+        ],
+        "id": "R1.C2",
+        "name": "target_pc_resolved",
+        "run": "repro.bin-nodiff",
+        "status": "pass"
+      },
+      {
+        "detail": "反汇编 case/programs/disasm/repro.disasm: 80000044:\tf1009f83          \tlh\tt6,-240(ra)",
+        "evidence": [
+          "case/programs/disasm/repro.disasm"
+        ],
+        "id": "R1.C3",
+        "name": "target_pc_in_disasm",
+        "run": "repro.bin-nodiff",
+        "status": "pass"
+      },
+      {
+        "detail": "在 12 个波形事件中观察到目标 PC",
+        "evidence": [
+          "rob_commit@8424",
+          "rob_commit@8425",
+          "rob_commit@8426",
+          "rob_commit@8427",
+          "rob_commit@8428",
+          "rob_commit@8429",
+          "rob_commit@8430",
+          "rob_commit@8431"
+        ],
+        "id": "R1.C4",
+        "name": "target_pc_in_waveform",
+        "run": "repro.bin-nodiff",
+        "status": "pass"
+      },
+      {
+        "detail": "断言在 trap CSR 更新前中止仿真；未读取到 mcause/mepc 等 trap CSR 实际更新，故不声称 trap 值",
+        "evidence": [],
+        "id": "R1.C5",
+        "name": "trap_mepc_matches_target",
+        "run": "repro.bin-nodiff",
+        "status": "unknown"
+      },
+      {
+        "detail": "issue 所述断言文本/位置/端口 readPorts 4 被完整波形 8481 MemRegCache readPorts 4 addr=11 v=0 与 8480 subw readRegCache rcIdx=27 直接证实",
+        "evidence": [
+          "R1.W10",
+          "R1.W9"
+        ],
+        "id": "R1.C6",
+        "name": "reported_actual_matches_waveform",
+        "run": "repro.bin-nodiff",
+        "status": "pass"
+      },
+      {
+        "detail": "仿真实断言语义中止，未执行到 trap/UART 输出；波形无自检 UART 结果可核对",
+        "evidence": [],
+        "id": "R1.C7",
+        "name": "uart_matches_run_result",
+        "run": "repro.bin-nodiff",
+        "status": "unknown"
+      },
+      {
+        "detail": "reproduced=true 且 is_rtl_bug=true，触发强制波形分析",
+        "evidence": [],
+        "id": "R2.C1",
+        "name": "reproduced_and_rtl_bug",
+        "run": "repro.bin-nemu",
+        "status": "pass"
+      },
+      {
+        "detail": "目标 PC 0x80000044 来源：case/issue.json:failing_pc",
+        "evidence": [
+          "case/issue.json:failing_pc=0x80000044",
+          "issue/result text=0x80000058"
+        ],
+        "id": "R2.C2",
+        "name": "target_pc_resolved",
+        "run": "repro.bin-nemu",
+        "status": "pass"
+      },
+      {
+        "detail": "反汇编 case/programs/disasm/repro.disasm: 80000044:\tf1009f83          \tlh\tt6,-240(ra)",
+        "evidence": [
+          "case/programs/disasm/repro.disasm"
+        ],
+        "id": "R2.C3",
+        "name": "target_pc_in_disasm",
+        "run": "repro.bin-nemu",
+        "status": "pass"
+      },
+      {
+        "detail": "在 12 个波形事件中观察到目标 PC",
+        "evidence": [
+          "rob_commit@8424",
+          "rob_commit@8425",
+          "rob_commit@8426",
+          "rob_commit@8427",
+          "rob_commit@8428",
+          "rob_commit@8429",
+          "rob_commit@8430",
+          "rob_commit@8431"
+        ],
+        "id": "R2.C4",
+        "name": "target_pc_in_waveform",
+        "run": "repro.bin-nemu",
+        "status": "pass"
+      },
+      {
+        "detail": "断言在 trap CSR 更新前中止仿真；未读取到 mcause/mepc 等 trap CSR 实际更新，故不声称 trap 值",
+        "evidence": [],
+        "id": "R2.C5",
+        "name": "trap_mepc_matches_target",
+        "run": "repro.bin-nemu",
+        "status": "unknown"
+      },
+      {
+        "detail": "issue 所述断言文本/位置/端口 readPorts 4 被完整波形 8481 MemRegCache readPorts 4 addr=11 v=0 与 8480 subw readRegCache rcIdx=27 直接证实",
+        "evidence": [
+          "R2.W5",
+          "R2.W5"
+        ],
+        "id": "R2.C6",
+        "name": "reported_actual_matches_waveform",
+        "run": "repro.bin-nemu",
+        "status": "pass"
+      },
+      {
+        "detail": "仿真实断言语义中止，未执行到 trap/UART 输出；波形无自检 UART 结果可核对",
+        "evidence": [],
+        "id": "R2.C7",
+        "name": "uart_matches_run_result",
+        "run": "repro.bin-nemu",
+        "status": "unknown"
+      },
+      {
+        "detail": "reproduced=true 且 is_rtl_bug=true，触发强制波形分析",
+        "evidence": [],
+        "id": "R3.C1",
+        "name": "reproduced_and_rtl_bug",
+        "run": "control_valid_ram.bin-nodiff",
+        "status": "pass"
+      },
+      {
+        "detail": "目标 PC 0x80000044 来源：case/issue.json:failing_pc",
+        "evidence": [
+          "case/issue.json:failing_pc=0x80000044",
+          "issue/result text=0x80000058"
+        ],
+        "id": "R3.C2",
+        "name": "target_pc_resolved",
+        "run": "control_valid_ram.bin-nodiff",
+        "status": "pass"
+      },
+      {
+        "detail": "反汇编 case/programs/disasm/control_valid_ram.disasm: 80000044:\t10008093          \taddi\tra,ra,256",
+        "evidence": [
+          "case/programs/disasm/control_valid_ram.disasm"
+        ],
+        "id": "R3.C3",
+        "name": "target_pc_in_disasm",
+        "run": "control_valid_ram.bin-nodiff",
+        "status": "pass"
+      },
+      {
+        "detail": "自动目标 0x80000044 在对照程序中是 addi ra,ra,256；对照的 lh 位于 0x8000004c 并已在波形/日志中观察到，故不把 0x44 缺失当作矛盾",
+        "evidence": [],
+        "id": "R3.C4",
+        "name": "target_pc_in_waveform",
+        "run": "control_valid_ram.bin-nodiff",
+        "status": "unknown"
+      },
+      {
+        "detail": "对照程序走有效 RAM 路径正常 GOOD TRAP，未触发 loadAccessFault trap；未读取 trap CSR 更新",
+        "evidence": [],
+        "id": "R3.C5",
+        "name": "trap_mepc_matches_target",
+        "run": "control_valid_ram.bin-nodiff",
+        "status": "unknown"
+      },
+      {
+        "detail": "对照运行未出现 issue 所述断言，用于证明有效 MemRegCache 写读路径可完成；issue 实际行为仅在 repro 两个运行中核对",
+        "evidence": [],
+        "id": "R3.C6",
+        "name": "reported_actual_matches_waveform",
+        "run": "control_valid_ram.bin-nodiff",
+        "status": "unknown"
+      },
+      {
+        "detail": "对照日志有 HIT GOOD TRAP，但波形中无自检 UART 输出信号可做值比对",
+        "evidence": [],
+        "id": "R3.C7",
+        "name": "uart_matches_run_result",
+        "run": "control_valid_ram.bin-nodiff",
+        "status": "unknown"
+      },
+      {
+        "id": "R1.M1",
+        "name": "target_rob_identity_and_bits",
+        "run": "repro.bin-nodiff",
+        "status": "pass",
+        "detail": "ROB 21 valid 且 debug_pc=0x80000044、debug_instr=0xf1009f83，对应反汇编 lh t6,-240(ra)",
+        "evidence": [
+          "R1.W5",
+          "R1.W6",
+          "case/programs/disasm/repro.disasm"
+        ]
+      },
+      {
+        "id": "R1.M2",
+        "name": "load_address_and_cancel_timing",
+        "run": "repro.bin-nodiff",
+        "status": "pass",
+        "detail": "8426 LU2 ldin fire 接收 rob21 地址 0x2468ace；8429 ld2Cancel=1 且 io_ldout_valid=0，未提前返回有效 load 响应",
+        "evidence": [
+          "R1.W6"
+        ]
+      },
+      {
+        "id": "R1.M3",
+        "name": "fault_response_and_writeback",
+        "run": "repro.bin-nodiff",
+        "status": "pass",
+        "detail": "8478 LU2 ldout valid/rfWen=0/exceptionVec_5=1/pa=0x24689de；8479 ROB WB22 exceptionVec_5=1 且 exception/redirect/flushOut 均为 0",
+        "evidence": [
+          "R1.W7",
+          "R1.W8"
+        ]
+      },
+      {
+        "id": "R1.M4",
+        "name": "subw_readregcache_request_and_invalid_read",
+        "run": "repro.bin-nodiff",
+        "status": "pass",
+        "detail": "8480 rob21 needFlush=1 时 subw 发射，ds0=6 readRegCache rcIdx=27；8481 MemRegCache readPorts4 ren=1 addr=11，v 全 0 触发断言",
+        "evidence": [
+          "R1.W9",
+          "R1.W10"
+        ]
+      },
+      {
+        "id": "R1.M5",
+        "name": "cold_memregcache_no_write_whole_run",
+        "run": "repro.bin-nodiff",
+        "status": "pass",
+        "detail": "整次运行 MemRegCache 3 个写端口 wen 从未为 1，v_0..v_11 从未有任一位为 1；唯一一次 MemRegCache 读为 8481 port4 addr11",
+        "evidence": [
+          "R1.W10"
+        ]
+      },
+      {
+        "id": "R1.M6",
+        "name": "causal_rtl_source_mapping",
+        "run": "repro.bin-nodiff",
+        "status": "pass",
+        "detail": "DataPath.scala:451 r.ren 未门控 + LoadUnit.scala:1836 异常抑制 rfWen + RegCacheTagTable.scala:81 取消写 + RegCache.scala:64-66 寄存读 + RegCacheDataModule.scala:63-64 断言，与波形逐拍一致",
+        "evidence": [
+          "R1.W11"
+        ]
+      },
+      {
+        "id": "R2.M1",
+        "name": "difftest_run_same_assertion_mechanism",
+        "run": "repro.bin-nemu",
+        "status": "pass",
+        "detail": "--diff ready-nemu.so 运行同样在 8480/8481 出现 rob22 subw readRegCache rcIdx27 读冷 MemRegCache addr11 并断言，整次运行无 MemRegCache 写",
+        "evidence": [
+          "R2.W5"
+        ]
+      },
+      {
+        "id": "R3.M1",
+        "name": "control_valid_ram_memregcache_write_read",
+        "run": "control_valid_ram.bin-nodiff",
+        "status": "pass",
+        "detail": "对照 lh PC 0x8000004c 访问 0x80010100；8482 MemRegCache 写 entry0，8484 readPorts12 读 entry0（v0=1），8495 commit 0x80000058 并 HIT GOOD TRAP",
+        "evidence": [
+          "R3.W5"
+        ]
+      },
+      {
+        "id": "R3.M2",
+        "name": "control_target_pc_shift_explained",
+        "run": "control_valid_ram.bin-nodiff",
+        "status": "pass",
+        "detail": "对照在 payload 增加 addi ra,ra,256（位于 0x44）使 lh 移至 0x4c；目标 PC 0x80000044 在对照反汇编中对应 addi 而非 lh，已核对非矛盾",
+        "evidence": [
+          "case/programs/disasm/control_valid_ram.disasm",
+          "R3.W5"
+        ]
+      }
+    ],
+    "confidence": "high",
+    "contradictions": [],
+    "unverified": [
+      "repro.bin-nodiff R1.C5: 断言在 loadAccessFault trap CSR（mcause/mepc/mtval）更新前中止仿真，未观察到 trap 写回后的架构状态",
+      "repro.bin-nodiff R1.C7: 断言中止后未执行到 trap/UART 输出，无自检 UART 结果可核对",
+      "repro.bin-nemu R2.C5: --diff 运行同样在 trap CSR 更新前断言中止，未观察到 trap CSR 更新",
+      "repro.bin-nemu R2.C7: 断言中止后未执行到 trap/UART 输出",
+      "control_valid_ram.bin-nodiff R3.C4: 自动目标 PC 0x80000044 在对照程序中为 addi 而非 lh；对照 lh 位于 0x8000004c 且已观察到，0x44 缺失不构成矛盾",
+      "control_valid_ram.bin-nodiff R3.C5: 对照为有效 RAM 正常 GOOD TRAP，未触发 loadAccessFault trap，未读取 trap CSR 更新",
+      "control_valid_ram.bin-nodiff R3.C6: 对照不回放 issue 断言，仅用于验证有效 MemRegCache 写读路径",
+      "control_valid_ram.bin-nodiff R3.C7: 对照日志有 HIT GOOD TRAP，但未在波形中读出对应自检 UART 信号值",
+      "前端取指/预测与完整逐级 valid-ready bubble 表：本次为断言类微架构复现，重点核对 ROB/Issue/LoadUnit/RegCache 因果链；自动窗口仅保留有限 PC/CSR/UART 信号，未逐拍统计全流水线 bubbles"
+    ],
+    "verdict": "consistent"
+  },
+  "clock": "TOP.clock",
+  "covered": {
+    "programs": [
+      "repro.bin",
+      "control_valid_ram.bin"
+    ],
+    "signals": [
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+      "TOP.SimTop.difftest_uart_out_ch[7:0]",
+      "TOP.SimTop.difftest_uart_out_valid",
+      "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+      "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+      "TOP.SimTop.endpoint.csr.io_valid",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+      "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]",
+      "TOP.clock",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.io_fromIntIQ_1_0_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.io_fromIntIQ_1_0_ready",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.fromIQFire_1_0",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.io_fromIntIQ_1_0_bits_common_robIdx_value",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.io_fromIntIQ_1_0_bits_common_fuType",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.io_fromIntIQ_1_0_bits_common_fuOpType",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.io_fromIntIQ_1_0_bits_rcIdx_0",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.io_fromIntIQ_1_0_bits_common_dataSources_0_value",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.io_toIntExu_1_0_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.io_toIntExu_1_0_ready",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.io_toIntExu_1_0_bits_robIdx_value",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.io_ldCancel_0_ld2Cancel",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.io_ldCancel_1_ld2Cancel",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.io_ldCancel_2_ld2Cancel",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.regCache.io_readPorts_4_ren",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.regCache.io_readPorts_4_addr",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.regCache.MemRegCache.io_readPorts_4_ren",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.regCache.MemRegCache.io_readPorts_4_addr",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.regCache.MemRegCache.io_readPorts_4_data",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.io_ldin_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.io_ldin_ready",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.io_ldin_bits_uop_robIdx_value",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.io_ldin_bits_uop_pc",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.io_ldin_bits_src_0",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.io_ldout_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.io_ldout_bits_uop_robIdx_value",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.io_ldout_bits_uop_rfWen",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.io_ldout_bits_data",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.io_ldout_bits_debug_paddr",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.io_ldout_bits_uop_exceptionVec_5",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.robEntries_21_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.robEntries_21_debug_pc",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.robEntries_21_debug_instr",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.robEntries_21_needFlush",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.robEntries_22_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.robEntries_22_debug_pc",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.robEntries_22_debug_instr",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_writeback_22_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_writeback_22_bits_robIdx_value",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_writeback_22_bits_exceptionVec_5",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_exception_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_redirect_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_flushOut_valid",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_flushOut_bits_robIdx_value",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_flushOut_bits_level",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.regCache.MemRegCache.v_0",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.regCache.MemRegCache.v_1",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.regCache.MemRegCache.v_2",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.regCache.MemRegCache.v_3",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.regCache.MemRegCache.v_4",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.regCache.MemRegCache.v_5",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.regCache.MemRegCache.v_6",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.regCache.MemRegCache.v_7",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.regCache.MemRegCache.v_8",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.regCache.MemRegCache.v_9",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.regCache.MemRegCache.v_10",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.regCache.MemRegCache.v_11",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.regCache.MemRegCache.io_writePorts_0_wen",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.regCache.MemRegCache.io_writePorts_0_addr",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.regCache.MemRegCache.io_writePorts_0_data",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.regCache.MemRegCache.io_writePorts_1_wen",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.regCache.MemRegCache.io_writePorts_1_addr",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.regCache.MemRegCache.io_writePorts_1_data",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.regCache.MemRegCache.io_writePorts_2_wen",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.regCache.MemRegCache.io_writePorts_2_addr",
+      "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.regCache.MemRegCache.io_writePorts_2_data"
+    ],
+    "time_windows": [
+      {
+        "end_cycle": 8481,
+        "end_time": 16962,
+        "run": "repro.bin-nodiff",
+        "start_cycle": 8274,
+        "start_time": 16548
+      },
+      {
+        "end_cycle": 8481,
+        "end_time": 16962,
+        "run": "repro.bin-nemu",
+        "start_cycle": 8274,
+        "start_time": 16548
+      },
+      {
+        "end_cycle": 8498,
+        "end_time": 16996,
+        "run": "control_valid_ram.bin-nodiff",
+        "start_cycle": 7998,
+        "start_time": 15996
+      }
+    ]
+  },
+  "disasm": "case/programs/disasm/repro.disasm",
+  "findings": [
+    {
+      "id": "R1.W5",
+      "run": "repro.bin-nodiff",
+      "confidence": "high",
+      "claim": "ROB 21 承载目标 lh（PC 0x80000044，指令位 0xf1009f83），后续压缩指令对（mul/subw）共享 ROB 22，ROB 22 的 debug_pc 为 0x80000048",
+      "evidence": [
+        {
+          "cycle": 8423,
+          "time": 16846,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.robEntries_21_debug_pc",
+          "value": "0x80000044",
+          "detail": "robEntries_21_valid=1, debug_instr=0xf1009f83"
+        },
+        {
+          "cycle": 8423,
+          "time": 16846,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.robEntries_22_debug_pc",
+          "value": "0x80000048",
+          "detail": "robEntries_22_valid=1, debug_instr=0x20f8f33；CompressUnit 合并连续可压缩指令"
+        }
+      ]
+    },
+    {
+      "id": "R1.W6",
+      "run": "repro.bin-nodiff",
+      "confidence": "high",
+      "claim": "目标 lh 在 cycle 8426 以 rob21/pc 0x80000044、地址 0x2468ace 被 LoadUnit_2 接收；cycle 8429 ld2Cancel=1 时 io_ldout_valid=0（无有效写回，仅残留载荷）",
+      "evidence": [
+        {
+          "cycle": 8426,
+          "time": 16852,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.io_ldin_valid",
+          "value": "1",
+          "detail": "io_ldin_ready=1, rob=21, pc=0x80000044, src0=0x2468ace"
+        },
+        {
+          "cycle": 8429,
+          "time": 16858,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.io_ldCancel_2_ld2Cancel",
+          "value": "1",
+          "detail": "base io_ldCancel=001；等待尚未返回的 load 的消费者被 ld2 cancel"
+        },
+        {
+          "cycle": 8429,
+          "time": 16858,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.io_ldout_valid",
+          "value": "0",
+          "detail": "残留 data=0x2aca/pa=0x24689de 但 valid=0，非有效写回"
+        }
+      ]
+    },
+    {
+      "id": "R1.W7",
+      "run": "repro.bin-nodiff",
+      "confidence": "high",
+      "claim": "mul（ROB 22 首条压缩指令）于 8428 发射，load 被取消后于 8477 重发；load 的 faulting 响应直到 8478 才以有效 ldout 返回，rfWen=0 且 exceptionVec_5=1，地址 0x24689de",
+      "evidence": [
+        {
+          "cycle": 8428,
+          "time": 16856,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.io_fromIntIQ_1_0_bits_common_fuType",
+          "value": "128",
+          "detail": "op=0（mul），rob=22, pd=15, rcIdx=16,16, dataSources=1,0, loadDependency=0,0,1"
+        },
+        {
+          "cycle": 8429,
+          "time": 16858,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.io_toIntExu_1_0_valid",
+          "value": "1",
+          "detail": "bypass/EXU 侧 mul 因 ld2 cancel 不形成有效提交消费"
+        },
+        {
+          "cycle": 8477,
+          "time": 16954,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.fromIQFire_1_0",
+          "value": "1",
+          "detail": "rob=22, ft=128, op=0, pd=15, rcIdx=18,16 重发"
+        },
+        {
+          "cycle": 8478,
+          "time": 16956,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.io_ldout_valid",
+          "value": "1",
+          "detail": "rob=21, rfWen=0, pd=14, data=0x0, pa=0x24689de, exceptionVec_5=1"
+        }
+      ]
+    },
+    {
+      "id": "R1.W8",
+      "run": "repro.bin-nodiff",
+      "confidence": "high",
+      "claim": "cycle 8479 ROB 写回 rob21 携带 exceptionVec_5=1，但 io_exception_valid、io_redirect_valid、io_flushOut_valid 均为 0；异常/刷新尚未向 CSR/前端传播",
+      "evidence": [
+        {
+          "cycle": 8479,
+          "time": 16958,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_writeback_22_valid",
+          "value": "1",
+          "detail": "writeback rob=21, pd=14, exceptionVec_5=1, flushPipe=0, replay=0"
+        },
+        {
+          "cycle": 8479,
+          "time": 16958,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_exception_valid",
+          "value": "0",
+          "detail": "同一周期 io_redirect_valid=0, io_flushOut_valid=0, flushOut robIdx=0/level=0"
+        }
+      ]
+    },
+    {
+      "id": "R1.W9",
+      "run": "repro.bin-nodiff",
+      "confidence": "high",
+      "claim": "cycle 8480 rob21 needFlush 置 1，同时 ROB 22 的 subw（op=18）在 rob21 needFlush 已置位但 flush 尚未传播时发射，dataSources[0]=6（readRegCache）、rcIdx=27；wrapper 读使能 ren=1 地址 27",
+      "evidence": [
+        {
+          "cycle": 8480,
+          "time": 16960,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.robEntries_21_needFlush",
+          "value": "1",
+          "detail": "needFlush 起效；io_exception_valid/io_redirect_valid/io_flushOut_valid 仍为 0"
+        },
+        {
+          "cycle": 8480,
+          "time": 16960,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.io_fromIntIQ_1_0_bits_common_dataSources_0_value",
+          "value": "6",
+          "detail": "op=18（subw）, rob=22, pd=16, rcIdx0=27, rcIdx1=16, ds0=6 即 DataSource.regcache"
+        },
+        {
+          "cycle": 8480,
+          "time": 16960,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.regCache.io_readPorts_4_ren",
+          "value": "1",
+          "detail": "addr=27；DataSource.scala:33 regcache=b0110，RegCache.scala:66 以 addr bit4 选择 MemRegCache，低 4 位 27&15=11"
+        }
+      ]
+    },
+    {
+      "id": "R1.W10",
+      "run": "repro.bin-nodiff",
+      "confidence": "high",
+      "claim": "cycle 8481 该请求到达 MemRegCache readPorts 4 的 entry 11，v_0..v_11 全为 0，命中 RegCacheDataModule.scala:64 断言并中止；整次运行从未对 MemRegCache 写入（3 个写端口事件为 0）",
+      "evidence": [
+        {
+          "cycle": 8481,
+          "time": 16962,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.regCache.MemRegCache.io_readPorts_4_ren",
+          "value": "1",
+          "detail": "addr=11, data=0x209b4f0e7877db32, v_0..v_11=000000000000"
+        },
+        {
+          "cycle": 8481,
+          "time": 16962,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.regCache.MemRegCache.io_writePorts_0_wen",
+          "value": "0",
+          "detail": "整次运行 MemRegCache 写端口 wen 从未为 1；v 从未有任一位为 1"
+        },
+        {
+          "cycle": 8481,
+          "time": 16962,
+          "signal": "run/runs/repro.bin-nodiff/emu.log",
+          "value": "Assertion failed: MemRegCache readPorts 4 read a invalid entry",
+          "detail": "RegCacheDataModule_1.sv:509 assert__assert_4，与波形 port4/entry 11/v=0 一致"
+        }
+      ]
+    },
+    {
+      "id": "R1.W11",
+      "run": "repro.bin-nodiff",
+      "confidence": "high",
+      "claim": "因果链得到波形与 RTL 源对应：faulting load 抑制 rfWen 且取消 RC wakeup 写，冷 MemRegCache 表项始终无效；DataPath.scala:451 的 r.ren 未受 fire/ldCancel/flush 门控，触发无效表项读断言",
+      "evidence": [
+        {
+          "cycle": 8480,
+          "time": 16960,
+          "signal": "src/main/scala/xiangshan/mem/pipeline/LoadUnit.scala:1836",
+          "value": "s3_rfWen && !exceptionVec.orR",
+          "detail": "exceptionVec_5=1 导致 io.ldout.bits.uop.rfWen=0"
+        },
+        {
+          "cycle": 8480,
+          "time": 16960,
+          "signal": "src/main/scala/xiangshan/backend/regcache/RegCacheTagTable.scala:81",
+          "value": "wen := wakeup.valid && rfWen && !LoadShouldCancel(...)",
+          "detail": "faulting/cancelled load 不产生 MemRegCache 写"
+        },
+        {
+          "cycle": 8480,
+          "time": 16960,
+          "signal": "src/main/scala/xiangshan/backend/datapath/DataPath.scala:451",
+          "value": "r.ren := issue.valid && dataSources(idx).readRegCache",
+          "detail": "未用 s0.fire/!s1_flush/!s0_ldCancel 门控；s1_valid 在 622-626 行另有门控"
+        },
+        {
+          "cycle": 8481,
+          "time": 16962,
+          "signal": "src/main/scala/xiangshan/backend/regcache/RegCacheDataModule.scala:63-64",
+          "value": "when(r.ren) assert(v(r.addr), \"MemRegCache readPorts i read a invalid entry\")",
+          "detail": "8480 请求经 RegCache.scala:64-66 寄存后于 8481 到 MemRegCache"
+        }
+      ]
+    },
+    {
+      "id": "R2.W5",
+      "run": "repro.bin-nemu",
+      "confidence": "high",
+      "claim": "启用 NEMU difftest 的运行观察到与 --no-diff 相同的断言与端口/无效表项特征：8480 subw readRegCache rcIdx27，8481 MemRegCache readPorts4 addr11 v=0，整次运行无 MemRegCache 写入",
+      "evidence": [
+        {
+          "cycle": 8480,
+          "time": 16960,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.regCache.io_readPorts_4_ren",
+          "value": "1",
+          "detail": "addr=27，rob22 subw ds0=6"
+        },
+        {
+          "cycle": 8481,
+          "time": 16962,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.regCache.MemRegCache.io_readPorts_4_ren",
+          "value": "1",
+          "detail": "addr=11，v=000000000000；整次运行 MemRegCache 无写事件"
+        },
+        {
+          "cycle": 8481,
+          "time": 16962,
+          "signal": "run/runs/repro.bin-nemu/emu.log",
+          "value": "Assertion failed: MemRegCache readPorts 4 read a invalid entry",
+          "detail": "Difftest enabled；同样 RegCacheDataModule.scala:64 / assert__assert_4"
+        }
+      ]
+    },
+    {
+      "id": "R3.W5",
+      "run": "control_valid_ram.bin-nodiff",
+      "confidence": "high",
+      "claim": "对照程序的 lh 位于 0x8000004c（非自动目标 0x80000044；0x44 在对照中是 addi ra,ra,256），访问有效 RAM 0x80010100；8482 MemRegCache 写 entry 0，8484 readPorts12 读 entry 0 且 v 有效，最终 8495 commit 0x80000058 并 GOOD TRAP",
+      "evidence": [
+        {
+          "cycle": 8428,
+          "time": 16856,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner_LoadUnit_2.io_ldin_valid",
+          "value": "1",
+          "detail": "rob=21, pc=0x8000004c, src0=0x80010100, pd=16"
+        },
+        {
+          "cycle": 8482,
+          "time": 16964,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.regCache.MemRegCache.io_writePorts_0_wen",
+          "value": "1",
+          "detail": "addr=0, data=0x0；v_0 在后续周期为 1"
+        },
+        {
+          "cycle": 8484,
+          "time": 16968,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_dataPath.regCache.MemRegCache.io_readPorts_12_ren",
+          "value": "1",
+          "detail": "addr=0, v=100000000000，未触发断言"
+        },
+        {
+          "cycle": 8483,
+          "time": 16966,
+          "signal": "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc",
+          "value": "0x8000004c",
+          "detail": "随后 8495 T16990 commit 0x80000058；日志 HIT GOOD TRAP at pc=0x80000058"
+        }
+      ]
+    }
+  ],
+  "full_waveforms": [
+    {
+      "bytes": 1656359169,
+      "complete": true,
+      "delivery_included": false,
+      "emu_sha256": "0477f631b6aa80601c7fd4b0c7eea3ea909013a70a3a311976e4f42dc653b05c",
+      "format": "vcd",
+      "path": "run/wave_full/repro.bin-nodiff.vcd",
+      "program": "repro.bin",
+      "purged": true,
+      "run": "repro.bin-nodiff",
+      "sha256": "a68b6f5da2c2fb6b09ddbd1b91d3111de0dc6294537dddb49900f071b2cfceaf",
+      "source_run": "run/runs/repro.bin-nodiff/emu.log",
+      "purged_at": "2026-12-23T10:38:41+08:00",
+      "purge_reason": "analysis and manual wave reports complete; full VCD retained only as metadata"
+    },
+    {
+      "bytes": 1656352356,
+      "complete": true,
+      "delivery_included": false,
+      "emu_sha256": "0477f631b6aa80601c7fd4b0c7eea3ea909013a70a3a311976e4f42dc653b05c",
+      "format": "vcd",
+      "path": "run/wave_full/repro.bin-nemu.vcd",
+      "program": "repro.bin",
+      "purged": true,
+      "run": "repro.bin-nemu",
+      "sha256": "59efceb96f6990b21ee89c17fef79636c8ae46187d3754c022c2725fdd71a6e0",
+      "source_run": "run/runs/repro.bin-nemu/emu.log",
+      "purged_at": "2026-12-23T10:38:41+08:00",
+      "purge_reason": "analysis and manual wave reports complete; full VCD retained only as metadata"
+    },
+    {
+      "bytes": 1660618466,
+      "complete": true,
+      "delivery_included": false,
+      "emu_sha256": "0477f631b6aa80601c7fd4b0c7eea3ea909013a70a3a311976e4f42dc653b05c",
+      "format": "vcd",
+      "path": "run/wave_full/control_valid_ram.bin-nodiff.vcd",
+      "program": "control_valid_ram.bin",
+      "purged": true,
+      "run": "control_valid_ram.bin-nodiff",
+      "sha256": "613b44a9d7d1af719b8fdf87ccd5c3a4aa5a7d12cbe0d5c114f6d477ab6fbb2f",
+      "source_run": "run/runs/control_valid_ram.bin-nodiff/emu.log",
+      "purged_at": "2026-12-23T10:38:41+08:00",
+      "purge_reason": "analysis and manual wave reports complete; full VCD retained only as metadata"
+    }
+  ],
+  "generated_at": "2026-12-23T10:33:37+08:00",
+  "issue_id": 7215,
+  "not_covered": [
+    "已分析所选 3 个 run 的完整波形（run/wave_full/）；repro 两个运行均因 Verilator 断言在 cycle 8481/T16962 中止，T16963 之后无波形",
+    "repro 运行在 trap CSR 更新和 trap_handler 执行前中止，未验证 mcause/mepc/tval 与 UART GOODTRAP",
+    "自动派生窗口仅含有限 PC/CSR/UART 信号；深度因果链信号由 wavekit 直接查询完整波形得到，详见 findings 与报告",
+    "control_valid_ram 的 lh 因程序插入指令位于 PC 0x8000004c；自动目标 PC 0x80000044 在该对照中为 addi，不能作为对照目标 PC 命中"
+  ],
+  "notes": [
+    "经核对的 issue 原始断言文本/位置与波形证据一致：RegCacheDataModule.scala:64，MemRegCache readPorts 4，8481/T16962 读取 addr=11 且 v=0。",
+    "关键修正：8429/T16858 io_ldout_valid=0，LD 取消时并无有效 load 响应；真正的 loadAccessFault 响应在 8478/T16956（valid=1, rfWen=0, exceptionVec_5=1）。",
+    "Control 程序仅将 lh 基址改为有效 RAM 0x80010100，并在 payload 增加地址构造指令，故其 payload_start 为 0x8000004c；用于对照有效 MemRegCache 写读及 GOOD TRAP。"
+  ],
+  "programs": [
+    "repro.bin",
+    "control_valid_ram.bin"
+  ],
+  "run_targets": [
+    {
+      "run": "repro.bin-nodiff",
+      "target_pc": "0x80000044"
+    },
+    {
+      "run": "repro.bin-nemu",
+      "target_pc": "0x80000044"
+    },
+    {
+      "run": "control_valid_ram.bin-nodiff",
+      "target_pc": "0x80000044"
+    }
+  ],
+  "sampling_edge": "posedge",
+  "schema_version": 2,
+  "source_runs": [
+    "run/runs/repro.bin-nodiff/emu.log",
+    "run/runs/repro.bin-nemu/emu.log",
+    "run/runs/control_valid_ram.bin-nodiff/emu.log"
+  ],
+  "status": "pass",
+  "target_candidates": [
+    {
+      "source": "case/issue.json:failing_pc",
+      "value": "0x80000044"
+    },
+    {
+      "source": "issue/result text",
+      "value": "0x80000058"
+    }
+  ],
+  "target_instruction": "lh\tt6,-240(ra)",
+  "target_pc": "0x80000044",
+  "tool": {
+    "name": "wavekit",
+    "version": "0.8.3"
+  },
+  "wave_policy_version": 1,
+  "window_waveforms": [
+    {
+      "bytes": 17048,
+      "derived": true,
+      "format": "vcd",
+      "notes": "selected-signal window derived from full waveform using wavekit; not a binary truncation of the full file",
+      "path": "run/wave/repro.bin-nodiff_window.vcd",
+      "run": "repro.bin-nodiff",
+      "sha256": "8f948fea9e7ae4ac8c84ce1f338182ccfac22e0ef494843646d39b66f8f2285a",
+      "signals": [
+        "TOP.clock",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+        "TOP.SimTop.difftest_uart_out_ch[7:0]",
+        "TOP.SimTop.difftest_uart_out_valid",
+        "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_valid",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]"
+      ],
+      "source_full": "run/wave_full/repro.bin-nodiff.vcd",
+      "source_full_sha256": "a68b6f5da2c2fb6b09ddbd1b91d3111de0dc6294537dddb49900f071b2cfceaf",
+      "source_run": "run/runs/repro.bin-nodiff/emu.log",
+      "window": {
+        "end_cycle": 8481,
+        "end_time": 16962,
+        "start_cycle": 8274,
+        "start_time": 16548
+      }
+    },
+    {
+      "bytes": 17046,
+      "derived": true,
+      "format": "vcd",
+      "notes": "selected-signal window derived from full waveform using wavekit; not a binary truncation of the full file",
+      "path": "run/wave/repro.bin-nemu_window.vcd",
+      "run": "repro.bin-nemu",
+      "sha256": "d1e9a32553857ff6b11f3becdb4cf86afcb733c02d6397c90c803817514fcd41",
+      "signals": [
+        "TOP.clock",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+        "TOP.SimTop.difftest_uart_out_ch[7:0]",
+        "TOP.SimTop.difftest_uart_out_valid",
+        "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_valid",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]"
+      ],
+      "source_full": "run/wave_full/repro.bin-nemu.vcd",
+      "source_full_sha256": "59efceb96f6990b21ee89c17fef79636c8ae46187d3754c022c2725fdd71a6e0",
+      "source_run": "run/runs/repro.bin-nemu/emu.log",
+      "window": {
+        "end_cycle": 8481,
+        "end_time": 16962,
+        "start_cycle": 8274,
+        "start_time": 16548
+      }
+    },
+    {
+      "bytes": 24823,
+      "derived": true,
+      "format": "vcd",
+      "notes": "selected-signal window derived from full waveform using wavekit; not a binary truncation of the full file",
+      "path": "run/wave/control_valid_ram.bin-nodiff_window.vcd",
+      "run": "control_valid_ram.bin-nodiff",
+      "sha256": "0ad3f203bad3b1eee68c5ca562c3f3dabe61bf22ca3dded38aa019cb798f4121",
+      "signals": [
+        "TOP.clock",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_0_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_1_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_2_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_3_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_4_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_5_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_6_debug_pc[49:0]",
+        "TOP.SimTop.cpu.l_soc.core_with_l2.core.backend.inner_ctrlBlock.rob.io_commits_info_7_debug_pc[49:0]",
+        "TOP.SimTop.difftest_uart_out_ch[7:0]",
+        "TOP.SimTop.difftest_uart_out_valid",
+        "TOP.SimTop.endpoint.csr.io_bits_mcause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_mtvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_privilegeMode[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_satp[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_scause[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sepc[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_sstatus[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stval[63:0]",
+        "TOP.SimTop.endpoint.csr.io_bits_stvec[63:0]",
+        "TOP.SimTop.endpoint.csr.io_valid",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hedeleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hgatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hideleg[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_hstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_htval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtinst[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_mtval2[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_virtMode[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsatp[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vscause[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsepc[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsscratch[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vsstatus[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstval[63:0]",
+        "TOP.SimTop.endpoint.hcsr.io_bits_vstvec[63:0]"
+      ],
+      "source_full": "run/wave_full/control_valid_ram.bin-nodiff.vcd",
+      "source_full_sha256": "613b44a9d7d1af719b8fdf87ccd5c3a4aa5a7d12cbe0d5c114f6d477ab6fbb2f",
+      "source_run": "run/runs/control_valid_ram.bin-nodiff/emu.log",
+      "window": {
+        "end_cycle": 8498,
+        "end_time": 16996,
+        "start_cycle": 7998,
+        "start_time": 15996
+      }
+    }
+  ]
+}

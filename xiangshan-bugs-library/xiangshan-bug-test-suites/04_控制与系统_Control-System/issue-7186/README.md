@@ -25,28 +25,24 @@
 
 ```bash
 sha256sum -c SHA256SUMS
-CHECKER="${XS_REPRO_TOOL:-}"
-dir="$PWD"
-while [ -z "$CHECKER" ] && [ "$dir" != "/" ]; do
-  [ ! -f "$dir/tool/build_delivery_package.py" ] || CHECKER="$dir/tool/build_delivery_package.py"
-  dir="$(dirname "$dir")"
-done
-[ -n "$CHECKER" ] || CHECKER="$HOME/.codex/skills/xs-repro/scripts/build_delivery_package.py"
-test -f "$CHECKER" || { echo "build_delivery_package.py not found" >&2; exit 1; }
-python3 "$CHECKER" --check .
+python3 <xs-repro-skill-dir>/scripts/build_delivery_package.py --check .
+python3 <xs-repro-skill-dir>/scripts/finalize_repro.py --check .
 ```
 
-期望结果：`SHA256SUMS` 全部 `OK`，`build_delivery_package.py --check .` 输出 `errors: 0` 且 `result: PASS`。
+期望结果：`SHA256SUMS` 全部 `OK`，两个校验脚本退出码均为 `0`；`validation/reproduce.json` 记录 `/dev/shm` 隔离复跑结果。
 
 ## 快速复跑
 
-在包根目录执行（运行约 158 秒）：
+在包根目录执行（需要约 3.7 GB 空间生成完整波形，运行约 158 秒）：
 
 ```bash
+mkdir -p run/wave_full
 artifacts/emulator/emu-3c75c53c90d86bcff671db46bfe981d3d2845c6f \
   -i case/programs/bin/repro_traptval.bin \
   --no-diff \
-  -C 30000
+  -C 30000 \
+  --dump-wave-full \
+  --wave-path=run/wave_full/repro_traptval.bin-selfcheck.vcd
 ```
 
 期望输出签名（UART，`emu.log` 前几行）：
@@ -57,7 +53,11 @@ RESULT:  c1=000000000000000C,CAFEBABE00002000,CAFEBABE00002000 c2=00000000000000
 
 终态应为 `HIT GOOD TRAP at pc = 0x800003dc`、退出码 `0`、`instrCnt=2920`、`cycleCnt=25178`、`IPC=0.115974`。注意：打包 EMU 的 AM trap 退出路径在 `a0=3` 时仍会打印 `HIT GOOD TRAP`，因此判定必须以 UART `RESULT` 行为主，不能以 `HIT BAD TRAP` 判断。超时上限为 `1800s`，周期上限参数为 `-C 30000`。
 
-快速复跑命令不生成完整波形；完整波形历史记录（约 3.7 GB）与清理元数据见下文“波形分析”章节。
+复跑结束后如不需要保留完整波形，执行：
+
+```bash
+python3 <xs-repro-skill-dir>/scripts/purge_full_waves.py --require-run-report --verify-sha256 .
+```
 
 ## 证据与判定
 

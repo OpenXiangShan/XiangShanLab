@@ -1,0 +1,350 @@
+{
+  "ai_triage": {
+    "alternate_explanation": "已排除程序/环境误报：M-mode 中 pmpcfg0=0x1f 开放全部物理地址，satp 激活 Sv39 且页表映射覆盖代码页与别名页，mepc 跳转前明确设置 SPP=S；mcause=9 而非 12 且 mepc=0x40001000 是别名页 ecall 指令地址，mtval=0 不影响该判定。维护者评论确认 bug 并给出修复提交 #6235。",
+    "confidence": 0.98,
+    "evidence_lines": [
+      "run/runs/repro-selfcheck/emu.log L4: Core  0's Commit SHA is: ab5c6ce363, dirty: 0",
+      "run/runs/repro-selfcheck/emu.log L7: RESULT: BUG_REPRODUCED mcause=0000000000000009 mepc=0000000040001000 mtval=0000000000000000",
+      "run/runs/repro-selfcheck/emu.log L31858: Core 0: HIT GOOD TRAP at pc = 0x800002a0",
+      "run/runs/repro-selfcheck/emu.log L31859: Core-0 instrCnt = 1,071, cycleCnt = 13,096, IPC = 0.081781",
+      "RTL ab5c6ce: src/main/scala/xiangshan/frontend/ftq/Ftq.scala:88,129,259; comments.md: fixed in #6235"
+    ],
+    "issue_expected": "Ftq 应把后端 redirect 携带的取指异常关联到新 FTQ 条目并在取指/翻译前报出；Sv39 下 S-mode jr 到非规范 VA 0x0000010040001000 应触发 instruction page fault（mcause=12, mepc/mtval=0x0000010040001000），而不是取指执行别名地址。",
+    "issue_validity": "valid",
+    "model": "selfcheck",
+    "observed": "在 ab5c6ce 精确匹配 EMU 上程序输出 RESULT: BUG_REPRODUCED mcause=0000000000000009 mepc=0000000040001000 mtval=0000000000000000，随后 HIT GOOD TRAP at pc=0x800002a0（instrCnt=1071, cycleCnt=13096）；mcause=9 表示别名页 VA 0x40001000 的 ecall 被实际执行。",
+    "program": "repro.bin",
+    "reason": "与 issue 描述及 RTL 根因一致：ifuWbPtr 未被更新使 backendExceptionPtr 恒 0，后端 redirect 的 IPF 未标记到 newFtqIdx 且 isBackendException 不生效，非规范跳转目标被别名到低 39 位地址执行。",
+    "run_model": "selfcheck",
+    "semantic_verdict": "matches_issue",
+    "status": "ok",
+    "verdict": "matches_issue"
+  },
+  "case": "case",
+  "commit": "ab5c6ce36326ff5a915808865f1fc52b5730cc94",
+  "commit_evidence": {
+    "reason": "Issue Environment 给出 kunminghu-v3 commit ab5c6ce36326ff5a915808865f1fc52b5730cc94",
+    "sha": "ab5c6ce36326ff5a915808865f1fc52b5730cc94",
+    "source": "description.md"
+  },
+  "constructed": {
+    "sources": [
+      "case/programs/src/repro.s",
+      "case/programs/src/repro.ld",
+      "case/programs/src/build.sh"
+    ],
+    "warnings": [
+      "Issue #5654 原始材料没有提供任何运行程序、附件或源代码；本程序是审计期间根据 RTL 缺陷机制独立构造的最小自检复现程序。",
+      "程序自带架构期望判定：按 RISC-V Sv39，非规范跳转目标必须触发指令页异常（mcause=12, mepc/mtval=0x0000010040001000）并打印 RESULT: PASS；缺陷 RTL 执行低 39 位别名后在 0x40001000 的 ecall 处陷入，打印 RESULT: BUG_REPRODUCED 及实际 mcause/mepc/mtval（ab5c6ce 实测 mcause=9, mepc=0x40001000, mtval=0）。",
+      "case/programs/{bin,elf,disasm} 均由 case/programs/src/repro.s 经 build.sh 在隔离临时目录重建，与保留产物逐字节一致；无原始 ELF/BIN 可比对。"
+    ]
+  },
+  "deliver": true,
+  "deterministic_evidence": "selfcheck_uart_bug_reproduced: run/runs/repro-selfcheck/emu.log L7 = RESULT: BUG_REPRODUCED mcause=0000000000000009 mepc=0000000040001000 mtval=0000000000000000; outcome=good_trap at pc=0x800002a0, instrCnt=1071, cycleCnt=13096, IPC=0.081781; selfcheck regex ^RESULT: BUG_REPRODUCED matched and ^RESULT: PASS absent.",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "build_log": "artifacts/emulator/build.log",
+    "build_status": "done",
+    "chiseldb": "1",
+    "commit_verified": true,
+    "config": "DefaultConfig",
+    "config_match": true,
+    "config_verified": true,
+    "cores": "1",
+    "difftest": "1",
+    "dirty": false,
+    "embedded_commit": "ab5c6ce363",
+    "log_config": "DefaultConfig",
+    "log_cores": "1",
+    "log_has_rc0": true,
+    "log_path": "artifacts/emulator/build.log",
+    "marker_status": "matched",
+    "note": "隔离临时构建的 trace-enabled DefaultConfig/1-core static EMU；内嵌 Commit SHA is: ab5c6ce363, dirty: 0；build.log 以 === worktree_head ab5c6ce... 和 === build_exit=0 结束。",
+    "observed_commit": "ab5c6ce363",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-ab5c6ce36326ff5a915808865f1fc52b5730cc94-DefaultConfig",
+    "required_commit": "ab5c6ce36326ff5a915808865f1fc52b5730cc94",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "sha": "ab5c6ce36326ff5a915808865f1fc52b5730cc94",
+    "sha256": "ae95ee59b3f466f12f1be58297fbc1685bf3fbdb54cd8cf092c19e68403ee819",
+    "size_bytes": 311200008,
+    "source": "isolated temporary build at exact RTL commit (see artifacts/emulator/build_provenance.json)",
+    "status": "matched",
+    "target": "emu-ab5c6ce36326ff5a915808865f1fc52b5730cc94-DefaultConfig",
+    "threads": "16",
+    "trace": "vcd"
+  },
+  "evidence": "selfcheck",
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 5654,
+  "issue_validity": "valid",
+  "programs": [
+    {
+      "assembly": "case/programs/src/repro.s",
+      "assembly_sha256": "27ede177a741c98280a23e933cd3d1608746a33e7fb93adc8433b75caafc5987",
+      "binary": "case/programs/bin/repro.bin",
+      "binary_sha256": "c57865cfd22da0edfb7182473bd244ac03b786c3e49dabdbcbcf5ddc4b592d62",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "feca62bf8be926ea14ede0406c6977c0a99d03dd926accd16763a793fbcbeca1",
+      "disasm": "case/programs/disasm/repro.disasm",
+      "disasm_sha256": "c0f36d654a7f2305206d30e3dad39240511b6f20b1c262c55b36074f4fd91155",
+      "elf": "case/programs/elf/repro.elf",
+      "elf_sha256": "ef127949adbedbd064b458605af2df189b134b603c05658513413042bb6738b6",
+      "kind": "built",
+      "linker_script": "case/programs/src/repro.ld",
+      "linker_script_sha256": "616e2075c4f0c295a8607a78f6d6d790584b603b8068f87e526f852d33676d9a",
+      "name": "repro.bin",
+      "note": "Minimal self-checking reproducer constructed for this audit: M-mode sets up Sv39 page tables (VA 0x40000000 -> PA 0x80000000 code page, VA 0x40001000 -> PA 0x80001000 ecall witness page), enters S-mode, and executes jr to non-canonical VA 0x0000010040001000. Expected (Sv39) trap: mcause=12, mepc=mtval=0x0000010040001000 -> prints RESULT: PASS. Buggy RTL loses the backend-injected instruction page fault, executes the low alias VA 0x40001000 and traps on its ecall with mcause=9, mepc=0x40001000, mtval=0 -> prints RESULT: BUG_REPRODUCED. puthex64 uses a1 as its hex/letter threshold so trap_entry t0/t1/t2 (mcause/mepc/mtval) survive the fail-path printouts. Rebuilt in isolated temporary directories with case/programs/src/build.sh; BIN/ELF/disasm match retained files byte-for-byte.",
+      "origin": "constructed/issue-5654-sv39-noncanonical-backend-jump",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "cmp_s_disasm": true,
+        "cmp_s_elf": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "disasm_byte_identical": true,
+        "elf_byte_identical": true,
+        "linker_script": "case/programs/src/repro.ld",
+        "mabi": "lp64",
+        "march": "rv64gc",
+        "rebuilt_bin_sha256": "c57865cfd22da0edfb7182473bd244ac03b786c3e49dabdbcbcf5ddc4b592d62",
+        "rebuilt_disasm_sha256": "c0f36d654a7f2305206d30e3dad39240511b6f20b1c262c55b36074f4fd91155",
+        "rebuilt_elf_sha256": "ef127949adbedbd064b458605af2df189b134b603c05658513413042bb6738b6",
+        "source": "case/programs/src/repro.s",
+        "toolchain": "riscv64-unknown-elf-gcc 16.1.0 + objcopy/objdump"
+      },
+      "source": "case/programs/src/repro.s"
+    }
+  ],
+  "reason": "在 exact RTL commit ab5c6ce 的 trace-enabled DefaultConfig/1-core EMU 上，自检程序触发非规范 Sv39 后端跳转应报 instruction page fault 的路径；实际被别名到 0x40001000 执行 ecall 并报 mcause=9，与 issue 的 FTQ backendExceptionPtr 缺陷完全一致，属于运行时 RTL bug。",
+  "reference": {
+    "classification": "selfcheck",
+    "commit": null,
+    "model": "selfcheck",
+    "note": "issue 未指定 Spike/NEMU；构造程序以 UART RESULT 行和 trap CSR 值按 RISC-V Sv39 规范自检，运行使用 --no-diff，未使用外部参考库。",
+    "path": null,
+    "sha256": null
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "在精确匹配 RTL commit ab5c6ce36326ff5a915808865f1fc52b5730cc94 的隔离构建 trace-enabled DefaultConfig/1-core EMU 上，构造的自检程序在 M-mode 安装 Sv39 页表并 mret 进入 S-mode，在 VA 0x40000200 执行 jr 跳转到非规范 Sv39 地址 0x0000010040001000；按 RISC-V Sv39 规范应触发 instruction page fault（mcause=12, mepc=mtval=0x0000010040001000）。实际程序输出 RESULT: BUG_REPRODUCED mcause=0000000000000009 mepc=0000000040001000 mtval=0000000000000000 并 HIT GOOD TRAP 于 0x800002a0：硬件把非规范目标截断/别名为低 39 位 VA 0x40001000，取指并执行了映射在其上的别名页 ecall（Environment call from S-mode, mcause=9）。根因位于 src/main/scala/xiangshan/frontend/ftq/Ftq.scala @ ab5c6ce：ifuWbPtr 在 line 88 用 RegInit(FtqPtrVec()) 初始化为 0 后从未被赋值，backendExceptionPtr（line 129）恒为 0；后端 JumpUnit/BranchUnit/CSR redirect 携带的 backendIAF/IPF/IGPF 未被标记到 redirect 的 newFtqIdx 条目，fetchReq 的 isBackendException（line 259）也因指针恒不等于 ifuPtr(0) 而不触发，于是后端注入的取指异常丢失，非规范地址被别名取指执行。维护者评论确认 bug 并于 #6235 给出修复提交 ec493a5f649b0c7b7789a76915b3d99a85c29dfc（移除 ifuWbPtr，改用 backendRedirect.bits.newFtqIdx 更新 backendExceptionPtr）。",
+  "run": "run",
+  "runs": [
+    {
+      "assertions": [],
+      "base_outcome": "good_trap",
+      "command": [
+        "artifacts/emulator/emu-ab5c6ce36326ff5a915808865f1fc52b5730cc94-DefaultConfig",
+        "-i",
+        "case/programs/bin/repro.bin",
+        "--no-diff",
+        "--ram-size=256MB",
+        "-I",
+        "10000",
+        "-C",
+        "20000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/repro-selfcheck-2.vcd"
+      ],
+      "cycleCnt": 13096,
+      "diffs": [],
+      "duration_seconds": 53.968,
+      "emu": {
+        "build_log": "artifacts/emulator/build.log",
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "ab5c6ce363",
+        "marker_status": "matched",
+        "observed_commit": "ab5c6ce363",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-ab5c6ce36326ff5a915808865f1fc52b5730cc94-DefaultConfig",
+        "required_commit": "ab5c6ce36326ff5a915808865f1fc52b5730cc94",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "ab5c6ce36326ff5a915808865f1fc52b5730cc94",
+        "sha256": "ae95ee59b3f466f12f1be58297fbc1685bf3fbdb54cd8cf092c19e68403ee819",
+        "source": "isolated temporary build at exact RTL commit; see artifacts/emulator/build_provenance.json",
+        "status": "matched",
+        "target": "emu-ab5c6ce36326ff5a915808865f1fc52b5730cc94-DefaultConfig",
+        "threads": "16",
+        "trace": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 4,
+          "text": "Core  0's Commit SHA is: ab5c6ce363, dirty: 0"
+        },
+        {
+          "line": 7,
+          "text": "RESULT: BUG_REPRODUCED mcause=0000000000000009 mepc=0000000040001000 mtval=0000000000000000"
+        },
+        {
+          "line": 2296,
+          "text": "[PERF ][time=               13100] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    4"
+        },
+        {
+          "line": 7532,
+          "text": "[PERF ][time=               13100] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 31858,
+          "text": "[PERF ][time=               13100] SimTop.cpu.l_soc.l3cacheOpt.slices_0.mshrAlloc: mshr_latency_max,          Core 0: HIT GOOD TRAP at pc = 0x800002a0"
+        },
+        {
+          "line": 31859,
+          "text": "Core-0 instrCnt = 1,071, cycleCnt = 13,096, IPC = 0.081781"
+        }
+      ],
+      "exit_code": 0,
+      "instrCnt": 1071,
+      "kind": "built",
+      "log": "run/runs/repro-selfcheck/emu.log",
+      "metrics": {
+        "cycleCnt": 13096,
+        "instrCnt": 1071,
+        "pc": "0x800002a0",
+        "terminal_event": "HIT GOOD TRAP"
+      },
+      "model": "selfcheck",
+      "origin": "constructed/issue-5654-sv39-noncanonical-backend-jump",
+      "outcome": "good_trap",
+      "program": "case/programs/bin/repro.bin",
+      "reference": null,
+      "seconds": 53.968,
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [
+            "^RESULT: PASS"
+          ],
+          "outcomes": [
+            "good_trap"
+          ],
+          "regexes": [
+            "^RESULT: BUG_REPRODUCED"
+          ],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [
+            "^RESULT: BUG_REPRODUCED"
+          ],
+          "missing_regexes": [],
+          "outcome": "good_trap"
+        }
+      },
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 3600.0,
+      "verified_embedded_commit": "ab5c6ce363",
+      "verified_sha256": "ae95ee59b3f466f12f1be58297fbc1685bf3fbdb54cd8cf092c19e68403ee819",
+      "wave": {
+        "full": {
+          "bytes": 1907535434,
+          "capture_command": [
+            "artifacts/emulator/emu-ab5c6ce36326ff5a915808865f1fc52b5730cc94-DefaultConfig",
+            "-i",
+            "case/programs/bin/repro.bin",
+            "--no-diff",
+            "--ram-size=256MB",
+            "-I",
+            "10000",
+            "-C",
+            "20000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/repro-selfcheck-2.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/repro-selfcheck-2.vcd",
+          "path": "run/wave_full/repro-selfcheck-2.vcd",
+          "run_relative_path": "repro-selfcheck-2.vcd",
+          "sha256": "224b5c49e62d10a4e692a7589da0d34bd4c4d3c03c7650425e17624292c1a1cd",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-23T18:31:23+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-23T18:31:23+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "seconds": 53.968,
+  "semantic_verdict": "matches_issue",
+  "short_commit": "ab5c6ce363",
+  "verdict": "reproduced",
+  "warnings": [
+    "Issue #5654 原始输入只有 description.md 与 metadata.json，没有程序、附件或参考模型命令；复现程序为审计期间构造的最小自检汇编（case/programs/src/repro.s）。",
+    "Issue 未声明 CONFIG/NUM_CORES；按默认假设使用 DefaultConfig、NUM_CORES=1 构建并运行。",
+    "共享 EMU 索引中无 ab5c6ce 精确匹配 EMU；本包中的 EMU 为隔离临时目录构建（artifacts/emulator/build_provenance.json），未修改共享 artifacts/emu 或 artifacts/legacy-build。",
+    "Issue 未指定 Spike/NEMU；运行使用 --no-diff 与 UART RESULT 自检。程序通过判定要求 mcause=12 且 mepc=mtval=0x0000010040001000，其中 mtval 取值是依据 XiangShan 行为设定的严格判定；RISC-V §3.1.16 允许实现将 mtval 置零或写入触发地址，但本次缺陷运行的实际 mcause=9/mepc=0x40001000 已直接证明未触发指令页异常。",
+    "本机 2.0GB 完整波形在 run/wave_full/ 保留直至波形分析报告完成后按策略清理。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 1907535434,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "ae95ee59b3f466f12f1be58297fbc1685bf3fbdb54cd8cf092c19e68403ee819",
+        "format": "vcd",
+        "path": "run/wave_full/repro-selfcheck-2.vcd",
+        "program": "repro.bin",
+        "purged": true,
+        "run": "repro-selfcheck",
+        "sha256": "224b5c49e62d10a4e692a7589da0d34bd4c4d3c03c7650425e17624292c1a1cd",
+        "source_run": "run/runs/repro-selfcheck/emu.log",
+        "purged_at": "2026-12-23T18:31:23+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "purged": true,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/repro-selfcheck_window.vcd",
+    "window_waveforms": [
+      "run/wave/repro-selfcheck_window.vcd"
+    ],
+    "purged_at": "2026-12-23T18:31:23+08:00",
+    "purge_reason": "analysis_and_report_complete",
+    "purged_full_waveforms": [
+      "run/wave_full/repro-selfcheck-2.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1
+}

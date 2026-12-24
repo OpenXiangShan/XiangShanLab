@@ -9,6 +9,25 @@ RTL 提交 `b381818d9242cd587d9e9ebf8567ad62bfd1d15b` · Config `DefaultConfig`/
 候选程序 1 个 · 有效复现运行 1 次；另保留 1 次未加载 host shim 的诊断运行
 - `mtval_wrong_instruction_repro.elf` 反汇编：`case/programs/disasm/mtval_wrong_instruction_repro.disasm`
 
+## 触发条件合取式
+
+(RTL 提交 b381818d9242cd587d9e9ebf8567ad62bfd1d15b)
+∧ (DefaultConfig)
+∧ (NUM_CORES=1)
+∧ (执行于 M 模式（privilegeMode=3）)
+∧ (此前 PC=0x80001010 的 fmv.x.d s2, fs7 非法指令异常已由 mtvec=0x80001000 的 handler 按 mepc+4 跳过并 mret 返回 0x80001014)
+∧ (执行到 PC=0x8000101c 的 csrrs a3, frm, zero（编码 0x002026f3）)
+∧ (csrrs a3, frm, zero 在 CSR 执行级触发非法指令异常 EX_II（mcause=2）)
+∧ (更年轻指令 fcvt.l.s a1, fs9, dyn 位于 PC=0x80001024)
+∧ (fcvt.l.s a1, fs9, dyn 编码为 0xc02cf5d3)
+∧ (fcvt.l.s a1, fs9, dyn 在 decode 阶段被判定为非法指令并进入 TrapInstMod 暂存路径)
+∧ (同周期发生更年轻指令的 flush)
+∧ (该 flush 未清除已暂存的年轻 trap 信息)
+∧ (TrapInstMod 在 flush.valid && valid 分支未将更老 CSR trap 的指令信息写入 trapInstInfo)
+
+完整规则：
+(RTL 提交 b381818d9242cd587d9e9ebf8567ad62bfd1d15b) ∧ (DefaultConfig) ∧ (NUM_CORES=1) ∧ (执行于 M 模式（privilegeMode=3）) ∧ (此前 PC=0x80001010 的 fmv.x.d s2, fs7 非法指令异常已由 mtvec=0x80001000 的 handler 按 mepc+4 跳过并 mret 返回 0x80001014) ∧ (执行到 PC=0x8000101c 的 csrrs a3, frm, zero（编码 0x002026f3）) ∧ (csrrs a3, frm, zero 在 CSR 执行级触发非法指令异常 EX_II（mcause=2）) ∧ (更年轻指令 fcvt.l.s a1, fs9, dyn 位于 PC=0x80001024) ∧ (fcvt.l.s a1, fs9, dyn 编码为 0xc02cf5d3) ∧ (fcvt.l.s a1, fs9, dyn 在 decode 阶段被判定为非法指令并进入 TrapInstMod 暂存路径) ∧ (同周期发生更年轻指令的 flush) ∧ (该 flush 未清除已暂存的年轻 trap 信息) ∧ (TrapInstMod 在 flush.valid && valid 分支未将更老 CSR trap 的指令信息写入 trapInstInfo) ⇒ mepc=0x8000101c、mcause=2 的非法指令异常写回 mtval 时，mtval 属于允许集合 {0, 0x00000000002026f3}，不得为年轻指令编码 0xc02cf5d3
+
 ## 运行结果
 
 - `mtval_wrong_instruction_repro.elf`（elf，`source/mtval_wrong_instruction_repro.zip:mtval_wrong_instruction_repro/mtval_wrong_instruction_repro.elf`）× spike → `diff_mismatch`（退出码 1，带完整波形运行约 178 s）

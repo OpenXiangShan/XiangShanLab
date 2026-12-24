@@ -1,0 +1,56 @@
+{
+  "programs": [
+    {
+      "name": "dte-sdt-sie.bin",
+      "kind": "bin",
+      "origin": "constructed from issue #6795 attachments/source/program-01.S trigger excerpt and issue expected/observed self-check; original ELF not provided",
+      "binary": "case/programs/bin/dte-sdt-sie.bin",
+      "elf": "case/programs/elf/dte-sdt-sie.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/dte-sdt-sie.s with case/programs/src/link.ld using riscv64-unknown-elf-as/ld/objcopy; original issue ELF unavailable",
+      "disasm": "case/programs/disasm/dte-sdt-sie.disasm",
+      "source": null,
+      "assembly": "case/programs/src/dte-sdt-sie.s",
+      "key_addresses": {
+        "text0_entry": "0x80000000",
+        "dte_enable": "0x80000030 menvcfg; 0x80000034 henvcfg",
+        "sdt_set": "0x8000003c sstatus; 0x80000040 vsstatus",
+        "dte_disable": "0x80000048 menvcfg; redundant clear 0x80000080",
+        "trigger_sie_write": "0x80000084 csrsi sstatus,2",
+        "readback": "0x80000088 csrr s3,sstatus",
+        "spec_passed_marker": "0x80000100",
+        "bug_triggered_marker": "0x80000200",
+        "unexpected_trap_marker": "0x80000300",
+        "trap_handler": "0x800000d0",
+        "signature": "0x80001000 sig_out (6 dwords: pre sstatus, pre vsstatus, post sstatus, henvcfg, mcause, mepc)"
+      },
+      "note": "Minimal standalone reproducer derived from issue #6795 trigger sequence: cold-boot setup, enable DTE, set sstatus.SDT and vsstatus.SDT via aliases, disable DTE, verify visible SDT fields and henvcfg.DTE are zero, issue redundant menvcfg=0, then csrsi sstatus,2 and read back. t5=(sstatus & ((1<<24)|2)); 2 -> spec_passed@0x80000100, 0 -> bug_triggered@0x80000200, otherwise/trap -> unexpected_trap@0x80000300. Run reached bug_triggered@0x80000200 (HIT GOOD TRAP, instrCnt=55, cycleCnt=4,376). Original issue ELF not available; this constructed ELF/BIN is not claimed to match it.",
+      "binary_sha256": "53facfce9325353613b8fe47423a7dfbe0656da6fbbd5ffa4b200f662668970c",
+      "elf_sha256": "cf6aaa8640b9952e1835fc552cc3c9148a646de2666474967d732edd5d820826",
+      "disasm_sha256": "09cf01020343171f27621de6c68e47e451c0287e3355c5cafcc92f908cffa447",
+      "assembly_sha256": "2f498a21d8320fceca24c4b48e8765d1d83160424bf0b8a6fde3b27547161603",
+      "rebuild": {
+        "toolchain": "riscv64-unknown-elf-as/ld/objdump/objcopy (Simular riscv-toolchain; GNU Binutils)",
+        "toolchain_env": "RISCV64_UNKNOWN_ELF_TOOLCHAIN",
+        "march": "rv64im_zicsr_zifencei",
+        "mabi": "lp64",
+        "source": "case/programs/src/dte-sdt-sie.s",
+        "linker_script": "case/programs/src/link.ld",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh <output-dir>",
+        "rebuilt_bin_sha256": "53facfce9325353613b8fe47423a7dfbe0656da6fbbd5ffa4b200f662668970c",
+        "rebuilt_elf_sha256": "cf6aaa8640b9952e1835fc552cc3c9148a646de2666474967d732edd5d820826",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true,
+        "cmp_s_elf": true,
+        "elf_byte_identical": true,
+        "elf_note": "Both bin and elf are freshly constructed from source; rebuild into a clean directory yields byte-identical bin and elf (cmp -s true). Original issue ELF was not provided, so this reconstructed ELF is not compared against any original."
+      }
+    }
+  ],
+  "warnings": [
+    "issue 未提供原始 ELF kunminghu-v2-dte-disable-after-enable-gates-reads.ELF，仅给出触发序列节选；包内程序为据此构造的最小复现程序，ELF 标记为 reconstructed。",
+    "原 issue 报告的失败地址为 fail_013@0x800003e4；构造程序使用独立标记地址 0x80000100 (spec_passed)、0x80000200 (bug_triggered)、0x80000300 (unexpected_trap)。",
+    "原 issue 参考模型 NEMU（112f2fd1e68d1c8978f964f6a2846104dcd928e8）因同样保留 mstatus.SDT 也会清 SIE，无法用 difftest 区分；本包使用 --no-diff 自检程序直接检查架构可见 CSR readback。"
+  ]
+}

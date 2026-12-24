@@ -1,0 +1,10 @@
+  wire full   = ptr_match & maybe_full;
+  wire do_enq = ~full & io_enq_valid;       // standard single-domain Queue (not gated by ~reset)
+  always @(posedge clock or posedge reset) begin
+    if (reset) begin
+      enq_ptr_value <= 1'h0;
+      deq_ptr_value <= 1'h0;
+      maybe_full    <= 1'h0;                // forces full == 0 => io_enq_ready == 1
+    end else begin ... end
+  end
+  assign io_enq_ready = ~full;              // exposed as dma_{ar,aw,w}ready = 1 during ResetGen tail

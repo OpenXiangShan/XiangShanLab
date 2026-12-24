@@ -72,6 +72,17 @@
   "failing_pc": "0x80000022",
   "halt_pc": "0x80000122",
   "halt_instruction": "80000122: 0005006b .word 0x0005006b（自检发现 RESULT 与期望不符后执行 AM _halt(1)，触发 HIT BAD TRAP）",
+  "trigger_conditions": [
+    "RTL 提交 e12436c7cba86b195deec24981976d78bc263661",
+    "DefaultConfig",
+    "NUM_CORES=1",
+    "EXT_DBLTRP=true（已实现 Ssdbltrp）",
+    "执行前特权级为 M-mode",
+    "menvcfg.DTE=0",
+    "预先通过 csrrs mstatus,(1<<24) 将 mstatus.SDT 置 1",
+    "执行 0x80000022 的 csrs sstatus,t0",
+    "t0=2（仅写 sstatus.SIE=1，未写 sstatus.SDT=1）"
+  ],
   "comments_count": 0,
   "comments_note": "metadata.json 标明 has_comments=false；issue 输入目录没有评论文件，未抓取 GitHub 评论。"
 }

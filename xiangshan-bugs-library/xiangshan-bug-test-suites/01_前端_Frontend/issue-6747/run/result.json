@@ -1,0 +1,2210 @@
+{
+  "ai_triage": {
+    "alternatives": [
+      {
+        "evidence": "Clean exact-commit dynamic EMU (2acbf327cf dirty:0), DefaultConfig/1 core verified, Spike reference; all four directions reproducible; controls behave as expected.",
+        "hypothesis": "Difftest/dirty-build artifact or reference mismatch"
+      },
+      {
+        "evidence": "Programs come from issue attachment; disasm shows correct tselect/tdata2/tdata1 action=0 setup and csrs/csrc MIE/SIE immediately before bp_target; same binaries behave per spec on Spike.",
+        "hypothesis": "Trigger configuration or program bug"
+      },
+      {
+        "evidence": "Main cases differ in trap taken/not taken (mcause/scause 0 vs 3, mepc/sepc 0 vs target), not just handler step; missing/spurious breakpoint is architectural.",
+        "hypothesis": "Handler-step-only difftest timing artifact"
+      }
+    ],
+    "conclusion": "matches_issue",
+    "confidence": "high",
+    "expected": "With action=0 execute trigger, M-mode breakpoints must be suppressed when mstatus.MIE=0 and enabled when MIE=1; with medeleg[3]=1, S-mode breakpoints must be suppressed when sstatus.SIE=0 and enabled when SIE=1; immediate MIE/SIE updates take effect for the next target instruction (Debug Spec 1.0 §5.4 option 1).",
+    "is_rtl_bug": true,
+    "observed": "A-n0 (MIE 0->1) and SA-n0 (SIE 0->1) miss the breakpoint and let bp_target commit (mcause/scause=0); B-n0 (MIE 1->0) and SB-n0 (SIE 1->0) raise a spurious breakpoint at bp_target with MPIE/SPIE=0. Controls confirm constant-MIE, non-delegated HS, load/store trigger behavior matches reference aside from documented handler-step offset.",
+    "reasoning": "The diffs occur exactly at the breakpoint target and the core trap-CSR pattern (mcause/scause, mepc/sepc, MPIE/SPIE and trigger direction) matches the issue table; the clean dynamic exact-commit build differs from the issue dirty:1 logs in secondary register diffs and stop timing, which is documented honestly. No unrelated architectural state drift or environment mismatch is present. The direction flips with the MIE/SIE transition, identifying stale frontend trigger gating as the root cause rather than random failure."
+  },
+  "case": "case",
+  "commit": {
+    "branch": "kunminghu-v2",
+    "sha": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+    "short": "2acbf327cf",
+    "source": "Issue Environment line and attachment environment.json dut_head"
+  },
+  "deliver": true,
+  "deterministic_evidence": "Exact-commit clean dynamic EMU (2acbf327cf, DefaultConfig, 1 core, trace VCD) difftests against Spike: A-n0/B-n0/SA-n0/SB-n0 each diverge at the target instruction exactly in the issue-reported direction (mcause/scause=0 missing breakpoint for MIE/SIE 0->1; spurious mcause/scause=3 with MPIE/SPIE=0 for MIE/SIE 1->0); controls have reference-matching trigger outcomes.",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "build_status": "done",
+    "chiseldb": "1",
+    "commit_verified": true,
+    "config": "DefaultConfig",
+    "config_match": true,
+    "config_verified": true,
+    "cores": "1",
+    "difftest": "1",
+    "embedded_commit": "2acbf327cf",
+    "log_config": "DefaultConfig",
+    "log_cores": "1",
+    "log_has_rc0": true,
+    "log_path": "artifacts/emulator/build-dynamic.log",
+    "marker_expected": true,
+    "marker_status": "matched",
+    "note": "Dynamically linked exact-commit build (make CONFIG=DefaultConfig NUM_CORES=1 EMU_TRACE=1 EMU_THREADS=0 WITH_CHISELDB=1, rc=0, clean git status, all 157 recursive submodules initialized at exact gitlinks). Built in /dev/shm because the shared static build crashes with SIGSEGV when loading the dynamic Spike reference library (__cxa_throw TLS issue). Embedded commit marker 2acbf327cf dirty:0; trace VCD enabled; SHA256 verified.",
+    "observed_commit": "2acbf327cf",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+    "required_commit": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "sha": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+    "sha256": "40142976e40d5071cf55bc31d2eb5c9818d2fee3b7e32a49658148af1a662775",
+    "size_bytes": 279862496,
+    "source": "isolated dynamic exact-commit build in /dev/shm from clean source at 2acbf327cf7fb514593acc00d4c41117ec499e08; binary and build log copied into package",
+    "status": "matched",
+    "target": "emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+    "threads": "0",
+    "trace": "vcd",
+    "trace_kind": "vcd"
+  },
+  "evidence": {
+    "controls": {
+      "C0": {
+        "log": "run/runs/C0-spike/emu.log",
+        "observed": "spike took trigger; RTL trigger outcome matches, only handler-step t2 offset as documented"
+      },
+      "HS0": {
+        "log": "run/runs/HS0-spike/emu.log",
+        "observed": "spike took trigger; RTL trigger outcome matches, only handler-step t2 offset"
+      },
+      "LDA": {
+        "log": "run/runs/LDA-spike/emu.log",
+        "observed": "load trigger taken; only handler-step t2 offset"
+      },
+      "LDB": {
+        "log": "run/runs/LDB-spike/emu.log",
+        "observed": "MIE=0 before load; no trigger and no difftest diff; hits -I 2000 limit"
+      },
+      "STA": {
+        "log": "run/runs/STA-spike/emu.log",
+        "observed": "store trigger taken; only handler-step t2 offset"
+      }
+    },
+    "main_cases": {
+      "A-n0": {
+        "expected": "breakpoint mepc=0x80000030 mcause=3",
+        "log": "run/runs/A-n0-spike/emu.log",
+        "observed": "target commits, mcause=0 (missing breakpoint)"
+      },
+      "B-n0": {
+        "expected": "no breakpoint",
+        "log": "run/runs/B-n0-spike/emu.log",
+        "observed": "spurious breakpoint mcause=3, mepc=0x80000034, MPIE=0"
+      },
+      "SA-n0": {
+        "expected": "delegated breakpoint sepc=0x80000084 scause=3",
+        "log": "run/runs/SA-n0-spike/emu.log",
+        "observed": "target commits, scause=0 (missing breakpoint)"
+      },
+      "SB-n0": {
+        "expected": "no breakpoint",
+        "log": "run/runs/SB-n0-spike/emu.log",
+        "observed": "spurious breakpoint scause=3, sepc=0x80000084, SPIE=0"
+      }
+    },
+    "rtl_root_cause": {
+      "commit": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+      "files": [
+        "src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala:1181-1183",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala:997-999",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala:1247-1249",
+        "src/main/scala/xiangshan/backend/decode/Debug.scala:118-122",
+        "src/main/scala/xiangshan/backend/decode/PreDecode.scala:449-501",
+        "src/main/scala/xiangshan/backend/debug/DebugLevel.scala:406-417",
+        "src/main/scala/xiangshan/frontend/IFU.scala:946-983"
+      ],
+      "mechanism": "Frontend PreDecode/F3 evaluates execute-trigger action using combinational triggerCanRaiseBpExp from current mstatus.MIE/sstatus.SIE and tags the instruction with triggered result; a preceding csrs/csrc MIE/SIE-only write is not in CSR flushPipe (flushPipe only covers resetSatp/triggerFrontendChange/floatStatusOnOff/vectorStatusOnOff/vstartChange/frmChange), so already-prefetched bp_target retains stale trigger tag (missed breakpoint when MIE/SIE goes 0->1, spurious breakpoint when 1->0)."
+    },
+    "spec": {
+      "document": "RISC-V Debug Specification 1.0",
+      "pdf_pages": "66-67",
+      "printed_pages": "61-62",
+      "requirement": "Option 1: hardware prevents action=0 triggers from matching or firing in M-mode while mstatus.MIE=0; if medeleg[3]=1 also in S-mode while sstatus.SIE=0; if medeleg[3]=1 and hedeleg[3]=1 also in VS-mode while vsstatus.SIE=0.",
+      "section": "5.4 Native Triggers",
+      "status": "ratified, revised 2025-02-21",
+      "url": "https://docs.riscv.org/reference/debug/_attachments/riscv-debug-specification.pdf#page=67"
+    },
+    "summary": "All four issue main cases (A-n0, B-n0, SA-n0, SB-n0) reproduce the reported missed/spurious action=0 execute-breakpoint behavior on a clean dynamic exact-commit EMU (2acbf327cf, DefaultConfig, 1 core) with Spike reference; controls match reference trigger outcomes (C0/HS0/LDA/STA trigger with documented handler-step offset, LDB no trigger hits instruction limit)."
+  },
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 6747,
+  "number": 6747,
+  "program_reproduced": true,
+  "programs": [
+    {
+      "assembly": "case/programs/src/A-n0.s",
+      "assembly_sha256": "19b71af625edc1b756f72a38fd31a7c70c3b537e08ffb9755c473c3ce5ebdcfd",
+      "binary": "case/programs/bin/A-n0.bin",
+      "binary_sha256": "4ea7ba16817f6a1b467785a53b9438837ae22e3197dc7439f071c20c5bb14929",
+      "disasm": "case/programs/disasm/A-n0.disasm",
+      "disasm_sha256": "8ba6945fe3efd55590158e887f4acddd4e66132881b8954d4eb31364de557a68",
+      "elf": "case/programs/elf/A-n0.elf",
+      "elf_sha256": "886284f9fddb93e4f0fbcad80b326fafb2cd540fe95b2f548e792e4acab26c02",
+      "kind": "elf",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "b664307fcdbb94ddefdf28dfe9cd0f6e1df9f2e15532089db49295149d730723",
+      "name": "A-n0.bin",
+      "note": "预编译程序来自 issue 附件 sdtrig-reproducer.zip 的 cases/A-n0/program.img 与 cases/A-n0/program.elf（RV64GC zicsr_zifencei 汇编链接，入口 0x80000000）；case/programs/bin/A-n0.bin 为原始 program.img（与 objcopy -O binary program.elf 逐字节一致），case/programs/src/A-n0.s 取自附件 cases/A-n0/program.S；本地工具链重建 BIN 与保留 BIN 逐字节一致，但重建 ELF 因 .riscv.attributes 架构映射符号串不同不逐字节一致（.text 负载一致）。",
+      "origin": "case/attachments/issue-6747/source/extracted/sdtrig-reproducer/cases/A-n0/program.img and program.elf (attachment sdtrig-reproducer.zip)",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "cmp_s_bin": true,
+        "cmp_s_elf": false,
+        "elf_byte_identical": false,
+        "elf_mismatch": "Full-file ELF differs only in the .riscv.attributes mapping symbol string: original has $xrv64i2p1_m2p0_a2p1_f2p2_d2p2_zicsr2p0_zifencei2p0_zmmul1p0 while the local assembler emits $xrv64i2p1_m2p0_a2p1_f2p2_d2p2_zicsr2p0_zifencei2p0_zmmul1p0_zaamo1p0_zalrsc1p0; .text and .data payload are identical.",
+        "linker_script": "case/programs/src/link.ld",
+        "march": "rv64gc_zicsr_zifencei",
+        "rebuilt_bin_sha256": "4ea7ba16817f6a1b467785a53b9438837ae22e3197dc7439f071c20c5bb14929",
+        "toolchain": "riscv64-unknown-elf-as/ld/objcopy (local bare-metal toolchain)"
+      },
+      "source": "case/programs/src/A-n0.s"
+    },
+    {
+      "assembly": "case/programs/src/B-n0.s",
+      "assembly_sha256": "2242ab7254044d689b8d940b3607dcbd337694b8bee43bff32824fd6fe70da4f",
+      "binary": "case/programs/bin/B-n0.bin",
+      "binary_sha256": "7c20b4ab988f8cf326b64dcf43a72d12d55d5a492d88592f4dcb9fc5cce11dc9",
+      "disasm": "case/programs/disasm/B-n0.disasm",
+      "disasm_sha256": "2e5c24638e2862fd2c38852f0216a3fe757b9b235543791f2010c7218eb2a0f9",
+      "elf": "case/programs/elf/B-n0.elf",
+      "elf_sha256": "a19ca000d4e6be2272dafd371afca1edd38c9733f8d7ac22b3a1c058c1ee5d8e",
+      "kind": "elf",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "b664307fcdbb94ddefdf28dfe9cd0f6e1df9f2e15532089db49295149d730723",
+      "name": "B-n0.bin",
+      "note": "预编译程序来自 issue 附件 sdtrig-reproducer.zip 的 cases/B-n0/program.img 与 cases/B-n0/program.elf（RV64GC zicsr_zifencei 汇编链接，入口 0x80000000）；case/programs/bin/B-n0.bin 为原始 program.img（与 objcopy -O binary program.elf 逐字节一致），case/programs/src/B-n0.s 取自附件 cases/B-n0/program.S；本地工具链重建 BIN 与保留 BIN 逐字节一致，但重建 ELF 因 .riscv.attributes 架构映射符号串不同不逐字节一致（.text 负载一致）。",
+      "origin": "case/attachments/issue-6747/source/extracted/sdtrig-reproducer/cases/B-n0/program.img and program.elf (attachment sdtrig-reproducer.zip)",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "cmp_s_bin": true,
+        "cmp_s_elf": false,
+        "elf_byte_identical": false,
+        "elf_mismatch": "Full-file ELF differs only in the .riscv.attributes mapping symbol string: original has $xrv64i2p1_m2p0_a2p1_f2p2_d2p2_zicsr2p0_zifencei2p0_zmmul1p0 while the local assembler emits $xrv64i2p1_m2p0_a2p1_f2p2_d2p2_zicsr2p0_zifencei2p0_zmmul1p0_zaamo1p0_zalrsc1p0; .text and .data payload are identical.",
+        "linker_script": "case/programs/src/link.ld",
+        "march": "rv64gc_zicsr_zifencei",
+        "rebuilt_bin_sha256": "7c20b4ab988f8cf326b64dcf43a72d12d55d5a492d88592f4dcb9fc5cce11dc9",
+        "toolchain": "riscv64-unknown-elf-as/ld/objcopy (local bare-metal toolchain)"
+      },
+      "source": "case/programs/src/B-n0.s"
+    },
+    {
+      "assembly": "case/programs/src/SA-n0.s",
+      "assembly_sha256": "cb222462f5d0b198e37c1cfbccf6baeae804e6a27f148bc82e6e5b7f9f5c9c68",
+      "binary": "case/programs/bin/SA-n0.bin",
+      "binary_sha256": "6bf914d45ed819a37f89c311e8ad770153bf4aeb3dd0eff2ff3e0b910013ca3e",
+      "disasm": "case/programs/disasm/SA-n0.disasm",
+      "disasm_sha256": "6ee18ee9f281fef70baf3420aba05765cd23bbc3eb6c1d7a1d3106c7001ec44c",
+      "elf": "case/programs/elf/SA-n0.elf",
+      "elf_sha256": "3d1e642d967d12c96b3996275a8a7f24acb7e24b95675cfc551ef347fe309305",
+      "kind": "elf",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "b664307fcdbb94ddefdf28dfe9cd0f6e1df9f2e15532089db49295149d730723",
+      "name": "SA-n0.bin",
+      "note": "预编译程序来自 issue 附件 sdtrig-reproducer.zip 的 cases/SA-n0/program.img 与 cases/SA-n0/program.elf（RV64GC zicsr_zifencei 汇编链接，入口 0x80000000）；case/programs/bin/SA-n0.bin 为原始 program.img（与 objcopy -O binary program.elf 逐字节一致），case/programs/src/SA-n0.s 取自附件 cases/SA-n0/program.S；本地工具链重建 BIN 与保留 BIN 逐字节一致，但重建 ELF 因 .riscv.attributes 架构映射符号串不同不逐字节一致（.text 负载一致）。",
+      "origin": "case/attachments/issue-6747/source/extracted/sdtrig-reproducer/cases/SA-n0/program.img and program.elf (attachment sdtrig-reproducer.zip)",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "cmp_s_bin": true,
+        "cmp_s_elf": false,
+        "elf_byte_identical": false,
+        "elf_mismatch": "Full-file ELF differs only in the .riscv.attributes mapping symbol string: original has $xrv64i2p1_m2p0_a2p1_f2p2_d2p2_zicsr2p0_zifencei2p0_zmmul1p0 while the local assembler emits $xrv64i2p1_m2p0_a2p1_f2p2_d2p2_zicsr2p0_zifencei2p0_zmmul1p0_zaamo1p0_zalrsc1p0; .text and .data payload are identical.",
+        "linker_script": "case/programs/src/link.ld",
+        "march": "rv64gc_zicsr_zifencei",
+        "rebuilt_bin_sha256": "6bf914d45ed819a37f89c311e8ad770153bf4aeb3dd0eff2ff3e0b910013ca3e",
+        "toolchain": "riscv64-unknown-elf-as/ld/objcopy (local bare-metal toolchain)"
+      },
+      "source": "case/programs/src/SA-n0.s"
+    },
+    {
+      "assembly": "case/programs/src/SB-n0.s",
+      "assembly_sha256": "caa284fea721fe15624221f37969d565ee523e20b5c508b567e5b3284a447959",
+      "binary": "case/programs/bin/SB-n0.bin",
+      "binary_sha256": "71f0ea7b7124c351f0191c8c266d434e5c6b9dea0fcef2ea055b70962750ac2c",
+      "disasm": "case/programs/disasm/SB-n0.disasm",
+      "disasm_sha256": "fc6a6dadbcd90d5d20b2285101c47edefefe1111d01121236d3f5cfb9bd36c82",
+      "elf": "case/programs/elf/SB-n0.elf",
+      "elf_sha256": "7ec0ef9755859b50c7ac1d0cf02bd81660b60b1ea31b83d0b9b324b16af92e7c",
+      "kind": "elf",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "b664307fcdbb94ddefdf28dfe9cd0f6e1df9f2e15532089db49295149d730723",
+      "name": "SB-n0.bin",
+      "note": "预编译程序来自 issue 附件 sdtrig-reproducer.zip 的 cases/SB-n0/program.img 与 cases/SB-n0/program.elf（RV64GC zicsr_zifencei 汇编链接，入口 0x80000000）；case/programs/bin/SB-n0.bin 为原始 program.img（与 objcopy -O binary program.elf 逐字节一致），case/programs/src/SB-n0.s 取自附件 cases/SB-n0/program.S；本地工具链重建 BIN 与保留 BIN 逐字节一致，但重建 ELF 因 .riscv.attributes 架构映射符号串不同不逐字节一致（.text 负载一致）。",
+      "origin": "case/attachments/issue-6747/source/extracted/sdtrig-reproducer/cases/SB-n0/program.img and program.elf (attachment sdtrig-reproducer.zip)",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "cmp_s_bin": true,
+        "cmp_s_elf": false,
+        "elf_byte_identical": false,
+        "elf_mismatch": "Full-file ELF differs only in the .riscv.attributes mapping symbol string: original has $xrv64i2p1_m2p0_a2p1_f2p2_d2p2_zicsr2p0_zifencei2p0_zmmul1p0 while the local assembler emits $xrv64i2p1_m2p0_a2p1_f2p2_d2p2_zicsr2p0_zifencei2p0_zmmul1p0_zaamo1p0_zalrsc1p0; .text and .data payload are identical.",
+        "linker_script": "case/programs/src/link.ld",
+        "march": "rv64gc_zicsr_zifencei",
+        "rebuilt_bin_sha256": "71f0ea7b7124c351f0191c8c266d434e5c6b9dea0fcef2ea055b70962750ac2c",
+        "toolchain": "riscv64-unknown-elf-as/ld/objcopy (local bare-metal toolchain)"
+      },
+      "source": "case/programs/src/SB-n0.s"
+    },
+    {
+      "assembly": "case/programs/src/C0.s",
+      "assembly_sha256": "fae442367351ac95e2047d22fdb5888c784ac380fdb660c732125cecaae3a0f7",
+      "binary": "case/programs/bin/C0.bin",
+      "binary_sha256": "7cc473b1725f49d6bba72d5de226c5016f874417ebaeece04ce235101c50bab0",
+      "disasm": "case/programs/disasm/C0.disasm",
+      "disasm_sha256": "0eb53196a76283d801f0632af036641546cf755eb4452a1c20e6d8c8ad67fa2d",
+      "elf": "case/programs/elf/C0.elf",
+      "elf_sha256": "94240737b9c9b91f78ee9d72ac27e807ac70275fb406f150772fde8368156e27",
+      "kind": "elf",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "b664307fcdbb94ddefdf28dfe9cd0f6e1df9f2e15532089db49295149d730723",
+      "name": "C0.bin",
+      "note": "预编译程序来自 issue 附件 sdtrig-reproducer.zip 的 cases/C0/program.img 与 cases/C0/program.elf（RV64GC zicsr_zifencei 汇编链接，入口 0x80000000）；case/programs/bin/C0.bin 为原始 program.img（与 objcopy -O binary program.elf 逐字节一致），case/programs/src/C0.s 取自附件 cases/C0/program.S；本地工具链重建 BIN 与保留 BIN 逐字节一致，但重建 ELF 因 .riscv.attributes 架构映射符号串不同不逐字节一致（.text 负载一致）。",
+      "origin": "case/attachments/issue-6747/source/extracted/sdtrig-reproducer/cases/C0/program.img and program.elf (attachment sdtrig-reproducer.zip)",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "cmp_s_bin": true,
+        "cmp_s_elf": false,
+        "elf_byte_identical": false,
+        "elf_mismatch": "Full-file ELF differs only in the .riscv.attributes mapping symbol string: original has $xrv64i2p1_m2p0_a2p1_f2p2_d2p2_zicsr2p0_zifencei2p0_zmmul1p0 while the local assembler emits $xrv64i2p1_m2p0_a2p1_f2p2_d2p2_zicsr2p0_zifencei2p0_zmmul1p0_zaamo1p0_zalrsc1p0; .text and .data payload are identical.",
+        "linker_script": "case/programs/src/link.ld",
+        "march": "rv64gc_zicsr_zifencei",
+        "rebuilt_bin_sha256": "7cc473b1725f49d6bba72d5de226c5016f874417ebaeece04ce235101c50bab0",
+        "toolchain": "riscv64-unknown-elf-as/ld/objcopy (local bare-metal toolchain)"
+      },
+      "source": "case/programs/src/C0.s"
+    },
+    {
+      "assembly": "case/programs/src/HS0.s",
+      "assembly_sha256": "93def14ef93e02a3cd79185099dcecd53292f6708375d76da1bb4be26833292d",
+      "binary": "case/programs/bin/HS0.bin",
+      "binary_sha256": "e8f6db4037c40bb42c813e88fdc0b310d930529d57003b90dc32a663c0b9604b",
+      "disasm": "case/programs/disasm/HS0.disasm",
+      "disasm_sha256": "279a855e38e65076828d0167b5099f4251a2b17ae657e8deae2c058511040634",
+      "elf": "case/programs/elf/HS0.elf",
+      "elf_sha256": "0036f93856001fe845a4956e24705b892efc5f4af195820fa55cf555eb23216d",
+      "kind": "elf",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "b664307fcdbb94ddefdf28dfe9cd0f6e1df9f2e15532089db49295149d730723",
+      "name": "HS0.bin",
+      "note": "预编译程序来自 issue 附件 sdtrig-reproducer.zip 的 cases/HS0/program.img 与 cases/HS0/program.elf（RV64GC zicsr_zifencei 汇编链接，入口 0x80000000）；case/programs/bin/HS0.bin 为原始 program.img（与 objcopy -O binary program.elf 逐字节一致），case/programs/src/HS0.s 取自附件 cases/HS0/program.S；本地工具链重建 BIN 与保留 BIN 逐字节一致，但重建 ELF 因 .riscv.attributes 架构映射符号串不同不逐字节一致（.text 负载一致）。",
+      "origin": "case/attachments/issue-6747/source/extracted/sdtrig-reproducer/cases/HS0/program.img and program.elf (attachment sdtrig-reproducer.zip)",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "cmp_s_bin": true,
+        "cmp_s_elf": false,
+        "elf_byte_identical": false,
+        "elf_mismatch": "Full-file ELF differs only in the .riscv.attributes mapping symbol string: original has $xrv64i2p1_m2p0_a2p1_f2p2_d2p2_zicsr2p0_zifencei2p0_zmmul1p0 while the local assembler emits $xrv64i2p1_m2p0_a2p1_f2p2_d2p2_zicsr2p0_zifencei2p0_zmmul1p0_zaamo1p0_zalrsc1p0; .text and .data payload are identical.",
+        "linker_script": "case/programs/src/link.ld",
+        "march": "rv64gc_zicsr_zifencei",
+        "rebuilt_bin_sha256": "e8f6db4037c40bb42c813e88fdc0b310d930529d57003b90dc32a663c0b9604b",
+        "toolchain": "riscv64-unknown-elf-as/ld/objcopy (local bare-metal toolchain)"
+      },
+      "source": "case/programs/src/HS0.s"
+    },
+    {
+      "assembly": "case/programs/src/LDA.s",
+      "assembly_sha256": "c07c64a18f3698775d9a5f01830e1bdaebda81a3fede1a536ef0eb20b6f9fb24",
+      "binary": "case/programs/bin/LDA.bin",
+      "binary_sha256": "da8b7b0814c20189937e5b9d2d51b1817c56459883db021e584e9955a8bf8c95",
+      "disasm": "case/programs/disasm/LDA.disasm",
+      "disasm_sha256": "e33bccff03b62f850d7b1b636c09a4615fff6a57c80e65cc184672ce099a27c8",
+      "elf": "case/programs/elf/LDA.elf",
+      "elf_sha256": "0977317e2627ed953d6054935d85a3164fb88c60a0f1b7b8babdc1297a3aa12c",
+      "kind": "elf",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "b664307fcdbb94ddefdf28dfe9cd0f6e1df9f2e15532089db49295149d730723",
+      "name": "LDA.bin",
+      "note": "预编译程序来自 issue 附件 sdtrig-reproducer.zip 的 cases/LDA/program.img 与 cases/LDA/program.elf（RV64GC zicsr_zifencei 汇编链接，入口 0x80000000）；case/programs/bin/LDA.bin 为原始 program.img（与 objcopy -O binary program.elf 逐字节一致），case/programs/src/LDA.s 取自附件 cases/LDA/program.S；本地工具链重建 BIN 与保留 BIN 逐字节一致，但重建 ELF 因 .riscv.attributes 架构映射符号串不同不逐字节一致（.text 负载一致）。",
+      "origin": "case/attachments/issue-6747/source/extracted/sdtrig-reproducer/cases/LDA/program.img and program.elf (attachment sdtrig-reproducer.zip)",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "cmp_s_bin": true,
+        "cmp_s_elf": false,
+        "elf_byte_identical": false,
+        "elf_mismatch": "Full-file ELF differs only in the .riscv.attributes mapping symbol string: original has $xrv64i2p1_m2p0_a2p1_f2p2_d2p2_zicsr2p0_zifencei2p0_zmmul1p0 while the local assembler emits $xrv64i2p1_m2p0_a2p1_f2p2_d2p2_zicsr2p0_zifencei2p0_zmmul1p0_zaamo1p0_zalrsc1p0; .text and .data payload are identical.",
+        "linker_script": "case/programs/src/link.ld",
+        "march": "rv64gc_zicsr_zifencei",
+        "rebuilt_bin_sha256": "da8b7b0814c20189937e5b9d2d51b1817c56459883db021e584e9955a8bf8c95",
+        "toolchain": "riscv64-unknown-elf-as/ld/objcopy (local bare-metal toolchain)"
+      },
+      "source": "case/programs/src/LDA.s"
+    },
+    {
+      "assembly": "case/programs/src/LDB.s",
+      "assembly_sha256": "93866178b565e0f9b18169d0f297dae2ac40892be9ae7d1f2be4bdb70dbe911b",
+      "binary": "case/programs/bin/LDB.bin",
+      "binary_sha256": "769cb91ccaf09f2e569f9e3a2579d0eff0e7285e5e556d84f4492a99a00516b6",
+      "disasm": "case/programs/disasm/LDB.disasm",
+      "disasm_sha256": "0232e5bfcde57da0b0cf414ae5b0bf6b8d0cb08806685bc082712d4ce7328d2b",
+      "elf": "case/programs/elf/LDB.elf",
+      "elf_sha256": "4c28e1f7c6a44b8c5f8ac4b117e16cc73c5c9a709c9140284f2c47cdce44acb4",
+      "kind": "elf",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "b664307fcdbb94ddefdf28dfe9cd0f6e1df9f2e15532089db49295149d730723",
+      "name": "LDB.bin",
+      "note": "预编译程序来自 issue 附件 sdtrig-reproducer.zip 的 cases/LDB/program.img 与 cases/LDB/program.elf（RV64GC zicsr_zifencei 汇编链接，入口 0x80000000）；case/programs/bin/LDB.bin 为原始 program.img（与 objcopy -O binary program.elf 逐字节一致），case/programs/src/LDB.s 取自附件 cases/LDB/program.S；本地工具链重建 BIN 与保留 BIN 逐字节一致，但重建 ELF 因 .riscv.attributes 架构映射符号串不同不逐字节一致（.text 负载一致）。",
+      "origin": "case/attachments/issue-6747/source/extracted/sdtrig-reproducer/cases/LDB/program.img and program.elf (attachment sdtrig-reproducer.zip)",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "cmp_s_bin": true,
+        "cmp_s_elf": false,
+        "elf_byte_identical": false,
+        "elf_mismatch": "Full-file ELF differs only in the .riscv.attributes mapping symbol string: original has $xrv64i2p1_m2p0_a2p1_f2p2_d2p2_zicsr2p0_zifencei2p0_zmmul1p0 while the local assembler emits $xrv64i2p1_m2p0_a2p1_f2p2_d2p2_zicsr2p0_zifencei2p0_zmmul1p0_zaamo1p0_zalrsc1p0; .text and .data payload are identical.",
+        "linker_script": "case/programs/src/link.ld",
+        "march": "rv64gc_zicsr_zifencei",
+        "rebuilt_bin_sha256": "769cb91ccaf09f2e569f9e3a2579d0eff0e7285e5e556d84f4492a99a00516b6",
+        "toolchain": "riscv64-unknown-elf-as/ld/objcopy (local bare-metal toolchain)"
+      },
+      "source": "case/programs/src/LDB.s"
+    },
+    {
+      "assembly": "case/programs/src/STA.s",
+      "assembly_sha256": "fbe44d81b6dd04686bb1d5ed72203ccc8ab529cb45481a9ac9019be2d2129892",
+      "binary": "case/programs/bin/STA.bin",
+      "binary_sha256": "93c2621a406881c6862ebc4fe629a89e72b05dbc5aa0647129901877e1ff43c4",
+      "disasm": "case/programs/disasm/STA.disasm",
+      "disasm_sha256": "06e40d3ddda598bc2778b874cd6288fe7c4cd971199d25a87849871d566d38cb",
+      "elf": "case/programs/elf/STA.elf",
+      "elf_sha256": "41e0716a2810f945d7c4dd3e618a00a7304fe9dc8f0f6829e549ad47cad4efd5",
+      "kind": "elf",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "b664307fcdbb94ddefdf28dfe9cd0f6e1df9f2e15532089db49295149d730723",
+      "name": "STA.bin",
+      "note": "预编译程序来自 issue 附件 sdtrig-reproducer.zip 的 cases/STA/program.img 与 cases/STA/program.elf（RV64GC zicsr_zifencei 汇编链接，入口 0x80000000）；case/programs/bin/STA.bin 为原始 program.img（与 objcopy -O binary program.elf 逐字节一致），case/programs/src/STA.s 取自附件 cases/STA/program.S；本地工具链重建 BIN 与保留 BIN 逐字节一致，但重建 ELF 因 .riscv.attributes 架构映射符号串不同不逐字节一致（.text 负载一致）。",
+      "origin": "case/attachments/issue-6747/source/extracted/sdtrig-reproducer/cases/STA/program.img and program.elf (attachment sdtrig-reproducer.zip)",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "cmp_s_bin": true,
+        "cmp_s_elf": false,
+        "elf_byte_identical": false,
+        "elf_mismatch": "Full-file ELF differs only in the .riscv.attributes mapping symbol string: original has $xrv64i2p1_m2p0_a2p1_f2p2_d2p2_zicsr2p0_zifencei2p0_zmmul1p0 while the local assembler emits $xrv64i2p1_m2p0_a2p1_f2p2_d2p2_zicsr2p0_zifencei2p0_zmmul1p0_zaamo1p0_zalrsc1p0; .text and .data payload are identical.",
+        "linker_script": "case/programs/src/link.ld",
+        "march": "rv64gc_zicsr_zifencei",
+        "rebuilt_bin_sha256": "93c2621a406881c6862ebc4fe629a89e72b05dbc5aa0647129901877e1ff43c4",
+        "toolchain": "riscv64-unknown-elf-as/ld/objcopy (local bare-metal toolchain)"
+      },
+      "source": "case/programs/src/STA.s"
+    }
+  ],
+  "reason": "All four main issue cases reproduce on RTL EMU with exact commit and configuration; the runtime defect is in XiangShan RTL execute-trigger frontend gating for action=0 triggers after MIE/SIE-only CSR writes, violating RISC-V Debug Spec 1.0 §5.4 option 1.",
+  "reference": {
+    "commit": "",
+    "commit_source": "",
+    "commit_verified": false,
+    "model": "spike",
+    "path": "artifacts/references/ready-spike.so",
+    "sha256": "45329fdec4c8ae8cfd3f931cdd2636745d0575c6179cc4cc0f90576c340442eb",
+    "sha256_verified": true,
+    "size_bytes": 9960808
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "Execute trigger (action=0) breakpoint action is computed in the frontend PreDecode/F3 using combinational triggerCanRaiseBpExp derived from mstatus.MIE/sstatus.SIE (NewCSR.scala:1181-1183, Debug.scala:118-122, PreDecode.scala:449-501, DebugLevel.scala:406-417, IFU.scala:946-983), while MIE/SIE-only CSR writes are absent from NewCSR.flushPipe (NewCSR.scala:997-999), so a previously prefetched target keeps a stale trigger tag across csrs/csrc mstatus/sstatus.MIE/SIE updates and causes missed or spurious breakpoint exceptions.",
+  "run": "run",
+  "runs": [
+    {
+      "assertions": [],
+      "base_outcome": "diff_mismatch",
+      "command": [
+        "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+        "-i",
+        "case/programs/bin/A-n0.bin",
+        "--diff",
+        "artifacts/references/ready-spike.so",
+        "--ram-size=2GB",
+        "-I",
+        "2000",
+        "-C",
+        "200000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/A-n0-spike.vcd"
+      ],
+      "diffs": [
+        {
+          "pc": "0x86551ea5958e",
+          "register": "t0",
+          "right": "0x6000000000000044",
+          "wrong": "0x6000000000000045"
+        },
+        {
+          "pc": "0x86551ea5958e",
+          "register": "t1",
+          "right": "0x0000000000000000",
+          "wrong": "0x0000000000000001"
+        },
+        {
+          "pc": "0x86551ea5958e",
+          "register": "t2",
+          "right": "0x0000000000000002",
+          "wrong": "0x0000000000000000"
+        },
+        {
+          "pc": "0x86551ea5958e",
+          "register": "mstatus",
+          "right": "0x0000040a00001880",
+          "wrong": "0x0000000a00000008"
+        },
+        {
+          "pc": "0x86551ea5958e",
+          "register": "mepc",
+          "right": "0x0000000080000030",
+          "wrong": "0x0000000000000000"
+        },
+        {
+          "pc": "0x86551ea5958e",
+          "register": "mtval",
+          "right": "0x0000000080000030",
+          "wrong": "0x0000000000000000"
+        },
+        {
+          "pc": "0x86551ea5958e",
+          "register": "mcause",
+          "right": "0x0000000000000003",
+          "wrong": "0x0000000000000000"
+        }
+      ],
+      "duration_seconds": 110.376,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "2acbf327cf",
+        "log_config": "DefaultConfig",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build-dynamic.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Dynamically linked exact-commit build (make CONFIG=DefaultConfig NUM_CORES=1 EMU_TRACE=1 EMU_THREADS=0 WITH_CHISELDB=1, rc=0, clean git status, all 157 recursive submodules initialized at exact gitlinks). Built in /dev/shm because the shared static build crashes with SIGSEGV when loading the dynamic Spike reference library (__cxa_throw TLS issue). Embedded commit marker 2acbf327cf dirty:0; trace VCD enabled; SHA256 verified.",
+        "observed_commit": "2acbf327cf",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+        "required_commit": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+        "sha256": "40142976e40d5071cf55bc31d2eb5c9818d2fee3b7e32a49658148af1a662775",
+        "size_bytes": 279862496,
+        "source": "isolated dynamic exact-commit build in /dev/shm from clean source at 2acbf327cf7fb514593acc00d4c41117ec499e08; binary and build log copied into package",
+        "status": "matched",
+        "target": "emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+        "threads": "0",
+        "trace": "vcd",
+        "trace_kind": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 5,
+          "text": "Core  0's Commit SHA is: 2acbf327cf, dirty: 0"
+        },
+        {
+          "line": 79,
+          "text": "     t0 different at pc = 0x86551ea5958e, right = 0x6000000000000044, wrong = 0x6000000000000045"
+        },
+        {
+          "line": 80,
+          "text": "     t1 different at pc = 0x86551ea5958e, right = 0x0000000000000000, wrong = 0x0000000000000001"
+        },
+        {
+          "line": 81,
+          "text": "     t2 different at pc = 0x86551ea5958e, right = 0x0000000000000002, wrong = 0x0000000000000000"
+        },
+        {
+          "line": 82,
+          "text": "mstatus different at pc = 0x86551ea5958e, right = 0x0000040a00001880, wrong = 0x0000000a00000008"
+        },
+        {
+          "line": 83,
+          "text": "   mepc different at pc = 0x86551ea5958e, right = 0x0000000080000030, wrong = 0x0000000000000000"
+        },
+        {
+          "line": 84,
+          "text": "  mtval different at pc = 0x86551ea5958e, right = 0x0000000080000030, wrong = 0x0000000000000000"
+        },
+        {
+          "line": 85,
+          "text": " mcause different at pc = 0x86551ea5958e, right = 0x0000000000000003, wrong = 0x0000000000000000"
+        },
+        {
+          "line": 86,
+          "text": "Core 0: ABORT at pc = 0x86551ea5958e"
+        },
+        {
+          "line": 87,
+          "text": "Core-0 instrCnt = 19, cycleCnt = 8,354, IPC = 0.002274"
+        }
+      ],
+      "exit_code": 1,
+      "kind": "elf",
+      "log": "run/runs/A-n0-spike/emu.log",
+      "metrics": {
+        "cycleCnt": 8354,
+        "instrCnt": 19,
+        "pc": "0x86551ea5958e",
+        "terminal_event": "ABORT"
+      },
+      "model": "spike",
+      "outcome": "diff_mismatch",
+      "program": "case/programs/bin/A-n0.bin",
+      "reference": {
+        "commit": "",
+        "commit_source": "",
+        "commit_verified": false,
+        "model": "spike",
+        "path": "artifacts/references/ready-spike.so",
+        "sha256": "45329fdec4c8ae8cfd3f931cdd2636745d0575c6179cc4cc0f90576c340442eb",
+        "sha256_verified": true,
+        "size_bytes": 9960808
+      },
+      "result": "run/runs/A-n0-spike/result.json",
+      "run_id": "A-n0-spike",
+      "selfcheck": null,
+      "startup_error": false,
+      "target_pc": "0x80000030",
+      "timed_out": false,
+      "timeout_seconds": 300.0,
+      "verified_embedded_commit": "2acbf327cf",
+      "verified_sha256": "40142976e40d5071cf55bc31d2eb5c9818d2fee3b7e32a49658148af1a662775",
+      "wave": {
+        "full": {
+          "bytes": 1635249262,
+          "capture_command": [
+            "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+            "-i",
+            "case/programs/bin/A-n0.bin",
+            "--diff",
+            "artifacts/references/ready-spike.so",
+            "--ram-size=2GB",
+            "-I",
+            "2000",
+            "-C",
+            "200000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/A-n0-spike.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/A-n0-spike.vcd",
+          "path": "run/wave_full/A-n0-spike.vcd",
+          "run_relative_path": "A-n0-spike.vcd",
+          "sha256": "e6c89730ce4d48eb594d34e214b4dbf24384cfcb53dc33c4732a3cfebddde188",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-23T14:48:50+08:00",
+          "purge_reason": "wave_analysis_report_written"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-23T14:48:50+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      },
+      "wave_policy_version": 1
+    },
+    {
+      "assertions": [],
+      "base_outcome": "diff_mismatch",
+      "command": [
+        "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+        "-i",
+        "case/programs/bin/B-n0.bin",
+        "--diff",
+        "artifacts/references/ready-spike.so",
+        "--ram-size=2GB",
+        "-I",
+        "2000",
+        "-C",
+        "200000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/B-n0-spike.vcd"
+      ],
+      "diffs": [
+        {
+          "pc": "0xfffe53914f29e917",
+          "register": "t0",
+          "right": "0x6000000000000045",
+          "wrong": "0x6000000000000044"
+        },
+        {
+          "pc": "0xfffe53914f29e917",
+          "register": "mstatus",
+          "right": "0x0000000a00000000",
+          "wrong": "0x0000040a00001800"
+        },
+        {
+          "pc": "0xfffe53914f29e917",
+          "register": "mepc",
+          "right": "0x0000000000000000",
+          "wrong": "0x0000000080000034"
+        },
+        {
+          "pc": "0xfffe53914f29e917",
+          "register": "mtval",
+          "right": "0x0000000000000000",
+          "wrong": "0x0000000080000034"
+        },
+        {
+          "pc": "0xfffe53914f29e917",
+          "register": "mcause",
+          "right": "0x0000000000000000",
+          "wrong": "0x0000000000000003"
+        }
+      ],
+      "duration_seconds": 100.336,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "2acbf327cf",
+        "log_config": "DefaultConfig",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build-dynamic.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Dynamically linked exact-commit build (make CONFIG=DefaultConfig NUM_CORES=1 EMU_TRACE=1 EMU_THREADS=0 WITH_CHISELDB=1, rc=0, clean git status, all 157 recursive submodules initialized at exact gitlinks). Built in /dev/shm because the shared static build crashes with SIGSEGV when loading the dynamic Spike reference library (__cxa_throw TLS issue). Embedded commit marker 2acbf327cf dirty:0; trace VCD enabled; SHA256 verified.",
+        "observed_commit": "2acbf327cf",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+        "required_commit": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+        "sha256": "40142976e40d5071cf55bc31d2eb5c9818d2fee3b7e32a49658148af1a662775",
+        "size_bytes": 279862496,
+        "source": "isolated dynamic exact-commit build in /dev/shm from clean source at 2acbf327cf7fb514593acc00d4c41117ec499e08; binary and build log copied into package",
+        "status": "matched",
+        "target": "emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+        "threads": "0",
+        "trace": "vcd",
+        "trace_kind": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 5,
+          "text": "Core  0's Commit SHA is: 2acbf327cf, dirty: 0"
+        },
+        {
+          "line": 77,
+          "text": "     t0 different at pc = 0xfffe53914f29e917, right = 0x6000000000000045, wrong = 0x6000000000000044"
+        },
+        {
+          "line": 78,
+          "text": "mstatus different at pc = 0xfffe53914f29e917, right = 0x0000000a00000000, wrong = 0x0000040a00001800"
+        },
+        {
+          "line": 79,
+          "text": "   mepc different at pc = 0xfffe53914f29e917, right = 0x0000000000000000, wrong = 0x0000000080000034"
+        },
+        {
+          "line": 80,
+          "text": "  mtval different at pc = 0xfffe53914f29e917, right = 0x0000000000000000, wrong = 0x0000000080000034"
+        },
+        {
+          "line": 81,
+          "text": " mcause different at pc = 0xfffe53914f29e917, right = 0x0000000000000000, wrong = 0x0000000000000003"
+        },
+        {
+          "line": 82,
+          "text": "Core 0: ABORT at pc = 0xfffe53914f29e917"
+        },
+        {
+          "line": 83,
+          "text": "Core-0 instrCnt = 16, cycleCnt = 8,364, IPC = 0.001913"
+        }
+      ],
+      "exit_code": 1,
+      "kind": "elf",
+      "log": "run/runs/B-n0-spike/emu.log",
+      "metrics": {
+        "cycleCnt": 8364,
+        "instrCnt": 16,
+        "pc": "0xfffe53914f29e917",
+        "terminal_event": "ABORT"
+      },
+      "model": "spike",
+      "outcome": "diff_mismatch",
+      "program": "case/programs/bin/B-n0.bin",
+      "reference": {
+        "commit": "",
+        "commit_source": "",
+        "commit_verified": false,
+        "model": "spike",
+        "path": "artifacts/references/ready-spike.so",
+        "sha256": "45329fdec4c8ae8cfd3f931cdd2636745d0575c6179cc4cc0f90576c340442eb",
+        "sha256_verified": true,
+        "size_bytes": 9960808
+      },
+      "result": "run/runs/B-n0-spike/result.json",
+      "run_id": "B-n0-spike",
+      "selfcheck": null,
+      "startup_error": false,
+      "target_pc": "0x80000034",
+      "timed_out": false,
+      "timeout_seconds": 300.0,
+      "verified_embedded_commit": "2acbf327cf",
+      "verified_sha256": "40142976e40d5071cf55bc31d2eb5c9818d2fee3b7e32a49658148af1a662775",
+      "wave": {
+        "full": {
+          "bytes": 1637244284,
+          "capture_command": [
+            "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+            "-i",
+            "case/programs/bin/B-n0.bin",
+            "--diff",
+            "artifacts/references/ready-spike.so",
+            "--ram-size=2GB",
+            "-I",
+            "2000",
+            "-C",
+            "200000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/B-n0-spike.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/B-n0-spike.vcd",
+          "path": "run/wave_full/B-n0-spike.vcd",
+          "run_relative_path": "B-n0-spike.vcd",
+          "sha256": "dffce56e3a28168a202168ed107b6f6939ee8d4d773c84f8186ca725d23cad54",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-23T14:48:50+08:00",
+          "purge_reason": "wave_analysis_report_written"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-23T14:48:50+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      },
+      "wave_policy_version": 1
+    },
+    {
+      "assertions": [],
+      "base_outcome": "diff_mismatch",
+      "command": [
+        "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+        "-i",
+        "case/programs/bin/C0.bin",
+        "--diff",
+        "artifacts/references/ready-spike.so",
+        "--ram-size=2GB",
+        "-I",
+        "2000",
+        "-C",
+        "200000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/C0-spike.vcd"
+      ],
+      "diffs": [
+        {
+          "pc": "0xfffe76553f30dfee",
+          "register": "t2",
+          "right": "0x0000000000000001",
+          "wrong": "0x0000000000000000"
+        }
+      ],
+      "duration_seconds": 99.345,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "2acbf327cf",
+        "log_config": "DefaultConfig",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build-dynamic.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Dynamically linked exact-commit build (make CONFIG=DefaultConfig NUM_CORES=1 EMU_TRACE=1 EMU_THREADS=0 WITH_CHISELDB=1, rc=0, clean git status, all 157 recursive submodules initialized at exact gitlinks). Built in /dev/shm because the shared static build crashes with SIGSEGV when loading the dynamic Spike reference library (__cxa_throw TLS issue). Embedded commit marker 2acbf327cf dirty:0; trace VCD enabled; SHA256 verified.",
+        "observed_commit": "2acbf327cf",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+        "required_commit": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+        "sha256": "40142976e40d5071cf55bc31d2eb5c9818d2fee3b7e32a49658148af1a662775",
+        "size_bytes": 279862496,
+        "source": "isolated dynamic exact-commit build in /dev/shm from clean source at 2acbf327cf7fb514593acc00d4c41117ec499e08; binary and build log copied into package",
+        "status": "matched",
+        "target": "emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+        "threads": "0",
+        "trace": "vcd",
+        "trace_kind": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 5,
+          "text": "Core  0's Commit SHA is: 2acbf327cf, dirty: 0"
+        },
+        {
+          "line": 75,
+          "text": "     t2 different at pc = 0xfffe76553f30dfee, right = 0x0000000000000001, wrong = 0x0000000000000000"
+        },
+        {
+          "line": 76,
+          "text": "Core 0: ABORT at pc = 0xfffe76553f30dfee"
+        },
+        {
+          "line": 77,
+          "text": "Core-0 instrCnt = 15, cycleCnt = 8,355, IPC = 0.001795"
+        }
+      ],
+      "exit_code": 1,
+      "kind": "elf",
+      "log": "run/runs/C0-spike/emu.log",
+      "metrics": {
+        "cycleCnt": 8355,
+        "instrCnt": 15,
+        "pc": "0xfffe76553f30dfee",
+        "terminal_event": "ABORT"
+      },
+      "model": "spike",
+      "outcome": "diff_mismatch",
+      "program": "case/programs/bin/C0.bin",
+      "reference": {
+        "commit": "",
+        "commit_source": "",
+        "commit_verified": false,
+        "model": "spike",
+        "path": "artifacts/references/ready-spike.so",
+        "sha256": "45329fdec4c8ae8cfd3f931cdd2636745d0575c6179cc4cc0f90576c340442eb",
+        "sha256_verified": true,
+        "size_bytes": 9960808
+      },
+      "result": "run/runs/C0-spike/result.json",
+      "run_id": "C0-spike",
+      "selfcheck": null,
+      "startup_error": false,
+      "target_pc": "0x80000030",
+      "timed_out": false,
+      "timeout_seconds": 300.0,
+      "verified_embedded_commit": "2acbf327cf",
+      "verified_sha256": "40142976e40d5071cf55bc31d2eb5c9818d2fee3b7e32a49658148af1a662775",
+      "wave": {
+        "full": {
+          "bytes": 1635301025,
+          "capture_command": [
+            "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+            "-i",
+            "case/programs/bin/C0.bin",
+            "--diff",
+            "artifacts/references/ready-spike.so",
+            "--ram-size=2GB",
+            "-I",
+            "2000",
+            "-C",
+            "200000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/C0-spike.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/C0-spike.vcd",
+          "path": "run/wave_full/C0-spike.vcd",
+          "run_relative_path": "C0-spike.vcd",
+          "sha256": "f9efd64a7c921d73510a1f4248678fdc2febf7c6e7060483fa35e21032fb8660",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-23T14:48:50+08:00",
+          "purge_reason": "wave_analysis_report_written"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-23T14:48:50+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      },
+      "wave_policy_version": 1
+    },
+    {
+      "assertions": [],
+      "base_outcome": "diff_mismatch",
+      "command": [
+        "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+        "-i",
+        "case/programs/bin/HS0.bin",
+        "--diff",
+        "artifacts/references/ready-spike.so",
+        "--ram-size=2GB",
+        "-I",
+        "2000",
+        "-C",
+        "200000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/HS0-spike.vcd"
+      ],
+      "diffs": [
+        {
+          "pc": "0xfffef8f5e3baa6f6",
+          "register": "t2",
+          "right": "0x0000000000000001",
+          "wrong": "0x0000000000000000"
+        }
+      ],
+      "duration_seconds": 92.043,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "2acbf327cf",
+        "log_config": "DefaultConfig",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build-dynamic.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Dynamically linked exact-commit build (make CONFIG=DefaultConfig NUM_CORES=1 EMU_TRACE=1 EMU_THREADS=0 WITH_CHISELDB=1, rc=0, clean git status, all 157 recursive submodules initialized at exact gitlinks). Built in /dev/shm because the shared static build crashes with SIGSEGV when loading the dynamic Spike reference library (__cxa_throw TLS issue). Embedded commit marker 2acbf327cf dirty:0; trace VCD enabled; SHA256 verified.",
+        "observed_commit": "2acbf327cf",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+        "required_commit": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+        "sha256": "40142976e40d5071cf55bc31d2eb5c9818d2fee3b7e32a49658148af1a662775",
+        "size_bytes": 279862496,
+        "source": "isolated dynamic exact-commit build in /dev/shm from clean source at 2acbf327cf7fb514593acc00d4c41117ec499e08; binary and build log copied into package",
+        "status": "matched",
+        "target": "emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+        "threads": "0",
+        "trace": "vcd",
+        "trace_kind": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 5,
+          "text": "Core  0's Commit SHA is: 2acbf327cf, dirty: 0"
+        },
+        {
+          "line": 95,
+          "text": "     t2 different at pc = 0xfffef8f5e3baa6f6, right = 0x0000000000000001, wrong = 0x0000000000000000"
+        },
+        {
+          "line": 96,
+          "text": "Core 0: ABORT at pc = 0xfffef8f5e3baa6f6"
+        },
+        {
+          "line": 97,
+          "text": "Core-0 instrCnt = 34, cycleCnt = 8,496, IPC = 0.004002"
+        }
+      ],
+      "exit_code": 1,
+      "kind": "elf",
+      "log": "run/runs/HS0-spike/emu.log",
+      "metrics": {
+        "cycleCnt": 8496,
+        "instrCnt": 34,
+        "pc": "0xfffef8f5e3baa6f6",
+        "terminal_event": "ABORT"
+      },
+      "model": "spike",
+      "outcome": "diff_mismatch",
+      "program": "case/programs/bin/HS0.bin",
+      "reference": {
+        "commit": "",
+        "commit_source": "",
+        "commit_verified": false,
+        "model": "spike",
+        "path": "artifacts/references/ready-spike.so",
+        "sha256": "45329fdec4c8ae8cfd3f931cdd2636745d0575c6179cc4cc0f90576c340442eb",
+        "sha256_verified": true,
+        "size_bytes": 9960808
+      },
+      "result": "run/runs/HS0-spike/result.json",
+      "run_id": "HS0-spike",
+      "selfcheck": null,
+      "startup_error": false,
+      "target_pc": "0x80000084",
+      "timed_out": false,
+      "timeout_seconds": 300.0,
+      "verified_embedded_commit": "2acbf327cf",
+      "verified_sha256": "40142976e40d5071cf55bc31d2eb5c9818d2fee3b7e32a49658148af1a662775",
+      "wave": {
+        "full": {
+          "bytes": 1666083215,
+          "capture_command": [
+            "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+            "-i",
+            "case/programs/bin/HS0.bin",
+            "--diff",
+            "artifacts/references/ready-spike.so",
+            "--ram-size=2GB",
+            "-I",
+            "2000",
+            "-C",
+            "200000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/HS0-spike.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/HS0-spike.vcd",
+          "path": "run/wave_full/HS0-spike.vcd",
+          "run_relative_path": "HS0-spike.vcd",
+          "sha256": "567843b6f4e8877c52ca106575b9543c5c93cc9b54084b190cb75c650ebf33ca",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-23T14:48:50+08:00",
+          "purge_reason": "wave_analysis_report_written"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-23T14:48:50+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      },
+      "wave_policy_version": 1
+    },
+    {
+      "assertions": [],
+      "base_outcome": "diff_mismatch",
+      "command": [
+        "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+        "-i",
+        "case/programs/bin/LDA.bin",
+        "--diff",
+        "artifacts/references/ready-spike.so",
+        "--ram-size=2GB",
+        "-I",
+        "2000",
+        "-C",
+        "200000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/LDA-spike.vcd"
+      ],
+      "diffs": [
+        {
+          "pc": "0x008000005c",
+          "register": "t2",
+          "right": "0x0000000000000001",
+          "wrong": "0x0000000000000000"
+        }
+      ],
+      "duration_seconds": 93.391,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "2acbf327cf",
+        "log_config": "DefaultConfig",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build-dynamic.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Dynamically linked exact-commit build (make CONFIG=DefaultConfig NUM_CORES=1 EMU_TRACE=1 EMU_THREADS=0 WITH_CHISELDB=1, rc=0, clean git status, all 157 recursive submodules initialized at exact gitlinks). Built in /dev/shm because the shared static build crashes with SIGSEGV when loading the dynamic Spike reference library (__cxa_throw TLS issue). Embedded commit marker 2acbf327cf dirty:0; trace VCD enabled; SHA256 verified.",
+        "observed_commit": "2acbf327cf",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+        "required_commit": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+        "sha256": "40142976e40d5071cf55bc31d2eb5c9818d2fee3b7e32a49658148af1a662775",
+        "size_bytes": 279862496,
+        "source": "isolated dynamic exact-commit build in /dev/shm from clean source at 2acbf327cf7fb514593acc00d4c41117ec499e08; binary and build log copied into package",
+        "status": "matched",
+        "target": "emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+        "threads": "0",
+        "trace": "vcd",
+        "trace_kind": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 5,
+          "text": "Core  0's Commit SHA is: 2acbf327cf, dirty: 0"
+        },
+        {
+          "line": 81,
+          "text": "     t2 different at pc = 0x008000005c, right = 0x0000000000000001, wrong = 0x0000000000000000"
+        },
+        {
+          "line": 82,
+          "text": "Core 0: ABORT at pc = 0x8000005c"
+        },
+        {
+          "line": 83,
+          "text": "Core-0 instrCnt = 23, cycleCnt = 8,349, IPC = 0.002755"
+        }
+      ],
+      "exit_code": 1,
+      "kind": "elf",
+      "log": "run/runs/LDA-spike/emu.log",
+      "metrics": {
+        "cycleCnt": 8349,
+        "instrCnt": 23,
+        "pc": "0x8000005c",
+        "terminal_event": "ABORT"
+      },
+      "model": "spike",
+      "outcome": "diff_mismatch",
+      "program": "case/programs/bin/LDA.bin",
+      "reference": {
+        "commit": "",
+        "commit_source": "",
+        "commit_verified": false,
+        "model": "spike",
+        "path": "artifacts/references/ready-spike.so",
+        "sha256": "45329fdec4c8ae8cfd3f931cdd2636745d0575c6179cc4cc0f90576c340442eb",
+        "sha256_verified": true,
+        "size_bytes": 9960808
+      },
+      "result": "run/runs/LDA-spike/result.json",
+      "run_id": "LDA-spike",
+      "selfcheck": null,
+      "startup_error": false,
+      "target_pc": "0x80000050",
+      "timed_out": false,
+      "timeout_seconds": 300.0,
+      "verified_embedded_commit": "2acbf327cf",
+      "verified_sha256": "40142976e40d5071cf55bc31d2eb5c9818d2fee3b7e32a49658148af1a662775",
+      "wave": {
+        "full": {
+          "bytes": 1634714254,
+          "capture_command": [
+            "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+            "-i",
+            "case/programs/bin/LDA.bin",
+            "--diff",
+            "artifacts/references/ready-spike.so",
+            "--ram-size=2GB",
+            "-I",
+            "2000",
+            "-C",
+            "200000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/LDA-spike.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/LDA-spike.vcd",
+          "path": "run/wave_full/LDA-spike.vcd",
+          "run_relative_path": "LDA-spike.vcd",
+          "sha256": "38d80e6ac95ce5879fd16a21bb13d2a034d22154718087b0471809b55178bdfb",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-23T14:48:50+08:00",
+          "purge_reason": "wave_analysis_report_written"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-23T14:48:50+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      },
+      "wave_policy_version": 1
+    },
+    {
+      "assertions": [],
+      "base_outcome": "limit",
+      "command": [
+        "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+        "-i",
+        "case/programs/bin/LDB.bin",
+        "--diff",
+        "artifacts/references/ready-spike.so",
+        "--ram-size=2GB",
+        "-I",
+        "2000",
+        "-C",
+        "200000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/LDB-spike.vcd"
+      ],
+      "diffs": [],
+      "duration_seconds": 131.827,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "2acbf327cf",
+        "log_config": "DefaultConfig",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build-dynamic.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Dynamically linked exact-commit build (make CONFIG=DefaultConfig NUM_CORES=1 EMU_TRACE=1 EMU_THREADS=0 WITH_CHISELDB=1, rc=0, clean git status, all 157 recursive submodules initialized at exact gitlinks). Built in /dev/shm because the shared static build crashes with SIGSEGV when loading the dynamic Spike reference library (__cxa_throw TLS issue). Embedded commit marker 2acbf327cf dirty:0; trace VCD enabled; SHA256 verified.",
+        "observed_commit": "2acbf327cf",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+        "required_commit": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+        "sha256": "40142976e40d5071cf55bc31d2eb5c9818d2fee3b7e32a49658148af1a662775",
+        "size_bytes": 279862496,
+        "source": "isolated dynamic exact-commit build in /dev/shm from clean source at 2acbf327cf7fb514593acc00d4c41117ec499e08; binary and build log copied into package",
+        "status": "matched",
+        "target": "emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+        "threads": "0",
+        "trace": "vcd",
+        "trace_kind": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 1608,
+          "text": "[PERF ][time=               10386] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    5"
+        },
+        {
+          "line": 6159,
+          "text": "[PERF ][time=               10386] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 29826,
+          "text": "Core  0's Commit SHA is: 2acbf327cf, dirty: 0"
+        },
+        {
+          "line": 29831,
+          "text": "Core 0: EXCEEDING CYCLE/INSTR LIMIT at pc = 0x80000060"
+        },
+        {
+          "line": 29832,
+          "text": "Core-0 instrCnt = 2,000, cycleCnt = 10,381, IPC = 0.192660"
+        }
+      ],
+      "exit_code": 0,
+      "kind": "elf",
+      "log": "run/runs/LDB-spike/emu.log",
+      "metrics": {
+        "cycleCnt": 10381,
+        "instrCnt": 2000,
+        "pc": "0x80000060",
+        "terminal_event": "EXCEEDING CYCLE/INSTR LIMIT"
+      },
+      "model": "spike",
+      "outcome": "limit",
+      "program": "case/programs/bin/LDB.bin",
+      "reference": {
+        "commit": "",
+        "commit_source": "",
+        "commit_verified": false,
+        "model": "spike",
+        "path": "artifacts/references/ready-spike.so",
+        "sha256": "45329fdec4c8ae8cfd3f931cdd2636745d0575c6179cc4cc0f90576c340442eb",
+        "sha256_verified": true,
+        "size_bytes": 9960808
+      },
+      "result": "run/runs/LDB-spike/result.json",
+      "run_id": "LDB-spike",
+      "selfcheck": null,
+      "startup_error": false,
+      "target_pc": "0x80000054",
+      "timed_out": false,
+      "timeout_seconds": 300.0,
+      "verified_embedded_commit": "2acbf327cf",
+      "verified_sha256": "40142976e40d5071cf55bc31d2eb5c9818d2fee3b7e32a49658148af1a662775",
+      "wave": {
+        "full": {
+          "bytes": 2066930898,
+          "capture_command": [
+            "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+            "-i",
+            "case/programs/bin/LDB.bin",
+            "--diff",
+            "artifacts/references/ready-spike.so",
+            "--ram-size=2GB",
+            "-I",
+            "2000",
+            "-C",
+            "200000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/LDB-spike.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/LDB-spike.vcd",
+          "path": "run/wave_full/LDB-spike.vcd",
+          "run_relative_path": "LDB-spike.vcd",
+          "sha256": "fdaae00bfa764499875d844b06477981b7a99afb88cab13b02ce57ba3cd23db0",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-23T14:48:50+08:00",
+          "purge_reason": "wave_analysis_report_written"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-23T14:48:50+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      },
+      "wave_policy_version": 1
+    },
+    {
+      "assertions": [],
+      "base_outcome": "diff_mismatch",
+      "command": [
+        "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+        "-i",
+        "case/programs/bin/SA-n0.bin",
+        "--diff",
+        "artifacts/references/ready-spike.so",
+        "--ram-size=2GB",
+        "-I",
+        "2000",
+        "-C",
+        "200000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/SA-n0-spike.vcd"
+      ],
+      "diffs": [
+        {
+          "pc": "0xb7a66eb58e74",
+          "register": "t0",
+          "right": "0x0000000080000080",
+          "wrong": "0x0000000080000081"
+        },
+        {
+          "pc": "0xb7a66eb58e74",
+          "register": "t1",
+          "right": "0x0000000000000000",
+          "wrong": "0x0000000000000001"
+        },
+        {
+          "pc": "0xb7a66eb58e74",
+          "register": "s0",
+          "right": "0x0000000000000002",
+          "wrong": "0x0000000000000000"
+        },
+        {
+          "pc": "0xb7a66eb58e74",
+          "register": "mstatus",
+          "right": "0x0000000a000001a0",
+          "wrong": "0x0000000a00000082"
+        },
+        {
+          "pc": "0xb7a66eb58e74",
+          "register": "sstatus",
+          "right": "0x0000000200000120",
+          "wrong": "0x0000000200000002"
+        },
+        {
+          "pc": "0xb7a66eb58e74",
+          "register": "sepc",
+          "right": "0x0000000080000084",
+          "wrong": "0x0000000000000000"
+        },
+        {
+          "pc": "0xb7a66eb58e74",
+          "register": "stval",
+          "right": "0x0000000080000084",
+          "wrong": "0x0000000000000000"
+        },
+        {
+          "pc": "0xb7a66eb58e74",
+          "register": "scause",
+          "right": "0x0000000000000003",
+          "wrong": "0x0000000000000000"
+        }
+      ],
+      "duration_seconds": 96.181,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "2acbf327cf",
+        "log_config": "DefaultConfig",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build-dynamic.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Dynamically linked exact-commit build (make CONFIG=DefaultConfig NUM_CORES=1 EMU_TRACE=1 EMU_THREADS=0 WITH_CHISELDB=1, rc=0, clean git status, all 157 recursive submodules initialized at exact gitlinks). Built in /dev/shm because the shared static build crashes with SIGSEGV when loading the dynamic Spike reference library (__cxa_throw TLS issue). Embedded commit marker 2acbf327cf dirty:0; trace VCD enabled; SHA256 verified.",
+        "observed_commit": "2acbf327cf",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+        "required_commit": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+        "sha256": "40142976e40d5071cf55bc31d2eb5c9818d2fee3b7e32a49658148af1a662775",
+        "size_bytes": 279862496,
+        "source": "isolated dynamic exact-commit build in /dev/shm from clean source at 2acbf327cf7fb514593acc00d4c41117ec499e08; binary and build log copied into package",
+        "status": "matched",
+        "target": "emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+        "threads": "0",
+        "trace": "vcd",
+        "trace_kind": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 5,
+          "text": "Core  0's Commit SHA is: 2acbf327cf, dirty: 0"
+        },
+        {
+          "line": 96,
+          "text": "     t0 different at pc = 0xb7a66eb58e74, right = 0x0000000080000080, wrong = 0x0000000080000081"
+        },
+        {
+          "line": 97,
+          "text": "     t1 different at pc = 0xb7a66eb58e74, right = 0x0000000000000000, wrong = 0x0000000000000001"
+        },
+        {
+          "line": 98,
+          "text": "     s0 different at pc = 0xb7a66eb58e74, right = 0x0000000000000002, wrong = 0x0000000000000000"
+        },
+        {
+          "line": 99,
+          "text": "mstatus different at pc = 0xb7a66eb58e74, right = 0x0000000a000001a0, wrong = 0x0000000a00000082"
+        },
+        {
+          "line": 100,
+          "text": "sstatus different at pc = 0xb7a66eb58e74, right = 0x0000000200000120, wrong = 0x0000000200000002"
+        },
+        {
+          "line": 101,
+          "text": "   sepc different at pc = 0xb7a66eb58e74, right = 0x0000000080000084, wrong = 0x0000000000000000"
+        },
+        {
+          "line": 102,
+          "text": "  stval different at pc = 0xb7a66eb58e74, right = 0x0000000080000084, wrong = 0x0000000000000000"
+        },
+        {
+          "line": 103,
+          "text": " scause different at pc = 0xb7a66eb58e74, right = 0x0000000000000003, wrong = 0x0000000000000000"
+        },
+        {
+          "line": 104,
+          "text": "Core 0: ABORT at pc = 0xb7a66eb58e74"
+        },
+        {
+          "line": 105,
+          "text": "Core-0 instrCnt = 38, cycleCnt = 8,498, IPC = 0.004472"
+        }
+      ],
+      "exit_code": 1,
+      "kind": "elf",
+      "log": "run/runs/SA-n0-spike/emu.log",
+      "metrics": {
+        "cycleCnt": 8498,
+        "instrCnt": 38,
+        "pc": "0xb7a66eb58e74",
+        "terminal_event": "ABORT"
+      },
+      "model": "spike",
+      "outcome": "diff_mismatch",
+      "program": "case/programs/bin/SA-n0.bin",
+      "reference": {
+        "commit": "",
+        "commit_source": "",
+        "commit_verified": false,
+        "model": "spike",
+        "path": "artifacts/references/ready-spike.so",
+        "sha256": "45329fdec4c8ae8cfd3f931cdd2636745d0575c6179cc4cc0f90576c340442eb",
+        "sha256_verified": true,
+        "size_bytes": 9960808
+      },
+      "result": "run/runs/SA-n0-spike/result.json",
+      "run_id": "SA-n0-spike",
+      "selfcheck": null,
+      "startup_error": false,
+      "target_pc": "0x80000084",
+      "timed_out": false,
+      "timeout_seconds": 300.0,
+      "verified_embedded_commit": "2acbf327cf",
+      "verified_sha256": "40142976e40d5071cf55bc31d2eb5c9818d2fee3b7e32a49658148af1a662775",
+      "wave": {
+        "full": {
+          "bytes": 1666628828,
+          "capture_command": [
+            "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+            "-i",
+            "case/programs/bin/SA-n0.bin",
+            "--diff",
+            "artifacts/references/ready-spike.so",
+            "--ram-size=2GB",
+            "-I",
+            "2000",
+            "-C",
+            "200000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/SA-n0-spike.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/SA-n0-spike.vcd",
+          "path": "run/wave_full/SA-n0-spike.vcd",
+          "run_relative_path": "SA-n0-spike.vcd",
+          "sha256": "1e62224124c1d09c2c685efedc57b7b74db00f029e6c1dbeaf1b4490a98d1ee8",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-23T14:48:50+08:00",
+          "purge_reason": "wave_analysis_report_written"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-23T14:48:50+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      },
+      "wave_policy_version": 1
+    },
+    {
+      "assertions": [],
+      "base_outcome": "diff_mismatch",
+      "command": [
+        "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+        "-i",
+        "case/programs/bin/SB-n0.bin",
+        "--diff",
+        "artifacts/references/ready-spike.so",
+        "--ram-size=2GB",
+        "-I",
+        "2000",
+        "-C",
+        "200000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/SB-n0-spike.vcd"
+      ],
+      "diffs": [
+        {
+          "pc": "0xffffb253096e5c24",
+          "register": "t0",
+          "right": "0x0000000080000081",
+          "wrong": "0x0000000080000080"
+        },
+        {
+          "pc": "0xffffb253096e5c24",
+          "register": "mstatus",
+          "right": "0x0000000a00000080",
+          "wrong": "0x0000000a00000180"
+        },
+        {
+          "pc": "0xffffb253096e5c24",
+          "register": "sstatus",
+          "right": "0x0000000200000000",
+          "wrong": "0x0000000200000100"
+        },
+        {
+          "pc": "0xffffb253096e5c24",
+          "register": "sepc",
+          "right": "0x0000000000000000",
+          "wrong": "0x0000000080000084"
+        },
+        {
+          "pc": "0xffffb253096e5c24",
+          "register": "stval",
+          "right": "0x0000000000000000",
+          "wrong": "0x0000000080000084"
+        },
+        {
+          "pc": "0xffffb253096e5c24",
+          "register": "scause",
+          "right": "0x0000000000000000",
+          "wrong": "0x0000000000000003"
+        }
+      ],
+      "duration_seconds": 140.619,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "2acbf327cf",
+        "log_config": "DefaultConfig",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build-dynamic.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Dynamically linked exact-commit build (make CONFIG=DefaultConfig NUM_CORES=1 EMU_TRACE=1 EMU_THREADS=0 WITH_CHISELDB=1, rc=0, clean git status, all 157 recursive submodules initialized at exact gitlinks). Built in /dev/shm because the shared static build crashes with SIGSEGV when loading the dynamic Spike reference library (__cxa_throw TLS issue). Embedded commit marker 2acbf327cf dirty:0; trace VCD enabled; SHA256 verified.",
+        "observed_commit": "2acbf327cf",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+        "required_commit": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+        "sha256": "40142976e40d5071cf55bc31d2eb5c9818d2fee3b7e32a49658148af1a662775",
+        "size_bytes": 279862496,
+        "source": "isolated dynamic exact-commit build in /dev/shm from clean source at 2acbf327cf7fb514593acc00d4c41117ec499e08; binary and build log copied into package",
+        "status": "matched",
+        "target": "emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+        "threads": "0",
+        "trace": "vcd",
+        "trace_kind": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 5,
+          "text": "Core  0's Commit SHA is: 2acbf327cf, dirty: 0"
+        },
+        {
+          "line": 96,
+          "text": "     t0 different at pc = 0xffffb253096e5c24, right = 0x0000000080000081, wrong = 0x0000000080000080"
+        },
+        {
+          "line": 97,
+          "text": "mstatus different at pc = 0xffffb253096e5c24, right = 0x0000000a00000080, wrong = 0x0000000a00000180"
+        },
+        {
+          "line": 98,
+          "text": "sstatus different at pc = 0xffffb253096e5c24, right = 0x0000000200000000, wrong = 0x0000000200000100"
+        },
+        {
+          "line": 99,
+          "text": "   sepc different at pc = 0xffffb253096e5c24, right = 0x0000000000000000, wrong = 0x0000000080000084"
+        },
+        {
+          "line": 100,
+          "text": "  stval different at pc = 0xffffb253096e5c24, right = 0x0000000000000000, wrong = 0x0000000080000084"
+        },
+        {
+          "line": 101,
+          "text": " scause different at pc = 0xffffb253096e5c24, right = 0x0000000000000000, wrong = 0x0000000000000003"
+        },
+        {
+          "line": 102,
+          "text": "Core 0: ABORT at pc = 0xffffb253096e5c24"
+        },
+        {
+          "line": 103,
+          "text": "Core-0 instrCnt = 35, cycleCnt = 8,508, IPC = 0.004114"
+        }
+      ],
+      "exit_code": 1,
+      "kind": "elf",
+      "log": "run/runs/SB-n0-spike/emu.log",
+      "metrics": {
+        "cycleCnt": 8508,
+        "instrCnt": 35,
+        "pc": "0xffffb253096e5c24",
+        "terminal_event": "ABORT"
+      },
+      "model": "spike",
+      "outcome": "diff_mismatch",
+      "program": "case/programs/bin/SB-n0.bin",
+      "reference": {
+        "commit": "",
+        "commit_source": "",
+        "commit_verified": false,
+        "model": "spike",
+        "path": "artifacts/references/ready-spike.so",
+        "sha256": "45329fdec4c8ae8cfd3f931cdd2636745d0575c6179cc4cc0f90576c340442eb",
+        "sha256_verified": true,
+        "size_bytes": 9960808
+      },
+      "result": "run/runs/SB-n0-spike/result.json",
+      "run_id": "SB-n0-spike",
+      "selfcheck": null,
+      "startup_error": false,
+      "target_pc": "0x80000084",
+      "timed_out": false,
+      "timeout_seconds": 300.0,
+      "verified_embedded_commit": "2acbf327cf",
+      "verified_sha256": "40142976e40d5071cf55bc31d2eb5c9818d2fee3b7e32a49658148af1a662775",
+      "wave": {
+        "full": {
+          "bytes": 1668708974,
+          "capture_command": [
+            "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+            "-i",
+            "case/programs/bin/SB-n0.bin",
+            "--diff",
+            "artifacts/references/ready-spike.so",
+            "--ram-size=2GB",
+            "-I",
+            "2000",
+            "-C",
+            "200000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/SB-n0-spike.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/SB-n0-spike.vcd",
+          "path": "run/wave_full/SB-n0-spike.vcd",
+          "run_relative_path": "SB-n0-spike.vcd",
+          "sha256": "195a14c9141b31d32144a0e0aa3f1a74993b1a54c325fe25c754d3fe0b578232",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-23T14:48:50+08:00",
+          "purge_reason": "wave_analysis_report_written"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-23T14:48:50+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      },
+      "wave_policy_version": 1
+    },
+    {
+      "assertions": [],
+      "base_outcome": "diff_mismatch",
+      "command": [
+        "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+        "-i",
+        "case/programs/bin/STA.bin",
+        "--diff",
+        "artifacts/references/ready-spike.so",
+        "--ram-size=2GB",
+        "-I",
+        "2000",
+        "-C",
+        "200000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/STA-spike.vcd"
+      ],
+      "diffs": [
+        {
+          "pc": "0x008000005c",
+          "register": "t2",
+          "right": "0x0000000000000001",
+          "wrong": "0x0000000000000000"
+        }
+      ],
+      "duration_seconds": 104.592,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "2acbf327cf",
+        "log_config": "DefaultConfig",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build-dynamic.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Dynamically linked exact-commit build (make CONFIG=DefaultConfig NUM_CORES=1 EMU_TRACE=1 EMU_THREADS=0 WITH_CHISELDB=1, rc=0, clean git status, all 157 recursive submodules initialized at exact gitlinks). Built in /dev/shm because the shared static build crashes with SIGSEGV when loading the dynamic Spike reference library (__cxa_throw TLS issue). Embedded commit marker 2acbf327cf dirty:0; trace VCD enabled; SHA256 verified.",
+        "observed_commit": "2acbf327cf",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+        "required_commit": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "2acbf327cf7fb514593acc00d4c41117ec499e08",
+        "sha256": "40142976e40d5071cf55bc31d2eb5c9818d2fee3b7e32a49658148af1a662775",
+        "size_bytes": 279862496,
+        "source": "isolated dynamic exact-commit build in /dev/shm from clean source at 2acbf327cf7fb514593acc00d4c41117ec499e08; binary and build log copied into package",
+        "status": "matched",
+        "target": "emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+        "threads": "0",
+        "trace": "vcd",
+        "trace_kind": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 5,
+          "text": "Core  0's Commit SHA is: 2acbf327cf, dirty: 0"
+        },
+        {
+          "line": 81,
+          "text": "     t2 different at pc = 0x008000005c, right = 0x0000000000000001, wrong = 0x0000000000000000"
+        },
+        {
+          "line": 82,
+          "text": "Core 0: ABORT at pc = 0x8000005c"
+        },
+        {
+          "line": 83,
+          "text": "Core-0 instrCnt = 23, cycleCnt = 8,350, IPC = 0.002754"
+        }
+      ],
+      "exit_code": 1,
+      "kind": "elf",
+      "log": "run/runs/STA-spike/emu.log",
+      "metrics": {
+        "cycleCnt": 8350,
+        "instrCnt": 23,
+        "pc": "0x8000005c",
+        "terminal_event": "ABORT"
+      },
+      "model": "spike",
+      "outcome": "diff_mismatch",
+      "program": "case/programs/bin/STA.bin",
+      "reference": {
+        "commit": "",
+        "commit_source": "",
+        "commit_verified": false,
+        "model": "spike",
+        "path": "artifacts/references/ready-spike.so",
+        "sha256": "45329fdec4c8ae8cfd3f931cdd2636745d0575c6179cc4cc0f90576c340442eb",
+        "sha256_verified": true,
+        "size_bytes": 9960808
+      },
+      "result": "run/runs/STA-spike/result.json",
+      "run_id": "STA-spike",
+      "selfcheck": null,
+      "startup_error": false,
+      "target_pc": "0x80000050",
+      "timed_out": false,
+      "timeout_seconds": 300.0,
+      "verified_embedded_commit": "2acbf327cf",
+      "verified_sha256": "40142976e40d5071cf55bc31d2eb5c9818d2fee3b7e32a49658148af1a662775",
+      "wave": {
+        "full": {
+          "bytes": 1634935734,
+          "capture_command": [
+            "artifacts/emulator/emu-2acbf327cf7fb514593acc00d4c41117ec499e08-dynamic",
+            "-i",
+            "case/programs/bin/STA.bin",
+            "--diff",
+            "artifacts/references/ready-spike.so",
+            "--ram-size=2GB",
+            "-I",
+            "2000",
+            "-C",
+            "200000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/STA-spike.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/STA-spike.vcd",
+          "path": "run/wave_full/STA-spike.vcd",
+          "run_relative_path": "STA-spike.vcd",
+          "sha256": "c43fe3c5c81d85643dc56738c6df9971cb40fe77d219dc26c19d41414a9ac777",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-23T14:48:50+08:00",
+          "purge_reason": "wave_analysis_report_written"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-23T14:48:50+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "title": "[Bug][kunminghu-v2] Execute breakpoints misfire after MIE/SIE updates",
+  "verdict": "reproduced",
+  "warnings": [
+    "Issue environment.json reports original v2 build dirty:1 and reference_sha256 4ef822... not available locally; reproduction uses a clean dynamic exact-commit build of 2acbf327cf7fb514593acc00d4c41117ec499e08 and packaged Spike reference ready-spike.so (sha256 45329fde...).",
+    "Shared static exact-commit EMU crashes with SIGSEGV when loading the dynamic Spike reference library; isolated dynamic build from clean source is used and documented in artifacts/emulator/local_index.json.",
+    "Rebuilt ELF differs from original attachment ELF only in .riscv.attributes mapping string (extra _zaamo1p0_zalrsc1p0); .text/.data identical and rebuilt BIN is byte-identical.",
+    "Controls C0/HS0/LDA/STA retain the issue-documented handler-step difftest offset (t2/RTL vs reference), while trigger outcomes match; LDB hits -I 2000 limit with no difftest diff because MIE=0 suppresses the trigger.",
+    "Clean dynamic exact-commit build logs differ from the issue dirty:1 attachment logs in secondary register diffs, trace mnemonics and stop timing; the core MIE/SIE misfire pattern and trap CSRs match."
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 1635249262,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "40142976e40d5071cf55bc31d2eb5c9818d2fee3b7e32a49658148af1a662775",
+        "format": "vcd",
+        "path": "run/wave_full/A-n0-spike.vcd",
+        "program": "A-n0.bin",
+        "purged": true,
+        "run": "A-n0-spike",
+        "sha256": "e6c89730ce4d48eb594d34e214b4dbf24384cfcb53dc33c4732a3cfebddde188",
+        "source_run": "run/runs/A-n0-spike/emu.log",
+        "purged_at": "2026-12-23T14:48:50+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      },
+      {
+        "bytes": 1637244284,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "40142976e40d5071cf55bc31d2eb5c9818d2fee3b7e32a49658148af1a662775",
+        "format": "vcd",
+        "path": "run/wave_full/B-n0-spike.vcd",
+        "program": "B-n0.bin",
+        "purged": true,
+        "run": "B-n0-spike",
+        "sha256": "dffce56e3a28168a202168ed107b6f6939ee8d4d773c84f8186ca725d23cad54",
+        "source_run": "run/runs/B-n0-spike/emu.log",
+        "purged_at": "2026-12-23T14:48:50+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      },
+      {
+        "bytes": 1635301025,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "40142976e40d5071cf55bc31d2eb5c9818d2fee3b7e32a49658148af1a662775",
+        "format": "vcd",
+        "path": "run/wave_full/C0-spike.vcd",
+        "program": "C0.bin",
+        "purged": true,
+        "run": "C0-spike",
+        "sha256": "f9efd64a7c921d73510a1f4248678fdc2febf7c6e7060483fa35e21032fb8660",
+        "source_run": "run/runs/C0-spike/emu.log",
+        "purged_at": "2026-12-23T14:48:50+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      },
+      {
+        "bytes": 1666083215,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "40142976e40d5071cf55bc31d2eb5c9818d2fee3b7e32a49658148af1a662775",
+        "format": "vcd",
+        "path": "run/wave_full/HS0-spike.vcd",
+        "program": "HS0.bin",
+        "purged": true,
+        "run": "HS0-spike",
+        "sha256": "567843b6f4e8877c52ca106575b9543c5c93cc9b54084b190cb75c650ebf33ca",
+        "source_run": "run/runs/HS0-spike/emu.log",
+        "purged_at": "2026-12-23T14:48:50+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      },
+      {
+        "bytes": 1634714254,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "40142976e40d5071cf55bc31d2eb5c9818d2fee3b7e32a49658148af1a662775",
+        "format": "vcd",
+        "path": "run/wave_full/LDA-spike.vcd",
+        "program": "LDA.bin",
+        "purged": true,
+        "run": "LDA-spike",
+        "sha256": "38d80e6ac95ce5879fd16a21bb13d2a034d22154718087b0471809b55178bdfb",
+        "source_run": "run/runs/LDA-spike/emu.log",
+        "purged_at": "2026-12-23T14:48:50+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      },
+      {
+        "bytes": 2066930898,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "40142976e40d5071cf55bc31d2eb5c9818d2fee3b7e32a49658148af1a662775",
+        "format": "vcd",
+        "path": "run/wave_full/LDB-spike.vcd",
+        "program": "LDB.bin",
+        "purged": true,
+        "run": "LDB-spike",
+        "sha256": "fdaae00bfa764499875d844b06477981b7a99afb88cab13b02ce57ba3cd23db0",
+        "source_run": "run/runs/LDB-spike/emu.log",
+        "purged_at": "2026-12-23T14:48:50+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      },
+      {
+        "bytes": 1666628828,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "40142976e40d5071cf55bc31d2eb5c9818d2fee3b7e32a49658148af1a662775",
+        "format": "vcd",
+        "path": "run/wave_full/SA-n0-spike.vcd",
+        "program": "SA-n0.bin",
+        "purged": true,
+        "run": "SA-n0-spike",
+        "sha256": "1e62224124c1d09c2c685efedc57b7b74db00f029e6c1dbeaf1b4490a98d1ee8",
+        "source_run": "run/runs/SA-n0-spike/emu.log",
+        "purged_at": "2026-12-23T14:48:50+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      },
+      {
+        "bytes": 1668708974,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "40142976e40d5071cf55bc31d2eb5c9818d2fee3b7e32a49658148af1a662775",
+        "format": "vcd",
+        "path": "run/wave_full/SB-n0-spike.vcd",
+        "program": "SB-n0.bin",
+        "purged": true,
+        "run": "SB-n0-spike",
+        "sha256": "195a14c9141b31d32144a0e0aa3f1a74993b1a54c325fe25c754d3fe0b578232",
+        "source_run": "run/runs/SB-n0-spike/emu.log",
+        "purged_at": "2026-12-23T14:48:50+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      },
+      {
+        "bytes": 1634935734,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "40142976e40d5071cf55bc31d2eb5c9818d2fee3b7e32a49658148af1a662775",
+        "format": "vcd",
+        "path": "run/wave_full/STA-spike.vcd",
+        "program": "STA.bin",
+        "purged": true,
+        "run": "STA-spike",
+        "sha256": "c43fe3c5c81d85643dc56738c6df9971cb40fe77d219dc26c19d41414a9ac777",
+        "source_run": "run/runs/STA-spike/emu.log",
+        "purged_at": "2026-12-23T14:48:50+08:00",
+        "purge_reason": "wave_analysis_report_written"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "purged": true,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/A-n0-spike_window.vcd",
+    "window_waveforms": [
+      "run/wave/A-n0-spike_window.vcd",
+      "run/wave/B-n0-spike_window.vcd",
+      "run/wave/C0-spike_window.vcd",
+      "run/wave/HS0-spike_window.vcd",
+      "run/wave/LDA-spike_window.vcd",
+      "run/wave/LDB-spike_window.vcd",
+      "run/wave/SA-n0-spike_window.vcd",
+      "run/wave/SB-n0-spike_window.vcd",
+      "run/wave/STA-spike_window.vcd"
+    ],
+    "purged_at": "2026-12-23T14:48:50+08:00",
+    "purge_reason": "wave_analysis_report_written",
+    "purged_full_waveforms": [
+      "run/wave_full/A-n0-spike.vcd",
+      "run/wave_full/B-n0-spike.vcd",
+      "run/wave_full/C0-spike.vcd",
+      "run/wave_full/HS0-spike.vcd",
+      "run/wave_full/LDA-spike.vcd",
+      "run/wave_full/LDB-spike.vcd",
+      "run/wave_full/SA-n0-spike.vcd",
+      "run/wave_full/SB-n0-spike.vcd",
+      "run/wave_full/STA-spike.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1,
+  "short_commit": "2acbf327cf",
+  "constructed": {
+    "used": false,
+    "sources": [],
+    "warnings": [
+      "No program was constructed by the audit; all 9 programs come from issue attachment sdtrig-reproducer.zip and their exact attachment source files."
+    ]
+  },
+  "trigger_conditions_version": 1
+}

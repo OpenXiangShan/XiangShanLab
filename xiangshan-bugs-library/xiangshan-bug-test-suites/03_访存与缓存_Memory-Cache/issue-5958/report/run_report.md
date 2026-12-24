@@ -1,13 +1,44 @@
 # #5958 带程序复现 · reproduced
 
+核心bug:VL merge buffer 在跨页向量 load 对应的 LoadQueueReplay entry 8（同 robIdx=0x4a、uopIdx=0）仍 allocated 时发出 COMMIT 反馈（redirect 下一拍才释放该 entry），触发 LoadQueueReplay 断言使核在 pc=0x80000258 ABORT。
+
 原始 difftest 判定：`reproduced`（assertion）
 
-RTL 提交 `4d1d56db9374d8163c1475e0ebf41265ec85d240` · EMU `matched` · `artifacts/emulator/emu-4d1d56db9374d8163c1475e0ebf41265ec85d240`
+RTL 提交 `4d1d56db9374d8163c1475e0ebf41265ec85d240` · Config `KunminghuV2Config`/`KunminghuV2Config` · EMU `matched` · `artifacts/emulator/emu-4d1d56db9374d8163c1475e0ebf41265ec85d240`
 参考模型：nemu `e79a6313ecb0`（`ready-to-run` 子模块 `e79a6313ecb05b3beb85954baf555bcfe427eae9`）
 配置说明：issue 评论确认报告者使用 `CONFIG=KunminghuV2Config NUM_CORES=1`。本包使用在隔离工作区按同 commit `4d1d56db93` + `KunminghuV2Config` + `NUM_CORES=1` 重建的 EMU 重跑原始 BIN，在 `pc=0x80000258` 触发同一断言，`instrCnt=5361`、`cycleCnt=7468`、`time=7472`，与 issue 原日志逐项一致。
 
 候选程序 1 个 · 实际运行 1 次
 - `kmh-v2-vector-replay-min-poc.bin` 反汇编：`case/programs/disasm/kmh-v2-vector-replay-min-poc.disasm`
+
+## 触发条件合取式
+
+(RTL 提交=4d1d56db9374d8163c1475e0ebf41265ec85d240)
+∧ (CONFIG=KunminghuV2Config)
+∧ (NUM_CORES=1)
+∧ (seed=241027)
+∧ (mstatus.VS=Dirty)
+∧ (mstatus.MPRV=1)
+∧ (mstatus.MPP=S)
+∧ (satp.MODE=Sv39)
+∧ (vtype 为 e8,m1)
+∧ (vl=16)
+∧ (执行 vle8.v v8,(a0))
+∧ (load 虚拟地址=0x900210ff8)
+∧ (执行 vse8.v v8,(a1))
+∧ (store 虚拟地址=0x900220ff8)
+∧ (起始页内偏移=0xff8)
+∧ (访问长度=16 字节)
+∧ (访问跨越 4 KiB 页边界)
+∧ (LoadQueueReplay entry 8 绑定 robIdx=0x4a、uopIdx=0)
+∧ (LoadQueueReplay entry 8 的 vecReplay_8_mbIndex=2)
+∧ (VL merge buffer 索引 2 接收该向量 load 的 replay 返回)
+∧ (VL merge buffer 对 robIdx=0x4a、uopIdx=0 发出 feedback_1=1 的 COMMIT 反馈)
+∧ (level=1 redirect 与 COMMIT 反馈同拍到达 LoadQueueReplay)
+∧ (COMMIT 反馈到达同拍 allocated_8=1)
+
+完整规则：
+(RTL 提交=4d1d56db9374d8163c1475e0ebf41265ec85d240) ∧ (CONFIG=KunminghuV2Config) ∧ (NUM_CORES=1) ∧ (seed=241027) ∧ (mstatus.VS=Dirty) ∧ (mstatus.MPRV=1) ∧ (mstatus.MPP=S) ∧ (satp.MODE=Sv39) ∧ (vtype 为 e8,m1) ∧ (vl=16) ∧ (执行 vle8.v v8,(a0)) ∧ (load 虚拟地址=0x900210ff8) ∧ (执行 vse8.v v8,(a1)) ∧ (store 虚拟地址=0x900220ff8) ∧ (起始页内偏移=0xff8) ∧ (访问长度=16 字节) ∧ (访问跨越 4 KiB 页边界) ∧ (LoadQueueReplay entry 8 绑定 robIdx=0x4a、uopIdx=0) ∧ (LoadQueueReplay entry 8 的 vecReplay_8_mbIndex=2) ∧ (VL merge buffer 索引 2 接收该向量 load 的 replay 返回) ∧ (VL merge buffer 对 robIdx=0x4a、uopIdx=0 发出 feedback_1=1 的 COMMIT 反馈) ∧ (level=1 redirect 与 COMMIT 反馈同拍到达 LoadQueueReplay) ∧ (COMMIT 反馈到达同拍 allocated_8=1) ⇒ 对应 LoadQueueReplay entry 已释放，不触发 LoadQueueReplay 断言且程序正常完成
 
 ## 运行结果
 
@@ -43,7 +74,7 @@ RTL 提交 `4d1d56db9374d8163c1475e0ebf41265ec85d240` · EMU `matched` · `artif
 
 - 原始附件 `kmh-v2-vector-replay-issue.tar.gz` 提供预编译 raw BIN 与完整源码树；已保留原始 `case/programs/bin/kmh-v2-vector-replay-min-poc.bin`（SHA256 `be312ebce2e5e091d4938e3742d19f6df5c3a95165a5dfcad9f59a782336d34e`）和源码 `case/programs/src/{Makefile,README.md,linker.ld,main.c,start.S}`。
 - 保留 ELF `case/programs/elf/kmh-v2-vector-replay-min-poc.elf` 由附件源码通过原 `Makefile` 构建，与源码构建输出逐字节一致（SHA256 `ecaac421bc57f6fab2c8c5946acf9c8e5c345728be4b314538ccd1b96c8e5636`）。
-- 可回编译源：`case/programs/src/kmh-v2-vector-replay-min-poc.s`；链接脚本 `linker.ld`；构建脚本 `build.sh`（使用 `riscv64-unknown-linux-gnu-gcc -march=rv64gc -mabi=lp64d -mcmodel=medany -nostdlib -nostartfiles -static -Wl,--build-id=none -Wl,-Tlinker.ld`）。
+- 可回编译源：`case/programs/src/kmh-v2-vector-replay-min-poc.s`；链接脚本 `linker.ld`；构建脚本 `build.sh`（使用 `riscv64-unknown-linux-gnu-gcc`，工具链前缀由 `case/programs/src/Makefile` 的 `TOOLCHAIN_PREFIX` 配置；参数 `-march=rv64gc -mabi=lp64d -mcmodel=medany -nostdlib -nostartfiles -static -Wl,--build-id=none -Wl,-Tlinker.ld`）。
 - 重建一致性：`build.sh` 导出的 BIN 与原 BIN 逐字节一致（`cmp -s` 通过；SHA256 均为 `be312ebce2e5e091d4938e3742d19f6df5c3a95165a5dfcad9f59a782336d34e`）；重建 ELF 因 `.rodata`/`.comment`/符号表等链接元数据不同，SHA256 为 `02edef05d190a15bcdd14e6c1b76eac7b9f686b8c67c98dd188bf18ccba48ef1`，与保留 ELF 不同，已记录为警告。
 
 ## 结论

@@ -1,0 +1,579 @@
+{
+  "attempts_note": "see run/version.json attempts",
+  "case": "case",
+  "commit": "f2145ad6dd8cd2568711123c28ea5859ef1a60f6",
+  "constructed": {
+    "note": "both constructed from issue programming table; clean rebuild verified byte-identical",
+    "sources": [
+      "case/programs/src/chain-spurious.s",
+      "case/programs/src/chain-positive.s",
+      "case/programs/src/link.ld",
+      "case/programs/src/build.sh"
+    ]
+  },
+  "deliver": true,
+  "deterministic_evidence": "selfcheck_HIT_GOOD_TRAP_at_bug_triggered_0x80000300_with_trap_handler_verified_mcause_3_mepc_0x800000ec; positive_control_chain_positive_reaches_spec_passed_0x80000200_with_same_mcause_mepc",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "L489: make CONFIG=DefaultConfig emu ... NUM_CORES=1 EMU_TRACE=1 EMU_THREADS=16 WITH_CHISELDB=1 ... USER_LDFLAGS=-static",
+      "L493: --target-dir build/rtl --config DefaultConfig --issue E.b",
+      "L494: --num-cores 1 --with-chiseldb --target systemverilog ... --enable-difftest --full-stacktrace",
+      "L881: [860] enableCHI: false",
+      "L2074: [860] [CommitIDModule] SHA=f2145ad6dd",
+      "L2075: [860] [CommitIDModule] dirty=0",
+      "L3001: ### exit=0 timeout=0 2026-12-21T18:40:10+08:00",
+      "L3002: === build_exit=0 2026-12-21T18:40:10+08:00",
+      "Core  0's Commit SHA is: f2145ad6dd, dirty: 0"
+    ],
+    "build_status": "done",
+    "built_at": "2026-12-21T18:40:10+08:00",
+    "candidates": [
+      {
+        "commit": "f2145ad6dd8cd2568711123c28ea5859ef1a60f6",
+        "config": "DefaultConfig",
+        "cores": "1",
+        "path": "artifacts/emulator/emu-f2145ad6dd8cd2568711123c28ea5859ef1a60f6-DefaultConfig",
+        "reason": "Exact commit/config/cores trace-enabled candidate selected from kmhv2 static plan; build.log and embedded marker verified; executed chain-spurious (107 instr/8649 cycles -> 0x80000300) and chain-positive (107 instr/8655 cycles -> 0x80000200).",
+        "sha256": "0477f631b6aa80601c7fd4b0c7eea3ea909013a70a3a311976e4f42dc653b05c",
+        "status": "matched",
+        "target": "emu-f2145ad6dd8cd2568711123c28ea5859ef1a60f6-DefaultConfig",
+        "threads": "16",
+        "trace": "vcd"
+      }
+    ],
+    "chiseldb": "1",
+    "commit_verified": true,
+    "config": "DefaultConfig",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_note": "Issue Environment is '-'; no CONFIG/NUM_CORES given. Read-only kmhv2 static plan row issue-7226 provides f2145ad6dd8cd2568711123c28ea5859ef1a60f6 / DefaultConfig / 1 core / 16 threads / VCD as exact_verified_reuse (date_inferred/assumed). Both constructed runs succeeded on this exact verified EMU.",
+    "config_source": "inferred",
+    "config_verified": true,
+    "cores": "1",
+    "difftest": "1",
+    "dirty": false,
+    "embedded_commit": "f2145ad6dd",
+    "embedded_commit_marker": "Core  0's Commit SHA is: f2145ad6dd, dirty: 0",
+    "hash_matches_recorded": true,
+    "log_config": "DefaultConfig",
+    "log_cores": "1",
+    "log_has_rc0": true,
+    "log_path": "artifacts/emulator/build.log",
+    "marker_expected": true,
+    "marker_status": "matched",
+    "note": "Trace-enabled EMU (VerilatedVcdC) at exact commit f2145ad6dd8cd2568711123c28ea5859ef1a60f6 and DefaultConfig, 1 core, 16 threads. Build log records make CONFIG=DefaultConfig emu NUM_CORES=1 EMU_TRACE=1 EMU_THREADS=16 WITH_CHISELDB=1, --config DefaultConfig, --num-cores 1, CommitIDModule SHA=f2145ad6dd dirty=0, exit=0 and build_exit=0.",
+    "observed_commit": "f2145ad6dd",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-f2145ad6dd8cd2568711123c28ea5859ef1a60f6-DefaultConfig",
+    "required_commit": "f2145ad6dd8cd2568711123c28ea5859ef1a60f6",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "sha": "f2145ad6dd8cd2568711123c28ea5859ef1a60f6",
+    "sha256": "0477f631b6aa80601c7fd4b0c7eea3ea909013a70a3a311976e4f42dc653b05c",
+    "size_bytes": 286415944,
+    "source": "shared build f2145ad6dd8cd2568711123c28ea5859ef1a60f6 DefaultConfig-c1-tvcd-th16-db1-ci0-d1 with build.log; binary and log copied into package",
+    "status": "matched",
+    "target": "emu-f2145ad6dd8cd2568711123c28ea5859ef1a60f6-DefaultConfig",
+    "threads": "16",
+    "trace": "vcd"
+  },
+  "evidence": {
+    "issue": "case/issue.json",
+    "positive_log": "run/runs/chain-positive-selfcheck/emu.log",
+    "programs": "case/programs/programs.json",
+    "report": "report/run_report.md",
+    "run_positive": "run/runs/chain-positive-selfcheck/result.json",
+    "run_spurious": "run/runs/chain-spurious-selfcheck/result.json",
+    "spec_analysis": "report/spec_analysis_report.md",
+    "spec_analysis_json": "report/spec_analysis.json",
+    "spurious_log": "run/runs/chain-spurious-selfcheck/emu.log",
+    "version": "run/version.json",
+    "wave_analysis": "report/wave_analysis.json",
+    "wave_analysis_report": "report/wave_analysis_report.md"
+  },
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 7226,
+  "program_reproduced": true,
+  "programs": [
+    {
+      "assembly": "case/programs/src/chain-spurious.s",
+      "assembly_sha256": "9d36e277d44a409e682d1b215b92a6a1e4e5a88bd96d05bed1602430485be8ac",
+      "binary": "case/programs/bin/chain-spurious.bin",
+      "binary_sha256": "8e2df729212916302e4cb533197a507ba732b269ed66a8c4b84342d88452ebfd",
+      "disasm": "case/programs/disasm/chain-spurious.disasm",
+      "disasm_sha256": "4a2094d8d320f216c8b0f8adcd2acb54775e50e4edc4a208474d0668b658a19e",
+      "elf": "case/programs/elf/chain-spurious.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/chain-spurious.s with case/programs/src/link.ld using riscv64-unknown-elf-as/ld/objcopy; original issue artifact unavailable",
+      "elf_sha256": "efdc68e65e9d7d81222bcdef55136fecdd89a65dba8f22ee1f52c6932cfa53a2",
+      "key_addresses": {
+        "bug_triggered_marker": "0x80000300",
+        "cell": "0x80001010 value 0x1122334455667788",
+        "pc_other": "0x80000408",
+        "readback_and_settle": "0x80000084..0x800000e8 read back both slots and 16-iteration settle loop",
+        "signature": "0x80001000 sig_out (mcause,mepc)",
+        "slot0_programming": "0x80000044 csrw tdata2,pc_other; 0x8000005c csrw tdata1,0x6000000000000844",
+        "slot1_programming": "0x80000070 csrw tdata2,cell; 0x80000080 csrw tdata1,0x6000000000000041",
+        "spec_passed_marker": "0x80000200",
+        "test_load": "0x800000ec ld t0,0(a0)",
+        "text0_entry": "0x80000000",
+        "trap_handler": "0x80000118",
+        "unexpected_trap_marker": "0x80000400"
+      },
+      "kind": "built",
+      "name": "chain-spurious.bin",
+      "note": "Minimal negative reproducer: M-mode reset setup, write slot 0 execute-only chain trigger at PC_other=0x80000408, write slot 1 load trigger at &cell=0x80001010, read back both slots, settle 16 iterations, execute ld at PC_ld=0x800000ec. Expected by Debug Spec v1.0: no trap (spec_passed 0x80000200). Observed: trap handler receives mcause=3/mepc=0x800000ec and branches to bug_triggered 0x80000300 (HIT GOOD TRAP, instrCnt=107, cycleCnt=8649).",
+      "origin": "constructed/issue-7226 negative reproducer from issue trigger table: slot 0 execute chain at PC_other, slot 1 load at &cell; expects no trap but self-checks mcause=3/mepc=test_load to report spurious breakpoint",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "cmp_s_elf": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "disasm_byte_identical": true,
+        "elf_byte_identical": true,
+        "elf_note": "Both bin and elf are freshly constructed from source; rebuild into a clean output directory yields byte-identical bin, elf and disasm (cmp -s true). Original issue ELF was not provided, so this reconstructed ELF is not compared against any original.",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64",
+        "march": "rv64im_zicsr_zifencei",
+        "rebuilt_bin_sha256": "8e2df729212916302e4cb533197a507ba732b269ed66a8c4b84342d88452ebfd",
+        "rebuilt_disasm_sha256": "4a2094d8d320f216c8b0f8adcd2acb54775e50e4edc4a208474d0668b658a19e",
+        "rebuilt_elf_sha256": "efdc68e65e9d7d81222bcdef55136fecdd89a65dba8f22ee1f52c6932cfa53a2",
+        "source": "case/programs/src/chain-spurious.s",
+        "toolchain": "riscv64-unknown-elf-as/ld/objdump/objcopy (Simular riscv-toolchain; GNU Binutils)",
+        "toolchain_env": "RISCV64_UNKNOWN_ELF_TOOLCHAIN"
+      },
+      "source": null
+    },
+    {
+      "assembly": "case/programs/src/chain-positive.s",
+      "assembly_sha256": "6c4c827550f0f2dd6dd2b2bd5cc43eae9aa0314bcf46623dc5da883224767c1f",
+      "binary": "case/programs/bin/chain-positive.bin",
+      "binary_sha256": "13df7a73a8a989561f1b3272b0aab384c374eba2de504fe5b7d0dcde78a792c0",
+      "disasm": "case/programs/disasm/chain-positive.disasm",
+      "disasm_sha256": "702c4767f9fd651815d61d5a455c5a319d614ce1b8fa993d1088e0622875ad67",
+      "elf": "case/programs/elf/chain-positive.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/chain-positive.s with case/programs/src/link.ld using riscv64-unknown-elf-as/ld/objcopy; original issue artifact unavailable",
+      "elf_sha256": "3cdf17dd8b724b42fc337f7dcd90faee3d8fa4c1498460b56fd7ce02e3c85694",
+      "key_addresses": {
+        "bug_triggered_marker": "0x80000300 (unused in this program)",
+        "cell": "0x80001010 value 0x1122334455667788",
+        "readback_and_settle": "0x80000084..0x800000e8 read back both slots and 16-iteration settle loop",
+        "signature": "0x80001000 sig_out (mcause,mepc)",
+        "slot0_programming": "0x80000044 csrw tdata2,test_load; 0x8000005c csrw tdata1,0x6000000000000844",
+        "slot1_programming": "0x80000070 csrw tdata2,cell; 0x80000080 csrw tdata1,0x6000000000000041",
+        "spec_passed_marker": "0x80000200",
+        "test_load": "0x800000ec ld t0,0(a0)",
+        "text0_entry": "0x80000000",
+        "trap_handler": "0x800000f4",
+        "unexpected_trap_marker": "0x80000400"
+      },
+      "kind": "built",
+      "name": "chain-positive.bin",
+      "note": "Minimal positive control: identical to chain-spurious except slot 0 tdata2=test_load (0x800000ec), so the same load matches both chained slots. Expected by Debug Spec v1.0: chained breakpoint at test_load; observed trap handler records mcause=3/mepc=0x800000ec and jumps to spec_passed 0x80000200 (HIT GOOD TRAP, instrCnt=107, cycleCnt=8655).",
+      "origin": "constructed/issue-7226 positive control from issue trigger table: slot 0 execute chain at test_load, slot 1 load at &cell; expects chained breakpoint mcause=3/mepc=test_load and reports spec_passed only after verifying both",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "cmp_s_elf": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "disasm_byte_identical": true,
+        "elf_byte_identical": true,
+        "elf_note": "Both bin and elf are freshly constructed from source; rebuild into a clean output directory yields byte-identical bin, elf and disasm (cmp -s true). Original issue ELF was not provided, so this reconstructed ELF is not compared against any original.",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64",
+        "march": "rv64im_zicsr_zifencei",
+        "rebuilt_bin_sha256": "13df7a73a8a989561f1b3272b0aab384c374eba2de504fe5b7d0dcde78a792c0",
+        "rebuilt_disasm_sha256": "702c4767f9fd651815d61d5a455c5a319d614ce1b8fa993d1088e0622875ad67",
+        "rebuilt_elf_sha256": "3cdf17dd8b724b42fc337f7dcd90faee3d8fa4c1498460b56fd7ce02e3c85694",
+        "source": "case/programs/src/chain-positive.s",
+        "toolchain": "riscv64-unknown-elf-as/ld/objdump/objcopy (Simular riscv-toolchain; GNU Binutils)",
+        "toolchain_env": "RISCV64_UNKNOWN_ELF_TOOLCHAIN"
+      },
+      "source": null
+    }
+  ],
+  "reason": "在匹配 commit f2145ad6dd8cd2568711123c28ea5859ef1a60f6、推断配置 DefaultConfig、1 core 的 trace-enabled EMU（artifacts/emulator/emu-f2145ad6dd8cd2568711123c28ea5859ef1a60f6-DefaultConfig，内嵌 marker 与 build.log 均验证一致）上运行根据 issue #7226 触发表构造的两个程序：负例 chain-spurious.bin 将 slot0 execute+chain 地址设为未执行的 PC_other=0x80000408，slot1 load 地址设为 cell=0x80001010，在 test_load=0x800000ec 执行 ld；结果进入 trap handler，记录并校验 mcause=3、mepc=0x800000ec 后跳到 bug_triggered 标记 0x80000300 以 HIT GOOD TRAP 结束（instrCnt=107, cycleCnt=8649），证明 execute 条件未命中时仍错误触发断点。正例 chain-positive.bin 仅把 slot0 地址改为 test_load，同一 load 匹配两个链槽，进入 handler 后确认 mcause=3、mepc=0x800000ec 并跳到 spec_passed 0x80000200（instrCnt=107, cycleCnt=8655），证明当两槽均匹配时断点按预期触发。根因与 issue 描述一致：Debug.scala 的 memTriggerUpdate 在 execute-only 槽写入时保持低电平，MemBlock 本地 tdata(0).chain 保留 0，TriggerCheckCanFire 误判 slot1 独立可触发。官方 Debug Specification v1.0 明确要求 chained trigger 仅当同一指令匹配链中每个 trigger 时才触发，因此构成真实运行时 RTL 缺陷。未运行修复版，原 issue 无原始程序附件；所选 kmhv2 commit 与 metadata branch 字段/重复 kmhv3 issue 的差异记为限制。",
+  "reference": {
+    "classification": "selfcheck",
+    "model": "selfcheck",
+    "note": "Constructed self-checking negative/positive control programs using --no-diff; negative bug_triggered 0x80000300 requires trap handler to observe mcause=3/mepc=test_load; positive spec_passed 0x80000200 requires the same trap values. No external NEMU/Spike reference was used.",
+    "path": null
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "RTL commit f2145ad6dd8cd2568711123c28ea5859ef1a60f6 的 NewCSR/Debug.scala:80-133 仅在写入选择内存访问或旧选择为内存访问时驱动 memTriggerUpdate；从 reset 直接写 execute-only 的 slot0（execute=1, load=0, store=0, chain=1）使 memTriggerUpdate 保持低电平。MemBlock.scala:832-842 的本地 tdata 仅在 memTrigger.update 有效时更新，因此 slot0 本地 chain 保持 reset 值 0。随后执行 load 时 Trigger.scala:202-218 的 TriggerCheckCanFire 用 !chainVec(0) 满足 slot1 的 chain/timing 检查，将 slot1 当作独立 load trigger 触发并在 LoadUnit.scala:1155-1173 产生 mcause=3 断点异常，尽管 slot0 execute 地址 PC_other 并未命中同一指令。这违反 RISC-V Debug Specification v1.0 §5.7.12/chain 字段要求：链中每个 trigger 必须由同一指令匹配，链才能触发。",
+  "runs": [
+    {
+      "_run_dir": "run/runs/chain-spurious-selfcheck",
+      "assertions": [],
+      "base_outcome": "good_trap",
+      "command": [
+        "artifacts/emulator/emu-f2145ad6dd8cd2568711123c28ea5859ef1a60f6-DefaultConfig",
+        "-i",
+        "case/programs/bin/chain-spurious.bin",
+        "--no-diff",
+        "--ram-size=256MB",
+        "-I",
+        "100000",
+        "-C",
+        "60000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/chain-spurious-selfcheck.vcd"
+      ],
+      "diffs": [],
+      "duration_seconds": 70.621,
+      "emu": {
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "embedded_commit": "f2145ad6dd",
+        "marker_status": "matched",
+        "observed_commit": "f2145ad6dd",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-f2145ad6dd8cd2568711123c28ea5859ef1a60f6-DefaultConfig",
+        "required_commit": "f2145ad6dd8cd2568711123c28ea5859ef1a60f6",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "f2145ad6dd8cd2568711123c28ea5859ef1a60f6",
+        "sha256": "0477f631b6aa80601c7fd4b0c7eea3ea909013a70a3a311976e4f42dc653b05c",
+        "status": "matched",
+        "target": "emu-f2145ad6dd8cd2568711123c28ea5859ef1a60f6-DefaultConfig"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 1621,
+          "text": "[PERF ][time=                8654] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    5"
+        },
+        {
+          "line": 6193,
+          "text": "[PERF ][time=                8654] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 29895,
+          "text": "Core  0's Commit SHA is: f2145ad6dd, dirty: 0"
+        },
+        {
+          "line": 29898,
+          "text": "Core 0: HIT GOOD TRAP at pc = 0x80000300"
+        },
+        {
+          "line": 29899,
+          "text": "Core-0 instrCnt = 107, cycleCnt = 8,649, IPC = 0.012371"
+        }
+      ],
+      "exit_code": 0,
+      "kind": "built",
+      "log": "run/runs/chain-spurious-selfcheck/emu.log",
+      "metrics": {
+        "cycleCnt": 8649,
+        "instrCnt": 107,
+        "pc": "0x80000300",
+        "terminal_event": "HIT GOOD TRAP"
+      },
+      "model": "selfcheck",
+      "origin": "constructed/issue-7226 negative reproducer from issue trigger table: slot 0 execute chain at PC_other, slot 1 load at &cell; expects no trap but self-checks mcause=3/mepc=test_load to report spurious breakpoint",
+      "outcome": "good_trap",
+      "program": "case/programs/bin/chain-spurious.bin",
+      "reference": null,
+      "run_id": "chain-spurious-selfcheck",
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [],
+          "outcomes": [
+            "good_trap"
+          ],
+          "regexes": [
+            "HIT GOOD TRAP at pc = 0x80000300"
+          ],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [
+            "HIT GOOD TRAP at pc = 0x80000300"
+          ],
+          "missing_regexes": [],
+          "outcome": "good_trap"
+        }
+      },
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 900.0,
+      "verified_embedded_commit": "f2145ad6dd",
+      "verified_sha256": "0477f631b6aa80601c7fd4b0c7eea3ea909013a70a3a311976e4f42dc653b05c",
+      "wave": {
+        "full": {
+          "bytes": 1708968586,
+          "capture_command": [
+            "artifacts/emulator/emu-f2145ad6dd8cd2568711123c28ea5859ef1a60f6-DefaultConfig",
+            "-i",
+            "case/programs/bin/chain-spurious.bin",
+            "--no-diff",
+            "--ram-size=256MB",
+            "-I",
+            "100000",
+            "-C",
+            "60000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/chain-spurious-selfcheck.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/chain-spurious-selfcheck.vcd",
+          "path": "run/wave_full/chain-spurious-selfcheck.vcd",
+          "run_relative_path": "chain-spurious-selfcheck.vcd",
+          "sha256": "6c6f5b50585182112790d567294d001cd7cb73a795c056a2b6502f79d452b394",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-23T13:25:06+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-23T13:25:06+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    },
+    {
+      "_run_dir": "run/runs/chain-positive-selfcheck",
+      "assertions": [],
+      "base_outcome": "good_trap",
+      "command": [
+        "artifacts/emulator/emu-f2145ad6dd8cd2568711123c28ea5859ef1a60f6-DefaultConfig",
+        "-i",
+        "case/programs/bin/chain-positive.bin",
+        "--no-diff",
+        "--ram-size=256MB",
+        "-I",
+        "100000",
+        "-C",
+        "60000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/chain-positive-selfcheck.vcd"
+      ],
+      "diffs": [],
+      "duration_seconds": 78.357,
+      "emu": {
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "embedded_commit": "f2145ad6dd",
+        "marker_status": "matched",
+        "observed_commit": "f2145ad6dd",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-f2145ad6dd8cd2568711123c28ea5859ef1a60f6-DefaultConfig",
+        "required_commit": "f2145ad6dd8cd2568711123c28ea5859ef1a60f6",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "f2145ad6dd8cd2568711123c28ea5859ef1a60f6",
+        "sha256": "0477f631b6aa80601c7fd4b0c7eea3ea909013a70a3a311976e4f42dc653b05c",
+        "status": "matched",
+        "target": "emu-f2145ad6dd8cd2568711123c28ea5859ef1a60f6-DefaultConfig"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 1621,
+          "text": "[PERF ][time=                8660] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    5"
+        },
+        {
+          "line": 6193,
+          "text": "[PERF ][time=                8660] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 29895,
+          "text": "Core  0's Commit SHA is: f2145ad6dd, dirty: 0"
+        },
+        {
+          "line": 29898,
+          "text": "Core 0: HIT GOOD TRAP at pc = 0x80000200"
+        },
+        {
+          "line": 29899,
+          "text": "Core-0 instrCnt = 107, cycleCnt = 8,655, IPC = 0.012363"
+        }
+      ],
+      "exit_code": 0,
+      "kind": "built",
+      "log": "run/runs/chain-positive-selfcheck/emu.log",
+      "metrics": {
+        "cycleCnt": 8655,
+        "instrCnt": 107,
+        "pc": "0x80000200",
+        "terminal_event": "HIT GOOD TRAP"
+      },
+      "model": "selfcheck",
+      "origin": "constructed/issue-7226 positive control from issue trigger table: slot 0 execute chain at test_load, slot 1 load at &cell; expects chained breakpoint mcause=3/mepc=test_load and reports spec_passed only after verifying both",
+      "outcome": "good_trap",
+      "program": "case/programs/bin/chain-positive.bin",
+      "reference": null,
+      "run_id": "chain-positive-selfcheck",
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [],
+          "outcomes": [
+            "good_trap"
+          ],
+          "regexes": [
+            "HIT GOOD TRAP at pc = 0x80000200"
+          ],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [
+            "HIT GOOD TRAP at pc = 0x80000200"
+          ],
+          "missing_regexes": [],
+          "outcome": "good_trap"
+        }
+      },
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 900.0,
+      "verified_embedded_commit": "f2145ad6dd",
+      "verified_sha256": "0477f631b6aa80601c7fd4b0c7eea3ea909013a70a3a311976e4f42dc653b05c",
+      "wave": {
+        "full": {
+          "bytes": 1710513363,
+          "capture_command": [
+            "artifacts/emulator/emu-f2145ad6dd8cd2568711123c28ea5859ef1a60f6-DefaultConfig",
+            "-i",
+            "case/programs/bin/chain-positive.bin",
+            "--no-diff",
+            "--ram-size=256MB",
+            "-I",
+            "100000",
+            "-C",
+            "60000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/chain-positive-selfcheck.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/chain-positive-selfcheck.vcd",
+          "path": "run/wave_full/chain-positive-selfcheck.vcd",
+          "run_relative_path": "chain-positive-selfcheck.vcd",
+          "sha256": "70ee87b3487c45b0d33e563cad6433a6f2737ef0bbcd5d670010c09a17a84aad",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-23T13:25:06+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-23T13:25:06+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "short_commit": "f2145ad6dd",
+  "verdict": "reproduced",
+  "warnings": [
+    "issue input has no original program/ELF/archive attachments; chain-spurious and chain-positive are constructed minimal self-checking programs with reconstructed ELF artifacts.",
+    "metadata branch field is kunminghu-v3 while input path is global_issue/kmhv2; identical kmhv3 duplicate maps to 6053167b3e76004d7ebf69cdce7eca906e0e73e0. Selected kmhv2 f2145ad6 per input path/static plan; commits are on different lineages.",
+    "Environment is '-'; CONFIG/NUM_CORES/threads inferred from kmhv2 static plan as DefaultConfig/1 core/16 threads/VCD; build log and marker verified.",
+    "Only original buggy RTL was run; no fixed version was built/run and none is used as reproduction criterion.",
+    "metadata has_comments=false; no comments or attachments present.",
+    "Positive control full waveform was captured under run/wave_full/chain-positive-selfcheck.vcd with its own metadata; primary waveform analysis window uses the negative chain-spurious run, and both full waveforms are purged after analysis."
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 1708968586,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "0477f631b6aa80601c7fd4b0c7eea3ea909013a70a3a311976e4f42dc653b05c",
+        "format": "vcd",
+        "path": "run/wave_full/chain-spurious-selfcheck.vcd",
+        "program": "chain-spurious.bin",
+        "purged": true,
+        "sha256": "6c6f5b50585182112790d567294d001cd7cb73a795c056a2b6502f79d452b394",
+        "source_run": "run/runs/chain-spurious-selfcheck/emu.log",
+        "truncated": false,
+        "run": "chain-spurious-selfcheck",
+        "purged_at": "2026-12-23T13:25:06+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      {
+        "bytes": 1710513363,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "0477f631b6aa80601c7fd4b0c7eea3ea909013a70a3a311976e4f42dc653b05c",
+        "format": "vcd",
+        "path": "run/wave_full/chain-positive-selfcheck.vcd",
+        "program": "chain-positive.bin",
+        "purged": true,
+        "sha256": "70ee87b3487c45b0d33e563cad6433a6f2737ef0bbcd5d670010c09a17a84aad",
+        "source_run": "run/runs/chain-positive-selfcheck/emu.log",
+        "truncated": false,
+        "run": "chain-positive-selfcheck",
+        "purged_at": "2026-12-23T13:25:06+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "purged": true,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/chain-spurious-selfcheck_window.vcd",
+    "window_waveforms": [
+      "run/wave/chain-spurious-selfcheck_window.vcd",
+      "run/wave/chain-positive-selfcheck_window.vcd"
+    ],
+    "purged_at": "2026-12-23T13:25:06+08:00",
+    "purge_reason": "analysis_and_report_complete",
+    "purged_full_waveforms": [
+      "run/wave_full/chain-positive-selfcheck.vcd",
+      "run/wave_full/chain-spurious-selfcheck.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1,
+  "run": "run"
+}

@@ -1,0 +1,69 @@
+{
+  "number": 7212,
+  "title": "[BUG] LSU: cross-page PMA -> Svpbmt NC misaligned load/store reports 4 KiB page-aligned tail address in xtval on AddrMisaligned",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/7212",
+  "branch": "kunminghu-v3",
+  "metadata": {
+    "number": 7212,
+    "title": "[BUG] LSU: cross-page PMA -> Svpbmt NC misaligned load/store reports 4 KiB page-aligned tail address in xtval on AddrMisaligned",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/7212",
+    "state": "open",
+    "labels": [
+      "type: bug/reported",
+      "module: memory",
+      "version: kunminghu-v2",
+      "version: kunminghu-v3"
+    ],
+    "author": "fireceW",
+    "created_at": "2026-12-13T08:35:29Z",
+    "updated_at": "2026-12-14T04:00:28Z",
+    "submitted_at": "2026-12-13",
+    "source_files": [
+      "issue-7212/source/program-01.scala",
+      "issue-7212/source/program-02.scala",
+      "issue-7212/source/program-03.txt"
+    ],
+    "archive_files": [],
+    "branch": "kunminghu-v3",
+    "rtl_commit": "",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": false,
+    "commit_log_files": [],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "commit_candidates": [
+    {
+      "sha": "47611becf66bebe8e48856b1accb5993ba71ff23",
+      "source": "case/attachments/issue-7212/description.md (Environment: Verified against kunminghu-v3 HEAD 47611becf66bebe8e48856b1accb5993ba71ff23, DefaultConfig); shared artifacts/emu/index.tsv / index.json verified row; artifacts/emulator/build.log",
+      "reason": "Issue Environment 明确给出在 kunminghu-v3 HEAD 47611becf66bebe8e48856b1accb5993ba71ff23、DefaultConfig 上复现，并链接 NewLoadUnit.scala / NewStoreUnit.scala 该 commit 行号。共享索引存在该 RTL commit + DefaultConfig + 1 core 的 verified trace-enabled EMU 行（threads=16, trace=vcd, difftest=1, chiseldb=1）；build.log 记录 checkout 47611becf66bebe8e48856b1accb5993ba71ff23、config DefaultConfig、cores 1、EMU_TRACE=1、make rc=0，内嵌与运行期 marker 均为 SHA=47611becf6, dirty:0。"
+    },
+    {
+      "sha": "3c75c53c90",
+      "source": "case/attachments/issue-7212/description.md (Environment: Full-core XSTop runs DefaultConfig 1 core at 3c75c53c90; head/tail fullva concatenation logic identical through 47611becf6)",
+      "reason": "Issue 同时给出 XSTop 3c75c53c90 的原始运行结果与 xstop_runs.log，是原 issue 的整机运行证据；本包使用 issue 明确标为 Verified against 的 47611becf66bebe8e48856b1accb5993ba71ff23 精确匹配 EMU 执行构造复现程序。"
+    }
+  ],
+  "expected_behavior": "按 RISC-V Privileged Specification v20260120 §3.1.16 Machine Trap Value (mtval) Register（printed p.52, PDF p.59），当 misaligned load/store 引发 address-misaligned（cause 4/6）且 mtval 非零时，mtval 必须含 faulting virtual address，即触发指令的 misaligned 有效地址 0x1ffd / 0x1fff；仅当 misaligned load/store 导致 access-fault、page-fault 或 hardware-error 时，mtval 才报告引起故障的那一部分访问的虚拟地址（此时 0x2000 / 0x4000 可接受）。因此 issue 表中 Case 1–4 期望 (4,0x1ffd)/(6,0x1ffd)/(4,0x1fff)/(6,0x1fff)；Case 5 (4,0x2ffd)、Case 6/7 (13/15,0x4000)；Case 8 应 0 trap 且 s1=0xdeadbeefcafebabe。",
+  "actual_behavior": "在精确匹配 commit 47611becf66bebe8e48856b1accb5993ba71ff23 / DefaultConfig / 1 core 的 trace-enabled EMU 上以 --no-diff -C 30000 运行 case/programs/bin/repro_misaligned_pbmt.bin：UART 输出 `C1 04 00002000`, `C2 06 00002000`, `C3 04 00002000`, `C4 06 00002000`（Case 1–4 的 mcause 为 4/6/4/6 但 mtval 均为页对齐尾地址 0x2000，而非 0x1ffd/0x1fff）；对照 `C5 04 00002ffd`, `C6 0d 00004000`, `C7 0f 00004000`, `C8 deadbeefcafebabe 0000000000000000`, `E 000`；随后 `HIT GOOD TRAP at pc = 0x80000324`，instrCnt=1885, cycleCnt=19831。Case 5–7 与 issue 期望一致；Case 8 零 trap 且 s1=0xdeadbeefcafebabe 与 issue 期望一致（issue 未断言 s2 值；构造程序读到 s2=0，作为诊断列记录）。",
+  "assertion_text": "C1 04 00002000\nC2 06 00002000\nC3 04 00002000\nC4 06 00002000\nC5 04 00002ffd\nC6 0d 00004000\nC7 0f 00004000\nC8 deadbeefcafebabe 0000000000000000\nE 000\nCore 0: HIT GOOD TRAP at pc = 0x80000324",
+  "failing_pc": "0x8000015c",
+  "triggering_instruction_pc": "0x8000015c",
+  "failing_instruction": "case/programs/disasm/repro_misaligned_pbmt.disasm 0x8000015c: ld t3,0(a0) with a0=0x1ffd，跨 PMA 页(0x1000)到 Svpbmt NC 页(0x2000)；同类 bug 触发指令还包括 0x80000188 sd t3,0(a0) (0x1ffd)、0x80000194 lh t3,0(a0) (0x1fff)、0x800001a0 sh t3,0(a0) (0x1fff)。",
+  "mismatch_pc": "0x8000015c",
+  "reference_command": "artifacts/emulator/emu-47611becf66bebe8e48856b1accb5993ba71ff23 -i case/programs/bin/repro_misaligned_pbmt.bin --no-diff -C 30000 --dump-wave-full",
+  "configuration": {
+    "config": "DefaultConfig",
+    "cores": 1,
+    "reference_model": "selfcheck",
+    "flags": [
+      "--no-diff",
+      "-C",
+      "30000"
+    ],
+    "note": "Issue Environment 指定 kunminghu-v3 HEAD 47611becf66bebe8e48856b1accb5993ba71ff23、DefaultConfig、1 core；原 XSTop 使用 3c75c53c90 的独立 Verilator testbench，而本包使用精确匹配 47611becf6/DefaultConfig/1-core 的 trace-enabled VCD 静态 EMU（EMU_THREADS=16, WITH_CHISELDB=1, difftest 构建启用，运行传 --no-diff）。复现程序由 issue 指向的 gist repro_misaligned_pbmt.S 加入 UART 结果打印与 `E 000` HIT GOOD TRAP 退出路径构造。"
+  }
+}

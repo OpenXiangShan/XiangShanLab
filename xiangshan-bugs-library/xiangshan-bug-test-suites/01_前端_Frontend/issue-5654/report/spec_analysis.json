@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "issue_id": 5654,
+  "manual": {
+    "title": "The RISC-V Instruction Set Manual, Volume II: Privileged Architecture",
+    "edition": "v20260120 Official Release",
+    "edition_status": "latest_verified",
+    "volume": "privileged",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf"
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "privileged",
+      "section": "12.4.1",
+      "title": "Addressing and Memory Protection",
+      "printed_page": 136,
+      "pdf_page": 143,
+      "requirement": "Sv39 下 64 位指令取指虚拟地址必须满足 bits 63–39 全部等于 bit 38；不满足（非规范地址）时必须发生页故障异常（取指时为 Instruction page fault）。",
+      "quote": "Instruction fetch addresses and load and store effective addresses, which are 64 bits, must have bits 63–39 all equal to bit 38, or else a page-fault exception will occur.",
+      "expected": "S-mode 执行 jr 到非规范 Sv39 地址 0x0000010040001000 时，取指前应触发 instruction page fault，陷入 M 态而不是取指执行低 39 位别名地址。",
+      "observed": "缺陷 RTL 未在该跳转上产生取指故障：后端 FTQ 将 redirect 标记为 backendException=ExceptionType.Pf（cycle 8752），但 isBackendException 恒 0，流水线取指并提交了完整非规范 VA 0x10040001000（cfVec cycle 8883、rename 8884、dispatch 8885、ROB 提交 instr=0x73 于 cycle 8888），实际执行了低 39 位 alias VA 0x40001000 映射页上的 ecall。",
+      "verdict": "violation",
+      "reasoning": "该条款对 Sv39 指令取指地址规范性给出强制要求，并要求非规范地址产生页故障。程序通过 satp 激活 Sv39、PMP 全放行并从 S 态执行 jr 到 0x0000010040001000，完全落在取指地址规范检查范围内；RTL 没有在该目标上触发取指页故障反而执行了别名页指令，构成明确的规范违背。",
+      "evidence_refs": [
+        "run/runs/repro-selfcheck/emu.log:7",
+        "report/wave_analysis.json:W1-W3",
+        "case/programs/src/repro.s:51-57",
+        "src/main/scala/xiangshan/frontend/ftq/Ftq.scala:88,129,259,302-310",
+        "src/main/scala/xiangshan/backend/fu/wrapper/JumpUnit.scala:47-61"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "privileged",
+      "section": "3.1.15",
+      "title": "Machine Cause (mcause) Register",
+      "printed_page": 50,
+      "pdf_page": 57,
+      "requirement": "mcause 的异常码定义了陷入原因：12 = Instruction page fault；9 = Environment call from S-mode。非规范取指应记录 12，而不是 9。",
+      "quote": "12: Instruction page fault; 9: Environment call from S-mode (Table 16).",
+      "expected": "上述 S 态非规范取指应使 mcause=12（Instruction page fault）。",
+      "observed": "实际 trap 在 cycle 8901 写入 mcause=0x9（Environment call from S-mode），对应别名页上执行的 ecall 指令（ROB cycle 8888 提交 pc=0x10040001000 instr=0x73），与预期 0x12 不符；mcause 值与 UART/日志 RESULT: BUG_REPRODUCED 输出一致。",
+      "verdict": "violation",
+      "reasoning": "mcause=9 直接证明硬件实际执行的是 ecall 而不是在非规范取指目标上报 Instruction page fault；与 F1 的取指页故障缺失一致。",
+      "evidence_refs": [
+        "run/runs/repro-selfcheck/emu.log:7",
+        "report/wave_analysis_report.md:W2-W3",
+        "report/wave_analysis.json:W3"
+      ]
+    },
+    {
+      "id": "F3",
+      "volume": "privileged",
+      "section": "3.1.14",
+      "title": "Machine Exception Program Counter (mepc) Register",
+      "printed_page": 49,
+      "pdf_page": 56,
+      "requirement": "陷入 M 态时，mepc 写入被中断或遭遇异常的指令的虚拟地址。",
+      "quote": "When a trap is taken into M-mode, mepc is written with the virtual address of the instruction that was interrupted or that encountered the exception.",
+      "expected": "若对非规范取指目标 0x0000010040001000 正确触发 instruction page fault，陷入 M 态时 mepc 应记录该故障虚拟地址 0x0000010040001000。",
+      "observed": "cycle 8901 trap 时 mepc=0x40001000（不是 0x0000010040001000）。波形显示 RTL genTrapVA（CSREvent.scala:102）对 Sv39 取 addr.take(39) 再 SignExt，将流水线中保留的非规范 VA 0x10040001000 变成低 39 位符号扩展值 0x40001000；同时实际发生的是别名页 ecall 的 trap，说明正确取指故障未被上报。",
+      "verdict": "violation",
+      "reasoning": "mepc 值与原非规范目标不一致，是缺失取指页故障并执行别名页 ecall 的直接后果；它进一步佐证陷入原因与故障指令地址均未按规范反映非规范取指故障。",
+      "evidence_refs": [
+        "run/runs/repro-selfcheck/emu.log:7",
+        "report/wave_analysis_report.md:W2-W3",
+        "src/main/scala/xiangshan/backend/CSREvent.scala:76-116"
+      ]
+    },
+    {
+      "id": "F4",
+      "volume": "privileged",
+      "section": "3.1.16",
+      "title": "Machine Trap Value (mtval) Register",
+      "printed_page": 52,
+      "pdf_page": 59,
+      "requirement": "陷入 M 态时 mtval 可写 0 或写异常相关附加信息；若在取指/load/store 的 breakpoint、address-misaligned、access-fault、page-fault 或 hardware-error 异常时写入非零值，则 mtval 包含故障虚拟地址。",
+      "quote": "When a trap is taken into M-mode, mtval is either set to zero or written with exception-specific information. ... If mtval is written with a nonzero value when a breakpoint, address-misaligned, access-fault, page-fault, or hardware-error exception occurs on an instruction fetch, load, or store, then mtval will contain the faulting virtual address.",
+      "expected": "规范允许实现将 mtval 写 0 或写故障虚拟地址 0x0000010040001000；不能仅凭 mtval=0 断言违背。",
+      "observed": "波形 cycle 8901 及全过程 mtval=0，程序 fail 路径打印 mtval=0000000000000000；这属于规范允许的实现选择，不构成独立规范违背。",
+      "verdict": "implementation_defined",
+      "reasoning": "mtval 写 0 是规范明确允许的行为；本案例的规范违背由 F1/F2/F3 的非规范取指未触发页故障及 mcause/mepc 偏差证明。",
+      "evidence_refs": [
+        "run/runs/repro-selfcheck/emu.log:7",
+        "report/wave_analysis_report.md:W3",
+        "run/wave/text/repro-selfcheck_events.txt"
+      ]
+    }
+  ],
+  "not_verified": [
+    "未验证 Xen/VS 态、Sv48/Sv57 或非取指类非规范地址访问路径；本案例仅针对 Sv39 S-mode 指令取指。",
+    "mtval 是否在设计中选择写 0 为规范允许行为，因此未将其作为独立违背判据。",
+    "未核对修复提交 ec493a5f649b0c7b7789a76915b3d99a85c29dfc 在相同程序上的运行结果（按工作流仅复现缺陷版 RTL，未用修复版对照）。"
+  ]
+}

@@ -1,0 +1,10 @@
+# 复现经验 #7266
+
+- 缺陷核心是 `IPrefetch.scala:470-474` 在 BPU stage-3 s1 flush 时拉高 `itlbFlushPipe`，`Frontend.scala:177-184` 将其接到全部 iTLB 端口（含阻塞式 `ifu.io.iTLBInter`）；`IFU.scala:764-765` 对 `PC[2:0]==6` 的 32 位非 RVC 取指置 `needResend` 走阻塞重译，`TLB.scala:701-714` 在 `!q.outsideRecvFlush` 且 `req_out_v && flush_pipe && portTranslateEnable` 时强制返回 `pf.instr=1`、`pbmt=0`，`IFU.scala:782-791` 合并异常时 page fault 优先于 PBMT 不匹配 access fault，最终提交非法 `mcause=12`。
+- 触发程序必须同时满足：S-mode Sv39、`menvcfg.PBMTE=1`、合法可执行 PBMT=NC 叶 PTE（`0xcf | (1<<61)`）、`jalr` 目标为 `PC[2:0]==6` 的 32 位非 RVC 指令，并且该阻塞 iTLB 请求在途时恰好发生 BPU s1 flush。程序通过多组 `jalr` 与循环放大该重合概率，日志中的 `bpu_s1_flush, 521` 是重要旁证。
+- 精确复现依赖 `--no-diff` 与 NEMU difftest 双路：`--no-diff` 打印 `SPURIOUS_TRAP=000000000000000c 000000010000041e 0000000100000420`、`BUG_HITS=0000000000000001` 并 `HIT GOOD TRAP at pc = 0x800002b8`（instrCnt=5,491，cycleCnt=108,303）；NEMU difftest 在 `pc = 0x010000040e` 报 mode/mepc/mtval/mcause 差异并 `ABORT at pc = 0x10000040e`（instrCnt=4,261，cycleCnt=102,154）。NEMU 参考库额外一行 `mstatus` 差异属版本差异。
+- 完整波形是确认因果链的关键证据：nodiff 与 NEMU 都在 `cycle=102192` 观察到唯一一次 `prefetcher.io_itlbFlushPipe=1`、`itlb.req_out_v_2=1`、`ifu.needResend=1` 重合，同周期 `resp_bits_excp_0_pf_instr=1`、`resp_bits_pbmt_0=0`、`resp_bits_paddr_0=0x80020420`；`cycle=102204` trap CSR 更新为 `mcause=0xc`、`mepc=0x10000041e`、`mtval=0x100000420`、`mstatus=0x40a00000800`。自动窗口以最早目标 PC 事件为锚只覆盖 `88545..91545`，需要额外派生 `102180..102215/102208` 因果窗口并加入 `IPrefetch`/`iTLB`/`IFU`/`backend redirect` 信号。
+- 反汇编按物理地址布局，目标 PC `0x10000041e` 是虚拟地址，对应 PA `0x8002041e` 的 `ret`；自动检查 C3 `target_pc_in_disasm=unknown` 不代表缺失。程序无 RESULT 自检行，C7 `uart_matches_run_result=unknown` 需以 `emu.log` 输出为准。
+- 共享 `ready-spike.so` 在第一条提交后即因 `tinfo` trigger-CSR 差异（`right=0x40, wrong=0x1000040`）ABORT，未进入程序主体；该运行仅作诊断保留，不能作为 issue 复现证据。
+- 原始附件仅提供 raw BIN 与 `repro.S`，包内 ELF/disasm 由 `.s` 重建（`elf_kind=reconstructed`），重建 BIN 与原始附件逐字节一致；必须使用 binutils 2.42 的 `riscv64-unknown-linux-gnu-as`，更新 binutils 会改变 `.nc_text` 尾部填充。
+- issue Environment 未写 `NUM_CORES`；本包使用同 commit/config 的共享 verified trace-enabled EMU 行 c1（th0），`artifacts/emulator/build.log` 记录 `NUM_CORES=1`、`EMU_THREADS=0`、`EMU_TRACE=1`、`exit=0`。

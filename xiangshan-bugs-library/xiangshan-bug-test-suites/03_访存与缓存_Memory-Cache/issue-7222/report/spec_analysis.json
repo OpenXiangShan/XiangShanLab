@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "issue_id": 7222,
+  "manual": {
+    "title": "The RISC-V Instruction Set Manual, Volume II: Privileged Architecture",
+    "edition": "v20260120",
+    "edition_status": "latest_verified",
+    "volume": "privileged",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/"
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "privileged",
+      "section": "3.1.16",
+      "title": "Machine Trap Value (mtval) Register",
+      "printed_page": 52,
+      "pdf_page": 59,
+      "requirement": "当 breakpoint（含 load/store 数据地址断点）、address-misaligned、access-fault、page-fault 或 hardware-error 异常发生在指令取指、load 或 store 上且 mtval 被写入非零值时，mtval 必须包含发生故障的虚拟地址。",
+      "quote": "If mtval is written with a nonzero value when a breakpoint, address-misaligned, access-fault, page-fault, or hardware-error exception occurs on an instruction fetch, load, or store, then mtval will contain the faulting virtual address.",
+      "expected": "两个程序在 0x80000070（ld）与 0x80000084（vsse64.v）因 split 访问命中 0x80001010 的 mcontrol6 数据地址断点而陷入 mcause=3 时，mtval 应为故障内存虚拟地址 0x80001010。",
+      "observed": "两个程序的 trap handler 均落入 mtval 等于 trapPC 的 bug_mtval_is_pc 分支（a0=1），终端 PC 分别为 0x800000c0 与 0x800000d4；结合程序比较逻辑与波形 CSR 快照，mtval 分别为 0x80000070 与 0x80000084，即被写入 trapPC 而非故障内存虚拟地址。",
+      "verdict": "violation",
+      "reasoning": "硬件确实为该 breakpoint 异常写入了非零 mtval，因此触发该规范条款的适用条件；mtval 的值却是 mepc/trapPC，而不是触发访问的内存虚拟地址 0x80001010，直接违反 §3.1.16。源码链路显示 RTL 把 EX_BP+None 判为 isPcBkpt 并选择 tvalFillPc。",
+      "evidence_refs": [
+        "run/runs/repro_ld_cross16b_eq-selfcheck/emu.log",
+        "run/runs/repro_vst_cross16b_eq-selfcheck/emu.log",
+        "case/programs/disasm/repro_ld_cross16b_eq.disasm",
+        "case/programs/disasm/repro_vst_cross16b_eq.disasm",
+        "src/main/scala/xiangshan/backend/rob/Rob.scala:660-666",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/CSREvents/TrapEntryMEvent.scala:73-100",
+        "report/wave_analysis_report.md"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "privileged",
+      "section": "3.1.15",
+      "title": "Machine Cause (mcause) Register / Table 16",
+      "printed_page": 50,
+      "pdf_page": 57,
+      "requirement": "同步异常 mcause 异常码 3 表示 Breakpoint。",
+      "quote": "0 3 Breakpoint",
+      "expected": "load/store 数据地址断点应报告 mcause=3。",
+      "observed": "两个程序的 trap handler 均检查 mcause=3 并继续比较 mepc 与 mtval，波形 CSR 快照也确认 mcause=3。",
+      "verdict": "compliant",
+      "reasoning": "异常原因码本身符合规范；缺陷只在 mtval 的值及后续 DebugMode 触发处理，不在 mcause 编码。",
+      "evidence_refs": [
+        "run/runs/repro_ld_cross16b_eq-selfcheck/emu.log",
+        "run/runs/repro_vst_cross16b_eq-selfcheck/emu.log",
+        "report/wave_analysis_report.md"
+      ]
+    },
+    {
+      "id": "F3",
+      "volume": "privileged",
+      "section": "12.1.9",
+      "title": "Supervisor Trap Value (stval) Register",
+      "printed_page": 121,
+      "pdf_page": 128,
+      "requirement": "stval 在 breakpoint 等异常发生于 load/store 且写入非零值时，必须包含故障虚拟地址；规则与 mtval 相同。",
+      "quote": "If stval is written with a nonzero value when a breakpoint, address-misaligned, access-fault, page-fault, or hardware-error exception occurs on an instruction fetch, load, or store, then stval will contain the faulting virtual address.",
+      "expected": "当该 breakpoint 异常委托或陷入 S-mode 时，stval 应写入故障内存虚拟地址而非 trapPC。",
+      "observed": "同一缺陷路径经 TrapEntryHSEvent（TrapEntryHSEvent.scala:75-102）选择 tvalFillPc 写入 stval；本包两个程序在 M-mode 捕获（medeleg=0），运行日志直接观察的是 mtval，stval 影响由源码路径推导。",
+      "verdict": "violation",
+      "reasoning": "RTL 的 TrapEntryHSEvent 与 M-mode 版本同构，存在相同 tvalFillPc/tvalFillMemVaddr 选择缺陷；规范要求与 mtval 一致。该 S-mode 场景未在本包单独运行，属源码级推导。",
+      "evidence_refs": [
+        "src/main/scala/xiangshan/backend/fu/NewCSR/CSREvents/TrapEntryHSEvent.scala:75-102",
+        "src/main/scala/xiangshan/backend/rob/Rob.scala:660-666"
+      ]
+    },
+    {
+      "id": "F4",
+      "volume": "privileged",
+      "section": "15.2.17",
+      "title": "Virtual Supervisor Trap Value (vstval) Register",
+      "printed_page": 166,
+      "pdf_page": 173,
+      "requirement": "V=1 时 vstval 替代 stval；stval 对 breakpoint 异常写入故障虚拟地址的规则同样适用于 vstval。",
+      "quote": "The vstval register is a VSXLEN-bit read/write register that is VS-mode's version of supervisor register stval, formatted as shown in Figure 108. When V=1, vstval substitutes for the usual stval, so instructions that normally read or modify stval actually access vstval instead.",
+      "expected": "VS/V 态下该断点异常应把故障内存虚拟地址写入 vstval，而非 trapPC。",
+      "observed": "TrapEntryVSEvent.scala:80-103 与 M/H 路径同样依据 isFetchBkpt 选择 tvalFillPc，源码层面会把 trapPC 写入 vstval；本包未运行 VS 态程序。",
+      "verdict": "violation",
+      "reasoning": "vstval 的语义是 stval 的虚拟化别名，§12.1.9 对 stval 的要求经替代关系适用于 vstval；RTL 源码显示相同缺陷。该场景未在本包单独运行，属源码级推导。",
+      "evidence_refs": [
+        "src/main/scala/xiangshan/backend/fu/NewCSR/CSREvents/TrapEntryVSEvent.scala:80-103",
+        "src/main/scala/xiangshan/backend/rob/Rob.scala:660-666"
+      ]
+    },
+    {
+      "id": "F5",
+      "volume": "privileged",
+      "section": "3.1.15",
+      "title": "Machine Cause (mcause) Register / Table 17 Synchronous exception priority",
+      "printed_page": 51,
+      "pdf_page": 58,
+      "requirement": "load/store/AMO address breakpoint（异常码 3）在同步异常优先级中高于地址翻译与 load/store access fault 等；同一优先级表也在 §15.6 Table 51（印刷页 181 / PDF 页 188）重复。",
+      "quote": "3 Load/store/AMO address breakpoint",
+      "expected": "跨 16B 访问的第二次 split 命中数据地址断点时，应报告 load/store/AMO address breakpoint（mcause=3）。",
+      "observed": "两个程序均报告 mcause=3 并进入断点 trap handler。",
+      "verdict": "compliant",
+      "reasoning": "RTL 在正确优先级上报告了断点异常；问题在于后续 trigger 传播丢失导致 trap 入口的 xtval 与 DebugMode 处理错误。",
+      "evidence_refs": [
+        "run/runs/repro_ld_cross16b_eq-selfcheck/emu.log",
+        "run/runs/repro_vst_cross16b_eq-selfcheck/emu.log",
+        "case/attachments/issue-7222/description.md"
+      ]
+    }
+  ],
+  "not_verified": [
+    "Sdtrig/mcontrol6 触发器的寄存器编码与匹配语义属于 RISC-V Debug Specification（Sdtrig），不在已核验的 Privileged ISA Manual 范围内；通过 lookup.py 在 Privileged 卷未检索到 mcontrol6/Sdtrig 章节。本报告只核验触发后架构可见的 breakpoint 异常、mcause/mtval/stval/vstval 规则。",
+    "action=1 DebugMode trigger 被静默丢弃是 issue 的 RTL 分析结论；本包两个最小程序只运行 action=0 breakpoint trigger，未在运行时触发 DebugMode。",
+    "stval（S-mode）与 vstval（VS-mode）场景未在运行时单独执行，相关 finding 基于同构 TrapEntryHSEvent/VSEvent 源码推导。"
+  ],
+  "references": [
+    "https://docs.riscv.org/reference/isa/v20260120/",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=59",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=57",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=128",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=173",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=58",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=188"
+  ]
+}

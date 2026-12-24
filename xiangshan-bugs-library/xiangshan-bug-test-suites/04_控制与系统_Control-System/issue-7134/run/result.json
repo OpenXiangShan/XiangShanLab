@@ -1,0 +1,410 @@
+{
+  "actual_behavior": "在 3c75c53c90 / DefaultConfig / 1-core 打包 EMU 上运行构造自检程序，UART RESULT 行输出 r0=0000000001000002 r1=0000000001000002 r2=0000000001000002（scause=0xA、sepc=0x80000140）并分类为 BUG_REPRODUCED；即 R0（henvcfg.DTE=0 窗口写）、R1（live VS-mode 经 sstatus 别名读）和 R2（menvcfg.DTE=0 且 henvcfg.DTE=0 窗口写）均读到 SDT=1 与 SIE=1 同时为 1 的非法状态 0x01000002。",
+  "ai_triage": {
+    "alternate_explanation": "已排除程序/环境问题：三个子测试在 M 态/HS/VS 下按相同方式构造；R0（henvcfg.DTE=0 时写 vsstatus）、R2（两个 DTE 均为 0 时写）以及 R1（live VS-mode V=1 经 sstatus 别名读取）均读到 0x01000002；随后故意 VS ecall 回到 HS，scause=0xA、sepc=0x80000140，终态 HIT GOOD TRAP at 0x8000025c。RTL 中 VSstatusModule 仅组合屏蔽 regOut.SDT 并门控 writeSDT，未阻止 w.wen 更新底层 CSRModule.reg.SDT，待两个 DTE 使能后暴露 SDT=1 与 SIE=1 并存的非法状态。波形用于确认目标 PC 0x80000074 的 CSR 写、后续读回值、trap CSR 与 UART 输出。",
+    "confidence": 0.99,
+    "evidence_lines": [
+      "run/runs/repro_vsstatus_sdt.bin-selfcheck/emu.log L3: RESULT:  r0=0000000001000002 r1=0000000001000002 r2=0000000001000002 scause=000000000000000A sepc=0000000080000140 BUG_REPRODUCED",
+      "run/runs/repro_vsstatus_sdt.bin-selfcheck/emu.log L35334: Core  0's Commit SHA is: 3c75c53c90, dirty: 0",
+      "run/runs/repro_vsstatus_sdt.bin-selfcheck/emu.log L35337: Core 0: HIT GOOD TRAP at pc = 0x8000025c",
+      "run/runs/repro_vsstatus_sdt.bin-selfcheck/emu.log L35338: Core-0 instrCnt = 1,613, cycleCnt = 18,098, IPC = 0.089126",
+      "RTL 3c75c53c90: src/main/scala/xiangshan/backend/fu/NewCSR/VirtualSupervisorLevel.scala:40-50; CSRModule.scala RWType; NewCSR.scala csrRwMap write loop"
+    ],
+    "issue_expected": "在 RISC-V Ssdbltrp 下，当 menvcfg.DTE==0 或 henvcfg.DTE==0 时，vsstatus.SDT（bit 24）为 read-only zero，对 vsstatus.SDT 的写入必须被忽略且读取恒为 0；vsstatus 也不得同时保持 SDT==1 与 SIE==1。子测试 R0/R1/R2 在写入 vsstatus=(SDT|SIE)=0x01000002 并使能两个 DTE 后，掩码读取结果均应为 0x0000000000000002（SDT=0, SIE=1；Spike 行为），程序输出 PASS。",
+    "issue_validity": "valid",
+    "model": "selfcheck",
+    "observed": "在 3c75c53c90 / DefaultConfig / 1-core 打包 EMU 上运行构造自检程序，UART RESULT 行输出 r0=0000000001000002 r1=0000000001000002 r2=0000000001000002（scause=0xA、sepc=0x80000140）并分类为 BUG_REPRODUCED；即 R0（henvcfg.DTE=0 窗口写）、R1（live VS-mode 经 sstatus 别名读）和 R2（menvcfg.DTE=0 且 henvcfg.DTE=0 窗口写）均读到 SDT=1 与 SIE=1 同时为 1 的非法状态 0x01000002。",
+    "reason": "与 issue 描述逐项一致：在 menvcfg.DTE/henvcfg.DTE 至少一个为 0 时写 vsstatus=(SDT|SIE)，使能两个 DTE 后，R0/R1/R2 均读到 0x01000002（bit24 SDT=1、bit1 SIE=1），而不是规范及 issue 期望的 0x2（SDT 只读 0、SIE=1）；R1 在真实 VS-mode（V=1）通过 csrr sstatus 别名同样观测到，scause=0xA、sepc=0x80000140 为故意 ecall 的预期 trap。",
+    "run_model": "selfcheck",
+    "semantic_verdict": "matches_issue",
+    "status": "ok",
+    "verdict": "matches_issue"
+  },
+  "case": "case",
+  "commit": "3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+  "commit_evidence": {
+    "full_sha": "3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+    "reason": "issue 指定分支 kunminghu-v3（并注明 kunminghu-v2 同样复现），description.md 给出 kunminghu-v3 下 VirtualSupervisorLevel.scala:40-50 的缺陷代码，其行号与 3c75c53c90 一致；issue 未写 rtl_commit。本次直接使用共享 verified 索引中同 commit、DefaultConfig、1-core 的 trace-enabled 打包 EMU，build.log 记录 --config DefaultConfig、--num-cores 1、[CommitIDModule] SHA=3c75c53c90 dirty=0、make complete 与 rc=0，运行内嵌 marker 为 3c75c53c90、dirty: 0；备选 v2 commit 015cc225bb165353b4deab0673ba0fbfe4643587 的 verified EMU 已存在但未用于主裁决。",
+    "sha": "3c75c53c90",
+    "source": "case/attachments/issue-7134/description.md (Branch: kunminghu-v3; VirtualSupervisorLevel.scala L40-50); artifacts/emulator/build.log; artifacts/emulator/local_index.json; runtime EMU marker"
+  },
+  "constructed": {
+    "sources": [
+      "case/attachments/issue-7134/source/program-02.S",
+      "case/attachments/issue-7134/description.md"
+    ],
+    "used": true,
+    "warnings": [
+      "issue 附件仅包含代码片段（program-01.scala、program-02.S），没有预编译 BIN/ELF；本程序为按 issue 描述构造的复现程序，不是原始附件二进制。",
+      "issue 未说明具体 CONFIG/NUM_CORES；本次使用共享 verified 索引的 3c75c53c90 / DefaultConfig / 1-core trace-enabled EMU。",
+      "issue 未附带 Spike/NEMU 参考库；共享 references 缺少与 v3 ready-to-run 精确匹配的参考库，采用 UART RESULT 自检（R0/R1/R2 掩码值与 scause/sepc）作为裁决。"
+    ]
+  },
+  "deliver": true,
+  "deterministic_evidence": "selfcheck_uart_bug_reproduced: run/runs/repro_vsstatus_sdt.bin-selfcheck/emu.log L3 = RESULT:  r0=0000000001000002 r1=0000000001000002 r2=0000000001000002 scause=000000000000000A sepc=0000000080000140 BUG_REPRODUCED; outcome=good_trap at pc=0x8000025c, instrCnt=1613, cycleCnt=18098, IPC=0.089126.",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "L514: start emu-3c75c53c90d86bcff671db46bfe981d3d2845c6f ... (config=DefaultConfig threads=16 trace=1 difftest=1 chisel=1)",
+      "L786: --target-dir build/rtl --config DefaultConfig",
+      "L787: --num-cores 1 --with-chiseldb ... --enable-difftest",
+      "L3140-3141: [CommitIDModule] SHA=3c75c53c90; dirty=0",
+      "L5498/L5503: make -C ./difftest emu-mk NUM_CORES=1 ... / make -C ./difftest emu NUM_CORES=1 ...",
+      "L5526: === 2026-12-18T03:40:59+08:00 make complete",
+      "L5527: ### 2026-12-18T03:41:01+08:00 unshare/make rc=0 timeout=False",
+      "EMU runtime marker: Core  0's Commit SHA is: 3c75c53c90, dirty: 0 (run/runs/repro_vsstatus_sdt.bin-selfcheck/emu.log L35334)"
+    ],
+    "build_status": "done",
+    "chiseldb": "1",
+    "commit_verified": true,
+    "config": "DefaultConfig",
+    "config_evidence_file": "artifacts/emulator/local_index.json",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_verified": true,
+    "cores": "1",
+    "difftest": "1",
+    "dirty": false,
+    "embedded_commit": "3c75c53c90",
+    "log_config": "DefaultConfig",
+    "log_cores": "1",
+    "log_has_rc0": true,
+    "log_path": "artifacts/emulator/build.log",
+    "marker_expected": true,
+    "marker_status": "matched",
+    "note": "共享 artifacts/emu/index.tsv 的 verified 行给出 3c75c53c90 / DefaultConfig / 1 core / trace=vcd / difftest=1 / chiseldb=1；build.log 记录 --config DefaultConfig、--num-cores 1、[CommitIDModule] SHA=3c75c53c90 dirty=0、make complete 与 unshare/make rc=0；运行内嵌 marker 匹配；二进制 SHA256 已校验。共享索引、输入目录和 legacy build 均未修改。",
+    "observed_commit": "3c75c53c90",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+    "required_commit": "3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "sha": "3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+    "sha256": "75c521c49743062774a365ab32824b3586175a5095c7442c0fd6a8ba60150029",
+    "size_bytes": 353009672,
+    "source": "artifacts/emu/index.tsv verified row; copied build binary and build log into package",
+    "status": "matched",
+    "target": "emu-3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+    "threads": "16",
+    "trace": "vcd"
+  },
+  "evidence": "selfcheck",
+  "expected_behavior": "在 RISC-V Ssdbltrp 下，当 menvcfg.DTE==0 或 henvcfg.DTE==0 时，vsstatus.SDT（bit 24）为 read-only zero，对 vsstatus.SDT 的写入必须被忽略且读取恒为 0；vsstatus 也不得同时保持 SDT==1 与 SIE==1。子测试 R0/R1/R2 在写入 vsstatus=(SDT|SIE)=0x01000002 并使能两个 DTE 后，掩码读取结果均应为 0x0000000000000002（SDT=0, SIE=1；Spike 行为），程序输出 PASS。",
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 7134,
+  "issue_validity": "valid",
+  "program_reproduced": true,
+  "programs": [
+    {
+      "assembly": "case/programs/src/repro_vsstatus_sdt.s",
+      "assembly_sha256": "b121272b82fa4616b357ba2e2cf82be2f8ad22eb846b9ab1b139386422019cbd",
+      "binary": "case/programs/bin/repro_vsstatus_sdt.bin",
+      "binary_sha256": "a319acecb6daa1dc46bad18bce8b62e031fb2625edc77cb219b5f868fc78b4a1",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "1154c10b71c9958001121b3f3cfca1d1492452a2f21c237e438caea1b593b8ed",
+      "disasm": "case/programs/disasm/repro_vsstatus_sdt.disasm",
+      "disasm_sha256": "d885fe58c41f7b1b7676285b70d805d2f682cd2354903bb3aff687f3a3feff7c",
+      "elf": "case/programs/elf/repro_vsstatus_sdt.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from constructed case/programs/src/repro_vsstatus_sdt.s using case/programs/src/build.sh (riscv64-unknown-elf-gcc -march=rv64gch_zicntr_zihpm_zicbom_zicboz_sstc -mabi=lp64d -nostdlib -nostartfiles -Wl,--no-relax -T case/programs/src/link.ld)",
+      "elf_sha256": "7a241051bdefd2919af3e0cadd29ab90e8cf07210679037f0d07f82644541d27",
+      "key_addresses": {
+        "am_trap_exit": "0x8000025c",
+        "entry": "0x80000000",
+        "hs_begin": "0x800000f4",
+        "hs_trap": "0x80000148",
+        "m_trap": "0x80000290",
+        "medeleg_write": "0x800000cc",
+        "mret_to_hs": "0x800000f0",
+        "print_result": "0x800001ac",
+        "r0_henvcfg_clear": "0x80000070",
+        "r0_henvcfg_enable": "0x80000078",
+        "r0_menvcfg_write": "0x8000006c",
+        "r0_vsstatus_clear": "0x80000068",
+        "r0_vsstatus_read": "0x8000007c",
+        "r0_vsstatus_write": "0x80000074",
+        "r1_prep_henvcfg_enable": "0x800000c4",
+        "r1_prep_vsstatus_write": "0x800000c0",
+        "r2_vsstatus_read": "0x800000a0",
+        "r2_vsstatus_write": "0x80000094",
+        "sig_buf": "0x80002000",
+        "sret_to_vs": "0x80000128",
+        "vs_ecall": "0x80000140",
+        "vs_probe": "0x8000012c",
+        "vs_read_sstatus": "0x8000012c"
+      },
+      "kind": "raw",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "881cd3186c29ca3c77ba9270d9098bd2d46d15111db82f06b84d6890a0439c77",
+      "name": "repro_vsstatus_sdt.bin",
+      "note": "根据 issue 描述与 source/program-02.S 的 R0 指令序列及 R1/R2 表格构造 bare-metal 自检程序；补全 M/HS/VS 态切换、PMP 开放、UART 输出和 trap 处理。四件套同 stem；隔离重建 BIN/ELF/disasm 与保留文件逐字节一致。",
+      "origin": "constructed:case/attachments/issue-7134/description.md (from source/program-02.S R0 sequence and R1/R2 table; bare-metal UART selfcheck reproducer)",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "bash case/programs/src/build.sh <output-dir>",
+        "elf_note": "issue 附件只提供 source/program-01.scala 与 source/program-02.S 片段，未提供 BIN/ELF；包内 repro_vsstatus_sdt.elf 是由构造并验证的 repro_vsstatus_sdt.s + link.ld 生成的 ELF，不声称与不存在的原始 ELF 逐字节一致。隔离重建的 BIN/ELF/disasm 均与保留文件逐字节一致。",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64d",
+        "march": "rv64gch_zicntr_zihpm_zicbom_zicboz_sstc",
+        "rebuilt_bin_sha256": "a319acecb6daa1dc46bad18bce8b62e031fb2625edc77cb219b5f868fc78b4a1",
+        "source": "case/programs/src/repro_vsstatus_sdt.s",
+        "toolchain": "riscv64-unknown-elf-gcc (g6afcc4f6da9) 16.1.0 + GNU objdump 2.47.20260726"
+      },
+      "selfcheck": {
+        "expected_outcomes": [
+          "good_trap"
+        ],
+        "issue_expected": "Under Ssdbltrp, when menvcfg.DTE==0 or henvcfg.DTE==0, vsstatus.SDT (bit24) must be read-only zero and writes ignored; vsstatus must never hold SDT==1 && SIE==1 simultaneously. After writing vsstatus=(SDT|SIE)=0x01000002 and enabling both DTE bits, R0/R1/R2 must read 0x2 (SDT=0, SIE=1; Spike expected), so the program outputs PASS.",
+        "issue_reported_signature": [
+          "R0 menvcfg.DTE=1/henvcfg.DTE=0 write vsstatus (SDT|SIE), then henvcfg.DTE=1 -> masked vsstatus read is 0x01000002",
+          "R1 live VS-mode V=1 csrr sstatus after R0 state -> masked value is 0x01000002",
+          "R2 menvcfg.DTE=0/henvcfg.DTE=0 write vsstatus (SDT|SIE), then both DTE=1 -> masked read is 0x01000002"
+        ],
+        "mode": "uart_result_line_and_terminal_trap",
+        "note": "程序按 issue 描述构造：M 态开放 PMP、清零 satp/hgatp/vsatp，设置 s1=(1<<24)|(1<<1)、s2=1<<59（DTE）；依次执行 R0（henvcfg.DTE=0 写 vsstatus），R2（两个 DTE=0 写 vsstatus），准备 R1 后配置 medeleg[10]=1、hstatus.VSXL=2、mepc=hs_begin 并 mret 到 HS；HS 设置 stvec=hs_trap、sepc=vs_probe、hstatus.SPV=1、sstatus.SPP=1 并 sret 到 VS；VS 在 vs_probe 执行 csrr t0,sstatus（别名 vsstatus）、掩码保存 R1，再 ecall 回 HS；hs_trap 保存 scause/sepc，装载 R0/R1/R2，全部为 0x2 输出 PASS，全部为 0x01000002 输出 BUG_REPRODUCED，否则 OTHER，最后经 UART 输出 RESULT 行并以 AM trap exit 进入 good trap。",
+        "regexes": [
+          "^RESULT: .* BUG_REPRODUCED$"
+        ]
+      },
+      "source": "case/attachments/issue-7134/source/program-02.S",
+      "source_sha256": "af7d61f3bbededf84050cf344dcd306cc839db993e30b248dbf6561f7b394b7a",
+      "warnings": [
+        "issue 附件仅包含代码片段（program-01.scala、program-02.S），没有预编译 BIN/ELF；本程序为按 issue 描述构造的复现程序，不是原始附件二进制。",
+        "issue 未说明具体 CONFIG/NUM_CORES；本次使用共享 verified 索引的 3c75c53c90 / DefaultConfig / 1-core trace-enabled EMU。",
+        "issue 未附带 Spike/NEMU 参考库；共享 references 缺少与 v3 ready-to-run 精确匹配的参考库，采用 UART RESULT 自检（R0/R1/R2 掩码值与 scause/sepc）作为裁决。"
+      ]
+    }
+  ],
+  "reference": {
+    "model": "selfcheck",
+    "note": "当前打包 EMU 使用 --no-diff 与程序 UART RESULT 自检；issue 未附带可运行程序或参考模型日志，未在本次运行中调用 Spike/NEMU 库。"
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "在匹配 RTL 3c75c53c90 的 DefaultConfig 1-core trace-enabled EMU 上，程序在 menvcfg.DTE=1/henvcfg.DTE=0（R0）与 menvcfg.DTE=0/henvcfg.DTE=0（R2）窗口向 vsstatus 写入 0x01000002，再使能两个 DTE 后读回 0x01000002；R1 在 live VS-mode（V=1）经 sstatus 别名同样读到 0x01000002。根因位于 src/main/scala/xiangshan/backend/fu/NewCSR/VirtualSupervisorLevel.scala:40-50 @ 3c75c53c90：writeSDT 在 menvcfg.DTE && henvcfg.DTE 为假时为 0，且仅用 when(!(DTE组合)) 将组合读输出 regOut.SDT 屏蔽为 0；但底层 CSRModule 的 backing register reg.SDT 仍由 w.wen 与写数据锁存为 1，when(writeSDT && w.wen) 未触发也未清零同一写中的 reg.SIE，因此 backing register 同时保存 SDT=1 与 SIE=1。待两个 DTE 均使能后 regOut.SDT 不再被屏蔽，非法状态 0x01000002（bit24 SDT 与 bit1 SIE 同时为 1）暴露，违反 Ssdbltrp 在 DTE=0 时 vsstatus.SDT 只读零及 SDT/SIE 互斥要求。故意 VS ecall 记录 scause=0xA、sepc=0x80000140，程序以 HIT GOOD TRAP 于 0x8000025c 结束。",
+  "run": "run",
+  "run_targets": {
+    "repro_vsstatus_sdt.bin-selfcheck": "0x80000074"
+  },
+  "runs": [
+    {
+      "_run_dir": "repro_vsstatus_sdt.bin-selfcheck",
+      "assertions": [],
+      "base_outcome": "good_trap",
+      "command": [
+        "artifacts/emulator/emu-3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+        "-i",
+        "case/programs/bin/repro_vsstatus_sdt.bin",
+        "--no-diff",
+        "-C",
+        "30000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/repro_vsstatus_sdt.bin-selfcheck.vcd"
+      ],
+      "command_record": "run/runs/repro_vsstatus_sdt.bin-selfcheck/command.json",
+      "cycleCnt": 18098,
+      "diffs": [],
+      "difftest_enabled": false,
+      "duration_seconds": 184.069,
+      "emu": {
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "DefaultConfig",
+        "config_match": true,
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "embedded_commit": "3c75c53c90",
+        "log_config": "DefaultConfig",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "Shared index row is verified; build log records --config DefaultConfig, --num-cores 1, make complete and rc=0; embedded marker Core 0's Commit SHA is 3c75c53c90, dirty: 0; SHA256 verified.",
+        "observed_commit": "3c75c53c90",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+        "required_commit": "3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "sha": "3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+        "sha256": "75c521c49743062774a365ab32824b3586175a5095c7442c0fd6a8ba60150029",
+        "size_bytes": 353009672,
+        "source": "artifacts/emu/index.tsv verified row; copied build binary and build log",
+        "status": "matched",
+        "target": "emu-3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+        "threads": "16",
+        "trace": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 3,
+          "text": "RESULT:  r0=0000000001000002 r1=0000000001000002 r2=0000000001000002 scause=000000000000000A sepc=0000000080000140 BUG_REPRODUCED"
+        },
+        {
+          "line": 2725,
+          "text": "[PERF ][time=               18103] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    4"
+        },
+        {
+          "line": 6675,
+          "text": "[PERF ][time=               18103] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 35334,
+          "text": "Core  0's Commit SHA is: 3c75c53c90, dirty: 0"
+        },
+        {
+          "line": 35337,
+          "text": "Core 0: HIT GOOD TRAP at pc = 0x8000025c"
+        },
+        {
+          "line": 35338,
+          "text": "Core-0 instrCnt = 1,613, cycleCnt = 18,098, IPC = 0.089126"
+        }
+      ],
+      "exit_code": 0,
+      "instrCnt": 1613,
+      "ipc": 0.089126,
+      "kind": "raw",
+      "log": "run/runs/repro_vsstatus_sdt.bin-selfcheck/emu.log",
+      "metrics": {
+        "cycleCnt": 18098,
+        "instrCnt": 1613,
+        "pc": "0x8000025c",
+        "terminal_event": "HIT GOOD TRAP"
+      },
+      "model": "selfcheck",
+      "origin": "constructed:case/attachments/issue-7134/description.md (from source/program-02.S R0 sequence and R1/R2 table; bare-metal UART selfcheck reproducer)",
+      "outcome": "good_trap",
+      "program": "case/programs/bin/repro_vsstatus_sdt.bin",
+      "reference": null,
+      "run_id": null,
+      "seconds": 184.069,
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [],
+          "outcomes": [
+            "good_trap"
+          ],
+          "regexes": [
+            "^RESULT: .* BUG_REPRODUCED$"
+          ],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [
+            "^RESULT: .* BUG_REPRODUCED$"
+          ],
+          "missing_regexes": [],
+          "outcome": "good_trap"
+        }
+      },
+      "startup_error": false,
+      "timed_out": false,
+      "timeout_seconds": 2400.0,
+      "verified_embedded_commit": "3c75c53c90",
+      "verified_sha256": "75c521c49743062774a365ab32824b3586175a5095c7442c0fd6a8ba60150029",
+      "wave": {
+        "full": {
+          "bytes": 2586195263,
+          "capture_command": [
+            "artifacts/emulator/emu-3c75c53c90d86bcff671db46bfe981d3d2845c6f",
+            "-i",
+            "case/programs/bin/repro_vsstatus_sdt.bin",
+            "--no-diff",
+            "-C",
+            "30000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/repro_vsstatus_sdt.bin-selfcheck.vcd"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/repro_vsstatus_sdt.bin-selfcheck.vcd",
+          "path": "run/wave_full/repro_vsstatus_sdt.bin-selfcheck.vcd",
+          "run_relative_path": "repro_vsstatus_sdt.bin-selfcheck.vcd",
+          "sha256": "d2d00a492e8410f01b95c6fbcb7f435ce071f82fb8ee0cd7e6a33ee8334ef513",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-23T11:44:04+08:00",
+          "purge_reason": "waveform analysis and reports completed"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-23T11:44:04+08:00",
+        "purge_reason": "waveform analysis and reports completed"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "semantic_verdict": "matches_issue",
+  "short_commit": "3c75c53c90",
+  "verdict": "reproduced",
+  "warnings": [
+    "repro_vsstatus_sdt.s 为按 issue 描述构造的 bare-metal 自检程序；原始 issue 只提供 program-01.scala 与 program-02.S 片段，未提供可执行程序。",
+    "包内 BIN/ELF/disasm 由构造源码重建，隔离重建与保留文件逐字节一致。",
+    "issue 未声明 CONFIG/NUM_CORES 与参考模型；采用共享 verified 索引中 3c75c53c90 / DefaultConfig / 1-core trace-enabled EMU 与 UART 自检。",
+    "issue 未指定 CONFIG/NUM_CORES；使用共享 verified 索引中同 RTL commit 3c75c53c90 的 DefaultConfig / 1-core trace-enabled EMU（threads=16，trace=vcd，difftest/chiseldb 编入但运行时 --no-diff）。",
+    "issue 未附带 Spike/NEMU 参考库；共享 references 缺少与 v3 ready-to-run sha 86874aec... 精确匹配的参考库，采用 UART RESULT 自检作为裁决，完整波形用于内部机制验证并会在分析后清理，不进入交付包。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 2586195263,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "75c521c49743062774a365ab32824b3586175a5095c7442c0fd6a8ba60150029",
+        "format": "vcd",
+        "path": "run/wave_full/repro_vsstatus_sdt.bin-selfcheck.vcd",
+        "program": "repro_vsstatus_sdt.bin",
+        "purged": true,
+        "sha256": "d2d00a492e8410f01b95c6fbcb7f435ce071f82fb8ee0cd7e6a33ee8334ef513",
+        "source_run": "run/runs/repro_vsstatus_sdt.bin-selfcheck/emu.log",
+        "purged_at": "2026-12-23T11:44:04+08:00",
+        "purge_reason": "waveform analysis and reports completed"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "purged": true,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/repro_vsstatus_sdt.bin-selfcheck_window.vcd",
+    "window_waveforms": [
+      "run/wave/repro_vsstatus_sdt.bin-selfcheck_window.vcd"
+    ],
+    "purged_at": "2026-12-23T11:44:04+08:00",
+    "purge_reason": "waveform analysis and reports completed",
+    "purged_full_waveforms": [
+      "run/wave_full/repro_vsstatus_sdt.bin-selfcheck.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1
+}

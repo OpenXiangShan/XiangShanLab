@@ -1,0 +1,194 @@
+{
+  "schema_version": 1,
+  "number": 5772,
+  "title": "vmv4r.v with misaligned registers dosen't raise illegal instruction exception",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/5772",
+  "branch": "kunminghu-v3",
+  "metadata": {
+    "number": 5772,
+    "title": "vmv4r.v with misaligned registers dosen't raise illegal instruction exception",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/5772",
+    "state": "open",
+    "labels": [
+      "type: bug/confirmed",
+      "module: backend"
+    ],
+    "author": "zhangkanqi",
+    "created_at": "2026-04-06T17:49:33Z",
+    "updated_at": "2026-04-07T03:16:53Z",
+    "source_files": [
+      "issue-5772/source/vmv4r_illInstr_mismatch.zip",
+      "issue-5772/source/program-01.S",
+      "issue-5772/source/program-02.txt",
+      "issue-5772/source/program-03.sh"
+    ],
+    "archive_files": [
+      "issue-5772/source/vmv4r_illInstr_mismatch.zip"
+    ],
+    "has_comments": true,
+    "comments_file": "case/comments.md",
+    "comments_json": "case/comments.json",
+    "local_comment_count": 1
+  },
+  "configuration": {
+    "required_commit": "fb0b7e3ea72c1882af20956686346f33374d81cd",
+    "required_config": "MinimalConfig",
+    "required_cores": 1,
+    "branch": "kunminghu-v3",
+    "build_command": [
+      "make DISABLE_PERF=1 emu CONFIG=MinimalConfig -j$(nproc)"
+    ],
+    "run_command": [
+      "./build/emu -i divefuzz_ins_10_seeds_1006_.img --diff riscv64-nemu-interpreter-so"
+    ],
+    "emulator_required": true,
+    "reference_required": true,
+    "reference": {
+      "model": "nemu",
+      "commit": "d046c0e9d6560f9c2f068e3973c9a7f904d6881c",
+      "config": "riscv64-xs-ref_defconfig"
+    },
+    "note": "issue 明确给出 XiangShan commit fb0b7e3ea7、build 命令 CONFIG=MinimalConfig，日志仅出现 Core 0 且对应默认 1 核构建；EMU 实际为 MinimalConfig/1 core/trace-enabled。"
+  },
+  "commit_candidates": [
+    {
+      "sha": "fb0b7e3ea72c1882af20956686346f33374d81cd",
+      "short_commit": "fb0b7e3ea7",
+      "source": "description.md (Environment) + reported emu.log header",
+      "reason": "Issue Environment 明确给出 XiangShan version: commit fb0b7e3ea7，报告日志头亦为 Core 0's Commit SHA is: fb0b7e3ea7；本地只读 git 校验该完整 commit 存在（2026-04-03 17:05:35 +0800 Bump ready-to-run ref in Xiangshan）。"
+    }
+  ],
+  "expected_behavior": "在 vtype 合法且 vstart=0 时，执行编码 0x9f61b657（vmv4r.v v12, v22）应因 vs2=v22 不满足 NREG=4 的 4 寄存器组对齐要求而在译码阶段触发 illegal instruction exception（mcause=2，mepc=0x80001064，mtval=0x9f61b657），不修改 v12–v15。",
+  "actual_behavior": "XiangShan 未触发非法指令异常，而是将 v22–v25 的值搬移到 v12–v15（commit trace 显示 0x80001064 处 9f61b657 vmv4r.v v12, v22 提交且 wen=1），difftest 在 pc=0x0080001064 报出 a2/mode/mstatus/mtval 与 v12–v15 共 12 项不同，随后 ABORT at pc=0x8000022c，instrCnt=208，cycleCnt=1988。",
+  "failing_pc": "0x80001064",
+  "mismatch_pc": "0x0080001064",
+  "failing_instruction": {
+    "pc": "0x80001064",
+    "encoding": "0x9f61b657",
+    "mnemonic": "vmv4r.v v12, v22",
+    "vd": 12,
+    "vs2": 22,
+    "detail": "vd=12 满足 12 mod 4 = 0；vs2=22 不满足 22 mod 4 = 0（22 mod 4 = 2），对 vmv4r.v（NREG=4）为保留编码。"
+  },
+  "reported_diffs": [
+    {
+      "register": "a2",
+      "pc": "0x0080001064",
+      "right": "0x87eb36fffea73e95",
+      "wrong": "0x0000000000000002"
+    },
+    {
+      "register": "mode",
+      "pc": "0x0080001064",
+      "right": "0x0000000000000003",
+      "wrong": "0x0000000000000001"
+    },
+    {
+      "register": "mstatus",
+      "pc": "0x0080001064",
+      "right": "0x8000040a001c6ea0",
+      "wrong": "0x8000000a001c66a8"
+    },
+    {
+      "register": "mtval",
+      "pc": "0x0080001064",
+      "right": "0x000000009f61b657",
+      "wrong": "0x00000000a6a12b77"
+    },
+    {
+      "register": "v12_low",
+      "pc": "0x0080001064",
+      "right": "0x8964019d2bd1739b",
+      "wrong": "0xcfb2c6bd25abb156"
+    },
+    {
+      "register": "v12_high",
+      "pc": "0x0080001064",
+      "right": "0xa4e8f60740c944d8",
+      "wrong": "0x7a6fefe30792e1da"
+    },
+    {
+      "register": "v13_low",
+      "pc": "0x0080001064",
+      "right": "0x45b6583a816f7493",
+      "wrong": "0xf86e2090449e99c1"
+    },
+    {
+      "register": "v13_high",
+      "pc": "0x0080001064",
+      "right": "0x0c2a5659a00bb137",
+      "wrong": "0x6377277f0c551142"
+    },
+    {
+      "register": "v14_low",
+      "pc": "0x0080001064",
+      "right": "0x8cfe6c24a1f62611",
+      "wrong": "0xcca0b0563ab9386f"
+    },
+    {
+      "register": "v14_high",
+      "pc": "0x0080001064",
+      "right": "0x2035d6cc35bf796f",
+      "wrong": "0x194a85b869ac6cd8"
+    },
+    {
+      "register": "v15_low",
+      "pc": "0x0080001064",
+      "right": "0x401e96a4bb4814d3",
+      "wrong": "0xddc418b4b87caf18"
+    },
+    {
+      "register": "v15_high",
+      "pc": "0x0080001064",
+      "right": "0x2803a0f8890439c9",
+      "wrong": "0xd1aec8a056e89de2"
+    }
+  ],
+  "programs": [
+    {
+      "name": "vmv4r_illInstr",
+      "origin": "source/vmv4r_illInstr_mismatch.zip:vmv4r_illInstr.img",
+      "raw_binary_bytes": 16496,
+      "source": "case/attachments/program-01.S",
+      "note": "附件 zip 提供预编译原始镜像 vmv4r_illInstr.img（保留为 bin/vmv4r_illInstr.bin）与汇编 vmv4r_illInstr.S；使用附件汇编重建 BIN 与原 BIN 逐字节一致，并重建 ELF 作为四件套。"
+    }
+  ],
+  "comments_summary": "仅 1 条维护者评论（sinceforYy，2026-04-07T02:19:46Z）：说明 kunminghu-v3 分支正在开发和重构，当前存在 bug 属正常，后续会修复；如需测试向量可在稳定的 kunminghu-v2 分支测试。未指出问题无效或行为符合预期。",
+  "issue_state": "open",
+  "labels": [
+    "type: bug/confirmed",
+    "module: backend"
+  ],
+  "standard_verdict": "reproduced",
+  "reproduction_mode": "program_run",
+  "program_reproduced": true,
+  "is_rtl_bug": true,
+  "deliver": true,
+  "root_cause": "src/main/scala/xiangshan/backend/decode/VecExceptionGen.scala:53 的 isVArithMem = FuType.isVArithMem(fuType) 在 FuType.scala:201 只包含 vecArithOrMem（vecArith ++ vecMem），而 VecDecoder.scala:361 把 vmv4r.v 译码成独立的 FuType.vmove（FuType.scala:47,120 的 vecMove，不在 vecArithOrMem 中）。因此 VecExceptionGen.scala:262 的 regNumIllegal = isVArithMem && (vs1NotAlign || vs2NotAlign || vdNotAlign) 对 vmv1r/2r/4r/8r 恒为 false：虽然 vs2Emul/vdEmul 已用 NFtoLmul(inst.IMM5_OPIVI(2,0)) 正确算出 NREG=4 对应的 LMUL=4 且 RegNumNotAlign 算出 vs2=v22 不对齐，检查结果仍被 isVArithMem 门控屏蔽，导致保留的错位编码被执行成搬移并污染 v12–v15，而参考模型 NEMU 正确触发 mcause=2 非法指令异常。",
+  "rtl_source_verification": {
+    "exact_commit_available": true,
+    "exact_commit_info": "2026-04-03 17:05:35 +0800 Bump ready-to-run ref in Xiangshan",
+    "rtl_files": [
+      "src/main/scala/xiangshan/backend/decode/VecExceptionGen.scala:53,162-164,240-262,299",
+      "src/main/scala/xiangshan/backend/decode/VecDecoder.scala:359-362",
+      "src/main/scala/xiangshan/backend/fu/FuType.scala:47,117-121,175,201"
+    ],
+    "submodules": {
+      "ChiselAIA": "53edde5226123e0ce9daa016b9f9b049866d3980",
+      "ChiselIOPMP": "435815008053614c2e338439a16b2a1359931c9e",
+      "coupledL2": "727a04cba8c8847c57a6ca09a5695211ed8327c8",
+      "difftest": "7b5fc3bb296df9de5621a373304de963e15fe88b",
+      "huancun": "65ef077373ecf398b4cecdea06b65ef9b8d79044",
+      "openLLC": "ea9656a4e4cab88216c2ea762534aa29c46c7df4",
+      "ready-to-run": "e745a730a26626ca2f3ab6ecb0d7ca8087b6f8b2",
+      "rocket-chip": "18f902dea0cc94f7a0ec623fce946ec87ded4344",
+      "utility": "0afa3dcbc4c03910aa258d7664fdd9cb173732f3",
+      "yunsuan": "447cd17b1637f998daeb6be3efcd4890f48cb2b9"
+    }
+  },
+  "notes": [
+    "source/vmv4r_illInstr_mismatch.zip 内含 vmv4r_illInstr.img、vmv4r_illInstr.S 等文件；原始输入目录保持只读未改动。",
+    "issue 报告中的日志为 dirty: 1，本地静态 EMU 内嵌 marker 为 dirty: 0；两者 commit 前缀均为 fb0b7e3ea7。",
+    "issue 报告未在命令行或 Environment 中指定 EMU_THREADS；本地打包 EMU 构建日志显示 threads=16。"
+  ]
+}

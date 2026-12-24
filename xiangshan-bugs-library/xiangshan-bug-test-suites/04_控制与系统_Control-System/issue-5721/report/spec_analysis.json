@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "issue_id": 5721,
+  "manual": {
+    "title": "RISC-V Debug Specification",
+    "edition": "v1.0 Official Release",
+    "edition_status": "latest_verified",
+    "volume": "debug",
+    "url": "https://docs.riscv.org/reference/debug/v1.0/Sdtrig.html"
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "debug",
+      "section": "5.7.12",
+      "title": "Match Control Type 6 (mcontrol6, at 0x7a1)",
+      "printed_page": 82,
+      "pdf_page": 87,
+      "requirement": "When a write to mcontrol6 sets dmode to 0, hardware must zero chain if the next trigger has dmode of 1.",
+      "quote": "Because chain affects the next trigger, hardware must zero it in writes to mcontrol6 that set dmode to 0 if the next trigger has dmode of 1. In addition hardware should ignore writes to mcontrol6 that set dmode to 1 if the previous trigger has both dmode of 0 and chain of 1. Debuggers must avoid the latter case by checking chain on the previous trigger if they’re writing mcontrol6. Implementations that wish to limit the maximum length of a trigger chain (eg. to meet timing requirements) may do so by zeroing chain in writes to mcontrol6 that would make the chain too long.",
+      "expected": "With trigger[1].dmode=1 already configured in Debug Mode, an M-mode write of trigger[0].tdata1=0x6000000000000844 (type=Mcontrol6, dmode=0, chain=1, M=1, EXECUTE=1) must read back with chain cleared: tdata1=0x6000000000000044.",
+      "observed": "On RTL 87d03b2cc066980ce7133f4ccbe3030bdf0e6236, trigger[0].tdata1 reads back 0x6000000000000844 (chain=1 preserved), and the chained trigger[1] breakpoint no longer fires at target_func (continued=1).",
+      "verdict": "violation",
+      "reasoning": "The specification requires a forward dmode check on the next trigger when writing mcontrol6 with dmode=0. In the tested RTL, NewCSR computes canWriteDmode from the previous trigger only, and Debug's newTriggerChainIsLegal only checks chain length; no logic inspects trigger[idx+1].dmode. As a result chain remains 1, chaining trigger[1] behind trigger[0] whose tdata2 never matches, disabling trigger[1]'s action=1 execute breakpoint.",
+      "evidence_refs": [
+        "run/runs/mcontrol6_chain_dmode.bin-selfcheck/emu.log",
+        "case/programs/src/mcontrol6_chain_dmode.s",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala:1211-1218",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/Debug.scala:80-83",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/DebugLevel.scala:134-148",
+        "src/main/scala/xiangshan/backend/fu/NewCSR/DebugLevel.scala:172-184"
+      ],
+      "source_note": "RISC-V Debug Specification is not part of the ISA volumes searched by the xs-riscv-manual lookup script; the v1.0 Official Release was verified and downloaded from https://docs.riscv.org/reference/debug/ and https://docs.riscv.org/reference/debug/v1.0/_attachments/riscv-debug-specification.pdf (119 pages). Section heading printed page 78 / PDF page 83; quote printed page 82 / PDF page 87."
+    }
+  ],
+  "not_verified": [
+    "OpenOCD end-to-end workflow from the issue description was not rerun; the normative requirement was verified with a pure-assembly program and direct JTAG DMI driver.",
+    "Behavior for trigger types other than mcontrol6 and for native M-mode triggers in configurations without Sdtrig/Ssm are not part of this finding."
+  ],
+  "references": [
+    "https://docs.riscv.org/reference/debug/v1.0/Sdtrig.html",
+    "https://docs.riscv.org/reference/debug/v1.0/_attachments/riscv-debug-specification.pdf#page=87"
+  ]
+}

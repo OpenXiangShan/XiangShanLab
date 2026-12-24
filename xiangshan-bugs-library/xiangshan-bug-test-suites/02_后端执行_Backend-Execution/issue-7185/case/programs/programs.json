@@ -1,0 +1,43 @@
+{
+  "programs": [
+    {
+      "name": "branchunit_fault_selfcheck.bin",
+      "kind": "constructed",
+      "origin": "constructed from issue attachment case/attachments/issue-7185-gist/repro_branchunit.S (gist repro_branchunit.S); adapted self-check to accumulate 5-bit failure mask in s2 and terminate via a0=s2+8 TRAP instead of tohost",
+      "binary": "case/programs/bin/branchunit_fault_selfcheck.bin",
+      "binary_sha256": "561be972b6926f2d2b72895684c921d4dedb6f18fd133dc58540613ae1e23b5e",
+      "elf": "case/programs/elf/branchunit_fault_selfcheck.elf",
+      "elf_sha256": "b6dcd76121db4f9794d02ddb618edaf07c5f23a9b1f98de0d57a355e2886deef",
+      "elf_kind": "constructed",
+      "elf_origin": "assembled and linked from case/programs/src/branchunit_fault_selfcheck.s with case/programs/src/build.sh and case/programs/src/link.ld; no original BIN or ELF was provided by the issue",
+      "disasm": "case/programs/disasm/branchunit_fault_selfcheck.disasm",
+      "disasm_sha256": "fe6606475881d25178c9f98768ceaf760232c084081b4854e03ad721a7a4b7dc",
+      "source": "case/programs/src/branchunit_fault_selfcheck.s",
+      "assembly": "case/programs/src/branchunit_fault_selfcheck.s",
+      "assembly_sha256": "c1c7428a4940a602bf64839dd1a71c55f464b654160bce0f1082d15daa3829b5",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "5448a5ceb83148fdccbdd60be5ee7667a30f7aa4946583c6fd87cbefbd9ab82a",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "c3971ff9c716cbab37de6d1f703db402ded0cc3a7f2ad4e042c86863adae0cef",
+      "note": "Adapted from the issue gist repro_branchunit.S: runs 5 VS-mode branch/jump/ecall cases under vsatp=Bare with hgatp Sv39x4/Sv48x4, records (scause,sepc,stval,htval) into sig_buf, self-checks all tuples against RISC-V expectations, and sets failure mask bits in s2. On failure a0=s2+8 (>=9) selects difftest BAD TRAP; on success a0=0 selects GOOD TRAP, both via XiangShan decode TRAP .word 0x0005006b. The issue supplied only .S source, not an original BIN/ELF.",
+      "rebuild": {
+        "source": "case/programs/src/branchunit_fault_selfcheck.s",
+        "build_script": "case/programs/src/build.sh",
+        "linker_script": "case/programs/src/link.ld",
+        "command": "RISCV_TOOLCHAIN=<riscv-toolchain-dir> case/programs/src/build.sh <output-dir>",
+        "march": "rv64gc",
+        "mabi": "lp64d",
+        "toolchain": "Ubuntu clang version 19.1.1 (1ubuntu1~24.04.2) + GNU ld (GNU Binutils) 2.47.20260726 + GNU objdump (GNU Binutils) 2.47.20260726 + llvm-objcopy 19",
+        "original_binary_available": false,
+        "elf_note": "Issue provides no original BIN or ELF; package BIN/ELF/disasm are freshly built from the adapted source and are not claimed to match any unavailable original artifact."
+      }
+    }
+  ],
+  "warnings": [
+    "Issue provided only source repro_branchunit.S/link.ld from the gist (and a Verilator log); it provided no original BIN or ELF. The package program branchunit_fault_selfcheck.bin/.elf/.disasm was constructed by adapting and building case/programs/src/branchunit_fault_selfcheck.s; it is not a byte-match of an unavailable original binary.",
+    "Adaptation changes the gist self-check termination from tohost to XiangShan TRAP instruction .word 0x0005006b: s2 holds a 5-bit failure mask (bit0..bit4 for cases 1..5), pass selects a0=0 (HIT GOOD TRAP) and failure selects a0=s2+8 (>=9, HIT BAD TRAP at pc=0x80000320); semantic checks of the 5 cases are unchanged.",
+    "Exact kmhv2 run observed only Case 2 failing (s2=2, scause=0x14 sepc=0x3fffffffc00 stval=0x3fffffffc00 htval=0x1ffffffffff00), while issue table reports Case 1/3 also failing on kmhv2. At target commit be04022a0137, RedirectGenerator.scala:36-44 recomputes backend fault flags from fullTarget on EXU redirects, so mispredicted Case 1/3 are corrected there; Case 2 with BPU predicting the low target has BranchUnit redirect.valid=false and no redirect to repair, exposing the same BranchUnit defect. Kunminghu-v3 commit 266718 lacks that RedirectGenerator recomputation block.",
+    "Program uses --no-diff selfcheck only; no external Spike/NEMU reference library is used. TRAP terminal exit code is 1 for BAD TRAP and 0 for GOOD TRAP.",
+    "Issue metadata branch is kunminghu-v3 and rtl_commit is empty; issue Additional context explicitly states kunminghu-v2 be04022a0137 has the same bug at BranchUnit.scala#L53,#L65-L67. This audit uses the exact kmhv2 commit because the input is under global_issue/kmhv2 and a verified exact-match trace-enabled EMU exists."
+  ]
+}

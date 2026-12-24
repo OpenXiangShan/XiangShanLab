@@ -1,0 +1,378 @@
+{
+  "ai_triage": {
+    "alternate_explanation": "已排除程序/参考模型/配置/环境错误：test.bin 与归档逐字节一致且可由 case/programs/src/test.s 重建出相同 BIN；参考模型为 issue 指定的 NEMU 共享库且 SHA256 核对通过；EMU commit 001f69e97d、DefaultConfig、NUM_CORES=1、trace=vcd 精确匹配且 dirty:0，构建日志 rc=0；原始归档日志与本包运行的断言行号、ABORT pc、instrCnt/cycleCnt/IPC、Seed/Guest cycle、指针错误 time 一致；完整波形独立追踪到 StoreQueue cross16BDeqReg 提前清零导致 deqPtr 多推进 1，与 RTL 源码与修复提交旁证一致。",
+    "confidence": 0.99,
+    "evidence_lines": [
+      "run/runs/test-nemu/emu.log:6 Core  0's Commit SHA is: 001f69e97d, dirty: 0",
+      "run/runs/test-nemu/emu.log:11 Assertion failed at NewStoreQueue.sv:36913.",
+      "run/runs/test-nemu/emu.log:12 Assertion failed at NewStoreQueue.sv:37081.",
+      "run/runs/test-nemu/emu.log:14 Core 0: ABORT at pc = 0x80000d02",
+      "run/runs/test-nemu/emu.log:15 Core-0 instrCnt = 498, cycleCnt = 9,080, IPC = 0.054846",
+      "run/runs/test-nemu/emu.log:18 [ERROR][time=9083] ...storeQueue: Why deqPtr > rdataPtr? something error! / pointer update error!"
+    ],
+    "issue_expected": "跨 16 字节边界的未对齐存储拆分为两次 Sbuffer 写时，StoreQueue 的 dequeue 记账必须完整覆盖两次写操作且每个拆分存储只推进一次 deqPtr；split 存储的两个半部依次进入 SBuffer 并出队后，deqPtr、rdataPtr 与 cmtPtr 保持合法顺序，不触发 pointer update error! / Why deqPtr > rdataPtr? something error! 或 NewStoreQueue 断言，程序可继续正常执行并完成检查。",
+    "issue_validity": "valid",
+    "model": "ai-triage-v1",
+    "observed": "RTL EMU 以 seed=20260421 运行 test.bin，在 cycleCnt=9080、instrCnt=498 触发 NewStoreQueue.sv:36913/37081 断言，ABORT at pc = 0x80000d02，并在 time=9083 打印 storeQueue: Why deqPtr > rdataPtr? something error! 与 pointer update error!；outcome=assertion，exit_code=1。完整波形 VCD cycles 9132/9133 观测 deqPtr=25 > rdataPtr=24 且 cmtPtr=24 < deqPtr=25。",
+    "program": "case/programs/bin/test.bin",
+    "reason": "运行日志断言行号、ABORT pc、计数器与指针错误文本/time 与 issue 描述及归档证据一致；同一测试程序在精确匹配 RTL EMU 上实际运行触发真实运行时 StoreQueue 内部指针记账缺陷，完整波形与 RTL 源码链路一致。",
+    "run_model": "nemu",
+    "semantic_verdict": "matches_issue",
+    "status": "ok",
+    "verdict": "matches_issue"
+  },
+  "case": "case",
+  "commit": "001f69e97d07b252e716dd4dda6091eb2345f2b1",
+  "commit_evidence": {
+    "reason": "description.md Branch kunminghu-v3 + 归档 repo git HEAD + 归档 stdout 内嵌 Core SHA 均为 001f69e97d；共享 legacy-build 内嵌 commit 001f69e97d 的 EMU 精确匹配 DefaultConfig、NUM_CORES=1、trace=vcd，原始与本次运行的断言/计数/ABORT pc/指针错误 time 一致。",
+    "sha": "001f69e97d07b252e716dd4dda6091eb2345f2b1",
+    "source": "description.md Branch kunminghu-v3 + source/bug-report.tar.gz 归档 repo git HEAD (001f69e97d07b252e716dd4dda6091eb2345f2b1) + archive stdout.log 内嵌 commit 标记 + 共享 legacy-build 精确匹配 EMU"
+  },
+  "constructed": {
+    "sources": [],
+    "warnings": []
+  },
+  "deliver": true,
+  "deterministic_evidence": "run/runs/test-nemu/emu.log:11-12 存在确定性断言 `NewStoreQueue.sv:36913` 与 `NewStoreQueue.sv:37081`，emu.log:14 `Core 0: ABORT at pc = 0x80000d02`，emu.log:15 `instrCnt = 498, cycleCnt = 9,080, IPC = 0.054846`，emu.log:18 `time= 9083 ...storeQueue: Why deqPtr > rdataPtr? something error!` 与 `pointer update error!`；outcome=assertion，exit_code=1。",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "target": "emu-001f69e97d07b252e716dd4dda6091eb2345f2b1",
+    "path": "artifacts/emulator/emu-001f69e97d07b252e716dd4dda6091eb2345f2b1",
+    "sha": "001f69e97d07b252e716dd4dda6091eb2345f2b1",
+    "sha256": "997dcc1dd10f4fc87eda6f8c2e5fedda854522b4930d7a94fbc11fc558472b09",
+    "config": "DefaultConfig",
+    "cores": "1",
+    "threads": "16",
+    "trace": "vcd",
+    "difftest": "1",
+    "chiseldb": "1",
+    "status": "matched",
+    "marker_status": "matched",
+    "build_status": "done",
+    "build_log": "artifacts/emulator/build.log",
+    "source": "shared artifacts/legacy-build exact prebuilt EMU copied unmodified; see build_provenance.json",
+    "embedded_commit": "001f69e97d",
+    "required_commit": "001f69e97d07b252e716dd4dda6091eb2345f2b1",
+    "required_config": "DefaultConfig",
+    "required_cores": "1",
+    "observed_commit": "001f69e97d",
+    "observed_config": "DefaultConfig",
+    "observed_cores": "1",
+    "commit_verified": true,
+    "config_verified": true,
+    "config_match": true,
+    "log_path": "artifacts/emulator/build.log",
+    "size_bytes": 322271840,
+    "note": "copied unmodified from shared artifacts/legacy-build (read-only); embedded commit marker matched and build log records DefaultConfig/NUM_CORES=1/EMU_TRACE=1/EMU_THREADS=16/WITH_CHISELDB=1/WITH_DIFFTEST=1 with rc=0",
+    "trace_kind": "vcd"
+  },
+  "evidence": "assertion",
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 5846,
+  "issue_validity": "valid",
+  "program_reproduced": true,
+  "programs": [
+    {
+      "name": "test",
+      "kind": "provided_bin_elf_with_reconstructed_source",
+      "origin": "source/bug-report.tar.gz:test.bin,test.elf,disasm",
+      "elf_kind": "provided",
+      "elf_origin": "source/bug-report.tar.gz:test.elf",
+      "binary": "case/programs/bin/test.bin",
+      "elf": "case/programs/elf/test.elf",
+      "disasm": "case/programs/disasm/test.disasm",
+      "source": "case/programs/src/test.s",
+      "assembly": "case/programs/src/test.s",
+      "note": "归档 bug-report.tar.gz 提供 test.bin、test.elf 与反汇编输出；bin/test.bin 与 elf/test.elf 逐字节保留。归档 disasm 第 2 行含原始构建绝对路径，仅将该行规范化为 `test.elf:     file format elf64-littleriscv`，其余正文与归档一致且与从保留 ELF 重新 objdump 的结果逐字节一致。case/programs/src/test.s 由保留 ELF 反汇编并重建 ELF 段/符号/压缩指令宽度与只读数据得到；用 build.sh 重建的 test.bin 与原始 test.bin 逐字节一致，但重建 test.elf 与原始 test.elf 并非逐字节一致（工具链/元数据差异见 rebuild）。",
+      "binary_sha256": "d47f5c8c8b82295316342ea2bd844fea128cdea3fdb75d806d217e4d23b56afd",
+      "elf_sha256": "31b4477a3f5f4a6073205f781515293d04903fe82b3f4de5429ebe4e953de1b7",
+      "disasm_sha256": "016befefee1752c8b4b20ac26f096b405e6072805aa79758edc9d2fc08074eb8",
+      "assembly_sha256": "b00f2ce4220cb6a8651c117285c39be4799e30953c3fab8eba8197952afd5dc6",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "c758f733de9725e6969fe49f5ff31bf2dcb5a59c88a137c00a29c6451a989622",
+      "linker_script": "case/programs/src/test.ld",
+      "linker_script_sha256": "3c6d482ee28e43241d5377ab26b5e606b474bade307748ae481627c2d6b15629",
+      "rebuild": {
+        "toolchain": "xPack GNU RISC-V Embedded GCC 15.2.0 (riscv-none-elf-as/ld/objcopy/objdump; GNU binutils 2.45)",
+        "march": "rv64gcv_zicbop_zicsr_zifencei_zmmul",
+        "mabi": "lp64",
+        "source": "case/programs/src/test.s",
+        "linker_script": "case/programs/src/test.ld",
+        "build_script": "case/programs/src/build.sh",
+        "command": "bash case/programs/src/build.sh <output-dir>",
+        "rebuilt_bin_sha256": "d47f5c8c8b82295316342ea2bd844fea128cdea3fdb75d806d217e4d23b56afd",
+        "rebuilt_elf_sha256": "00697530a21dc42f63bf210507f7c6320f491237bd404601d09f3ef123ea4bdb",
+        "rebuilt_disasm_sha256": "016befefee1752c8b4b20ac26f096b405e6072805aa79758edc9d2fc08074eb8",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true,
+        "cmp_s_elf": false,
+        "elf_byte_identical": false,
+        "cmp_s_disasm": true,
+        "disasm_byte_identical": true,
+        "notes": "重建在隔离临时目录执行，未改动保留四件套。test.bin 逐字节一致；test.disasm 与规范化后的归档/保留反汇编逐字节一致；test.elf 原始 SHA256=31b4477a3f5f4a6073205f781515293d04903fe82b3f4de5429ebe4e953de1b7，重建 SHA256=00697530a21dc42f63bf210507f7c6320f491237bd404601d09f3ef123ea4bdb，不逐字节一致。差异来自重建工具链元数据而非可执行指令/数据：原始 .text 段对齐 16，重建为 2；.riscv.attributes 新增 stack_align=16 且架构字符串规范化多出 _zca1p0_zcd1p0、大小 0xd8 对 0xca、VMA 从 0 变为 0x80011b98 且带 A 标志；.comment 段 VMA 从 0 变为 0x80011b98；.symtab 因映射符号从 175 项增至 639 项；.eh_frame 重建时告警无 .eh_frame_hdr。重建 build.sh 还打印 .comment 段属性告警与 LOAD RWX 告警。",
+        "warnings": [
+          "ld: warning: setting incorrect section attributes for .comment",
+          "ld: error in test.o(.eh_frame); no .eh_frame_hdr table will be created",
+          "ld: warning: test.elf has a LOAD segment with RWX permissions"
+        ]
+      }
+    }
+  ],
+  "reason": "程序在精确匹配 RTL EMU 上以固定 seed 实际运行并触发与 issue 一致的 StoreQueue 指针更新错误及 NewStoreQueue 断言；完整波形和 RTL 源码证明根因是跨 16 字节存储拆分期间 cross16BDeqReg 提前清零导致 deqPtr 多推进 1，属于真实运行时 RTL bug。",
+  "reference": {
+    "model": "nemu",
+    "path": "artifacts/references/ready-nemu.so",
+    "sha256": "da4920bd2aef8d2f9b59b9c24885d2fdd12d3dd20d24b13244cee235d85b96a3",
+    "sha256_verified": true,
+    "commit": "e745a730a26626ca2f3ab6ecb0d7ca8087b6f8b2",
+    "commit_verified": false,
+    "commit_source": "user_supplied_unverified",
+    "size_bytes": 567464,
+    "note": "参考模型为 issue To Reproduce 使用的 riscv64-nemu-interpreter-so；本包从 issue 附件 bug-report.tar.gz 的 ready-to-run 子模块取得 ready-nemu.so，归档仓库中 ready-to-run 子模块记录 commit e745a730a26626ca2f3ab6ecb0d7ca8087b6f8b2；仅验证文件 SHA256，不宣称运行时核对 .so 内嵌 commit。"
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "XiangShan kmhv3 commit 001f69e97d07b252e716dd4dda6091eb2345f2b1 的 StoreQueue（src/main/scala/xiangshan/mem/lsqueue/NewStoreQueue.scala）以全局单个寄存器 cross16BDeqReg = RegEnable(headCross16B, writeSbufferWire(0).fire) 记录跨 16 字节存储拆分状态（L1088/L1140），并用 Mux(cross16BDeqReg, Cat(RegNext(io.writeToSbuffer.req.head.fire), 0.U), Cat(io.writeToSbuffer.req.map{p => RegNext(p.fire)})) 生成 sbufferFireNum 并计入 io.sqDeqCnt/deqPtrExtNext（L1232-L1255）。当 Sbuffer 背压使跨 16 字节存储（本例 PC 0x80000d66、vaddr 0x8000a37f）拆分的两个写请求跨周期完成，且第 1 个拆分写请求完成周期有后继普通存储经写端口 0 写入 Sbuffer 时，cross16BDeqReg 在 cycle 9115 被提前清零，使两个半部在 cycle 9115/9117 分别产生 sbufferFireNum=2 并各推进 deqPtr 1 次（17→18→19），最终 8 次 Sbuffer 完成使 deqPtr 从 17 推进到 25 而 7 次 writeSbufferWire 仅使 rdataPtr 从 17 推进到 24，触发 `Why deqPtr > rdataPtr? something error!`、`pointer update error!` 与 NewStoreQueue.sv:36913/37081 断言；修复提交 #5855 (a03ddb8a47cf6395b40b2d53c204a47bb3c13c28) 改为按请求 deqPtrMove 记账。",
+  "run": "run",
+  "runs": [
+    {
+      "exit_code": 1,
+      "timed_out": false,
+      "timeout_seconds": 3600.0,
+      "startup_error": false,
+      "duration_seconds": 21.303,
+      "outcome": "assertion",
+      "base_outcome": "assertion",
+      "events": [
+        {
+          "line": 6,
+          "text": "Core  0's Commit SHA is: 001f69e97d, dirty: 0"
+        },
+        {
+          "line": 11,
+          "text": "Assertion failed at NewStoreQueue.sv:36913."
+        },
+        {
+          "line": 12,
+          "text": "Assertion failed at NewStoreQueue.sv:37081."
+        },
+        {
+          "line": 13,
+          "text": "The simulation stopped. There might be some assertion failed."
+        },
+        {
+          "line": 14,
+          "text": "Core 0: ABORT at pc = 0x80000d02"
+        },
+        {
+          "line": 15,
+          "text": "Core-0 instrCnt = 498, cycleCnt = 9,080, IPC = 0.054846"
+        },
+        {
+          "line": 19,
+          "text": "Assertion failed at LogUtils.scala:132"
+        },
+        {
+          "line": 20,
+          "text": "Assertion failed at LogUtils.scala:132"
+        }
+      ],
+      "diffs": [],
+      "assertions": [
+        "Assertion failed at NewStoreQueue.sv:36913.",
+        "Assertion failed at NewStoreQueue.sv:37081.",
+        "The simulation stopped. There might be some assertion failed.",
+        "Assertion failed at LogUtils.scala:132",
+        "Assertion failed at LogUtils.scala:132"
+      ],
+      "metrics": {
+        "instrCnt": 498,
+        "cycleCnt": 9080,
+        "terminal_event": "ABORT",
+        "pc": "0x80000d02"
+      },
+      "selfcheck": {
+        "expected": {
+          "regexes": [],
+          "forbidden_regexes": [],
+          "outcomes": [
+            "assertion"
+          ],
+          "selfcheck_mismatch": false
+        },
+        "observed": {
+          "matched_regexes": [],
+          "missing_regexes": [],
+          "forbidden_hits": [],
+          "outcome": "assertion"
+        },
+        "expected_mismatch": false,
+        "matches_expected": true
+      },
+      "command": [
+        "artifacts/emulator/emu-001f69e97d07b252e716dd4dda6091eb2345f2b1",
+        "-i",
+        "case/programs/bin/test.bin",
+        "--diff",
+        "artifacts/references/ready-nemu.so",
+        "-I",
+        "20000",
+        "-C",
+        "20000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/test-nemu.vcd",
+        "-s",
+        "20260421",
+        "--force-dump-result"
+      ],
+      "emu": {
+        "target": "emu-001f69e97d07b252e716dd4dda6091eb2345f2b1",
+        "path": "artifacts/emulator/emu-001f69e97d07b252e716dd4dda6091eb2345f2b1",
+        "sha": "001f69e97d07b252e716dd4dda6091eb2345f2b1",
+        "sha256": "997dcc1dd10f4fc87eda6f8c2e5fedda854522b4930d7a94fbc11fc558472b09",
+        "config": "DefaultConfig",
+        "cores": "1",
+        "threads": "16",
+        "trace": "vcd",
+        "difftest": "1",
+        "chiseldb": "1",
+        "status": "matched",
+        "marker_status": "matched",
+        "build_status": "done",
+        "build_log": "artifacts/emulator/build.log",
+        "source": "shared artifacts/legacy-build exact prebuilt EMU copied unmodified; see build_provenance.json",
+        "embedded_commit": "001f69e97d",
+        "required_commit": "001f69e97d07b252e716dd4dda6091eb2345f2b1",
+        "required_config": "DefaultConfig",
+        "required_cores": "1",
+        "observed_commit": "001f69e97d",
+        "observed_config": "DefaultConfig",
+        "observed_cores": "1",
+        "commit_verified": true,
+        "config_verified": true,
+        "config_match": true
+      },
+      "verified_sha256": "997dcc1dd10f4fc87eda6f8c2e5fedda854522b4930d7a94fbc11fc558472b09",
+      "verified_embedded_commit": "001f69e97d",
+      "reference": {
+        "model": "nemu",
+        "path": "artifacts/references/ready-nemu.so",
+        "sha256": "da4920bd2aef8d2f9b59b9c24885d2fdd12d3dd20d24b13244cee235d85b96a3",
+        "sha256_verified": true,
+        "commit": "e745a730a26626ca2f3ab6ecb0d7ca8087b6f8b2",
+        "commit_verified": false,
+        "commit_source": "user_supplied_unverified",
+        "size_bytes": 567464
+      },
+      "program": "case/programs/bin/test.bin",
+      "log": "run/runs/test-nemu/emu.log",
+      "env": {},
+      "wave_policy_version": 1,
+      "wave": {
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_supported": true,
+        "trace_info": {
+          "supported": true,
+          "format": "vcd",
+          "vcd": true,
+          "fst": false
+        },
+        "full": {
+          "path": "run/wave_full/test-nemu.vcd",
+          "run_relative_path": "test-nemu.vcd",
+          "package_path": "run/wave_full/test-nemu.vcd",
+          "format": "vcd",
+          "capture_command": [
+            "artifacts/emulator/emu-001f69e97d07b252e716dd4dda6091eb2345f2b1",
+            "-i",
+            "case/programs/bin/test.bin",
+            "--diff",
+            "artifacts/references/ready-nemu.so",
+            "-I",
+            "20000",
+            "-C",
+            "20000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/test-nemu.vcd",
+            "-s",
+            "20260421",
+            "--force-dump-result"
+          ],
+          "bytes": 1680454781,
+          "sha256": "744a4eb5d1d07213ac87b8655881ea2ff4881d1a4e1794b2e8f33d47e534a17f",
+          "complete": true,
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-24T17:56:02+08:00",
+          "purge_reason": "analysis_and_report_complete"
+        },
+        "purged": true,
+        "purged_at": "2026-12-24T17:56:02+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      },
+      "kind": "provided_bin",
+      "model": "nemu",
+      "difftest_enabled": true,
+      "origin": "source/bug-report.tar.gz:test.bin"
+    }
+  ],
+  "seconds": 21.303,
+  "semantic_verdict": "matches_issue",
+  "short_commit": "001f69e97d",
+  "verdict": "reproduced",
+  "warnings": [
+    "issue 未显式写 CONFIG/NUM_CORES；按归档仓库与共享精确匹配 EMU 推断为 DefaultConfig、NUM_CORES=1，已分别记录 required_config_source/required_cores_source。",
+    "原始 issue 归档日志来自 dirty:1 构建；本包复用 dirty:0 的共享精确 EMU，断言行号 NewStoreQueue.sv:36913/37081、ABORT pc=0x80000d02、instrCnt=498、cycleCnt=9080、IPC=0.054846、Seed=20260421、Guest cycle spent=9084 与指针错误 time=9083 均与归档一致。",
+    "归档 build 命令使用 FST trace（EMU_TRACE=fst），本包共享精确 EMU 使用 VCD trace（trace=1）；两者均为 trace-enabled 且在相同 commit/config/cores 下复现相同断言。原始 run 命令含 --enable-fork -X 10 与 lightsss 波形路径，本包 run_emu.py 强制完整 VCD 波形（--dump-wave-full --wave-path=run/wave_full/test-nemu.vcd），不传递 --enable-fork。",
+    "归档仅提供 test.bin/test.elf/disasm，未提供原始汇编源；case/programs/src/test.s 从保留 ELF 反汇编重建，可逐字节重建 BIN 与规范化 disasm，重建 ELF 与保留 ELF 在段对齐/属性表/符号表等工具链元数据上不同，已逐项记录且未宣称 ELF 逐字节一致。",
+    "参考 ready-nemu.so 的 SHA256 已核对（来自归档 ready-to-run 子模块），但二进制内嵌 commit 未运行时验证，因此 commit_verified=false、commit_source=user_supplied_unverified。",
+    "仿真启动时打印常量文件 missing constantin.txt 警告（run/runs/test-nemu/emu.log:2），但不影响模拟执行与确定性断言。",
+    "所有 EMU 运行强制 trace-enabled 并生成完整波形；完整波形在分析/报告后清理，不进入 deliver、manifest.json 或 SHA256SUMS。",
+    "未在修复后 EMU 上对照复跑；修复提交 #5855 仅作 commit 历史旁证记录。",
+    "本案例为内部 StoreQueue 指针记账断言缺陷，未进行 RISC-V 规范分析，不宣称 ISA 规范违例。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 1680454781,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "997dcc1dd10f4fc87eda6f8c2e5fedda854522b4930d7a94fbc11fc558472b09",
+        "format": "vcd",
+        "path": "run/wave_full/test-nemu.vcd",
+        "program": "test.bin",
+        "purged": true,
+        "run": "test-nemu",
+        "sha256": "744a4eb5d1d07213ac87b8655881ea2ff4881d1a4e1794b2e8f33d47e534a17f",
+        "source_run": "run/runs/test-nemu/emu.log",
+        "purged_at": "2026-12-24T17:56:02+08:00",
+        "purge_reason": "analysis_and_report_complete"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "purged": true,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/test-nemu_window.vcd",
+    "window_waveforms": [
+      "run/wave/test-nemu_window.vcd"
+    ],
+    "purged_at": "2026-12-24T17:56:02+08:00",
+    "purge_reason": "analysis_and_report_complete",
+    "purged_full_waveforms": [
+      "run/wave_full/test-nemu.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1,
+  "trigger_conditions_version": 1
+}

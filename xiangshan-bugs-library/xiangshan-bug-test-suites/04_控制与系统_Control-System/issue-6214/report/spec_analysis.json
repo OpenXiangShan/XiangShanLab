@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "issue_id": 6214,
+  "manual": {
+    "title": "RISC-V Privileged Architecture",
+    "edition": "v20260120",
+    "edition_status": "latest_verified",
+    "volume": "privileged",
+    "url": "https://docs.riscv.org/reference/isa/v20260120/"
+  },
+  "overall_verdict": "violation",
+  "confidence": "high",
+  "findings": [
+    {
+      "id": "F1",
+      "volume": "privileged",
+      "section": "18.2.6",
+      "title": "Memory Accesses Subject to Pointer Masking",
+      "printed_page": 200,
+      "pdf_page": 207,
+      "requirement": "When pointer masking applies to an explicit memory access, the memory access address used for matching debug address triggers must also have pointer masking applied.",
+      "quote": "Pointer masking is also applied, when applicable, to the memory access address when matching address triggers in debug.",
+      "expected": "With mseccfg.PMM=PMLEN16 active in M-mode and mcontrol6 slot 0 configured for load EQ at tdata2=0x80001030, the tagged load at 0x800000c8 with raw a0=0x0003000080001030 must be compared using its pointer-masked effective address 0x80001030, match tdata2, and raise an M-mode breakpoint exception (mcause=3, mepc=0x800000c8).",
+      "observed": "LoadUnit feeds raw s1_vaddr=0x0003000080001030 into loadTrigger.io.fromLoadStore.vaddr while TLB fullva and tdata2 are 0x80001030; TriggerCmp over VAddrBits=50 sees tag bits 49:48=0b11, returns no hit, breakPointExp=0, no trap occurs, and the load completes normally to bug_triggered 0x80000300. The untagged control (PMM=0, a0=0x80001030) does hit tdata2 and raises the breakpoint at 0x80000098.",
+      "verdict": "violation",
+      "reasoning": "The manual requires pointer masking to be applied to the memory access address when matching address triggers in debug. Although the RTL applies PMM to the TLB effective/fullva used for the actual load, LoadUnit.line 1137 and StoreUnit.line 347 pass the raw virtual address into MemTrigger/TriggerCmp; therefore the debug trigger compares the untransformed tagged address and misses the match. The violation is confirmed causally in the waveform: the same trigger hits and fires in the untagged control at cycle 8557 (mcause=0x3, mepc=0x80000098, mtval=0x80001030), while the tagged run compares 0x0003000080001030 against tdata2 0x80001030 and produces no hit.",
+      "evidence_refs": [
+        "case/issue.json",
+        "case/programs/src/pm-load-trigger-len16.s",
+        "case/programs/disasm/pm-load-trigger-len16.disasm",
+        "run/runs/pm-load-trigger-len16-selfcheck/emu.log",
+        "run/runs/pm-load-trigger-len16-selfcheck/result.json",
+        "run/runs/trigger-control-untagged-selfcheck/emu.log",
+        "run/runs/trigger-control-untagged-selfcheck/result.json",
+        "report/wave_analysis_report.md",
+        "report/wave_analysis.json"
+      ]
+    },
+    {
+      "id": "F2",
+      "volume": "privileged",
+      "section": "18.2.6",
+      "title": "Memory Accesses Subject to Pointer Masking",
+      "printed_page": 198,
+      "pdf_page": 205,
+      "requirement": "Pointer masking applies to all explicit memory accesses, including the LD load instruction exercised by this reproducer.",
+      "quote": "Pointer masking applies to all explicit memory accesses.",
+      "expected": "The LD at 0x800000c8 and the untagged control LD at 0x80000098 are explicit load memory accesses and must use the pointer-masked address when PMM is enabled.",
+      "observed": "In the main waveform, TLB checks report fullva=0x80001030 with no page fault and the load returns the expected cell value 0x1122334455667788; the untagged control likewise accesses 0x80001030. The explicit load accesses themselves are masked correctly; only the debug trigger comparison is not.",
+      "verdict": "compliant",
+      "reasoning": "This finding confirms the memory access scope: LD is within the explicit memory access list, and the RTL's data-access path uses the masked address 0x80001030. The missing masking is isolated to the address fed to MemTrigger, which F1 identifies as the violation.",
+      "evidence_refs": [
+        "case/programs/src/pm-load-trigger-len16.s",
+        "case/programs/disasm/pm-load-trigger-len16.disasm",
+        "run/runs/pm-load-trigger-len16-selfcheck/emu.log",
+        "report/wave_analysis_report.md"
+      ]
+    },
+    {
+      "id": "F3",
+      "volume": "privileged",
+      "section": "18.2.2",
+      "title": "The \"Ignore\" Transformation",
+      "printed_page": 196,
+      "pdf_page": 203,
+      "requirement": "For PMLEN16, the ignore transformation replaces the upper 16 bits appropriately: for physical addresses (including M-mode translation treated as Bare) zero-extends bits [XLEN-PMLEN-1:0] / [47:0] and replaces the upper PMLEN bits with 0.",
+      "quote": "When applied to a physical address, including guest-physical addresses (i.e., all cases except when the active satp register’s MODE field != Bare), the ignore transformation replaces the upper PMLEN bits with 0. This includes both the case of running in M-mode and running in other privilege modes with Bare address translation mode. transformed_effective_address = {{PMLEN{0}}, effective_address[XLEN-PMLEN-1:0]}",
+      "expected": "With mseccfg.PMM=0b11 (PMLEN=16 in RV64) in M-mode Bare, raw a0=0x0003000080001030 must transform to 0x80001030 by zeroing the upper 16 bits.",
+      "observed": "mseccfg readback is 0x300000000 (PMM=0b11) in the program and waveform; TLB EffectiveVa/fullva is 0x80001030, matching the PMLEN16 physical-address zero-extension, while the trigger comparison input remains raw 0x0003000080001030 (trigger tag bits 49:48=0b11 inside VAddrBits=50).",
+      "verdict": "compliant",
+      "reasoning": "The transformation itself is implemented in TLB.scala lines 162-198 (PMLEN16 uses ZeroExt(req_in.bits.fullva(47,0), XLEN) on the M-mode Bare branch) and observed as fullva=0x80001030. This supports the expected address calculation; F1 records the failure to use this transformed address for the trigger comparison.",
+      "evidence_refs": [
+        "case/programs/src/pm-load-trigger-len16.s",
+        "run/runs/pm-load-trigger-len16-selfcheck/emu.log",
+        "report/wave_analysis_report.md",
+        "report/wave_analysis.json"
+      ]
+    },
+    {
+      "id": "F4",
+      "volume": "privileged",
+      "section": "3.1.19",
+      "title": "Machine Security Configuration (mseccfg) Register",
+      "printed_page": 58,
+      "pdf_page": 65,
+      "requirement": "If Smmpm is implemented, mseccfg.PMM enables pointer masking for M-mode according to Table 21, where 0b11 selects PMLEN=XLEN-48 (PMLEN=16 on RV64).",
+      "quote": "If the Smmpm extension is implemented, the PMM field enables or disables pointer masking (see ZPM) for M-mode according to the values in Table 21.",
+      "expected": "mseccfg.PMM is writable and reading mseccfg after writing 0x300000000 returns 0x300000000 (PMM=0b11, PMLEN16).",
+      "observed": "Waveform shows memBlock.io_ooo_to_mem_tlbCsr_pmm_mseccfg=3 and the main program's mseccfg readback check passes 0x300000000, confirming the Smmpm control bits are present and active; control program writes 0 to disable PMM.",
+      "verdict": "compliant",
+      "reasoning": "RTL MachineLevel.scala lines 332-340 define mseccfg.PMM at bits [33:32] via EnvPMM, and the program/waveform show PMM=3 in the main run and PMM=0 in the control. The register behavior matches the manual; the bug is the missing application of this active masking during trigger address matching in F1.",
+      "evidence_refs": [
+        "case/programs/src/pm-load-trigger-len16.s",
+        "case/programs/src/trigger-control-untagged.s",
+        "run/runs/pm-load-trigger-len16-selfcheck/emu.log",
+        "report/wave_analysis_report.md"
+      ]
+    }
+  ],
+  "not_verified": [
+    "Debug Spec v1.0 Sdtrig §5.5.4 address-match width and sign-extension semantics for narrow tdata2 (oChunCai comment) were not verified in this Privileged volume analysis; that related issue is distinct from PR #6311 and is not exercised by this reproducer.",
+    "StoreUnit storeTrigger symmetric defect (StoreUnit.scala:347) was identified by RTL source inspection and upstream fix diff, not by executing a store-trigger program.",
+    "Hypervisor/VS-mode pointer masking configurations (henvcfg/hstatus) were not tested; the reproducer runs in M-mode using mseccfg.PMM Smmpm."
+  ],
+  "references": [
+    "RISC-V Privileged Architecture, v20260120 Official Release (latest_verified), https://docs.riscv.org/reference/isa/v20260120/",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=207",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=205",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=203",
+    "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-privileged.pdf#page=65",
+    "src/main/scala/xiangshan/mem/pipeline/LoadUnit.scala:1137 (RTL commit 61c446f0be59c77e1954b8cef05ba2406f79b310)",
+    "src/main/scala/xiangshan/backend/fu/util/Trigger.scala:239-249 (RTL commit 61c446f0be59c77e1954b8cef05ba2406f79b310)",
+    "upstream fix commit 130149fc5f9547e735e8f1b647790d9409ff7e88 (PR #6311)"
+  ]
+}

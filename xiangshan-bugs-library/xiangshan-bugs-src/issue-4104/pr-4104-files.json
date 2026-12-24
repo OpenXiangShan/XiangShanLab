@@ -1,0 +1,14 @@
+[
+  {
+    "sha": "a4b59cd4e564fd1cd07bfa7e8e734d5ad7b4afe7",
+    "filename": "src/main/scala/xiangshan/mem/pipeline/StoreUnit.scala",
+    "status": "modified",
+    "additions": 5,
+    "deletions": 2,
+    "changes": 7,
+    "blob_url": "https://github.com/OpenXiangShan/XiangShan/blob/8a81856bc5443bccb2bbe7bc4b65ffdde4cb17d4/src%2Fmain%2Fscala%2Fxiangshan%2Fmem%2Fpipeline%2FStoreUnit.scala",
+    "raw_url": "https://github.com/OpenXiangShan/XiangShan/raw/8a81856bc5443bccb2bbe7bc4b65ffdde4cb17d4/src%2Fmain%2Fscala%2Fxiangshan%2Fmem%2Fpipeline%2FStoreUnit.scala",
+    "contents_url": "https://api.github.com/repos/OpenXiangShan/XiangShan/contents/src%2Fmain%2Fscala%2Fxiangshan%2Fmem%2Fpipeline%2FStoreUnit.scala?ref=8a81856bc5443bccb2bbe7bc4b65ffdde4cb17d4",
+    "patch": "@@ -436,6 +436,9 @@ class StoreUnit(implicit p: Parameters) extends XSModule\n \n   val s2_exception = RegNext(s1_feedback.bits.hit) &&\n                     (s2_trigger_debug_mode || ExceptionNO.selectByFu(s2_out.uop.exceptionVec, StaCfg).asUInt.orR)\n+  val s2_un_misalign_exception =  RegNext(s1_feedback.bits.hit) &&\n+                    (s2_trigger_debug_mode || ExceptionNO.selectByFuAndUnSelect(s2_out.uop.exceptionVec, StaCfg, Seq(storeAddrMisaligned)).asUInt.orR)\n+\n   val s2_mmio = (s2_in.mmio || (Pbmt.isPMA(s2_pbmt) && s2_pmp.mmio)) && RegNext(s1_feedback.bits.hit)\n   val s2_memBackTypeMM = !s2_pmp.mmio\n   val s2_actually_uncache = (Pbmt.isPMA(s2_pbmt) && s2_pmp.mmio || s2_in.nc || s2_in.mmio) && RegNext(s1_feedback.bits.hit)\n@@ -451,7 +454,7 @@ class StoreUnit(implicit p: Parameters) extends XSModule\n                                                 s2_pmp.st ||\n                                                 ((s2_in.isvec || s2_frm_mabuf) && s2_actually_uncache && RegNext(s1_feedback.bits.hit))\n                                                 ) && s2_vecActive\n-  s2_out.uop.exceptionVec(storeAddrMisaligned) := s2_mmio && s2_in.isMisalign\n+  s2_out.uop.exceptionVec(storeAddrMisaligned) := s2_mmio && s2_in.isMisalign && !s2_un_misalign_exception\n   s2_out.uop.vpu.vstart     := s2_in.vecVaddrOffset >> s2_in.uop.vpu.veew\n \n   // kill dcache write intent request when mmio or exception\n@@ -460,7 +463,7 @@ class StoreUnit(implicit p: Parameters) extends XSModule\n   // TODO: dcache resp\n   io.dcache.resp.ready := true.B\n \n-  val s2_mis_align = s2_valid && RegEnable(s1_mis_align, s1_fire) && !s2_mmio\n+  val s2_mis_align = s2_valid && RegEnable(s1_mis_align, s1_fire) && !s2_exception\n   // goto misalignBuffer\n   val toMisalignBufferValid =  s2_mis_align && !s2_frm_mabuf\n   io.misalign_buf.valid := toMisalignBufferValid"
+  }
+]

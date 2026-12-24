@@ -1,0 +1,1056 @@
+{
+  "actual_behavior": "issue 报告：h5_0 在 kunminghu-v3 0485f906d 上第二次 HLV.D 无 trap，返回 0x5a5a5a5a5a5a5a5a（difftest 报 a1 DUT 0x5a5a... vs NEMU 0；mcause DUT 0xd vs NEMU 0x15），而 h5_1/h5_2 对照均为 GOOD_TRAP、a0=0（causes 13 和 21）。本包在精确匹配 EMU 上实际运行得到相同结果：h5_0 diff_mismatch（a1/mstatus/mepc/mcause/mtval2/mtinst 差异，75 instr / 2716 cycles，ABORT）；h5_1 GOOD_TRAP at 0x800008f6（91 instr / 2949 cycles）；h5_2 GOOD_TRAP at 0x800008f8（92 instr / 2954 cycles）；详见 run/result.json。",
+  "ai_triage": {
+    "alternate_explanation": "h5_0 的 hfence.gvma 只覆盖一个无关 guest page，按 RISC-V 规范该序列对 hgatp.MODE 变更 under-fenced，理论上软件可能仍观察到旧状态；但旧 Bare 翻译在步骤 1 会报 load page fault (cause 13)，新 Sv39x4 翻译必须因 GPA 位 63:41 非零报 guest-page fault (cause 21)，而 DUT 二者都不是：第二次 HLV.D 无 trap 并返回只存放于 GPA 0x80200000 的 0x5a5a...，表明实际读取了 GPA 0x800 预置叶 PTE。两个完整 fence 对照 h5_1/h5_2 均正确得到 cause 13 与 21，排除参考模型/环境不匹配。",
+    "confidence": 0.98,
+    "evidence_lines": [
+      "run/runs/h5_0-nemu/emu.log:4 Core  0's Commit SHA is: 0485f906d9, dirty: 0",
+      "run/runs/h5_0-nemu/emu.log:231 a1 different ... right = 0x0, wrong = 0x5a5a5a5a5a5a5a5a",
+      "run/runs/h5_0-nemu/emu.log:234 mcause ... right = 0x15, wrong = 0xd",
+      "run/runs/h5_0-nemu/emu.log:235 mtval2 ... right = 0x8000000200, wrong = 0x0",
+      "run/runs/h5_1-nemu/emu.log:22762 [PERF Core 0: HIT GOOD TRAP at pc = 0x800008f6",
+      "run/runs/h5_2-nemu/emu.log:22763 [PERF Core 0: HIT GOOD TRAP at pc = 0x800008f8"
+    ]
+  },
+  "assertion_text": "h5_0 expected: load guest-page fault cause 21 (mcause=0x15, mtval2=0x8000000200) as NEMU; observed: no trap, HLV.D returns 0x5a5a5a5a5a5a5a5a; difftest a1 NEMU 0x0 vs DUT 0x5a5a5a5a5a5a5a5a, mcause NEMU 0x15 vs DUT 0xd. Controls h5_1/h5_2: good trap a0=0, two traps causes 13 and 21.",
+  "attempts": [
+    {
+      "emulator": {
+        "available": true,
+        "build_log": "artifacts/emulator/build.log",
+        "build_status": "done",
+        "commit_verified": true,
+        "config": "MinimalConfig",
+        "config_match": true,
+        "config_verified": true,
+        "dirty": false,
+        "embedded_commit": "0485f906d9",
+        "observed_config": "MinimalConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-0485f906d9441563db81a77dd4cfcefdedcd3636-MinimalConfig",
+        "required_config": "MinimalConfig",
+        "required_cores": "1",
+        "sha256": "191596341263597cdd89515eeb0381da9b49d7fb1462fb7affc395660679e3e5",
+        "status": "matched"
+      },
+      "note": "精确匹配 commit、MinimalConfig、1 core、difftest=1 的 trace-enabled EMU 已存在于只读共享 verified 索引，直接复制复用；无需重建。",
+      "resolved": "0485f906d9441563db81a77dd4cfcefdedcd3636",
+      "sha": "0485f906d9441563db81a77dd4cfcefdedcd3636",
+      "source": "case/attachments/issue-7115/description.md Reproduced/Environment (kunminghu-v3 0485f906d MinimalConfig difftest against NEMU)",
+      "usable": true
+    }
+  ],
+  "case": "case",
+  "commit": "0485f906d9441563db81a77dd4cfcefdedcd3636",
+  "commit_evidence": {
+    "reason": "description.md Environment 明确 kunminghu-v3 0485f906d / MinimalConfig / difftest against NEMU，且 issue 行号以该 commit 为准；build.log 记录 [CommitIDModule] SHA=0485f906d9 dirty=0；EMU 运行内嵌 marker 匹配；EMA SHA256 已验证。",
+    "sha": "0485f906d9441563db81a77dd4cfcefdedcd3636",
+    "source": "case/attachments/issue-7115/description.md Reproduced/Environment; artifacts/emulator/build.log; artifacts/emulator/local_index.json; EMU runtime marker"
+  },
+  "configuration": {
+    "config_match": true,
+    "config_verified": true,
+    "difftest": "enabled: --diff artifacts/references/ready-nemu.so",
+    "issue": "kunminghu-v3 0485f906d, MinimalConfig, difftest emulator against NEMU, run as build/emu -i <image> --diff ready-to-run/riscv64-nemu-interpreter-so -C 300000 --dump-commit-trace; Verilator, 8 threads (issue environment); same program/result reported on kunminghu-v2 3624cdcaa.",
+    "local_emu": "MinimalConfig, 1 core, trace=vcd, difftest enabled (--diff artifacts/references/ready-nemu.so)",
+    "local_emu_build_log": "artifacts/emulator/build.log",
+    "local_emu_config_evidence": "artifacts/emulator/local_index.json",
+    "local_emu_path": "artifacts/emulator/emu-0485f906d9441563db81a77dd4cfcefdedcd3636-MinimalConfig",
+    "note": "使用 issue 明确 kunminghu-v3 0485f906d 的 verified MinimalConfig/1 core/trace=vcd/difftest=1 EMU；包内 build.log 记录 --config MinimalConfig、--num-cores 1、--enable-difftest、[CommitIDModule] SHA=0485f906d9 dirty=0；运行内嵌 marker 匹配。共享索引、输入与 legacy build 目录未修改。",
+    "ram_size": "emulator default（command 未显式传入 --ram-size）",
+    "required_config": "MinimalConfig",
+    "required_cores": 1,
+    "run_command": [
+      "artifacts/emulator/emu-0485f906d9441563db81a77dd4cfcefdedcd3636-MinimalConfig",
+      "-i",
+      "case/programs/bin/h5_0.bin",
+      "--diff",
+      "artifacts/references/ready-nemu.so",
+      "-C",
+      "300000"
+    ],
+    "trace": "VCD"
+  },
+  "constructed": false,
+  "deterministic_evidence": "三个程序在同一精确匹配 EMU（0485f906d9，MinimalConfig, 1 core, difftest=1）上运行：h5_0 diff_mismatch（75 instr / 2716 cycles，a1 NEMU 0x0 vs DUT 0x5a5a5a5a5a5a5a5a，mcause NEMU 0x15 vs DUT 0xd，mtval2 NEMU 0x8000000200 vs DUT 0x0）；h5_1 good_trap at 0x800008f6（91 instr / 2949 cycles，diffs=[]）；h5_2 good_trap at 0x800008f8（92 instr / 2954 cycles，diffs=[]）。结果与 issue 表格三行完全一致。",
+  "deterministic_verdict": "reproduced",
+  "emulator": {
+    "available": true,
+    "build_log": "artifacts/emulator/build.log",
+    "build_log_evidence": [
+      "L252: --target-dir build/rtl --config MinimalConfig --issue E.b \\",
+      "L253: --num-cores 1 --with-chiseldb --target systemverilog ... --enable-difftest ... --full-stacktrace",
+      "L2570: [709] [CommitIDModule] SHA=0485f906d9",
+      "L2571: [709] [CommitIDModule] dirty=0",
+      "L4738: make -C ./difftest emu-mk NUM_CORES=1 RTL_SUFFIX=sv",
+      "L4743: make -C ./difftest emu NUM_CORES=1 RTL_SUFFIX=sv",
+      "tail: ### exit=0 timeout=0 2026-12-22T11:19:28+08:00 / === build_exit=0 2026-12-22T11:19:28+08:00",
+      "EMU runtime marker: Core  0's Commit SHA is: 0485f906d9, dirty: 0 (run/runs/h5_0-nemu/emu.log)"
+    ],
+    "build_log_sha256": "623767d287e366e19b50a75a6e36537f4808f8b6714b7f6fe44264bc37098fb2",
+    "build_status": "done",
+    "chiseldb": "1",
+    "commit_verified": true,
+    "config": "MinimalConfig",
+    "config_evidence_file": "artifacts/emulator/local_index.json",
+    "config_match": true,
+    "config_matches_issue": true,
+    "config_note": "description.md Environment 指定 kunminghu-v3 0485f906d / MinimalConfig / difftest emulator against NEMU；包内 verified EMU 的 build.log 记录 --config MinimalConfig、--num-cores 1、--enable-difftest、[CommitIDModule] SHA=0485f906d9 dirty=0，运行内嵌 marker 匹配。",
+    "config_source": "explicit: description.md Reproduced/Environment (kunminghu-v3 0485f906d MinimalConfig difftest emulator against NEMU)",
+    "config_verified": true,
+    "cores": "1",
+    "difftest": "1",
+    "dirty": false,
+    "embedded_commit": "0485f906d9",
+    "log_config": "MinimalConfig",
+    "log_cores": "1",
+    "log_has_rc0": true,
+    "log_path": "artifacts/emulator/build.log",
+    "marker_expected": true,
+    "marker_status": "matched",
+    "note": "共享 artifacts/emu verified 索引已有 commit 0485f906d9441563db81a77dd4cfcefdedcd3636 / MinimalConfig / 1 core / trace=vcd / difftest=1 的预构建 EMU；本包只读复制该二进制与构建证据，未修改共享索引、issue 输入或 legacy build。SHA256 已验证。",
+    "observed_commit": "0485f906d9",
+    "observed_config": "MinimalConfig",
+    "observed_cores": "1",
+    "path": "artifacts/emulator/emu-0485f906d9441563db81a77dd4cfcefdedcd3636-MinimalConfig",
+    "required_commit": "0485f906d9441563db81a77dd4cfcefdedcd3636",
+    "required_config": "MinimalConfig",
+    "required_cores": "1",
+    "sha": "0485f906d9441563db81a77dd4cfcefdedcd3636",
+    "sha256": "191596341263597cdd89515eeb0381da9b49d7fb1462fb7affc395660679e3e5",
+    "size_bytes": 235243016,
+    "source": "read-only shared artifacts/emu verified entry copied into package with build log and local index copy; shared index/input/legacy build untouched",
+    "status": "matched",
+    "target": "emu-0485f906d9441563db81a77dd4cfcefdedcd3636-MinimalConfig",
+    "threads": "16",
+    "trace": "vcd"
+  },
+  "evidence": "diff_mismatch_with_full_fence_controls",
+  "expected_behavior": "hgatp.MODE 从 Bare 改为 Sv39x4（VMID 0）、vsatp=Sv39 不变。第一次 HLV.D（VA 0x40100000，hgatp=Bare）应取 load page fault（cause 13）并把 VS-stage level-1 pointer（GPA 2^41）缓存于 page cache。第二次 HLV.D 在同一 VA：当 G-stage 对缓存指针 GPA 2^41 做翻译时，Sv39x4 要求地址位 63:41 全 0，否则报 guest-page fault（cause 21，mtval2=0x8000000200），与 NEMU 一致；h5_0（仅对无关 guest page 执行 hfence.gvma，序列 under-fenced）仍不应产生既非旧 Bare 翻译也非合法 Sv39x4 翻译的第三种结果；h5_1（hfence.gvma x0,x0）与 h5_2（hfence.gvma x0,t0，VMID 0）作为完整 fence 对照应同样得到两次 trap（cause 13、21），最终 a0=0 HIT GOOD TRAP。",
+  "failing_instruction": "h5_0 second HLV.D at 0x800008ce (h5_1 0x800008ca, h5_2 0x800008cc) under Sv39x4 with cached VS-stage L1 pointer GPA 2^41; expected guest-page fault, observed data read from wrapped GPA 0x800 leaf PTE.",
+  "failing_pc": "0x800008ce",
+  "fix_commit": null,
+  "folder": ".",
+  "is_rtl_bug": true,
+  "issue_id": 7115,
+  "issue_validity": "valid",
+  "mismatch_pc": "0x800008ce",
+  "program_reproduced": true,
+  "programs": [
+    {
+      "assembly": "case/programs/src/h5_0.s",
+      "assembly_sha256": "f79eed9b0abc79b5fd5063524490d547967b841e37370bcca27770d7d7128900",
+      "binary": "case/programs/bin/h5_0.bin",
+      "binary_sha256": "ed698aea17feff29209cf8d1c8bd7282071de98f090c649c845b43752bf4cb3a",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "f4fccccdd08370081389daafcf2eb40c67da260eccde60f8d86bdd8f9c7e4e3c",
+      "disasm": "case/programs/disasm/h5_0.disasm",
+      "disasm_sha256": "ee2d4843c6361f2ccb28529dd70876539637ceac0914a2a8bb6d33fbb1b8b2a7",
+      "elf": "case/programs/elf/h5_0.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/h5_0.s with case/programs/src/build.sh and case/programs/src/link.ld; the original attachment provided raw BIN files, shared h5_l1hit.S plus build.sh/link.ld/xs_end.h, without a prebuilt ELF",
+      "elf_sha256": "43dc88b8849611219d328fab05790ef9c594d74dd582e9c735406539e4bb775b",
+      "header": "case/programs/src/xs_end.h",
+      "header_sha256": "1bad626a40f0c7a276fadf79b80b04386efb6672636ebcae78eff7c895820379",
+      "key_addresses": {
+        "data_page_gpa": "0x80200000",
+        "entry": "0x80000000",
+        "exit_trap": "0x800008fa",
+        "first_hlv": "0x800008b0",
+        "hfence": "0x800008ca",
+        "hgatp_write": "0x800008c2",
+        "leaf_pte_gpa": "0x800",
+        "leaf_pte_host": "0x80000800",
+        "second_hlv": "0x800008ce",
+        "trap_handler": "0x8000091c"
+      },
+      "kind": "raw",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "c358429b225d11f0f61d7fcf0106ec024bf483dbc628eed9ca1fb236b9ee72a4",
+      "name": "h5_0.bin",
+      "note": "h5_0 复现镜像：vsatp=Sv39、hgatp=Bare 第一次 HLV.D 取 load page fault 并缓存 VS-stage L1 pointer（GPA 2^41）；随后 hgatp=Sv39x4、VMID 0，仅对无关 guest page 执行 hfence.gvma（under-fenced），第二次 HLV.D 期望 guest-page fault（cause 21）。",
+      "origin": "case/attachments/issue-7115/attachment/LLPTW_OUT_OF_RANGE_GPA_WRAPS_bug/prebuilt/h5_0.bin",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "elf_note": "原始附件未提供 ELF；包内 h5_0.elf 是由已验证 h5_0.s + link.ld + xs_end.h 重建的 ELF（reconstructed），重建 BIN 与附件 prebuilt/h5_0.bin 逐字节一致。",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64d",
+        "march": "rv64gc",
+        "mcmodel": "medany",
+        "rebuilt_bin_sha256": "ed698aea17feff29209cf8d1c8bd7282071de98f090c649c845b43752bf4cb3a",
+        "source": "case/programs/src/h5_0.s",
+        "toolchain": "riscv64-unknown-elf-gcc 16.1.0 (GNU objcopy/objdump)"
+      },
+      "source": "case/attachments/issue-7115/attachment/LLPTW_OUT_OF_RANGE_GPA_WRAPS_bug/h5_l1hit.S",
+      "source_sha256": "e65d4ca500c4dbaa6b839ae55a8ffebae1be2b47814b5e28c52e5802b03b028d",
+      "warnings": [
+        "原始附件仅提供 raw BIN、共享 h5_l1hit.S 与 build.sh/link.ld/xs_end.h，未提供预编译 ELF；包内 h5_0.elf/disasm 由 h5_0.s + link.ld + build.sh 重建（elf_kind=reconstructed），重建 BIN 与附件 prebuilt/h5_0.bin 逐字节一致且 SHA256 相同。"
+      ]
+    },
+    {
+      "assembly": "case/programs/src/h5_1.s",
+      "assembly_sha256": "717417d923a766b15bbbea9eac985ac8ebc336acf483bab7ed5964473ea81a15",
+      "binary": "case/programs/bin/h5_1.bin",
+      "binary_sha256": "6178aab3ede5118aaef3daab00afaecae995503e79ded90f1bcfd97c502e4744",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "f4fccccdd08370081389daafcf2eb40c67da260eccde60f8d86bdd8f9c7e4e3c",
+      "disasm": "case/programs/disasm/h5_1.disasm",
+      "disasm_sha256": "bfa52f2542a95906a4df0ec422182d437e7914852515373824225fcb38a4840d",
+      "elf": "case/programs/elf/h5_1.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/h5_1.s with case/programs/src/build.sh and case/programs/src/link.ld; the original attachment provided raw BIN files, shared h5_l1hit.S plus build.sh/link.ld/xs_end.h, without a prebuilt ELF",
+      "elf_sha256": "cbdbfad3de5531b225792da8b7c4724c89446f1155a707f4178232454002cc2f",
+      "header": "case/programs/src/xs_end.h",
+      "header_sha256": "1bad626a40f0c7a276fadf79b80b04386efb6672636ebcae78eff7c895820379",
+      "key_addresses": {
+        "data_page_gpa": "0x80200000",
+        "entry": "0x80000000",
+        "exit_trap": "0x800008f6",
+        "first_hlv": "0x800008b0",
+        "hfence": "0x800008c6",
+        "hgatp_write": "0x800008c2",
+        "leaf_pte_gpa": "0x800",
+        "leaf_pte_host": "0x80000800",
+        "second_hlv": "0x800008ca",
+        "trap_handler": "0x80000918"
+      },
+      "kind": "raw",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "c358429b225d11f0f61d7fcf0106ec024bf483dbc628eed9ca1fb236b9ee72a4",
+      "name": "h5_1.bin",
+      "note": "h5_1 对照镜像：同 h5_0，但写 hgatp 后执行 hfence.gvma x0, x0 完整 fence；期望两次 trap（cause 13、21），最终 a0=0。",
+      "origin": "case/attachments/issue-7115/attachment/LLPTW_OUT_OF_RANGE_GPA_WRAPS_bug/prebuilt/h5_1.bin",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "elf_note": "原始附件未提供 ELF；包内 h5_1.elf 是由已验证 h5_1.s + link.ld + xs_end.h 重建的 ELF（reconstructed），重建 BIN 与附件 prebuilt/h5_1.bin 逐字节一致。",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64d",
+        "march": "rv64gc",
+        "mcmodel": "medany",
+        "rebuilt_bin_sha256": "6178aab3ede5118aaef3daab00afaecae995503e79ded90f1bcfd97c502e4744",
+        "source": "case/programs/src/h5_1.s",
+        "toolchain": "riscv64-unknown-elf-gcc 16.1.0 (GNU objcopy/objdump)"
+      },
+      "source": "case/attachments/issue-7115/attachment/LLPTW_OUT_OF_RANGE_GPA_WRAPS_bug/h5_l1hit.S",
+      "source_sha256": "e65d4ca500c4dbaa6b839ae55a8ffebae1be2b47814b5e28c52e5802b03b028d",
+      "warnings": [
+        "原始附件仅提供 raw BIN、共享 h5_l1hit.S 与 build.sh/link.ld/xs_end.h，未提供预编译 ELF；包内 h5_1.elf/disasm 由 h5_1.s + link.ld + build.sh 重建（elf_kind=reconstructed），重建 BIN 与附件 prebuilt/h5_1.bin 逐字节一致且 SHA256 相同。"
+      ]
+    },
+    {
+      "assembly": "case/programs/src/h5_2.s",
+      "assembly_sha256": "46706f2ca26aed758bb12e8736bee9c50655bdf9cb5ad361a016351fb98ceb6a",
+      "binary": "case/programs/bin/h5_2.bin",
+      "binary_sha256": "ea04829bc058a176cab6aa60463ac33383247557c169d8e184e12fde8c2cf9f1",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "f4fccccdd08370081389daafcf2eb40c67da260eccde60f8d86bdd8f9c7e4e3c",
+      "disasm": "case/programs/disasm/h5_2.disasm",
+      "disasm_sha256": "b5de0d5f22ec3702e6efff2401e18e7cf29975c3419df24a9c7dce6440e2b771",
+      "elf": "case/programs/elf/h5_2.elf",
+      "elf_kind": "reconstructed",
+      "elf_origin": "built from case/programs/src/h5_2.s with case/programs/src/build.sh and case/programs/src/link.ld; the original attachment provided raw BIN files, shared h5_l1hit.S plus build.sh/link.ld/xs_end.h, without a prebuilt ELF",
+      "elf_sha256": "024cb001d4ed61004281e9107748a838adca4b3753205b522866afd6c812110f",
+      "header": "case/programs/src/xs_end.h",
+      "header_sha256": "1bad626a40f0c7a276fadf79b80b04386efb6672636ebcae78eff7c895820379",
+      "key_addresses": {
+        "data_page_gpa": "0x80200000",
+        "entry": "0x80000000",
+        "exit_trap": "0x800008f8",
+        "first_hlv": "0x800008b0",
+        "hfence": "0x800008c8",
+        "hgatp_write": "0x800008c2",
+        "leaf_pte_gpa": "0x800",
+        "leaf_pte_host": "0x80000800",
+        "second_hlv": "0x800008cc",
+        "trap_handler": "0x8000091c"
+      },
+      "kind": "raw",
+      "linker_script": "case/programs/src/link.ld",
+      "linker_script_sha256": "c358429b225d11f0f61d7fcf0106ec024bf483dbc628eed9ca1fb236b9ee72a4",
+      "name": "h5_2.bin",
+      "note": "h5_2 对照镜像：同 h5_0，但写 hgatp 后执行 hfence.gvma x0, t0（VMID 0）完整 fence；期望两次 trap（cause 13、21），最终 a0=0。",
+      "origin": "case/attachments/issue-7115/attachment/LLPTW_OUT_OF_RANGE_GPA_WRAPS_bug/prebuilt/h5_2.bin",
+      "rebuild": {
+        "bin_byte_identical": true,
+        "build_script": "case/programs/src/build.sh",
+        "cmp_s_bin": true,
+        "command": "case/programs/src/build.sh <output-dir>",
+        "elf_note": "原始附件未提供 ELF；包内 h5_2.elf 是由已验证 h5_2.s + link.ld + xs_end.h 重建的 ELF（reconstructed），重建 BIN 与附件 prebuilt/h5_2.bin 逐字节一致。",
+        "linker_script": "case/programs/src/link.ld",
+        "mabi": "lp64d",
+        "march": "rv64gc",
+        "mcmodel": "medany",
+        "rebuilt_bin_sha256": "ea04829bc058a176cab6aa60463ac33383247557c169d8e184e12fde8c2cf9f1",
+        "source": "case/programs/src/h5_2.s",
+        "toolchain": "riscv64-unknown-elf-gcc 16.1.0 (GNU objcopy/objdump)"
+      },
+      "source": "case/attachments/issue-7115/attachment/LLPTW_OUT_OF_RANGE_GPA_WRAPS_bug/h5_l1hit.S",
+      "source_sha256": "e65d4ca500c4dbaa6b839ae55a8ffebae1be2b47814b5e28c52e5802b03b028d",
+      "warnings": [
+        "原始附件仅提供 raw BIN、共享 h5_l1hit.S 与 build.sh/link.ld/xs_end.h，未提供预编译 ELF；包内 h5_2.elf/disasm 由 h5_2.s + link.ld + build.sh 重建（elf_kind=reconstructed），重建 BIN 与附件 prebuilt/h5_2.bin 逐字节一致且 SHA256 相同。"
+      ]
+    }
+  ],
+  "reason": "在精确匹配 RTL commit 0485f906d9441563db81a77dd4cfcefdedcd3636、MinimalConfig、1 core、difftest=1 的 trace-enabled EMU 上，issue 附件三程序复现 issue 表格：under-fenced h5_0 在第二次 HLV.D 返回 0x5a5a5a5a5a5a5a5a 且无 trap（NEMU 报 guest-page fault cause 21，mcause=0x15，mtval2=0x8000000200），difftest 报 a1/mepc/mstatus/mcause/mtval2/mtinst 差异并 ABORT；完整 fence 对照 h5_1（hfence.gvma x0,x0）与 h5_2（hfence.gvma x0,t0, VMID 0）均得到两次 trap（cause 13、21）并 HIT GOOD TRAP、a0=0。软件 under-fenced 不能解释 DUT 读出的 0x5a5a...：该值只存在于 GPA 0x80200000，而镜像在 GPA 0x800（host 0x80000800）预置指向该页的合法叶 PTE，说明缓存 VS-stage L1 pointer 的 GPA 2^41 被 HPTW 忽略高位并按 GPA 0x800 遍历，未按 Sv39x4 报 guest-page fault。",
+  "reference": {
+    "commit": "513786c4c597dd628c6126144937372d6f7fc92e",
+    "commit_source": "ready-to-run commit 4cf9983569432035d41956c65e6a58724b5954be message records NEMU commit 513786c4c597dd628c6126144937372d6f7fc92e; binary has no independently readable commit string",
+    "commit_verified": false,
+    "model": "nemu",
+    "nemu": {
+      "commit": "513786c4c597dd628c6126144937372d6f7fc92e",
+      "commit_source": "ready-to-run commit 4cf9983569432035d41956c65e6a58724b5954be message records NEMU commit 513786c4c597dd628c6126144937372d6f7fc92e; binary has no independently readable commit string",
+      "commit_verified": false,
+      "model": "nemu",
+      "note": "issue Environment 指定 ready-to-run 4cf99835；该 ready-to-run commit 的 riscv64-nemu-interpreter-so blob SHA256 与包内 ready-nemu.so 一致（9188e7...，1,497,032 bytes）。commit message 记录 NEMU commit 513786c4...；二进制无可独立读取 commit，故 commit_verified=false。",
+      "path": "artifacts/references/ready-nemu.so",
+      "provenance_verified": true,
+      "ready_to_run_blob_sha256": "9188e7dda30709962f0bfbc1dd87cea73d88a18c92c30892f93ed529c22def43",
+      "ready_to_run_commit": "4cf9983569432035d41956c65e6a58724b5954be",
+      "sha256": "9188e7dda30709962f0bfbc1dd87cea73d88a18c92c30892f93ed529c22def43",
+      "sha256_verified": true,
+      "size_bytes": 1497032
+    },
+    "note": "issue Environment 指定 ready-to-run 4cf99835；该 ready-to-run commit 的 riscv64-nemu-interpreter-so blob SHA256 与包内 ready-nemu.so 一致（9188e7...，1,497,032 bytes）。commit message 记录 NEMU commit 513786c4...；二进制无可独立读取 commit，故 commit_verified=false。",
+    "path": "artifacts/references/ready-nemu.so",
+    "provenance_verified": true,
+    "ready_to_run_blob_sha256": "9188e7dda30709962f0bfbc1dd87cea73d88a18c92c30892f93ed529c22def43",
+    "ready_to_run_commit": "4cf9983569432035d41956c65e6a58724b5954be",
+    "sha256": "9188e7dda30709962f0bfbc1dd87cea73d88a18c92c30892f93ed529c22def43",
+    "sha256_verified": true,
+    "size_bytes": 1497032
+  },
+  "report": "report/run_report.md",
+  "report_dir": "report",
+  "reproduced": true,
+  "rtl_bug_reason": "RTL commit 0485f906d9441563db81a77dd4cfcefdedcd3636 中，PageTableCache.scala:709-710 将命中的 VS-stage L1 pointer 作为 toFsm.ppn 返回；L2TLB.scala:348-357 在 l1Hit 且非 stage1Hit 时把该 ppn 送入 LLPTW；PageTableWalker.scala:973/1249/1260 将 LLPTW 请求的 ppn 直接作为 io.hptw.req.bits.gvpn 发送，未做 PTW req 路径在 :403/:414 的 check_gpa_high_fail 检查，而 LLPTW 仅在读取叶 PTE 后用 :920/:926 isStage1Gpf 检查；HPTW 在 :1432/:1437 用 getGVpnn(vpn,2,mode=Sv39) 只索引 gvpn[28:18]，丢弃高位。故 GPA 2^41+0x800 被当作 GPA 0x800 遍历，读出镜像中预置叶 PTE 并返回 0x5a5a...，而 Sv39x4 要求地址位 63:41 全 0 否则报 guest-page fault（见 report/spec_analysis_report.md）。",
+  "run": "run",
+  "run_targets": {
+    "h5_0-nemu": "0x800008ce",
+    "h5_1-nemu": "0x800008ca",
+    "h5_2-nemu": "0x800008cc"
+  },
+  "runs": [
+    {
+      "_run_dir": "h5_0-nemu",
+      "assertions": [],
+      "base_outcome": "diff_mismatch",
+      "command": [
+        "artifacts/emulator/emu-0485f906d9441563db81a77dd4cfcefdedcd3636-MinimalConfig",
+        "-i",
+        "case/programs/bin/h5_0.bin",
+        "--diff",
+        "artifacts/references/ready-nemu.so",
+        "-C",
+        "300000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/h5_0-nemu.vcd",
+        "--dump-commit-trace"
+      ],
+      "command_record": "run/runs/h5_0-nemu/command.json",
+      "cycleCnt": 2716,
+      "diffs": [
+        {
+          "pc": "0x2138a2d3e96b",
+          "register": "a1",
+          "right": "0x0000000000000000",
+          "wrong": "0x5a5a5a5a5a5a5a5a"
+        },
+        {
+          "pc": "0x2138a2d3e96b",
+          "register": "mstatus",
+          "right": "0x0000044a00001800",
+          "wrong": "0x0000004a00000080"
+        },
+        {
+          "pc": "0x2138a2d3e96b",
+          "register": "mepc",
+          "right": "0x00000000800008ce",
+          "wrong": "0x00000000800008b4"
+        },
+        {
+          "pc": "0x2138a2d3e96b",
+          "register": "mcause",
+          "right": "0x0000000000000015",
+          "wrong": "0x000000000000000d"
+        },
+        {
+          "pc": "0x2138a2d3e96b",
+          "register": "mtval2",
+          "right": "0x0000008000000200",
+          "wrong": "0x0000000000000000"
+        },
+        {
+          "pc": "0x2138a2d3e96b",
+          "register": "mtinst",
+          "right": "0x0000000000003000",
+          "wrong": "0x0000000000000000"
+        }
+      ],
+      "difftest_enabled": true,
+      "duration_seconds": 10.374,
+      "emu": {
+        "available": true,
+        "build_log": "artifacts/emulator/build.log",
+        "build_log_evidence": [
+          "L252: --target-dir build/rtl --config MinimalConfig --issue E.b \\",
+          "L253: --num-cores 1 --with-chiseldb --target systemverilog ... --enable-difftest ... --full-stacktrace",
+          "L2570: [709] [CommitIDModule] SHA=0485f906d9",
+          "L2571: [709] [CommitIDModule] dirty=0",
+          "L4738: make -C ./difftest emu-mk NUM_CORES=1 RTL_SUFFIX=sv",
+          "L4743: make -C ./difftest emu NUM_CORES=1 RTL_SUFFIX=sv",
+          "tail: ### exit=0 timeout=0 2026-12-22T11:19:28+08:00 / === build_exit=0 2026-12-22T11:19:28+08:00",
+          "EMU runtime marker: Core  0's Commit SHA is: 0485f906d9, dirty: 0 (run/runs/h5_0-nemu/emu.log)"
+        ],
+        "build_log_sha256": "623767d287e366e19b50a75a6e36537f4808f8b6714b7f6fe44264bc37098fb2",
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "MinimalConfig",
+        "config_evidence_file": "artifacts/emulator/local_index.json",
+        "config_match": true,
+        "config_matches_issue": true,
+        "config_note": "description.md Environment 指定 kunminghu-v3 0485f906d / MinimalConfig / difftest emulator against NEMU；包内 verified EMU 的 build.log 记录 --config MinimalConfig、--num-cores 1、--enable-difftest、[CommitIDModule] SHA=0485f906d9 dirty=0，运行内嵌 marker 匹配。",
+        "config_source": "explicit: description.md Reproduced/Environment (kunminghu-v3 0485f906d MinimalConfig difftest emulator against NEMU)",
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "dirty": "0",
+        "embedded_commit": "0485f906d9",
+        "log_config": "MinimalConfig",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "build.log records --config MinimalConfig, --num-cores 1, --enable-difftest, [CommitIDModule] SHA=0485f906d9 dirty=0; binary SHA256 verified.",
+        "observed_commit": "0485f906d9",
+        "observed_config": "MinimalConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-0485f906d9441563db81a77dd4cfcefdedcd3636-MinimalConfig",
+        "required_commit": "0485f906d9441563db81a77dd4cfcefdedcd3636",
+        "required_config": "MinimalConfig",
+        "required_cores": "1",
+        "sha": "0485f906d9441563db81a77dd4cfcefdedcd3636",
+        "sha256": "191596341263597cdd89515eeb0381da9b49d7fb1462fb7affc395660679e3e5",
+        "size_bytes": 235243016,
+        "source": "shared artifacts/emu/index verified row; binary and build evidence copied into package",
+        "status": "matched",
+        "target": "emu-0485f906d9441563db81a77dd4cfcefdedcd3636-MinimalConfig",
+        "threads": "16",
+        "trace": "vcd",
+        "trace_kind": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 4,
+          "text": "Core  0's Commit SHA is: 0485f906d9, dirty: 0"
+        },
+        {
+          "line": 231,
+          "text": "     a1 different at pc = 0x2138a2d3e96b, right = 0x0000000000000000, wrong = 0x5a5a5a5a5a5a5a5a"
+        },
+        {
+          "line": 232,
+          "text": "mstatus different at pc = 0x2138a2d3e96b, right = 0x0000044a00001800, wrong = 0x0000004a00000080"
+        },
+        {
+          "line": 233,
+          "text": "   mepc different at pc = 0x2138a2d3e96b, right = 0x00000000800008ce, wrong = 0x00000000800008b4"
+        },
+        {
+          "line": 234,
+          "text": " mcause different at pc = 0x2138a2d3e96b, right = 0x0000000000000015, wrong = 0x000000000000000d"
+        },
+        {
+          "line": 235,
+          "text": " mtval2 different at pc = 0x2138a2d3e96b, right = 0x0000008000000200, wrong = 0x0000000000000000"
+        },
+        {
+          "line": 236,
+          "text": " mtinst different at pc = 0x2138a2d3e96b, right = 0x0000000000003000, wrong = 0x0000000000000000"
+        },
+        {
+          "line": 237,
+          "text": "Core 0: ABORT at pc = 0x2138a2d3e96b"
+        },
+        {
+          "line": 238,
+          "text": "Core-0 instrCnt = 75, cycleCnt = 2,716, IPC = 0.027614"
+        }
+      ],
+      "exit_code": 1,
+      "instrCnt": 75,
+      "kind": "raw",
+      "log": "run/runs/h5_0-nemu/emu.log",
+      "metrics": {
+        "cycleCnt": 2716,
+        "instrCnt": 75,
+        "pc": "0x2138a2d3e96b",
+        "terminal_event": "ABORT"
+      },
+      "model": "nemu",
+      "origin": "case/attachments/issue-7115/attachment/LLPTW_OUT_OF_RANGE_GPA_WRAPS_bug/prebuilt/h5_0.bin",
+      "outcome": "diff_mismatch",
+      "program": "case/programs/bin/h5_0.bin",
+      "reference": {
+        "commit": "513786c4c597dd628c6126144937372d6f7fc92e",
+        "commit_source": "ready-to-run commit 4cf9983569432035d41956c65e6a58724b5954be message records NEMU commit 513786c4c597dd628c6126144937372d6f7fc92e; binary has no independently readable commit string",
+        "commit_verified": false,
+        "model": "nemu",
+        "note": "issue Environment 指定 ready-to-run 4cf99835；该 ready-to-run commit 的 riscv64-nemu-interpreter-so blob SHA256 与包内 ready-nemu.so 一致（9188e7...，1,497,032 bytes）。commit message 记录 NEMU commit 513786c4...；二进制无可独立读取 commit，故 commit_verified=false。",
+        "path": "artifacts/references/ready-nemu.so",
+        "provenance_verified": true,
+        "ready_to_run_blob_sha256": "9188e7dda30709962f0bfbc1dd87cea73d88a18c92c30892f93ed529c22def43",
+        "ready_to_run_commit": "4cf9983569432035d41956c65e6a58724b5954be",
+        "sha256": "9188e7dda30709962f0bfbc1dd87cea73d88a18c92c30892f93ed529c22def43",
+        "sha256_verified": true,
+        "size_bytes": 1497032
+      },
+      "seconds": 10.374,
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [],
+          "outcomes": [
+            "diff_mismatch"
+          ],
+          "regexes": [],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [],
+          "missing_regexes": [],
+          "outcome": "diff_mismatch"
+        }
+      },
+      "startup_error": false,
+      "target_pc": "0x800008ce",
+      "timed_out": false,
+      "timeout_seconds": 3600.0,
+      "verified_embedded_commit": "0485f906d9",
+      "verified_sha256": "191596341263597cdd89515eeb0381da9b49d7fb1462fb7affc395660679e3e5",
+      "wave": {
+        "full": {
+          "bytes": 396189520,
+          "capture_command": [
+            "artifacts/emulator/emu-0485f906d9441563db81a77dd4cfcefdedcd3636-MinimalConfig",
+            "-i",
+            "case/programs/bin/h5_0.bin",
+            "--diff",
+            "artifacts/references/ready-nemu.so",
+            "-C",
+            "300000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/h5_0-nemu.vcd",
+            "--dump-commit-trace"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/h5_0-nemu.vcd",
+          "path": "run/wave_full/h5_0-nemu.vcd",
+          "run_relative_path": "h5_0-nemu.vcd",
+          "sha256": "a5ae91f807498f4238dbcf732362f3727ae7daa3a0ee32f9679b5d1df4225f7c",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-23T11:45:06+08:00",
+          "purge_reason": "finalize_after_analysis_report"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-23T11:45:06+08:00",
+        "purge_reason": "finalize_after_analysis_report"
+      },
+      "wave_policy_version": 1
+    },
+    {
+      "_run_dir": "h5_1-nemu",
+      "assertions": [],
+      "base_outcome": "good_trap",
+      "command": [
+        "artifacts/emulator/emu-0485f906d9441563db81a77dd4cfcefdedcd3636-MinimalConfig",
+        "-i",
+        "case/programs/bin/h5_1.bin",
+        "--diff",
+        "artifacts/references/ready-nemu.so",
+        "-C",
+        "300000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/h5_1-nemu.vcd",
+        "--dump-commit-trace"
+      ],
+      "command_record": "run/runs/h5_1-nemu/command.json",
+      "cycleCnt": 2949,
+      "diffs": [],
+      "difftest_enabled": true,
+      "duration_seconds": 20.767,
+      "emu": {
+        "available": true,
+        "build_log": "artifacts/emulator/build.log",
+        "build_log_evidence": [
+          "L252: --target-dir build/rtl --config MinimalConfig --issue E.b \\",
+          "L253: --num-cores 1 --with-chiseldb --target systemverilog ... --enable-difftest ... --full-stacktrace",
+          "L2570: [709] [CommitIDModule] SHA=0485f906d9",
+          "L2571: [709] [CommitIDModule] dirty=0",
+          "L4738: make -C ./difftest emu-mk NUM_CORES=1 RTL_SUFFIX=sv",
+          "L4743: make -C ./difftest emu NUM_CORES=1 RTL_SUFFIX=sv",
+          "tail: ### exit=0 timeout=0 2026-12-22T11:19:28+08:00 / === build_exit=0 2026-12-22T11:19:28+08:00",
+          "EMU runtime marker: Core  0's Commit SHA is: 0485f906d9, dirty: 0 (run/runs/h5_0-nemu/emu.log)"
+        ],
+        "build_log_sha256": "623767d287e366e19b50a75a6e36537f4808f8b6714b7f6fe44264bc37098fb2",
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "MinimalConfig",
+        "config_evidence_file": "artifacts/emulator/local_index.json",
+        "config_match": true,
+        "config_matches_issue": true,
+        "config_note": "description.md Environment 指定 kunminghu-v3 0485f906d / MinimalConfig / difftest emulator against NEMU；包内 verified EMU 的 build.log 记录 --config MinimalConfig、--num-cores 1、--enable-difftest、[CommitIDModule] SHA=0485f906d9 dirty=0，运行内嵌 marker 匹配。",
+        "config_source": "explicit: description.md Reproduced/Environment (kunminghu-v3 0485f906d MinimalConfig difftest emulator against NEMU)",
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "dirty": "0",
+        "embedded_commit": "0485f906d9",
+        "log_config": "MinimalConfig",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "build.log records --config MinimalConfig, --num-cores 1, --enable-difftest, [CommitIDModule] SHA=0485f906d9 dirty=0; binary SHA256 verified.",
+        "observed_commit": "0485f906d9",
+        "observed_config": "MinimalConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-0485f906d9441563db81a77dd4cfcefdedcd3636-MinimalConfig",
+        "required_commit": "0485f906d9441563db81a77dd4cfcefdedcd3636",
+        "required_config": "MinimalConfig",
+        "required_cores": "1",
+        "sha": "0485f906d9441563db81a77dd4cfcefdedcd3636",
+        "sha256": "191596341263597cdd89515eeb0381da9b49d7fb1462fb7affc395660679e3e5",
+        "size_bytes": 235243016,
+        "source": "shared artifacts/emu/index verified row; binary and build evidence copied into package",
+        "status": "matched",
+        "target": "emu-0485f906d9441563db81a77dd4cfcefdedcd3636-MinimalConfig",
+        "threads": "16",
+        "trace": "vcd",
+        "trace_kind": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 4,
+          "text": "Core  0's Commit SHA is: 0485f906d9, dirty: 0"
+        },
+        {
+          "line": 2054,
+          "text": "[PERF ][time=                2954] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    4"
+        },
+        {
+          "line": 5903,
+          "text": "[PERF ][time=                2954] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 22762,
+          "text": "[PERF Core 0: HIT GOOD TRAP at pc = 0x800008f6"
+        },
+        {
+          "line": 22763,
+          "text": "Core-0 instrCnt = 91, cycleCnt = 2,949, IPC = 0.030858"
+        }
+      ],
+      "exit_code": 0,
+      "instrCnt": 91,
+      "kind": "raw",
+      "log": "run/runs/h5_1-nemu/emu.log",
+      "metrics": {
+        "cycleCnt": 2949,
+        "instrCnt": 91,
+        "pc": "0x800008f6",
+        "terminal_event": "HIT GOOD TRAP"
+      },
+      "model": "nemu",
+      "origin": "case/attachments/issue-7115/attachment/LLPTW_OUT_OF_RANGE_GPA_WRAPS_bug/prebuilt/h5_1.bin",
+      "outcome": "good_trap",
+      "program": "case/programs/bin/h5_1.bin",
+      "reference": {
+        "commit": "513786c4c597dd628c6126144937372d6f7fc92e",
+        "commit_source": "ready-to-run commit 4cf9983569432035d41956c65e6a58724b5954be message records NEMU commit 513786c4c597dd628c6126144937372d6f7fc92e; binary has no independently readable commit string",
+        "commit_verified": false,
+        "model": "nemu",
+        "note": "issue Environment 指定 ready-to-run 4cf99835；该 ready-to-run commit 的 riscv64-nemu-interpreter-so blob SHA256 与包内 ready-nemu.so 一致（9188e7...，1,497,032 bytes）。commit message 记录 NEMU commit 513786c4...；二进制无可独立读取 commit，故 commit_verified=false。",
+        "path": "artifacts/references/ready-nemu.so",
+        "provenance_verified": true,
+        "ready_to_run_blob_sha256": "9188e7dda30709962f0bfbc1dd87cea73d88a18c92c30892f93ed529c22def43",
+        "ready_to_run_commit": "4cf9983569432035d41956c65e6a58724b5954be",
+        "sha256": "9188e7dda30709962f0bfbc1dd87cea73d88a18c92c30892f93ed529c22def43",
+        "sha256_verified": true,
+        "size_bytes": 1497032
+      },
+      "seconds": 20.767,
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [],
+          "outcomes": [
+            "good_trap"
+          ],
+          "regexes": [],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [],
+          "missing_regexes": [],
+          "outcome": "good_trap"
+        }
+      },
+      "startup_error": false,
+      "target_pc": "0x800008ca",
+      "timed_out": false,
+      "timeout_seconds": 3600.0,
+      "verified_embedded_commit": "0485f906d9",
+      "verified_sha256": "191596341263597cdd89515eeb0381da9b49d7fb1462fb7affc395660679e3e5",
+      "wave": {
+        "full": {
+          "bytes": 426004174,
+          "capture_command": [
+            "artifacts/emulator/emu-0485f906d9441563db81a77dd4cfcefdedcd3636-MinimalConfig",
+            "-i",
+            "case/programs/bin/h5_1.bin",
+            "--diff",
+            "artifacts/references/ready-nemu.so",
+            "-C",
+            "300000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/h5_1-nemu.vcd",
+            "--dump-commit-trace"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/h5_1-nemu.vcd",
+          "path": "run/wave_full/h5_1-nemu.vcd",
+          "run_relative_path": "h5_1-nemu.vcd",
+          "sha256": "11d76b1a88d50d55d82662bd769b5a05216e9cbd2fc0420f0c0c75d4c1b5c1dc",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-23T11:45:06+08:00",
+          "purge_reason": "finalize_after_analysis_report"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-23T11:45:06+08:00",
+        "purge_reason": "finalize_after_analysis_report"
+      },
+      "wave_policy_version": 1
+    },
+    {
+      "_run_dir": "h5_2-nemu",
+      "assertions": [],
+      "base_outcome": "good_trap",
+      "command": [
+        "artifacts/emulator/emu-0485f906d9441563db81a77dd4cfcefdedcd3636-MinimalConfig",
+        "-i",
+        "case/programs/bin/h5_2.bin",
+        "--diff",
+        "artifacts/references/ready-nemu.so",
+        "-C",
+        "300000",
+        "--dump-wave-full",
+        "--wave-path=run/wave_full/h5_2-nemu.vcd",
+        "--dump-commit-trace"
+      ],
+      "command_record": "run/runs/h5_2-nemu/command.json",
+      "cycleCnt": 2954,
+      "diffs": [],
+      "difftest_enabled": true,
+      "duration_seconds": 11.783,
+      "emu": {
+        "available": true,
+        "build_log": "artifacts/emulator/build.log",
+        "build_log_evidence": [
+          "L252: --target-dir build/rtl --config MinimalConfig --issue E.b \\",
+          "L253: --num-cores 1 --with-chiseldb --target systemverilog ... --enable-difftest ... --full-stacktrace",
+          "L2570: [709] [CommitIDModule] SHA=0485f906d9",
+          "L2571: [709] [CommitIDModule] dirty=0",
+          "L4738: make -C ./difftest emu-mk NUM_CORES=1 RTL_SUFFIX=sv",
+          "L4743: make -C ./difftest emu NUM_CORES=1 RTL_SUFFIX=sv",
+          "tail: ### exit=0 timeout=0 2026-12-22T11:19:28+08:00 / === build_exit=0 2026-12-22T11:19:28+08:00",
+          "EMU runtime marker: Core  0's Commit SHA is: 0485f906d9, dirty: 0 (run/runs/h5_0-nemu/emu.log)"
+        ],
+        "build_log_sha256": "623767d287e366e19b50a75a6e36537f4808f8b6714b7f6fe44264bc37098fb2",
+        "build_status": "done",
+        "chiseldb": "1",
+        "commit_verified": true,
+        "config": "MinimalConfig",
+        "config_evidence_file": "artifacts/emulator/local_index.json",
+        "config_match": true,
+        "config_matches_issue": true,
+        "config_note": "description.md Environment 指定 kunminghu-v3 0485f906d / MinimalConfig / difftest emulator against NEMU；包内 verified EMU 的 build.log 记录 --config MinimalConfig、--num-cores 1、--enable-difftest、[CommitIDModule] SHA=0485f906d9 dirty=0，运行内嵌 marker 匹配。",
+        "config_source": "explicit: description.md Reproduced/Environment (kunminghu-v3 0485f906d MinimalConfig difftest emulator against NEMU)",
+        "config_verified": true,
+        "cores": "1",
+        "difftest": "1",
+        "dirty": "0",
+        "embedded_commit": "0485f906d9",
+        "log_config": "MinimalConfig",
+        "log_cores": "1",
+        "log_has_rc0": true,
+        "log_path": "artifacts/emulator/build.log",
+        "marker_expected": true,
+        "marker_status": "matched",
+        "note": "build.log records --config MinimalConfig, --num-cores 1, --enable-difftest, [CommitIDModule] SHA=0485f906d9 dirty=0; binary SHA256 verified.",
+        "observed_commit": "0485f906d9",
+        "observed_config": "MinimalConfig",
+        "observed_cores": "1",
+        "path": "artifacts/emulator/emu-0485f906d9441563db81a77dd4cfcefdedcd3636-MinimalConfig",
+        "required_commit": "0485f906d9441563db81a77dd4cfcefdedcd3636",
+        "required_config": "MinimalConfig",
+        "required_cores": "1",
+        "sha": "0485f906d9441563db81a77dd4cfcefdedcd3636",
+        "sha256": "191596341263597cdd89515eeb0381da9b49d7fb1462fb7affc395660679e3e5",
+        "size_bytes": 235243016,
+        "source": "shared artifacts/emu/index verified row; binary and build evidence copied into package",
+        "status": "matched",
+        "target": "emu-0485f906d9441563db81a77dd4cfcefdedcd3636-MinimalConfig",
+        "threads": "16",
+        "trace": "vcd",
+        "trace_kind": "vcd"
+      },
+      "env": {},
+      "events": [
+        {
+          "line": 4,
+          "text": "Core  0's Commit SHA is: 0485f906d9, dirty: 0"
+        },
+        {
+          "line": 2055,
+          "text": "[PERF ][time=                2959] SimTop.cpu.l_soc.core_with_l2.core.backend.inner.ctrlBlock.memCtrl.ssit: reset_timeout,                    4"
+        },
+        {
+          "line": 5904,
+          "text": "[PERF ][time=                2959] SimTop.cpu.l_soc.core_with_l2.core.memBlock.inner.sbuffer: coh_timeout,                    0"
+        },
+        {
+          "line": 22763,
+          "text": "[PERF Core 0: HIT GOOD TRAP at pc = 0x800008f8"
+        },
+        {
+          "line": 22764,
+          "text": "Core-0 instrCnt = 92, cycleCnt = 2,954, IPC = 0.031144"
+        }
+      ],
+      "exit_code": 0,
+      "instrCnt": 92,
+      "kind": "raw",
+      "log": "run/runs/h5_2-nemu/emu.log",
+      "metrics": {
+        "cycleCnt": 2954,
+        "instrCnt": 92,
+        "pc": "0x800008f8",
+        "terminal_event": "HIT GOOD TRAP"
+      },
+      "model": "nemu",
+      "origin": "case/attachments/issue-7115/attachment/LLPTW_OUT_OF_RANGE_GPA_WRAPS_bug/prebuilt/h5_2.bin",
+      "outcome": "good_trap",
+      "program": "case/programs/bin/h5_2.bin",
+      "reference": {
+        "commit": "513786c4c597dd628c6126144937372d6f7fc92e",
+        "commit_source": "ready-to-run commit 4cf9983569432035d41956c65e6a58724b5954be message records NEMU commit 513786c4c597dd628c6126144937372d6f7fc92e; binary has no independently readable commit string",
+        "commit_verified": false,
+        "model": "nemu",
+        "note": "issue Environment 指定 ready-to-run 4cf99835；该 ready-to-run commit 的 riscv64-nemu-interpreter-so blob SHA256 与包内 ready-nemu.so 一致（9188e7...，1,497,032 bytes）。commit message 记录 NEMU commit 513786c4...；二进制无可独立读取 commit，故 commit_verified=false。",
+        "path": "artifacts/references/ready-nemu.so",
+        "provenance_verified": true,
+        "ready_to_run_blob_sha256": "9188e7dda30709962f0bfbc1dd87cea73d88a18c92c30892f93ed529c22def43",
+        "ready_to_run_commit": "4cf9983569432035d41956c65e6a58724b5954be",
+        "sha256": "9188e7dda30709962f0bfbc1dd87cea73d88a18c92c30892f93ed529c22def43",
+        "sha256_verified": true,
+        "size_bytes": 1497032
+      },
+      "seconds": 11.783,
+      "selfcheck": {
+        "expected": {
+          "forbidden_regexes": [],
+          "outcomes": [
+            "good_trap"
+          ],
+          "regexes": [],
+          "selfcheck_mismatch": false
+        },
+        "expected_mismatch": false,
+        "matches_expected": true,
+        "observed": {
+          "forbidden_hits": [],
+          "matched_regexes": [],
+          "missing_regexes": [],
+          "outcome": "good_trap"
+        }
+      },
+      "startup_error": false,
+      "target_pc": "0x800008cc",
+      "timed_out": false,
+      "timeout_seconds": 3600.0,
+      "verified_embedded_commit": "0485f906d9",
+      "verified_sha256": "191596341263597cdd89515eeb0381da9b49d7fb1462fb7affc395660679e3e5",
+      "wave": {
+        "full": {
+          "bytes": 426634863,
+          "capture_command": [
+            "artifacts/emulator/emu-0485f906d9441563db81a77dd4cfcefdedcd3636-MinimalConfig",
+            "-i",
+            "case/programs/bin/h5_2.bin",
+            "--diff",
+            "artifacts/references/ready-nemu.so",
+            "-C",
+            "300000",
+            "--dump-wave-full",
+            "--wave-path=run/wave_full/h5_2-nemu.vcd",
+            "--dump-commit-trace"
+          ],
+          "complete": true,
+          "format": "vcd",
+          "package_path": "run/wave_full/h5_2-nemu.vcd",
+          "path": "run/wave_full/h5_2-nemu.vcd",
+          "run_relative_path": "h5_2-nemu.vcd",
+          "sha256": "8458cba2489f804c955554ede43231884722b351aebb0e9f1aff2579e8d79b93",
+          "truncated": false,
+          "purged": true,
+          "purged_at": "2026-12-23T11:45:06+08:00",
+          "purge_reason": "finalize_after_analysis_report"
+        },
+        "policy_version": 1,
+        "required": true,
+        "status": "captured",
+        "trace_info": {
+          "format": "vcd",
+          "fst": false,
+          "supported": true,
+          "vcd": true
+        },
+        "trace_supported": true,
+        "purged": true,
+        "purged_at": "2026-12-23T11:45:06+08:00",
+        "purge_reason": "finalize_after_analysis_report"
+      },
+      "wave_policy_version": 1
+    }
+  ],
+  "semantic_verdict": "matches_issue",
+  "short_commit": "0485f906d9",
+  "target_instruction": "HLV.D second access at VA 0x40100000 (h5_0 PC 0x800008ce: .word 0x6c0645f3); DUT returns 0x5a5a5a5a5a5a5a5a instead of trapping with load guest-page fault (cause 21). difftest 日志打印的比较 pc 0x2138a2d3e96b 为 difftest 伪 pc，不是实际指令 PC。",
+  "target_pc": "0x800008ce",
+  "verdict": "reproduced",
+  "warnings": [
+    "metadata.json 标明 has_comments=false；未抓取或伪造 GitHub 评论。",
+    "原始附件仅提供 raw BIN、共享 h5_l1hit.S 与 build.sh/link.ld/xs_end.h，未提供 ELF；包内 ELF/disasm 由 h5_0/h5_1/h5_2.s 重建（elf_kind=reconstructed），重建 BIN 与附件 prebuilt BIN 逐字节一致。",
+    "issue 另报道 kunminghu-v2 3624cdcaa 与首次发现 commit 45f62db40 得到相同现象；本次只找到并运行 kunminghu-v3 0485f906d 的精确 MinimalConfig/1 core EMU。",
+    "difftest mismatch 日志打印的比较 pc（0x2138a2d3e96b）为 difftest 伪 pc，不是实际失败指令 PC；实际第二条 HLV.D 位于 h5_0 0x800008ce（反汇编与 commit trace 佐证）。",
+    "ready-nemu.so 的 NEMU commit 来自 ready-to-run 4cf99835 commit message，二进制无独立 commit 字段，commit_verified=false；其 blob SHA256 与子模块一致。",
+    "h5_0 的 hfence.gvma 不满足规范对 hgatp.MODE 变更的完整 fence 要求（见 report/spec_analysis_report.md）；规范判定仍为硬件 violation，因为 DUT 结果既非旧 Bare 也非合法 Sv39x4 翻译。",
+    "所有运行均采集完整 VCD 波形；分析完成后按策略清理 run/wave_full，仅保留关键窗口、报告与元数据。"
+  ],
+  "wave": {
+    "analysis": "report/wave_analysis.json",
+    "analysis_report": "report/wave_analysis_report.md",
+    "bug_consistency": "consistent",
+    "confidence": "high",
+    "full_waveforms": [
+      {
+        "bytes": 396189520,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "191596341263597cdd89515eeb0381da9b49d7fb1462fb7affc395660679e3e5",
+        "format": "vcd",
+        "path": "run/wave_full/h5_0-nemu.vcd",
+        "program": "h5_0.bin",
+        "purged": true,
+        "run": "h5_0-nemu",
+        "sha256": "a5ae91f807498f4238dbcf732362f3727ae7daa3a0ee32f9679b5d1df4225f7c",
+        "source_run": "run/runs/h5_0-nemu/emu.log",
+        "purged_at": "2026-12-23T11:45:06+08:00",
+        "purge_reason": "finalize_after_analysis_report"
+      },
+      {
+        "bytes": 426004174,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "191596341263597cdd89515eeb0381da9b49d7fb1462fb7affc395660679e3e5",
+        "format": "vcd",
+        "path": "run/wave_full/h5_1-nemu.vcd",
+        "program": "h5_1.bin",
+        "purged": true,
+        "run": "h5_1-nemu",
+        "sha256": "11d76b1a88d50d55d82662bd769b5a05216e9cbd2fc0420f0c0c75d4c1b5c1dc",
+        "source_run": "run/runs/h5_1-nemu/emu.log",
+        "purged_at": "2026-12-23T11:45:06+08:00",
+        "purge_reason": "finalize_after_analysis_report"
+      },
+      {
+        "bytes": 426634863,
+        "complete": true,
+        "delivery_included": false,
+        "emu_sha256": "191596341263597cdd89515eeb0381da9b49d7fb1462fb7affc395660679e3e5",
+        "format": "vcd",
+        "path": "run/wave_full/h5_2-nemu.vcd",
+        "program": "h5_2.bin",
+        "purged": true,
+        "run": "h5_2-nemu",
+        "sha256": "8458cba2489f804c955554ede43231884722b351aebb0e9f1aff2579e8d79b93",
+        "source_run": "run/runs/h5_2-nemu/emu.log",
+        "purged_at": "2026-12-23T11:45:06+08:00",
+        "purge_reason": "finalize_after_analysis_report"
+      }
+    ],
+    "manifest": "run/wave/wave_manifest.json",
+    "policy_version": 1,
+    "purged": true,
+    "required": true,
+    "status": "pass",
+    "window_waveform": "run/wave/h5_0-nemu_window.vcd",
+    "window_waveforms": [
+      "run/wave/h5_0-nemu_window.vcd",
+      "run/wave/h5_1-nemu_window.vcd",
+      "run/wave/h5_2-nemu_window.vcd"
+    ],
+    "purged_at": "2026-12-23T11:45:06+08:00",
+    "purge_reason": "finalize_after_analysis_report",
+    "purged_full_waveforms": [
+      "run/wave_full/h5_0-nemu.vcd",
+      "run/wave_full/h5_1-nemu.vcd",
+      "run/wave_full/h5_2-nemu.vcd"
+    ]
+  },
+  "wave_analysis_required": true,
+  "wave_policy_version": 1,
+  "deliver": true,
+  "core_bug": "LLPTW 在 l1Hit 路径把缓存的 VS-stage L1 pointer（GPA 2^41+0x800）直接作为 HPTW 的 gvpn，未做 G-stage 高地址检查；HPTW 丢弃 GPA 高位按 GPA 0x800 遍历并返回 0x5a5a...，而非按 Sv39x4 报 guest-page fault（cause 21）。"
+}

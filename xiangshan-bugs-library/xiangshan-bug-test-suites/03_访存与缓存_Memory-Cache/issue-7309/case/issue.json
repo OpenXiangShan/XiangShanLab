@@ -1,0 +1,102 @@
+{
+  "number": 7309,
+  "title": "iTLB: blocked port 2 deadlocks on same-cycle PTW response after mode switch",
+  "url": "https://github.com/OpenXiangShan/XiangShan/issues/7309",
+  "branch": "kunminghu-v2",
+  "metadata": {
+    "number": 7309,
+    "title": "iTLB: blocked port 2 deadlocks on same-cycle PTW response after mode switch",
+    "url": "https://github.com/OpenXiangShan/XiangShan/issues/7309",
+    "state": "open",
+    "labels": [
+      "type: bug/reported",
+      "module: frontend",
+      "version: kunminghu-v2"
+    ],
+    "author": "DFPMTS",
+    "created_at": "2026-12-20T14:28:02Z",
+    "updated_at": "2026-12-20T14:28:02Z",
+    "submitted_at": "2026-12-20",
+    "source_files": [
+      "issue-7309/source/itlb-port2-stale-s2xlate-deadlock.zip",
+      "issue-7309/source/program-01.scala",
+      "issue-7309/source/program-02.scala",
+      "issue-7309/source/program-03.scala",
+      "issue-7309/source/program-04.scala",
+      "issue-7309/source/program-05.txt",
+      "issue-7309/source/program-06.txt"
+    ],
+    "archive_files": [
+      "issue-7309/source/itlb-port2-stale-s2xlate-deadlock.zip"
+    ],
+    "branch": "kunminghu-v2",
+    "rtl_commit": "",
+    "has_comments": false,
+    "is_pull_request": false,
+    "has_commit_log": false,
+    "commit_log_files": [],
+    "bug_categories": [
+      "uncategorized"
+    ],
+    "bug_category_source": "unclassified"
+  },
+  "commit_candidates": [
+    {
+      "sha": "f2145ad6dd8cd2568711123c28ea5859ef1a60f6",
+      "source": "description.md Environment; metadata.json branch kunminghu-v2; runtime EMU embedded marker",
+      "reason": "触发版本 RTL commit。description.md 的 Environment 明确给出 kunminghu-v2 f2145ad6dd；本地 XiangShan 仓库解析为完整提交 f2145ad6dd8cd2568711123c28ea5859ef1a60f6（2026-12-10，fix(MainPipe): do not replay an AMO refill on BtoT grow-permission failure (#7169)）；运行时 EMU 内嵌 marker 为 `Core  0's Commit SHA is: f2145ad6dd, dirty: 0`。"
+    },
+    {
+      "sha": "05f8ea688bfae924d1189edd8aaec05b5e2f5ab8",
+      "source": "XiangShan f2145ad6dd8cd2568711123c28ea5859ef1a60f6 submodule ready-to-run",
+      "reason": "触发版本对应的 ready-to-run 子模块提交，提供 riscv64-nemu-interpreter-so；其提交说明记录 NEMU commit 75ef4aed42da43fe6da78e020398c072d3e4a3c5 与 riscv64-xs-kmhv2-ref_defconfig。"
+    },
+    {
+      "sha": "75ef4aed42da43fe6da78e020398c072d3e4a3c5",
+      "source": "ready-to-run@05f8ea688bfae924d1189edd8aaec05b5e2f5ab8 commit message",
+      "reason": "ready-to-run 中 riscv64-nemu-interpreter-so 对应的 NEMU 提交（非 XiangShan RTL 提交）；参考库本体无内嵌 commit marker，commit 来源为 ready-to-run 提交说明。"
+    }
+  ],
+  "configuration": {
+    "branch": "kunminghu-v2",
+    "rtl_commit": "f2145ad6dd8cd2568711123c28ea5859ef1a60f6",
+    "rtl_commit_source": "explicit",
+    "emu_config": "KunminghuV2Config",
+    "emu_config_source": "explicit",
+    "emu_config_note": "description.md Environment 明确指定 KunminghuV2Config、NUM_CORES=1、WITH_CHISELDB=1、WITH_CONSTANTIN=1、EMU_THREADS=8、EMU_TRACE=fst。索引中精确匹配该 commit 与 KunminghuV2Config/1 core 的 trace-enabled EMU 有 th0 与 th16 两个候选；本次选用 th0（避免 16 线程构建的潜在非确定性，且 issue 程序为单核确定性死锁）。该 EMU 与 issue 构建命令的已知差异：EMU_TRACE=vcd（issue 为 fst）、EMU_THREADS=0（issue 为 8）、WITH_CONSTANTIN=0（issue 为 1）。",
+    "cores": 1,
+    "ram_size": "default",
+    "run_command": [
+      "artifacts/emulator/emu-f2145ad6dd8c-kmhv2-c1-th0-tvcd",
+      "-i",
+      "case/programs/bin/itlb-port2-deadlock.bin",
+      "--diff",
+      "artifacts/references/ready-nemu.so",
+      "-C",
+      "200000"
+    ],
+    "difftest": true
+  },
+  "reference": "nemu",
+  "reference_command": "./build/emu -i itlb-port2-deadlock.bin --diff ready-to-run/riscv64-nemu-interpreter-so -C 200000",
+  "selfcheck": false,
+  "expected": "触发镜像 itlb-port2-deadlock.bin 在 NEMU difftest 下应于约 55k cycles 后报告 `No instruction of core 0 commits for 15000 cycles, maybe get stuck` 并 `Core 0: ABORT at pc = 0x80001234`（instrCnt = 61,186，cycleCnt = 55,809）；--no-diff 下应 `EXCEEDING CYCLE/INSTR LIMIT at pc = 0x80001234`（instrCnt = 61,186，cycleCnt = 200,000）。对照 control-nobubble.bin 应 UART 打印 `OK` 并 `Core 0: HIT GOOD TRAP at pc = 0x800012e4`（instrCnt = 61,198，cycleCnt = 41,182）。修复后期望触发镜像也完成 VS 态指令并打印 OK/HIT GOOD TRAP。",
+  "observed": "在匹配 RTL commit f2145ad6dd8cd2568711123c28ea5859ef1a60f6、KunminghuV2Config、1 core 的 trace-enabled EMU （artifacts/emulator/emu-f2145ad6dd8c-kmhv2-c1-th0-tvcd）上运行：触发镜像 itlb-port2-deadlock.bin 在 NEMU difftest 下打印 `No instruction of core 0 commits for 15000 cycles, maybe get stuck`，随后 `Core 0: ABORT at pc = 0x80001234`，instrCnt = 61,186，cycleCnt = 55,809（exit code 1，无 difftest mismatch）；对照镜像 control-nobubble.bin 在 NEMU difftest 下 UART 打印 `OK` 并 `Core 0: HIT GOOD TRAP at pc = 0x800012e4`，instrCnt = 61,198，cycleCnt = 41,182（exit code 0）。两次运行均采集完整 VCD 波形（run/wave_full/）。--no-diff 两条命令未单独重跑，其预期签名保留为 issue 原文。",
+  "target_pc": "0x80001234",
+  "target_instruction": "80001234: 0002be03 ld t3,0(t0)（vs_phase 循环读取 VA_P 对应地址；前端因 port2 阻塞请求死锁而无法继续提交）",
+  "failing_pc": "0x80001234",
+  "failing_instruction": "80001234: 0002be03 ld t3,0(t0)（vs_phase 内被卡住的取指/执行位置；issue 报告的 ABORT/limit PC）",
+  "control_pc": "0x800012e4",
+  "control_instruction": "800012e4: 0000006b .word 0x0000006b（vs_done 中的 xexit ebreak；对照程序正常退出点）",
+  "comments_count": 0,
+  "comments_note": "metadata.json 标明 has_comments=false；issue 目录没有 comments.md/comments.json，未执行评论抓取。",
+  "evidence": {
+    "archive": "case/attachments/itlb-port2-stale-s2xlate-deadlock.zip",
+    "archive_sha256": "98be6a38f9e997a9794de7563e180ebb0d8463e020601050c2ae0d1bc95a1288",
+    "binary_trigger": "itlb-port2-deadlock.bin",
+    "binary_trigger_sha256": "a2af604830973033ddbe48ed7eb05343f47e938bcf93b62938494ab5ee1f8985",
+    "binary_control": "control-nobubble.bin",
+    "binary_control_sha256": "cc4bd1fa3d369fbfa2cd480ca8d53243c560dd0f7004b500aabf49ef1835161c",
+    "source_sha256": "94648fdf7a7774c1137f49b5fa30be1531d57e3746a85ef38cf6e37309be667a"
+  }
+}

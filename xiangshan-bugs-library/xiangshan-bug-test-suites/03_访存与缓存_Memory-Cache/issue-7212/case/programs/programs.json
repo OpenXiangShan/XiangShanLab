@@ -1,0 +1,47 @@
+{
+  "programs": [
+    {
+      "name": "repro_misaligned_pbmt.bin",
+      "kind": "built",
+      "origin": "constructed/adapted from case/attachments/issue-7212/gist/repro_misaligned_pbmt.S (gist e89e9d51e15a8d9296341ca46cf9e6c3): same 8 probes and Sv39/PBMT setup, plus UART signature printing and `E 000` HIT GOOD TRAP exit",
+      "binary": "case/programs/bin/repro_misaligned_pbmt.bin",
+      "elf": "case/programs/elf/repro_misaligned_pbmt.elf",
+      "elf_kind": "constructed",
+      "elf_origin": "built from case/programs/src/repro_misaligned_pbmt.s with case/programs/src/build.sh and case/programs/src/link.ld",
+      "disasm": "case/programs/disasm/repro_misaligned_pbmt.disasm",
+      "source": "case/attachments/issue-7212/gist/repro_misaligned_pbmt.S",
+      "assembly": "case/programs/src/repro_misaligned_pbmt.s",
+      "note": "按 issue 指向的 gist 源程序构造的带程序复现（8 个 case 全保留）：在 S-mode 依次执行 4 个跨 PMA->NC 的 misaligned load/store、3 个对照与 1 个 PMA->PMA/aligned-NC 对照，M-mode trap handler 记录 {mcause, mtval}，UART 输出 C1..C8 与 E 000 后通过 HIT GOOD TRAP 退出。重建 BIN/ELF/disasm 在不同输出目录两次构建逐字节一致。",
+      "binary_sha256": "2ed04841a0e17e1ade45e0401157cda6594b54cc172093e3a04b45721bea62c9",
+      "elf_sha256": "7282f57dc40d1bf042ca566bcdb7f79ebfd75a8ebe659e45d435e3fa9e378a79",
+      "disasm_sha256": "474c1760e7c359ce900ef56f2e896be3494e2c01e1dad6d5e6337ae423661d12",
+      "assembly_sha256": "d0d5fc76deff258fd8b53538e53548ea93164bc830878c454311f9b4317ba043",
+      "build_script": "case/programs/src/build.sh",
+      "build_script_sha256": "3e45b539a367f9d6c266c6aec05adcf5535cb4a5362b6d773e51c42406be71be",
+      "rebuild": {
+        "toolchain": "clang-19 + riscv64-linux-gnu-ld + llvm-objcopy-19 + riscv64-unknown-elf-objdump",
+        "march": "rv64gc",
+        "mabi": "lp64d",
+        "source": "case/programs/src/repro_misaligned_pbmt.s",
+        "build_script": "case/programs/src/build.sh",
+        "command": "case/programs/src/build.sh <output-dir>",
+        "rebuilt_bin_sha256": "2ed04841a0e17e1ade45e0401157cda6594b54cc172093e3a04b45721bea62c9",
+        "cmp_s_bin": true,
+        "bin_byte_identical": true,
+        "elf_note": "包内 ELF/disasm 由同一 .s 与 link.ld 生成；在 /dev/shm 两个独立输出目录重建时 bin/elf/disasm 三者均逐字节一致。"
+      },
+      "selfcheck": {
+        "mode": "selfcheck",
+        "source": "case/attachments/issue-7212/description.md",
+        "expected_outcome": "good_trap",
+        "expected_regex": "(?m)^E 000$",
+        "forbidden_regex": "HIT BAD TRAP|EXCEEDING CYCLE/INSTR LIMIT"
+      }
+    }
+  ],
+  "warnings": [
+    "Issue metadata has_comments=false；输入目录无评论文件，未抓取 GitHub 评论。issue 无 archive_files，复现所需 gist 文件由 issue 指向的 gist 原始 URL 下载到 case/attachments/issue-7212/gist/；gist API 请求超时，元数据未取得，已逐个下载 6 个 raw 文件（repro_misaligned_pbmt.S、link.ld、tb_misaligned_pbmt.sv、mk_lsu_fix.py、xstop_runs.log、fix.diff）。",
+    "复现程序不是 issue 附件原始 BIN（issue 未提供原始可执行附件）；它由 gist repro_misaligned_pbmt.S 构造，保留 Sv39、menvcfg.PBMTE、8 个 case 与 trap 记录逻辑，并追加 UART 打印与 `E 000` HIT GOOD TRAP 退出路径以在 emu 上自检。",
+    "Case 8 对照在程序里同时诊断打印 s1（0xffd 跨页 sd+ld，期望 0xdeadbeefcafebabe）与 s2（aligned NC ld 0x2000，程序初始化 PA 0x80022000=0x5566778899aabbcc）。本次运行 s1=0xdeadbeefcafebabe 且 0 trap（与 issue 表断言一致），s2 读到 0；issue 表与 xstop_runs.log 仅断言/记录 s1，未对 s2 作要求，因此作为诊断观察记录，不作为 issue 复现判据。"
+  ]
+}

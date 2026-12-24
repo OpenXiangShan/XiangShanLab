@@ -1,0 +1,6 @@
+images: assembled with riscv64-unknown-elf-gcc () 15.1.0
+h5_0  hfence.gvma for one unrelated guest page             DIFF_MISMATCH  a1: NEMU 0x0000000000000000, DUT 0x5a5a5a5a5a5a5a5a; mcause: NEMU 0x15, DUT 0xd  (load returned data, no guest-page fault)
+h5_1  hfence.gvma x0, x0 (control)                         GOOD_TRAP  a0 = 0 (two traps, causes 13 and 21, as NEMU)
+h5_2  hfence.gvma x0, t0, VMID 0 (control)                 GOOD_TRAP  a0 = 0 (two traps, causes 13 and 21, as NEMU)
+emulator commit: 3624cdcaa6, dirty: 0
+RESULT: BUG REPRODUCED (h5_0: HLV.D returned 0x5a5a5a5a5a5a5a5a where NEMU takes a guest-page fault; both full-fence controls end in a good trap)

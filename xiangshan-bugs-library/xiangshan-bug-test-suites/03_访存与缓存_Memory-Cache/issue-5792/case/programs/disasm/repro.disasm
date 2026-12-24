@@ -1,0 +1,196 @@
+
+repro.elf:     file format elf64-littleriscv
+
+
+Disassembly of section .text:
+
+0000000080000000 <_start>:
+    80000000:	30401073          	csrrw	zero,mie,zero
+    80000004:	30301073          	csrrw	zero,mideleg,zero
+    80000008:	30201073          	csrrw	zero,medeleg,zero
+    8000000c:	00000297          	auipc	t0,0x0
+    80000010:	2b028293          	addi	t0,t0,688 # 800002bc <trap_entry>
+    80000014:	30529073          	csrrw	zero,mtvec,t0
+    80000018:	fff00293          	addi	t0,zero,-1
+    8000001c:	3b029073          	csrrw	zero,pmpaddr0,t0
+    80000020:	01f00293          	addi	t0,zero,31
+    80000024:	3a029073          	csrrw	zero,pmpcfg0,t0
+    80000028:	30001073          	csrrw	zero,mstatus,zero
+    8000002c:	000012b7          	lui	t0,0x1
+    80000030:	8002829b          	addiw	t0,t0,-2048 # 800 <_start-0x7ffff800>
+    80000034:	3002a073          	csrrs	zero,mstatus,t0
+    80000038:	fff0029b          	addiw	t0,zero,-1
+    8000003c:	02c29293          	slli	t0,t0,0x2c
+    80000040:	00128293          	addi	t0,t0,1
+    80000044:	01329293          	slli	t0,t0,0x13
+    80000048:	00828293          	addi	t0,t0,8
+    8000004c:	18029073          	csrrw	zero,satp,t0
+    80000050:	12000073          	sfence.vma	zero,zero
+    80000054:	0000100f          	fence.i
+    80000058:	0010029b          	addiw	t0,zero,1
+    8000005c:	01f29293          	slli	t0,t0,0x1f
+    80000060:	20028293          	addi	t0,t0,512
+    80000064:	34129073          	csrrw	zero,mepc,t0
+    80000068:	30200073          	mret
+	...
+
+0000000080000200 <s_payload>:
+    80000200:	400005b7          	lui	a1,0x40000
+    80000204:	40400637          	lui	a2,0x40400
+    80000208:	1005b283          	ld	t0,256(a1) # 40000100 <_start-0x3fffff00>
+    8000020c:	10063303          	ld	t1,256(a2) # 40400100 <_start-0x3fbfff00>
+    80000210:	2005b383          	ld	t2,512(a1)
+    80000214:	0075b023          	sd	t2,0(a1)
+    80000218:	00160613          	addi	a2,a2,1
+    8000021c:	00160613          	addi	a2,a2,1
+    80000220:	00160613          	addi	a2,a2,1
+    80000224:	00160613          	addi	a2,a2,1
+    80000228:	00160613          	addi	a2,a2,1
+    8000022c:	00160613          	addi	a2,a2,1
+    80000230:	00160613          	addi	a2,a2,1
+    80000234:	00160613          	addi	a2,a2,1
+    80000238:	00160613          	addi	a2,a2,1
+    8000023c:	00160613          	addi	a2,a2,1
+    80000240:	00160613          	addi	a2,a2,1
+    80000244:	00160613          	addi	a2,a2,1
+    80000248:	00160613          	addi	a2,a2,1
+    8000024c:	00160613          	addi	a2,a2,1
+    80000250:	00160613          	addi	a2,a2,1
+    80000254:	00160613          	addi	a2,a2,1
+    80000258:	00160613          	addi	a2,a2,1
+    8000025c:	00160613          	addi	a2,a2,1
+    80000260:	00160613          	addi	a2,a2,1
+    80000264:	00160613          	addi	a2,a2,1
+    80000268:	00160613          	addi	a2,a2,1
+    8000026c:	00160613          	addi	a2,a2,1
+    80000270:	00160613          	addi	a2,a2,1
+    80000274:	00160613          	addi	a2,a2,1
+    80000278:	00160613          	addi	a2,a2,1
+    8000027c:	00160613          	addi	a2,a2,1
+    80000280:	00160613          	addi	a2,a2,1
+    80000284:	00160613          	addi	a2,a2,1
+    80000288:	00160613          	addi	a2,a2,1
+    8000028c:	00160613          	addi	a2,a2,1
+    80000290:	00160613          	addi	a2,a2,1
+    80000294:	00160613          	addi	a2,a2,1
+    80000298:	fe060613          	addi	a2,a2,-32
+    8000029c:	00063483          	ld	s1,0(a2)
+    800002a0:	00049863          	bne	s1,zero,800002b0 <fail_path>
+    800002a4:	00001537          	lui	a0,0x1
+    800002a8:	2345051b          	addiw	a0,a0,564 # 1234 <_start-0x7fffedcc>
+    800002ac:	00000073          	ecall
+
+00000000800002b0 <fail_path>:
+    800002b0:	0000e537          	lui	a0,0xe
+    800002b4:	ead5051b          	addiw	a0,a0,-339 # dead <_start-0x7fff2153>
+    800002b8:	00000073          	ecall
+
+00000000800002bc <trap_entry>:
+    800002bc:	342022f3          	csrrs	t0,mcause,zero
+    800002c0:	34102373          	csrrs	t1,mepc,zero
+    800002c4:	343023f3          	csrrs	t2,mtval,zero
+    800002c8:	00900e13          	addi	t3,zero,9
+    800002cc:	03c29063          	bne	t0,t3,800002ec <report_fail>
+    800002d0:	00001e37          	lui	t3,0x1
+    800002d4:	234e0e1b          	addiw	t3,t3,564 # 1234 <_start-0x7fffedcc>
+    800002d8:	01c51a63          	bne	a0,t3,800002ec <report_fail>
+    800002dc:	00000517          	auipc	a0,0x0
+    800002e0:	0dc50513          	addi	a0,a0,220 # 800003b8 <msg_pass>
+    800002e4:	074000ef          	jal	ra,80000358 <puts>
+    800002e8:	0580006f          	jal	zero,80000340 <exit_good>
+
+00000000800002ec <report_fail>:
+    800002ec:	00000517          	auipc	a0,0x0
+    800002f0:	0da50513          	addi	a0,a0,218 # 800003c6 <msg_fail>
+    800002f4:	064000ef          	jal	ra,80000358 <puts>
+    800002f8:	00000517          	auipc	a0,0x0
+    800002fc:	0dc50513          	addi	a0,a0,220 # 800003d4 <msg_mcause>
+    80000300:	058000ef          	jal	ra,80000358 <puts>
+    80000304:	00028513          	addi	a0,t0,0
+    80000308:	074000ef          	jal	ra,8000037c <puthex64>
+    8000030c:	00000517          	auipc	a0,0x0
+    80000310:	0d050513          	addi	a0,a0,208 # 800003dc <msg_mepc>
+    80000314:	044000ef          	jal	ra,80000358 <puts>
+    80000318:	00030513          	addi	a0,t1,0
+    8000031c:	060000ef          	jal	ra,8000037c <puthex64>
+    80000320:	00000517          	auipc	a0,0x0
+    80000324:	0c350513          	addi	a0,a0,195 # 800003e3 <msg_mtval>
+    80000328:	030000ef          	jal	ra,80000358 <puts>
+    8000032c:	00038513          	addi	a0,t2,0
+    80000330:	04c000ef          	jal	ra,8000037c <puthex64>
+    80000334:	00000517          	auipc	a0,0x0
+    80000338:	0b750513          	addi	a0,a0,183 # 800003eb <msg_nl>
+    8000033c:	01c000ef          	jal	ra,80000358 <puts>
+
+0000000080000340 <exit_good>:
+    80000340:	0000006b          	.word	0x0000006b
+    80000344:	0000006f          	jal	zero,80000344 <exit_good+0x4>
+
+0000000080000348 <putc>:
+    80000348:	40600fb7          	lui	t6,0x40600
+    8000034c:	004f8f9b          	addiw	t6,t6,4 # 40600004 <_start-0x3f9ffffc>
+    80000350:	00af8023          	sb	a0,0(t6)
+    80000354:	00008067          	jalr	zero,0(ra)
+
+0000000080000358 <puts>:
+    80000358:	00008f13          	addi	t5,ra,0
+    8000035c:	00050e93          	addi	t4,a0,0
+    80000360:	000ec503          	lbu	a0,0(t4)
+    80000364:	00050863          	beq	a0,zero,80000374 <puts+0x1c>
+    80000368:	fe1ff0ef          	jal	ra,80000348 <putc>
+    8000036c:	001e8e93          	addi	t4,t4,1
+    80000370:	ff1ff06f          	jal	zero,80000360 <puts+0x8>
+    80000374:	000f0093          	addi	ra,t5,0
+    80000378:	00008067          	jalr	zero,0(ra)
+
+000000008000037c <puthex64>:
+    8000037c:	00008f13          	addi	t5,ra,0
+    80000380:	00050e93          	addi	t4,a0,0
+    80000384:	03c00e13          	addi	t3,zero,60
+    80000388:	01cedfb3          	srl	t6,t4,t3
+    8000038c:	00ffff93          	andi	t6,t6,15
+    80000390:	00a00593          	addi	a1,zero,10
+    80000394:	00bfc663          	blt	t6,a1,800003a0 <puthex64+0x24>
+    80000398:	037f8513          	addi	a0,t6,55
+    8000039c:	0080006f          	jal	zero,800003a4 <puthex64+0x28>
+    800003a0:	030f8513          	addi	a0,t6,48
+    800003a4:	fa5ff0ef          	jal	ra,80000348 <putc>
+    800003a8:	ffce0e13          	addi	t3,t3,-4
+    800003ac:	fc0e5ee3          	bge	t3,zero,80000388 <puthex64+0xc>
+    800003b0:	000f0093          	addi	ra,t5,0
+    800003b4:	00008067          	jalr	zero,0(ra)
+
+00000000800003b8 <msg_pass>:
+    800003b8:	4552                	.insn	2, 0x4552
+    800003ba:	544c5553          	.insn	4, 0x544c5553
+    800003be:	203a                	.insn	2, 0x203a
+    800003c0:	4150                	.insn	2, 0x4150
+    800003c2:	000a5353          	fadd.s	ft6,fs4,ft0,unknown
+
+00000000800003c6 <msg_fail>:
+    800003c6:	4552                	.insn	2, 0x4552
+    800003c8:	544c5553          	.insn	4, 0x544c5553
+    800003cc:	203a                	.insn	2, 0x203a
+    800003ce:	4146                	.insn	2, 0x4146
+    800003d0:	4c49                	.insn	2, 0x4c49
+    800003d2:	0020                	.insn	2, 0x0020
+
+00000000800003d4 <msg_mcause>:
+    800003d4:	636d                	.insn	2, 0x636d
+    800003d6:	7561                	.insn	2, 0x7561
+    800003d8:	003d6573          	csrrsi	a0,fcsr,26
+
+00000000800003dc <msg_mepc>:
+    800003dc:	6d20                	.insn	2, 0x6d20
+    800003de:	7065                	.insn	2, 0x7065
+    800003e0:	003d63 	.3byte	0x003d63
+
+00000000800003e3 <msg_mtval>:
+    800003e3:	6d20                	.insn	2, 0x6d20
+    800003e5:	7674                	.insn	2, 0x7674
+    800003e7:	6c61                	.insn	2, 0x6c61
+    800003e9:	003d                	.insn	2, 0x003d
+
+00000000800003eb <msg_nl>:
+    800003eb:	000a                	.insn	2, 0x000a
+	...

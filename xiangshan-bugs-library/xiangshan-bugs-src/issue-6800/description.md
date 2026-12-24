@@ -1,0 +1,1 @@
+To reduce conflicts between training reads and prediction reads, the alt information is also stored in the meta; now a training read happens only when the TAGE prediction is wrong or the actual outcome of the branch is wrong.
