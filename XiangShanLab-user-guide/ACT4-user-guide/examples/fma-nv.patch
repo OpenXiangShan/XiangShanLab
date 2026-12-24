@@ -1,0 +1,495 @@
+diff --git a/coverpoints/norm/F.yaml b/coverpoints/norm/F.yaml
+index 65ed2c6..76c6c1f 100644
+--- a/coverpoints/norm/F.yaml
++++ b/coverpoints/norm/F.yaml
+@@ -200,10 +200,12 @@ normative_rule_definitions:
+   # The fused multiply-add instructions must set the invalid operation exception flag
+   # when the multiplicands are ∞ and zero, even when the addend is a quiet NaN.
+   - name: fma_nv_flag
+-    # TODO: the FMA crosses multiply inf by zero only with non-NaN addends; needs a directed case
+-    # with fs1/fs2 = inf/zero and a quiet-NaN fs3 for each FMA instruction and precision
+     coverpoint:
+-      ["Needs test: FMA with multiplicands ∞ and zero and a quiet-NaN addend."]
++      [
++        "{F_fmadd_s_cg, F_fmsub_s_cg, F_fnmadd_s_cg, F_fnmsub_s_cg}/cp_fma_inf_zero_qnan",
++        "{D_fmadd_d_cg, D_fmsub_d_cg, D_fnmadd_d_cg, D_fnmsub_d_cg}/cp_fma_inf_zero_qnan_D",
++        "{Zfh_fmadd_h_cg, Zfh_fmsub_h_cg, Zfh_fnmadd_h_cg, Zfh_fnmsub_h_cg}/cp_fma_inf_zero_qnan_H",
++      ]
+   # insn:fcvt.w.s[] or insn:fcvt.l.s[] converts a floating-point number in
+   # floating-point register rs1 to a signed 32-bit or 64-bit integer, respectively, in
+   # integer register rd
+diff --git a/generators/coverage/src/covergroupgen/templates/cp_fma_inf_zero_qnan.sv b/generators/coverage/src/covergroupgen/templates/cp_fma_inf_zero_qnan.sv
+new file mode 100644
+index 0000000..7335abc
+--- /dev/null
++++ b/generators/coverage/src/covergroupgen/templates/cp_fma_inf_zero_qnan.sv
+@@ -0,0 +1,24 @@
++    // SPDX-License-Identifier: Apache-2.0
++    // Sample the sign, exponent, and quiet bit of fs3 independently of its NaN payload.
++    cp_fma_inf_zero_qnan : coverpoint {
++        ins.current.fs1_val[31:0],
++        ins.current.fs2_val[31:0],
++        ins.current.fs3_val[31:22]
++    } iff (ins.trap == 0) {
++        bins inf_zero_i0_z0_n0 = {{32'h7f800000, 32'h00000000, 10'h1ff}};
++        bins inf_zero_i0_z0_n1 = {{32'h7f800000, 32'h00000000, 10'h3ff}};
++        bins inf_zero_i0_z1_n0 = {{32'h7f800000, 32'h80000000, 10'h1ff}};
++        bins inf_zero_i0_z1_n1 = {{32'h7f800000, 32'h80000000, 10'h3ff}};
++        bins inf_zero_i1_z0_n0 = {{32'hff800000, 32'h00000000, 10'h1ff}};
++        bins inf_zero_i1_z0_n1 = {{32'hff800000, 32'h00000000, 10'h3ff}};
++        bins inf_zero_i1_z1_n0 = {{32'hff800000, 32'h80000000, 10'h1ff}};
++        bins inf_zero_i1_z1_n1 = {{32'hff800000, 32'h80000000, 10'h3ff}};
++        bins zero_inf_i0_z0_n0 = {{32'h00000000, 32'h7f800000, 10'h1ff}};
++        bins zero_inf_i0_z0_n1 = {{32'h00000000, 32'h7f800000, 10'h3ff}};
++        bins zero_inf_i0_z1_n0 = {{32'h80000000, 32'h7f800000, 10'h1ff}};
++        bins zero_inf_i0_z1_n1 = {{32'h80000000, 32'h7f800000, 10'h3ff}};
++        bins zero_inf_i1_z0_n0 = {{32'h00000000, 32'hff800000, 10'h1ff}};
++        bins zero_inf_i1_z0_n1 = {{32'h00000000, 32'hff800000, 10'h3ff}};
++        bins zero_inf_i1_z1_n0 = {{32'h80000000, 32'hff800000, 10'h1ff}};
++        bins zero_inf_i1_z1_n1 = {{32'h80000000, 32'hff800000, 10'h3ff}};
++    }
+diff --git a/generators/coverage/src/covergroupgen/templates/cp_fma_inf_zero_qnan_D.sv b/generators/coverage/src/covergroupgen/templates/cp_fma_inf_zero_qnan_D.sv
+new file mode 100644
+index 0000000..d55f250
+--- /dev/null
++++ b/generators/coverage/src/covergroupgen/templates/cp_fma_inf_zero_qnan_D.sv
+@@ -0,0 +1,24 @@
++    // SPDX-License-Identifier: Apache-2.0
++    // Sample the sign, exponent, and quiet bit of fs3 independently of its NaN payload.
++    cp_fma_inf_zero_qnan_D : coverpoint {
++        ins.current.fs1_val[63:0],
++        ins.current.fs2_val[63:0],
++        ins.current.fs3_val[63:51]
++    } iff (ins.trap == 0) {
++        bins inf_zero_i0_z0_n0 = {{64'h7ff0000000000000, 64'h0000000000000000, 13'h0fff}};
++        bins inf_zero_i0_z0_n1 = {{64'h7ff0000000000000, 64'h0000000000000000, 13'h1fff}};
++        bins inf_zero_i0_z1_n0 = {{64'h7ff0000000000000, 64'h8000000000000000, 13'h0fff}};
++        bins inf_zero_i0_z1_n1 = {{64'h7ff0000000000000, 64'h8000000000000000, 13'h1fff}};
++        bins inf_zero_i1_z0_n0 = {{64'hfff0000000000000, 64'h0000000000000000, 13'h0fff}};
++        bins inf_zero_i1_z0_n1 = {{64'hfff0000000000000, 64'h0000000000000000, 13'h1fff}};
++        bins inf_zero_i1_z1_n0 = {{64'hfff0000000000000, 64'h8000000000000000, 13'h0fff}};
++        bins inf_zero_i1_z1_n1 = {{64'hfff0000000000000, 64'h8000000000000000, 13'h1fff}};
++        bins zero_inf_i0_z0_n0 = {{64'h0000000000000000, 64'h7ff0000000000000, 13'h0fff}};
++        bins zero_inf_i0_z0_n1 = {{64'h0000000000000000, 64'h7ff0000000000000, 13'h1fff}};
++        bins zero_inf_i0_z1_n0 = {{64'h8000000000000000, 64'h7ff0000000000000, 13'h0fff}};
++        bins zero_inf_i0_z1_n1 = {{64'h8000000000000000, 64'h7ff0000000000000, 13'h1fff}};
++        bins zero_inf_i1_z0_n0 = {{64'h0000000000000000, 64'hfff0000000000000, 13'h0fff}};
++        bins zero_inf_i1_z0_n1 = {{64'h0000000000000000, 64'hfff0000000000000, 13'h1fff}};
++        bins zero_inf_i1_z1_n0 = {{64'h8000000000000000, 64'hfff0000000000000, 13'h0fff}};
++        bins zero_inf_i1_z1_n1 = {{64'h8000000000000000, 64'hfff0000000000000, 13'h1fff}};
++    }
+diff --git a/generators/coverage/src/covergroupgen/templates/cp_fma_inf_zero_qnan_H.sv b/generators/coverage/src/covergroupgen/templates/cp_fma_inf_zero_qnan_H.sv
+new file mode 100644
+index 0000000..0cca341
+--- /dev/null
++++ b/generators/coverage/src/covergroupgen/templates/cp_fma_inf_zero_qnan_H.sv
+@@ -0,0 +1,24 @@
++    // SPDX-License-Identifier: Apache-2.0
++    // Sample the sign, exponent, and quiet bit of fs3 independently of its NaN payload.
++    cp_fma_inf_zero_qnan_H : coverpoint {
++        ins.current.fs1_val[15:0],
++        ins.current.fs2_val[15:0],
++        ins.current.fs3_val[15:9]
++    } iff (ins.trap == 0) {
++        bins inf_zero_i0_z0_n0 = {{16'h7c00, 16'h0000, 7'h3f}};
++        bins inf_zero_i0_z0_n1 = {{16'h7c00, 16'h0000, 7'h7f}};
++        bins inf_zero_i0_z1_n0 = {{16'h7c00, 16'h8000, 7'h3f}};
++        bins inf_zero_i0_z1_n1 = {{16'h7c00, 16'h8000, 7'h7f}};
++        bins inf_zero_i1_z0_n0 = {{16'hfc00, 16'h0000, 7'h3f}};
++        bins inf_zero_i1_z0_n1 = {{16'hfc00, 16'h0000, 7'h7f}};
++        bins inf_zero_i1_z1_n0 = {{16'hfc00, 16'h8000, 7'h3f}};
++        bins inf_zero_i1_z1_n1 = {{16'hfc00, 16'h8000, 7'h7f}};
++        bins zero_inf_i0_z0_n0 = {{16'h0000, 16'h7c00, 7'h3f}};
++        bins zero_inf_i0_z0_n1 = {{16'h0000, 16'h7c00, 7'h7f}};
++        bins zero_inf_i0_z1_n0 = {{16'h8000, 16'h7c00, 7'h3f}};
++        bins zero_inf_i0_z1_n1 = {{16'h8000, 16'h7c00, 7'h7f}};
++        bins zero_inf_i1_z0_n0 = {{16'h0000, 16'hfc00, 7'h3f}};
++        bins zero_inf_i1_z0_n1 = {{16'h0000, 16'hfc00, 7'h7f}};
++        bins zero_inf_i1_z1_n0 = {{16'h8000, 16'hfc00, 7'h3f}};
++        bins zero_inf_i1_z1_n1 = {{16'h8000, 16'hfc00, 7'h7f}};
++    }
+diff --git a/generators/testgen/src/testgen/coverpoints/cp_fma_inf_zero_qnan.py b/generators/testgen/src/testgen/coverpoints/cp_fma_inf_zero_qnan.py
+new file mode 100644
+index 0000000..cd46f45
+--- /dev/null
++++ b/generators/testgen/src/testgen/coverpoints/cp_fma_inf_zero_qnan.py
+@@ -0,0 +1,40 @@
++# SPDX-License-Identifier: Apache-2.0
++
++"""Directed FMA cases with infinity, zero, and a quiet NaN."""
++
++from itertools import product
++
++from testgen.coverpoints.registry import add_coverpoint_generator
++from testgen.data.state import TestData, return_testcase_registers
++from testgen.data.test_chunk import TestChunk
++from testgen.formatters import format_single_testcase
++from testgen.instructions.params import generate_random_params
++
++# Positive infinity, canonical quiet NaN, and sign mask for each scalar format.
++_FMA_FORMATS = {
++    "h": (0x7C00, 0x7E00, 0x8000),
++    "s": (0x7F800000, 0x7FC00000, 0x80000000),
++    "d": (0x7FF0000000000000, 0x7FF8000000000000, 0x8000000000000000),
++}
++
++
++@add_coverpoint_generator("cp_fma_inf_zero_qnan")
++def make_fma_inf_zero_qnan(instr_name: str, instr_type: str, coverpoint: str, test_data: TestData) -> list[TestChunk]:
++    """Generate both operand orders and both signs of each input."""
++    pos_inf, pos_qnan, sign_mask = _FMA_FORMATS[instr_name.rsplit(".", 1)[1]]
++    test_chunks: list[TestChunk] = []
++    for swapped, inf_sign, zero_sign, qnan_sign in product((0, 1), repeat=4):
++        inf = pos_inf | (inf_sign * sign_mask)
++        zero = zero_sign * sign_mask
++        qnan = pos_qnan | (qnan_sign * sign_mask)
++        fs1, fs2 = (zero, inf) if swapped else (inf, zero)
++        order = "zero_inf" if swapped else "inf_zero"
++        bin_name = f"{order}_i{inf_sign}_z{zero_sign}_n{qnan_sign}"
++        params = generate_random_params(
++            test_data, instr_type, exclude_regs=[0], fs1val=fs1, fs2val=fs2, fs3val=qnan, frm="rne"
++        )
++        test_chunks.append(
++            format_single_testcase(instr_name, instr_type, test_data, params, bin_name, bin_name, coverpoint)
++        )
++        return_testcase_registers(test_data, params)
++    return test_chunks
+diff --git a/testplans/D.csv b/testplans/D.csv
+index d6d869a..e5d10c2 100644
+--- a/testplans/D.csv
++++ b/testplans/D.csv
+@@ -1,64 +1,64 @@
+-Instruction,Type,RV32,RV64,cp_asm_count,cp_rs1,cp_rd,cp_rs1_edges,cp_imm_edges,cp_fs1,cp_fs2,cp_fs3,cp_fd,cp_fs1_edges,cp_fs2_edges,cp_fs3_edges,cmp_fd_fs1,cmp_fd_fs2,cmp_fd_fs3,cp_frm,cp_csr_fflags,cp_csr_frm,cr_fs1_fs2_edges,cr_fs1_fs3_edges,cp_fclass,cp_NaNBox,cp_fs1_badNB,cp_fs2_badNB,cp_fs3_badNB,cp_memval
+-fadd.d,FR,x,x,x,,,,,x,x,,x,D,D,,x,x,,3,von,x,frm_D,,,,,,,
+-fclass.d,FIX,x,x,x,,x,,,x,,,,D,,,,,,,,,,,x,,,,,
+-fcvt.d.l,X2F,,x,x,x,,x,,,,,x,,,,,,,2,n,x,,,,,,,,
+-fcvt.d.lu,X2F,,x,x,x,,x,,,,,x,,,,,,,2,n,x,,,,,,,,
+-fcvt.d.s,FI,x,x,x,,,,,x,,,x,x,,,x,,,,v,,,,,,D_S,,,
+-fcvt.d.w,X2F,x,x,x,x,,x,,,,,x,,,,,,,,,,,,,,,,,
+-fcvt.d.wu,X2F,x,x,x,x,,x,,,,,x,,,,,,,,,,,,,,,,,
+-fcvt.l.d,F2X,,x,x,,x,,,x,,,,frm_D,,,,,,2,vn,x,,,,,,,,
+-fcvt.lu.d,F2X,,x,x,,x,,,x,,,,frm_D,,,,,,2,vn,x,,,,,,,,
+-fcvt.s.d,FI,x,x,x,,,,,x,,,x,frm_D,,,x,,,2,voun,x,,,,D_S,,,,
+-fcvt.w.d,F2X,x,x,x,,x,,,x,,,,frm_D,,,,,,2,vn,x,,,,,,,,
+-fcvt.wu.d,F2X,x,x,x,,x,,,x,,,,frm_D,,,,,,2,vn,x,,,,,,,,
+-fdiv.d,FR,x,x,x,,,,,x,x,,x,D,D,,x,x,,3,vdoun,x,frm_D,,,,,,,
+-feq.d,FC,x,x,x,,x,,,x,x,,,D,D,,,,,,v,,D,,,,,,,
+-fld,FL,x,x,x,nx0,,,x,,,,x,,,,,,,,,,,,,,,,,fp_double
+-fle.d,FC,x,x,x,,x,,,x,x,,,D,D,,,,,,v,,D,,,,,,,
+-flt.d,FC,x,x,x,,x,,,x,x,,,D,D,,,,,,v,,D,,,,,,,
+-fmadd.d,FR4,x,x,x,,,,,x,x,x,x,D,D,D,x,x,x,4,voun,x,frm4_D,frm4_D,,,,,,
+-fmax.d,FR,x,x,x,,,,,x,x,,x,D,D,,x,x,,,v,,D,,,,,,,
+-fmin.d,FR,x,x,x,,,,,x,x,,x,D,D,,x,x,,,v,,D,,,,,,,
+-fmsub.d,FR4,x,x,x,,,,,x,x,x,x,D,D,D,x,x,x,4,voun,x,frm4_D,frm4_D,,,,,,
+-fmul.d,FR,x,x,x,,,,,x,x,,x,D,D,,x,x,,3,voun,x,frm_D,,,,,,,
+-fmv.d.x,X2F,,x,x,x,,x,,,,,x,,,,,,,,,,,,,,,,,
+-fmv.x.d,F2X,,x,x,,x,,,x,,,,D,,,,,,,,,,,,,,,,
+-fnmadd.d,FR4,x,x,x,,,,,x,x,x,x,D,D,D,x,x,x,4,voun,x,frm4_D,frm4_D,,,,,,
+-fnmsub.d,FR4,x,x,x,,,,,x,x,x,x,D,D,D,x,x,x,4,voun,x,frm4_D,frm4_D,,,,,,
+-fsd,FS,x,x,x,nx0,,,x,,x,,,,x,,,,,,,,,,,,,,,
+-fsgnj.d,FR,x,x,x,,,,,x,x,,x,D,D,,x,x,,,,,D,,,,,,,
+-fsgnjn.d,FR,x,x,x,,,,,x,x,,x,D,D,,x,x,,,,,D,,,,,,,
+-fsgnjx.d,FR,x,x,x,,,,,x,x,,x,D,D,,x,x,,,,,D,,,,,,,
+-fsqrt.d,FI,x,x,x,,,,,x,,,x,D,,,x,,,2,vn,x,,,,,,,,
+-fsub.d,FR,x,x,x,,,,,x,x,,x,D,D,,x,x,,3,von,x,frm_D,,,,,,,
+-,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+-fadd.s,FR,x,x,,,,,,,,,,,,,,,,,,,,,,D_S,D_S,D_S,,
+-fclass.s,FIX,x,x,,,,,,,,,,,,,,,,,,,,,,,D_S,,,
+-fcvt.l.s,F2X,,x,,,,,,,,,,,,,,,,,,,,,,,D_S,,,
+-fcvt.lu.s,F2X,,x,,,,,,,,,,,,,,,,,,,,,,,D_S,,,
+-fcvt.s.l,X2F,,x,,,,,,,,,,,,,,,,,,,,,,D_S,,,,
+-fcvt.s.lu,X2F,,x,,,,,,,,,,,,,,,,,,,,,,D_S,,,,
+-fcvt.s.w,X2F,x,x,,,,,,,,,,,,,,,,,,,,,,D_S,,,,
+-fcvt.s.wu,X2F,x,x,,,,,,,,,,,,,,,,,,,,,,D_S,,,,
+-fcvt.w.s,F2X,x,x,,,,,,,,,,,,,,,,,,,,,,,D_S,,,
+-fcvt.wu.s,F2X,x,x,,,,,,,,,,,,,,,,,,,,,,,D_S,,,
+-fdiv.s,FR,x,x,,,,,,,,,,,,,,,,,,,,,,D_S,D_S,D_S,,
+-feq.s,FC,x,x,,,,,,,,,,,,,,,,,,,,,,,D_S,D_S,,
+-fle.s,FC,x,x,,,,,,,,,,,,,,,,,,,,,,,D_S,D_S,,
+-flt.s,FC,x,x,,,,,,,,,,,,,,,,,,,,,,,D_S,D_S,,
+-flw,FL,x,x,,,,,,,,,,,,,,,,,,,,,,D_S,,,,
+-fmadd.s,FR4,x,x,,,,,,,,,,,,,,,,,,,,,,D_S,D_S,D_S,D_S,
+-fmax.s,FR,x,x,,,,,,,,,,,,,,,,,,,,,,D_S,D_S,D_S,,
+-fmin.s,FR,x,x,,,,,,,,,,,,,,,,,,,,,,D_S,D_S,D_S,,
+-fmsub.s,FR4,x,x,,,,,,,,,,,,,,,,,,,,,,D_S,D_S,D_S,D_S,
+-fmul.s,FR,x,x,,,,,,,,,,,,,,,,,,,,,,D_S,D_S,D_S,,
+-fmv.w.x,X2F,x,x,,,,,,,,,,,,,,,,,,,,,,D_S,,,,
+-fmv.x.w,F2X,x,x,,,,,,,,,,,,,,,,,,,,,,,D_S,,,
+-fnmadd.s,FR4,x,x,,,,,,,,,,,,,,,,,,,,,,D_S,D_S,D_S,D_S,
+-fnmsub.s,FR4,x,x,,,,,,,,,,,,,,,,,,,,,,D_S,D_S,D_S,D_S,
+-fsgnj.s,FR,x,x,,,,,,,,,,,,,,,,,,,,,,D_S,D_S,D_S,,
+-fsgnjn.s,FR,x,x,,,,,,,,,,,,,,,,,,,,,,D_S,D_S,D_S,,
+-fsgnjx.s,FR,x,x,,,,,,,,,,,,,,,,,,,,,,D_S,D_S,D_S,,
+-fsqrt.s,FI,x,x,,,,,,,,,,,,,,,,,,,,,,D_S,D_S,,,
+-fsub.s,FR,x,x,,,,,,,,,,,,,,,,,,,,,,D_S,D_S,D_S,,
+-fsw,FS,x,x,,,,,,,,,,,,,,,,,,,,,,,,D_S,,
++Instruction,Type,RV32,RV64,cp_asm_count,cp_rs1,cp_rd,cp_rs1_edges,cp_imm_edges,cp_fs1,cp_fs2,cp_fs3,cp_fd,cp_fs1_edges,cp_fs2_edges,cp_fs3_edges,cmp_fd_fs1,cmp_fd_fs2,cmp_fd_fs3,cp_frm,cp_csr_fflags,cp_csr_frm,cr_fs1_fs2_edges,cr_fs1_fs3_edges,cp_fclass,cp_NaNBox,cp_fs1_badNB,cp_fs2_badNB,cp_fs3_badNB,cp_memval,cp_fma_inf_zero_qnan
++fadd.d,FR,x,x,x,,,,,x,x,,x,D,D,,x,x,,3,von,x,frm_D,,,,,,,,
++fclass.d,FIX,x,x,x,,x,,,x,,,,D,,,,,,,,,,,x,,,,,,
++fcvt.d.l,X2F,,x,x,x,,x,,,,,x,,,,,,,2,n,x,,,,,,,,,
++fcvt.d.lu,X2F,,x,x,x,,x,,,,,x,,,,,,,2,n,x,,,,,,,,,
++fcvt.d.s,FI,x,x,x,,,,,x,,,x,x,,,x,,,,v,,,,,,D_S,,,,
++fcvt.d.w,X2F,x,x,x,x,,x,,,,,x,,,,,,,,,,,,,,,,,,
++fcvt.d.wu,X2F,x,x,x,x,,x,,,,,x,,,,,,,,,,,,,,,,,,
++fcvt.l.d,F2X,,x,x,,x,,,x,,,,frm_D,,,,,,2,vn,x,,,,,,,,,
++fcvt.lu.d,F2X,,x,x,,x,,,x,,,,frm_D,,,,,,2,vn,x,,,,,,,,,
++fcvt.s.d,FI,x,x,x,,,,,x,,,x,frm_D,,,x,,,2,voun,x,,,,D_S,,,,,
++fcvt.w.d,F2X,x,x,x,,x,,,x,,,,frm_D,,,,,,2,vn,x,,,,,,,,,
++fcvt.wu.d,F2X,x,x,x,,x,,,x,,,,frm_D,,,,,,2,vn,x,,,,,,,,,
++fdiv.d,FR,x,x,x,,,,,x,x,,x,D,D,,x,x,,3,vdoun,x,frm_D,,,,,,,,
++feq.d,FC,x,x,x,,x,,,x,x,,,D,D,,,,,,v,,D,,,,,,,,
++fld,FL,x,x,x,nx0,,,x,,,,x,,,,,,,,,,,,,,,,,fp_double,
++fle.d,FC,x,x,x,,x,,,x,x,,,D,D,,,,,,v,,D,,,,,,,,
++flt.d,FC,x,x,x,,x,,,x,x,,,D,D,,,,,,v,,D,,,,,,,,
++fmadd.d,FR4,x,x,x,,,,,x,x,x,x,D,D,D,x,x,x,4,voun,x,frm4_D,frm4_D,,,,,,,D
++fmax.d,FR,x,x,x,,,,,x,x,,x,D,D,,x,x,,,v,,D,,,,,,,,
++fmin.d,FR,x,x,x,,,,,x,x,,x,D,D,,x,x,,,v,,D,,,,,,,,
++fmsub.d,FR4,x,x,x,,,,,x,x,x,x,D,D,D,x,x,x,4,voun,x,frm4_D,frm4_D,,,,,,,D
++fmul.d,FR,x,x,x,,,,,x,x,,x,D,D,,x,x,,3,voun,x,frm_D,,,,,,,,
++fmv.d.x,X2F,,x,x,x,,x,,,,,x,,,,,,,,,,,,,,,,,,
++fmv.x.d,F2X,,x,x,,x,,,x,,,,D,,,,,,,,,,,,,,,,,
++fnmadd.d,FR4,x,x,x,,,,,x,x,x,x,D,D,D,x,x,x,4,voun,x,frm4_D,frm4_D,,,,,,,D
++fnmsub.d,FR4,x,x,x,,,,,x,x,x,x,D,D,D,x,x,x,4,voun,x,frm4_D,frm4_D,,,,,,,D
++fsd,FS,x,x,x,nx0,,,x,,x,,,,x,,,,,,,,,,,,,,,,
++fsgnj.d,FR,x,x,x,,,,,x,x,,x,D,D,,x,x,,,,,D,,,,,,,,
++fsgnjn.d,FR,x,x,x,,,,,x,x,,x,D,D,,x,x,,,,,D,,,,,,,,
++fsgnjx.d,FR,x,x,x,,,,,x,x,,x,D,D,,x,x,,,,,D,,,,,,,,
++fsqrt.d,FI,x,x,x,,,,,x,,,x,D,,,x,,,2,vn,x,,,,,,,,,
++fsub.d,FR,x,x,x,,,,,x,x,,x,D,D,,x,x,,3,von,x,frm_D,,,,,,,,
++,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
++fadd.s,FR,x,x,,,,,,,,,,,,,,,,,,,,,,D_S,D_S,D_S,,,
++fclass.s,FIX,x,x,,,,,,,,,,,,,,,,,,,,,,,D_S,,,,
++fcvt.l.s,F2X,,x,,,,,,,,,,,,,,,,,,,,,,,D_S,,,,
++fcvt.lu.s,F2X,,x,,,,,,,,,,,,,,,,,,,,,,,D_S,,,,
++fcvt.s.l,X2F,,x,,,,,,,,,,,,,,,,,,,,,,D_S,,,,,
++fcvt.s.lu,X2F,,x,,,,,,,,,,,,,,,,,,,,,,D_S,,,,,
++fcvt.s.w,X2F,x,x,,,,,,,,,,,,,,,,,,,,,,D_S,,,,,
++fcvt.s.wu,X2F,x,x,,,,,,,,,,,,,,,,,,,,,,D_S,,,,,
++fcvt.w.s,F2X,x,x,,,,,,,,,,,,,,,,,,,,,,,D_S,,,,
++fcvt.wu.s,F2X,x,x,,,,,,,,,,,,,,,,,,,,,,,D_S,,,,
++fdiv.s,FR,x,x,,,,,,,,,,,,,,,,,,,,,,D_S,D_S,D_S,,,
++feq.s,FC,x,x,,,,,,,,,,,,,,,,,,,,,,,D_S,D_S,,,
++fle.s,FC,x,x,,,,,,,,,,,,,,,,,,,,,,,D_S,D_S,,,
++flt.s,FC,x,x,,,,,,,,,,,,,,,,,,,,,,,D_S,D_S,,,
++flw,FL,x,x,,,,,,,,,,,,,,,,,,,,,,D_S,,,,,
++fmadd.s,FR4,x,x,,,,,,,,,,,,,,,,,,,,,,D_S,D_S,D_S,D_S,,
++fmax.s,FR,x,x,,,,,,,,,,,,,,,,,,,,,,D_S,D_S,D_S,,,
++fmin.s,FR,x,x,,,,,,,,,,,,,,,,,,,,,,D_S,D_S,D_S,,,
++fmsub.s,FR4,x,x,,,,,,,,,,,,,,,,,,,,,,D_S,D_S,D_S,D_S,,
++fmul.s,FR,x,x,,,,,,,,,,,,,,,,,,,,,,D_S,D_S,D_S,,,
++fmv.w.x,X2F,x,x,,,,,,,,,,,,,,,,,,,,,,D_S,,,,,
++fmv.x.w,F2X,x,x,,,,,,,,,,,,,,,,,,,,,,,D_S,,,,
++fnmadd.s,FR4,x,x,,,,,,,,,,,,,,,,,,,,,,D_S,D_S,D_S,D_S,,
++fnmsub.s,FR4,x,x,,,,,,,,,,,,,,,,,,,,,,D_S,D_S,D_S,D_S,,
++fsgnj.s,FR,x,x,,,,,,,,,,,,,,,,,,,,,,D_S,D_S,D_S,,,
++fsgnjn.s,FR,x,x,,,,,,,,,,,,,,,,,,,,,,D_S,D_S,D_S,,,
++fsgnjx.s,FR,x,x,,,,,,,,,,,,,,,,,,,,,,D_S,D_S,D_S,,,
++fsqrt.s,FI,x,x,,,,,,,,,,,,,,,,,,,,,,D_S,D_S,,,,
++fsub.s,FR,x,x,,,,,,,,,,,,,,,,,,,,,,D_S,D_S,D_S,,,
++fsw,FS,x,x,,,,,,,,,,,,,,,,,,,,,,,,D_S,,,
+diff --git a/testplans/F.csv b/testplans/F.csv
+index d779e2c..6c864de 100644
+--- a/testplans/F.csv
++++ b/testplans/F.csv
+@@ -1,31 +1,31 @@
+-Instruction,Type,RV32,RV64,cp_asm_count,cp_rs1,cp_rd,cp_rs1_edges,cp_imm_edges,cp_fs1,cp_fs2,cp_fs3,cp_fd,cp_fs1_edges,cp_fs2_edges,cp_fs3_edges,cmp_fd_fs1,cmp_fd_fs2,cmp_fd_fs3,cp_frm,cp_csr_fflags,cp_csr_frm,cr_fs1_fs2_edges,cr_fs1_fs3_edges,cp_fclass,cp_memval
+-fadd.s,FR,x,x,x,,,,,x,x,,x,x,x,,x,x,,3,von,x,frm,,,
+-fclass.s,FIX,x,x,x,,x,,,x,,,,x,,,,,,,,,,,x,
+-fcvt.l.s,F2X,,x,x,,x,,,x,,,,frm,,,,,,2,vn,x,,,,
+-fcvt.lu.s,F2X,,x,x,,x,,,x,,,,frm,,,,,,2,vn,x,,,,
+-fcvt.s.l,X2F,,x,x,x,,x,,,,,x,,,,,,,2,n,x,,,,
+-fcvt.s.lu,X2F,,x,x,x,,x,,,,,x,,,,,,,2,n,x,,,,
+-fcvt.s.w,X2F,x,x,x,x,,x,,,,,x,,,,,,,2,n,x,,,,
+-fcvt.s.wu,X2F,x,x,x,x,,x,,,,,x,,,,,,,2,n,x,,,,
+-fcvt.w.s,F2X,x,x,x,,x,,,x,,,,frm,,,,,,2,vn,x,,,,
+-fcvt.wu.s,F2X,x,x,x,,x,,,x,,,,frm,,,,,,2,vn,x,,,,
+-fdiv.s,FR,x,x,x,,,,,x,x,,x,x,x,,x,x,,3,vdoun,x,frm,,,
+-feq.s,FC,x,x,x,,x,,,x,x,,,x,x,,,,,,v,,x,,,
+-fle.s,FC,x,x,x,,x,,,x,x,,,x,x,,,,,,v,,x,,,
+-flt.s,FC,x,x,x,,x,,,x,x,,,x,x,,,,,,v,,x,,,
+-flw,FL,x,x,x,nx0,,,x,,,,x,,,,,,,,,,,,,fp_single
+-fmadd.s,FR4,x,x,x,,,,,x,x,x,x,x,x,x,x,x,x,4,voun,x,frm4,frm4,,
+-fmax.s,FR,x,x,x,,,,,x,x,,x,x,x,,x,x,,,v,,x,,,
+-fmin.s,FR,x,x,x,,,,,x,x,,x,x,x,,x,x,,,v,,x,,,
+-fmsub.s,FR4,x,x,x,,,,,x,x,x,x,x,x,x,x,x,x,4,voun,x,frm4,frm4,,
+-fmul.s,FR,x,x,x,,,,,x,x,,x,x,x,,x,x,,3,voun,x,frm,,,
+-fmv.w.x,X2F,x,x,x,x,,x,,,,,x,,,,,,,,,,,,,
+-fmv.x.w,F2X,x,x,x,,x,,,x,,,,x,,,,,,,,,,,,
+-fnmadd.s,FR4,x,x,x,,,,,x,x,x,x,x,x,x,x,x,x,4,voun,x,frm4,frm4,,
+-fnmsub.s,FR4,x,x,x,,,,,x,x,x,x,x,x,x,x,x,x,4,voun,x,frm4,frm4,,
+-fsgnj.s,FR,x,x,x,,,,,x,x,,x,x,x,,x,x,,,,,x,,,
+-fsgnjn.s,FR,x,x,x,,,,,x,x,,x,x,x,,x,x,,,,,x,,,
+-fsgnjx.s,FR,x,x,x,,,,,x,x,,x,x,x,,x,x,,,,,x,,,
+-fsqrt.s,FI,x,x,x,,,,,x,,,x,frm,,,x,,,2,vn,x,,,,
+-fsub.s,FR,x,x,x,,,,,x,x,,x,x,x,,x,x,,3,von,x,frm,,,
+-fsw,FS,x,x,x,nx0,,,x,,x,,,,x,,,,,,,,,,,
++Instruction,Type,RV32,RV64,cp_asm_count,cp_rs1,cp_rd,cp_rs1_edges,cp_imm_edges,cp_fs1,cp_fs2,cp_fs3,cp_fd,cp_fs1_edges,cp_fs2_edges,cp_fs3_edges,cmp_fd_fs1,cmp_fd_fs2,cmp_fd_fs3,cp_frm,cp_csr_fflags,cp_csr_frm,cr_fs1_fs2_edges,cr_fs1_fs3_edges,cp_fclass,cp_memval,cp_fma_inf_zero_qnan
++fadd.s,FR,x,x,x,,,,,x,x,,x,x,x,,x,x,,3,von,x,frm,,,,
++fclass.s,FIX,x,x,x,,x,,,x,,,,x,,,,,,,,,,,x,,
++fcvt.l.s,F2X,,x,x,,x,,,x,,,,frm,,,,,,2,vn,x,,,,,
++fcvt.lu.s,F2X,,x,x,,x,,,x,,,,frm,,,,,,2,vn,x,,,,,
++fcvt.s.l,X2F,,x,x,x,,x,,,,,x,,,,,,,2,n,x,,,,,
++fcvt.s.lu,X2F,,x,x,x,,x,,,,,x,,,,,,,2,n,x,,,,,
++fcvt.s.w,X2F,x,x,x,x,,x,,,,,x,,,,,,,2,n,x,,,,,
++fcvt.s.wu,X2F,x,x,x,x,,x,,,,,x,,,,,,,2,n,x,,,,,
++fcvt.w.s,F2X,x,x,x,,x,,,x,,,,frm,,,,,,2,vn,x,,,,,
++fcvt.wu.s,F2X,x,x,x,,x,,,x,,,,frm,,,,,,2,vn,x,,,,,
++fdiv.s,FR,x,x,x,,,,,x,x,,x,x,x,,x,x,,3,vdoun,x,frm,,,,
++feq.s,FC,x,x,x,,x,,,x,x,,,x,x,,,,,,v,,x,,,,
++fle.s,FC,x,x,x,,x,,,x,x,,,x,x,,,,,,v,,x,,,,
++flt.s,FC,x,x,x,,x,,,x,x,,,x,x,,,,,,v,,x,,,,
++flw,FL,x,x,x,nx0,,,x,,,,x,,,,,,,,,,,,,fp_single,
++fmadd.s,FR4,x,x,x,,,,,x,x,x,x,x,x,x,x,x,x,4,voun,x,frm4,frm4,,,x
++fmax.s,FR,x,x,x,,,,,x,x,,x,x,x,,x,x,,,v,,x,,,,
++fmin.s,FR,x,x,x,,,,,x,x,,x,x,x,,x,x,,,v,,x,,,,
++fmsub.s,FR4,x,x,x,,,,,x,x,x,x,x,x,x,x,x,x,4,voun,x,frm4,frm4,,,x
++fmul.s,FR,x,x,x,,,,,x,x,,x,x,x,,x,x,,3,voun,x,frm,,,,
++fmv.w.x,X2F,x,x,x,x,,x,,,,,x,,,,,,,,,,,,,,
++fmv.x.w,F2X,x,x,x,,x,,,x,,,,x,,,,,,,,,,,,,
++fnmadd.s,FR4,x,x,x,,,,,x,x,x,x,x,x,x,x,x,x,4,voun,x,frm4,frm4,,,x
++fnmsub.s,FR4,x,x,x,,,,,x,x,x,x,x,x,x,x,x,x,4,voun,x,frm4,frm4,,,x
++fsgnj.s,FR,x,x,x,,,,,x,x,,x,x,x,,x,x,,,,,x,,,,
++fsgnjn.s,FR,x,x,x,,,,,x,x,,x,x,x,,x,x,,,,,x,,,,
++fsgnjx.s,FR,x,x,x,,,,,x,x,,x,x,x,,x,x,,,,,x,,,,
++fsqrt.s,FI,x,x,x,,,,,x,,,x,frm,,,x,,,2,vn,x,,,,,
++fsub.s,FR,x,x,x,,,,,x,x,,x,x,x,,x,x,,3,von,x,frm,,,,
++fsw,FS,x,x,x,nx0,,,x,,x,,,,x,,,,,,,,,,,,
+diff --git a/testplans/Zfh.csv b/testplans/Zfh.csv
+index 62bf50f..edb3b6e 100644
+--- a/testplans/Zfh.csv
++++ b/testplans/Zfh.csv
+@@ -1,67 +1,67 @@
+-Instruction,Type,RV32,RV64,ExtraExtensions,cp_asm_count,cp_rs1,cp_rs2,cp_rd,cp_rs1_edges,cp_imm_edges,cp_fs1,cp_fs2,cp_fs3,cp_fd,cp_fs1_edges,cp_fs2_edges,cp_fs3_edges,cmp_fd_fs1,cmp_fd_fs2,cmp_fd_fs3,cp_frm,cp_csr_fflags,cp_csr_frm,cr_fs1_fs2_edges,cr_fs1_fs3_edges,cp_fclass,cp_NaNBox,cp_fs1_badNB,cp_fs2_badNB,cp_fs3_badNB,cp_memval
+-fadd.h,FR,x,x,,x,,,,,,x,x,,x,H,H,,x,x,,3,von,x,frm_H,,,S_H,S_H,S_H,,
+-fclass.h,FIX,x,x,,x,,,x,,,x,,,,H,,,,,,,,,,,x,,S_H,,,
+-fcvt.h.l,X2F,,x,,x,x,,,x,,,,,x,,,,,,,2,on,x,,,,S_H,,,,
+-fcvt.h.lu,X2F,,x,,x,x,,,x,,,,,x,,,,,,,2,on,x,,,,S_H,,,,
+-fcvt.h.s,FI,x,x,,x,,,,,,x,,,x,frm,,,x,,,2,voun,x,,,,S_H,,,,
+-fcvt.h.w,X2F,x,x,,x,x,,,x,,,,,x,,,,,,,2,on,x,,,,S_H,,,,
+-fcvt.h.wu,X2F,x,x,,x,x,,,x,,,,,x,,,,,,,2,on,x,,,,S_H,,,,
+-fcvt.l.h,F2X,,x,,x,,,x,,,x,,,,frm_H,,,,,,2,vn,x,,,,,S_H,,,
+-fcvt.lu.h,F2X,,x,,x,,,x,,,x,,,,frm_H,,,,,,2,vn,x,,,,,S_H,,,
+-fcvt.s.h,FI,x,x,,x,,,,,,x,,,x,H,,,x,,,,v,,,,,,S_H,,,
+-fcvt.w.h,F2X,x,x,,x,,,x,,,x,,,,frm_H,,,,,,2,vn,x,,,,,S_H,,,
+-fcvt.wu.h,F2X,x,x,,x,,,x,,,x,,,,frm_H,,,,,,2,vn,x,,,,,S_H,,,
+-fdiv.h,FR,x,x,,x,,,,,,x,x,,x,H,H,,x,x,,3,vdoun,x,frm_H,,,S_H,S_H,S_H,,
+-feq.h,FC,x,x,,x,,,x,,,x,x,,,H,H,,,,,,v,,H,,,,S_H,S_H,,
+-fle.h,FC,x,x,,x,,,x,,,x,x,,,H,H,,,,,,v,,H,,,,S_H,S_H,,
+-flh,FL,x,x,,x,nx0,,,,x,,,,x,,,,,,,,,,,,,S_H,,,,fp_half
+-flt.h,FC,x,x,,x,,,x,,,x,x,,,H,H,,,,,,v,,H,,,,S_H,S_H,,
+-fmadd.h,FR4,x,x,,x,,,,,,x,x,x,x,H,H,H,x,x,x,4,voun,x,frm4_H,frm4_H,,S_H,S_H,S_H,S_H,
+-fmax.h,FR,x,x,,x,,,,,,x,x,,x,H,H,,x,x,,,v,,H,,,S_H,S_H,S_H,,
+-fmin.h,FR,x,x,,x,,,,,,x,x,,x,H,H,,x,x,,,v,,H,,,S_H,S_H,S_H,,
+-fmsub.h,FR4,x,x,,x,,,,,,x,x,x,x,H,H,H,x,x,x,4,voun,x,frm4_H,frm4_H,,S_H,S_H,S_H,S_H,
+-fmul.h,FR,x,x,,x,,,,,,x,x,,x,H,H,,x,x,,3,voun,x,frm_H,,,S_H,S_H,S_H,,
+-fmv.h.x,X2F,x,x,,x,x,,,x,,,,,x,,,,,,,,,,,,,S_H,,,,
+-fmv.x.h,F2X,x,x,,x,,,x,,,x,,,,H,,,,,,,,,,,,,S_H,,,
+-fnmadd.h,FR4,x,x,,x,,,,,,x,x,x,x,H,H,H,x,x,x,4,voun,x,frm4_H,frm4_H,,S_H,S_H,S_H,S_H,
+-fnmsub.h,FR4,x,x,,x,,,,,,x,x,x,x,H,H,H,x,x,x,4,voun,x,frm4_H,frm4_H,,S_H,S_H,S_H,S_H,
+-fsgnj.h,FR,x,x,,x,,,,,,x,x,,x,H,H,,x,x,,,,,H,,,S_H,S_H,S_H,,
+-fsgnjn.h,FR,x,x,,x,,,,,,x,x,,x,H,H,,x,x,,,,,H,,,S_H,S_H,S_H,,
+-fsgnjx.h,FR,x,x,,x,,,,,,x,x,,x,H,H,,x,x,,,,,H,,,S_H,S_H,S_H,,
+-fsh,FS,x,x,,x,nx0,,,,x,,x,,,,H,,,,,,,,,,,,,S_H,,
+-fsqrt.h,FI,x,x,,x,,,,,,x,,,x,H,,,x,,,2,vn,x,,,,S_H,S_H,,,
+-fsub.h,FR,x,x,,x,,,,,,x,x,,x,H,H,,x,x,,3,von,x,frm_H,,,S_H,S_H,S_H,,
+-fcvt.d.h,FI,x,x,D,x,,,,,,x,,,x,H,,,x,,,,v,,,,,,D_H,,,
+-fcvt.h.d,FI,x,x,D,x,,,,,,x,,,x,frm_D,,,x,,,2,voun,x,,,,D_H,,,,
+-fadd.h,FR,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,D_H,D_H,,
+-fclass.h,FIX,x,x,D,,,,,,,,,,,,,,,,,,,,,,,,D_H,,,
+-fcvt.h.l,X2F,,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,,,,
+-fcvt.h.lu,X2F,,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,,,,
+-fcvt.h.s,FI,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,D_H,,,
+-fcvt.h.w,X2F,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,,,,
+-fcvt.h.wu,X2F,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,,,,
+-fcvt.l.h,F2X,,x,D,,,,,,,,,,,,,,,,,,,,,,,,D_H,,,
+-fcvt.lu.h,F2X,,x,D,,,,,,,,,,,,,,,,,,,,,,,,D_H,,,
+-fcvt.s.h,FI,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_S,D_H,,,
+-fcvt.w.h,F2X,x,x,D,,,,,,,,,,,,,,,,,,,,,,,,D_H,,,
+-fcvt.wu.h,F2X,x,x,D,,,,,,,,,,,,,,,,,,,,,,,,D_H,,,
+-fdiv.h,FR,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,D_H,D_H,,
+-feq.h,FC,x,x,D,,,,,,,,,,,,,,,,,,,,,,,,D_H,D_H,,
+-fle.h,FC,x,x,D,,,,,,,,,,,,,,,,,,,,,,,,D_H,D_H,,
+-flh,FL,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,,,,
+-flt.h,FC,x,x,D,,,,,,,,,,,,,,,,,,,,,,,,D_H,D_H,,
+-fmadd.h,FR4,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,D_H,D_H,D_H,
+-fmax.h,FR,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,D_H,D_H,,
+-fmin.h,FR,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,D_H,D_H,,
+-fmsub.h,FR4,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,D_H,D_H,D_H,
+-fmul.h,FR,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,D_H,D_H,,
+-fmv.h.x,X2F,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,,,,
+-fmv.x.h,F2X,x,x,D,,,,,,,,,,,,,,,,,,,,,,,,D_H,,,
+-fnmadd.h,FR4,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,D_H,D_H,D_H,
+-fnmsub.h,FR4,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,D_H,D_H,D_H,
+-fsgnj.h,FR,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,D_H,D_H,,
+-fsgnjn.h,FR,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,D_H,D_H,,
+-fsgnjx.h,FR,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,D_H,D_H,,
+-fsh,FS,x,x,D,,,,,,,,,,,,,,,,,,,,,,,,,D_H,,
+-fsqrt.h,FI,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,D_H,,,
+-fsub.h,FR,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,D_H,D_H,,
++Instruction,Type,RV32,RV64,ExtraExtensions,cp_asm_count,cp_rs1,cp_rs2,cp_rd,cp_rs1_edges,cp_imm_edges,cp_fs1,cp_fs2,cp_fs3,cp_fd,cp_fs1_edges,cp_fs2_edges,cp_fs3_edges,cmp_fd_fs1,cmp_fd_fs2,cmp_fd_fs3,cp_frm,cp_csr_fflags,cp_csr_frm,cr_fs1_fs2_edges,cr_fs1_fs3_edges,cp_fclass,cp_NaNBox,cp_fs1_badNB,cp_fs2_badNB,cp_fs3_badNB,cp_memval,cp_fma_inf_zero_qnan
++fadd.h,FR,x,x,,x,,,,,,x,x,,x,H,H,,x,x,,3,von,x,frm_H,,,S_H,S_H,S_H,,,
++fclass.h,FIX,x,x,,x,,,x,,,x,,,,H,,,,,,,,,,,x,,S_H,,,,
++fcvt.h.l,X2F,,x,,x,x,,,x,,,,,x,,,,,,,2,on,x,,,,S_H,,,,,
++fcvt.h.lu,X2F,,x,,x,x,,,x,,,,,x,,,,,,,2,on,x,,,,S_H,,,,,
++fcvt.h.s,FI,x,x,,x,,,,,,x,,,x,frm,,,x,,,2,voun,x,,,,S_H,,,,,
++fcvt.h.w,X2F,x,x,,x,x,,,x,,,,,x,,,,,,,2,on,x,,,,S_H,,,,,
++fcvt.h.wu,X2F,x,x,,x,x,,,x,,,,,x,,,,,,,2,on,x,,,,S_H,,,,,
++fcvt.l.h,F2X,,x,,x,,,x,,,x,,,,frm_H,,,,,,2,vn,x,,,,,S_H,,,,
++fcvt.lu.h,F2X,,x,,x,,,x,,,x,,,,frm_H,,,,,,2,vn,x,,,,,S_H,,,,
++fcvt.s.h,FI,x,x,,x,,,,,,x,,,x,H,,,x,,,,v,,,,,,S_H,,,,
++fcvt.w.h,F2X,x,x,,x,,,x,,,x,,,,frm_H,,,,,,2,vn,x,,,,,S_H,,,,
++fcvt.wu.h,F2X,x,x,,x,,,x,,,x,,,,frm_H,,,,,,2,vn,x,,,,,S_H,,,,
++fdiv.h,FR,x,x,,x,,,,,,x,x,,x,H,H,,x,x,,3,vdoun,x,frm_H,,,S_H,S_H,S_H,,,
++feq.h,FC,x,x,,x,,,x,,,x,x,,,H,H,,,,,,v,,H,,,,S_H,S_H,,,
++fle.h,FC,x,x,,x,,,x,,,x,x,,,H,H,,,,,,v,,H,,,,S_H,S_H,,,
++flh,FL,x,x,,x,nx0,,,,x,,,,x,,,,,,,,,,,,,S_H,,,,fp_half,
++flt.h,FC,x,x,,x,,,x,,,x,x,,,H,H,,,,,,v,,H,,,,S_H,S_H,,,
++fmadd.h,FR4,x,x,,x,,,,,,x,x,x,x,H,H,H,x,x,x,4,voun,x,frm4_H,frm4_H,,S_H,S_H,S_H,S_H,,H
++fmax.h,FR,x,x,,x,,,,,,x,x,,x,H,H,,x,x,,,v,,H,,,S_H,S_H,S_H,,,
++fmin.h,FR,x,x,,x,,,,,,x,x,,x,H,H,,x,x,,,v,,H,,,S_H,S_H,S_H,,,
++fmsub.h,FR4,x,x,,x,,,,,,x,x,x,x,H,H,H,x,x,x,4,voun,x,frm4_H,frm4_H,,S_H,S_H,S_H,S_H,,H
++fmul.h,FR,x,x,,x,,,,,,x,x,,x,H,H,,x,x,,3,voun,x,frm_H,,,S_H,S_H,S_H,,,
++fmv.h.x,X2F,x,x,,x,x,,,x,,,,,x,,,,,,,,,,,,,S_H,,,,,
++fmv.x.h,F2X,x,x,,x,,,x,,,x,,,,H,,,,,,,,,,,,,S_H,,,,
++fnmadd.h,FR4,x,x,,x,,,,,,x,x,x,x,H,H,H,x,x,x,4,voun,x,frm4_H,frm4_H,,S_H,S_H,S_H,S_H,,H
++fnmsub.h,FR4,x,x,,x,,,,,,x,x,x,x,H,H,H,x,x,x,4,voun,x,frm4_H,frm4_H,,S_H,S_H,S_H,S_H,,H
++fsgnj.h,FR,x,x,,x,,,,,,x,x,,x,H,H,,x,x,,,,,H,,,S_H,S_H,S_H,,,
++fsgnjn.h,FR,x,x,,x,,,,,,x,x,,x,H,H,,x,x,,,,,H,,,S_H,S_H,S_H,,,
++fsgnjx.h,FR,x,x,,x,,,,,,x,x,,x,H,H,,x,x,,,,,H,,,S_H,S_H,S_H,,,
++fsh,FS,x,x,,x,nx0,,,,x,,x,,,,H,,,,,,,,,,,,,S_H,,,
++fsqrt.h,FI,x,x,,x,,,,,,x,,,x,H,,,x,,,2,vn,x,,,,S_H,S_H,,,,
++fsub.h,FR,x,x,,x,,,,,,x,x,,x,H,H,,x,x,,3,von,x,frm_H,,,S_H,S_H,S_H,,,
++fcvt.d.h,FI,x,x,D,x,,,,,,x,,,x,H,,,x,,,,v,,,,,,D_H,,,,
++fcvt.h.d,FI,x,x,D,x,,,,,,x,,,x,frm_D,,,x,,,2,voun,x,,,,D_H,,,,,
++fadd.h,FR,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,D_H,D_H,,,
++fclass.h,FIX,x,x,D,,,,,,,,,,,,,,,,,,,,,,,,D_H,,,,
++fcvt.h.l,X2F,,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,,,,,
++fcvt.h.lu,X2F,,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,,,,,
++fcvt.h.s,FI,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,D_H,,,,
++fcvt.h.w,X2F,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,,,,,
++fcvt.h.wu,X2F,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,,,,,
++fcvt.l.h,F2X,,x,D,,,,,,,,,,,,,,,,,,,,,,,,D_H,,,,
++fcvt.lu.h,F2X,,x,D,,,,,,,,,,,,,,,,,,,,,,,,D_H,,,,
++fcvt.s.h,FI,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_S,D_H,,,,
++fcvt.w.h,F2X,x,x,D,,,,,,,,,,,,,,,,,,,,,,,,D_H,,,,
++fcvt.wu.h,F2X,x,x,D,,,,,,,,,,,,,,,,,,,,,,,,D_H,,,,
++fdiv.h,FR,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,D_H,D_H,,,
++feq.h,FC,x,x,D,,,,,,,,,,,,,,,,,,,,,,,,D_H,D_H,,,
++fle.h,FC,x,x,D,,,,,,,,,,,,,,,,,,,,,,,,D_H,D_H,,,
++flh,FL,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,,,,,
++flt.h,FC,x,x,D,,,,,,,,,,,,,,,,,,,,,,,,D_H,D_H,,,
++fmadd.h,FR4,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,D_H,D_H,D_H,,
++fmax.h,FR,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,D_H,D_H,,,
++fmin.h,FR,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,D_H,D_H,,,
++fmsub.h,FR4,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,D_H,D_H,D_H,,
++fmul.h,FR,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,D_H,D_H,,,
++fmv.h.x,X2F,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,,,,,
++fmv.x.h,F2X,x,x,D,,,,,,,,,,,,,,,,,,,,,,,,D_H,,,,
++fnmadd.h,FR4,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,D_H,D_H,D_H,,
++fnmsub.h,FR4,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,D_H,D_H,D_H,,
++fsgnj.h,FR,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,D_H,D_H,,,
++fsgnjn.h,FR,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,D_H,D_H,,,
++fsgnjx.h,FR,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,D_H,D_H,,,
++fsh,FS,x,x,D,,,,,,,,,,,,,,,,,,,,,,,,,D_H,,,
++fsqrt.h,FI,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,D_H,,,,
++fsub.h,FR,x,x,D,,,,,,,,,,,,,,,,,,,,,,,D_H,D_H,D_H,,,
