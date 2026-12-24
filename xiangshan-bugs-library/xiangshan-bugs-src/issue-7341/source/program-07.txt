@@ -1,0 +1,10 @@
+unzip storequeue-faulting-store-post-trap-forward.zip -d repro && cd repro
+sh build.sh
+
+./build/emu -i pmp-store-fault-forward.bin    --diff <nemu-so> -C 30000
+./build/emu -i pmp-store-fault-forward.bin    --no-diff        -C 30000
+./build/emu -i control-pmp-store-fault.bin    --diff <nemu-so> -C 30000
+
+./build/emu -i sv39-ro-page-fault-forward.bin --diff <nemu-so> -C 30000
+./build/emu -i sv39-ro-page-fault-forward.bin --no-diff        -C 30000
+./build/emu -i control-sv39-ro-page-fault.bin --diff <nemu-so> -C 30000

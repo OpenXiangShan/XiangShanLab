@@ -1,0 +1,27 @@
+[Test 1 Bare BEQ -2048 @ PC=0x400 (pred=NT)]
+  EXP (Spec & JumpUnit) : mepc=0xfffffffffffffc00 mtval=0xfffffffffffffc00
+  ORIG (HEAD 266718a739): mepc=0x0000fffffffffc00 mtval=0x0000fffffffffc00 -> FAIL
+  NAIVE                 : mepc=0xfffffffffffffc00 mtval=0xfffffffffffffc00 -> PASS
+  FIX (Certified)       : mepc=0xfffffffffffffc00 mtval=0xfffffffffffffc00 -> PASS
+[Test 2 Bare BEQ +2048 @ PC=0xFFFF_FFFF_FC00 (BPU pred=TAKEN hit!)]
+  EXP (Spec & JumpUnit) : mepc=0x0001000000000400 mtval=0x0001000000000400
+  ORIG (HEAD 266718a739): mepc=0x0000000000000400 mtval=0x0000000000000400 -> FAIL
+  NAIVE (no ||hasFault) : mepc=0x0000000000000400 mtval=0x0000000000000400 -> FAIL
+  FIX (Certified)       : mepc=0x0001000000000400 mtval=0x0001000000000400 -> PASS
+[Test 3 Sv48x4 BLT -16 @ GPA=0x0004 -> EX_IGPF to HS-mode]
+  EXP (Spec & JumpUnit) : sepc=0xfffffffffffffff4 stval=0xfffffffffffffff4 htval=0x3ffffffffffffffd
+  ORIG (HEAD 266718a739): sepc=0x0007fffffffffff4 stval=0x0007fffffffffff4 htval=0x0001fffffffffffd -> FAIL
+  FIX (Certified)       : sepc=0xfffffffffffffff4 stval=0xfffffffffffffff4 htval=0x3ffffffffffffffd -> PASS
+[Test 4 Sv39x4 BNE -32 @ GPA=0x0010 (BPU pred=TAKEN) -> EX_IGPF to HS-mode]
+  EXP (Spec & JumpUnit) : sepc=0xfffffffffffffff0 stval=0xfffffffffffffff0 htval=0x3ffffffffffffffc
+  ORIG (HEAD 266718a739): sepc=0x000003fffffffff0 stval=0x000003fffffffff0 htval=0x0001fffffffffffc -> FAIL
+  NAIVE (no ||hasFault) : sepc=0x000003fffffffff0 stval=0x000003fffffffff0 htval=0x0001fffffffffffc -> FAIL
+  FIX (Certified)       : sepc=0xfffffffffffffff0 stval=0xfffffffffffffff0 htval=0x3ffffffffffffffc -> PASS
+[Test 5 Bare NOT-TAKEN BEQ Fall-Through @ PC=0xFFFF_FFFF_FFFC + 4 -> 0x0001_0000_0000_0000]
+  EXP (Spec)            : mepc=0x0001000000000000 mtval=0x0001000000000000
+  ORIG (HEAD 266718a739): mepc=0x0000000000000000 mtval=0x0000000000000000 -> FAIL
+  NAIVE                 : mepc=0x0000000000000000 mtval=0x0000000000000000 -> FAIL
+  FIX (Certified)       : mepc=0x0001000000000000 mtval=0x0001000000000000 -> PASS
+[Random 10,000-Vector Sweep & Negative Controls]
+  Non-interference (!hasBackendFault => FIX === ORIG) mismatches : 0 / 10000
+  Directed + Random Error Summary: ORIG_FAILS=5 | NAIVE_FAILS=3 | FIX_FAILS=0

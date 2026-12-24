@@ -1,0 +1,4 @@
+riscv64-unknown-elf-gcc -march=rv64gcv -mabi=lp64d -mcmodel=medany -nostdlib -nostartfiles -T link.ld test.S -o test.elf
+riscv64-unknown-elf-objcopy -O binary test.elf test.bin
+./build/emu -i test.bin --diff ./ready-to-run/riscv64-nemu-interpreter-so -C 200000 --stuck-check=20000
+./build/emu --no-diff -i test.bin -C 12000

@@ -1,0 +1,11 @@
+li   t0, 3
+slli t0, t0, 62        # 0xC000000000000000
+csrw htval, t0
+csrr t1, htval
+csrw mtval2, t0
+csrr t2, mtval2
+srli a0, t1, 62        # htval bits 63:62
+srli t2, t2, 62
+andi t2, t2, 1         # mtval2 bit 62
+or   a0, a0, t2
+.word 0x0005006b       # trap with code a0: GOOD TRAP only if a0 == 0

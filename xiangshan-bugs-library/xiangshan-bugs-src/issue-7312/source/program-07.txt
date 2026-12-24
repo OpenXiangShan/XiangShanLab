@@ -1,0 +1,6 @@
+unzip l2cache-reqbuf-demand-chosenq-livelock.zip -d repro && cd repro
+sh build.sh
+./build/emu -i reqbuf-demand-livelock.bin --dramsim3-ini XiangShan_slow_ddr4.ini --dramsim3-outdir dramsim3_out --no-diff -C 60000
+./build/emu -i reqbuf-demand-livelock.bin --dramsim3-ini XiangShan_slow_ddr4.ini --dramsim3-outdir dramsim3_out --diff <nemu-dual-so> -C 60000
+./build/emu -i control-diffset.bin        --dramsim3-ini XiangShan_slow_ddr4.ini --dramsim3-outdir dramsim3_out --no-diff -C 60000
+./build/emu -i control-diffset.bin        --dramsim3-ini XiangShan_slow_ddr4.ini --dramsim3-outdir dramsim3_out --diff <nemu-dual-so> -C 60000

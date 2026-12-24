@@ -1,0 +1,15 @@
+[TEST 1: HS-mode + RNMI (medeleg.EX_BP=1, SIE=0, MIE=1)]
+  ORIG: csr.trapTrigger=0xf, DecodeDebug.action0=0xf  (expected 0xD) -> FAIL (MISMATCH)
+  FIX : csr.trapTrigger=0xd, DecodeDebug.action0=0xd  (expected 0xD) -> PASS
+[TEST 2: VS-mode + RNMI (medeleg.EX_BP=1, hedeleg.EX_BP=1, vsstatus.SIE=0, MIE=1)]
+  ORIG: csr.trapTrigger=0xf, DecodeDebug.action0=0xf  (expected 0xD) -> FAIL (MISMATCH)
+  FIX : csr.trapTrigger=0xd, DecodeDebug.action0=0xd  (expected 0xD) -> PASS
+[TEST 3: NegCtrl A — HS-mode + RNMI with mstatus.MIE=0 (reentrancy guard active)]
+  ORIG: csr.trapTrigger=0xf, DecodeDebug.action0=0xf  (expected 0xF) -> PASS
+  FIX : csr.trapTrigger=0xf, DecodeDebug.action0=0xf  (expected 0xF) -> PASS
+[TEST 4: NegCtrl B — HS-mode + HS-delegated EX_II (medeleg.EX_BP=1, pre-trap SIE=1)]
+  ORIG: csr.trapTrigger=0xf, DecodeDebug.action0=0xf  (expected 0xF) -> PASS
+  FIX : csr.trapTrigger=0xf, DecodeDebug.action0=0xf  (expected 0xF) -> PASS
+[TEST 5: NegCtrl C — HS-mode + HS-delegated EX_II (medeleg.EX_BP=0, SIE=0)]
+  ORIG: csr.trapTrigger=0xd, DecodeDebug.action0=0xd  (expected 0xD) -> PASS
+  FIX : csr.trapTrigger=0xd, DecodeDebug.action0=0xd  (expected 0xD) -> PASS
