@@ -1,5 +1,5 @@
 'use strict';
-const {makeApi, isReview, LABELS} = require('./task.cjs');
+const {makeApi, isTask, LABELS} = require('./task.cjs');
 
 async function ensureLabels(github, repo) {
   const issues = github.rest.issues;
@@ -26,7 +26,7 @@ async function run({github, context, core}) {
   }
   const candidates = payload.issue ? [payload.issue] :
     await github.paginate(github.rest.issues.listForRepo, {...repo, state:'all', per_page:100});
-  const tasks = candidates.filter(isReview);
+  const tasks = candidates.filter(isTask);
   if (!tasks.length) return;
   const api = makeApi(github, context);
   const failures = [];
@@ -40,7 +40,7 @@ async function run({github, context, core}) {
       await api.process(issue.number);
     } catch (error) {
       failures.push(issue.number);
-      core.error(`ACT4 #${issue.number} 同步失败：${error.message}`);
+      core.error(`ACT4/Bug #${issue.number} 同步失败：${error.message}`);
     }
   }
   if (failures.length) core.setFailed(`请重试 ACT4 任务：${failures.join(', ')}`);

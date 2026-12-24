@@ -43,7 +43,7 @@
 
 在「上游源库」按发布情况筛选，点击一行可查看该 Issue 对应的 XiangShanLab 任务和负责人。在「任务进度」按任务号、香山 Issue 号或负责人搜索，可查看任务背景、交付清单和上游记录。一张任务关联多个 Issue 时，任务总数只计一次。
 
-发布 Bug 分析任务时，给 `OpenXiangShan/XiangShanLab` Issue 添加 `bug-task` 标签，在「香山 Issue」字段填写上游编号或链接。看板只跟踪带该标签的任务，标题格式不限。进度优先采用 `act4/*` 流程标签。缺少流程标签时，以完成为由关闭的任务显示为已完成，开放且有负责人的任务显示为进行中，其余开放任务显示为待认领。交付要求见 [Bug 参与指南](../../XiangShanLab-user-guide/Bug-user-guide/README.md)。
+发布 Bug 分析任务时，给 `OpenXiangShan/XiangShanLab` Issue 添加 `bug-task` 标签，在「香山 Issue」字段填写上游编号或链接。看板只跟踪带该标签的任务，标题格式不限。ACT4 机器人按与 Review 任务相同的状态机维护其 `act4/*` 流程标签；看板优先采用这些标签。缺少流程标签时，以完成为由关闭的任务显示为已完成，开放且有负责人的任务显示为进行中，其余开放任务显示为待认领。交付要求见 [Bug 参与指南](../../XiangShanLab-user-guide/Bug-user-guide/README.md)。
 
 ## 本地检查
 

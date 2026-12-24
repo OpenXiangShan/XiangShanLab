@@ -29,6 +29,7 @@ jobs:
         with:
           script: |
             const timing = require('./.github/scripts/task-deadline.cjs');
+            const { isBugTask } = require('./.github/scripts/act4/task.cjs');
             let issue = context.payload.issue;
             const currentComment = context.payload.comment;
             const command = currentComment.body.trim();
@@ -55,6 +56,9 @@ jobs:
             }
 
             issue = (await github.rest.issues.get({owner, repo, issue_number: issueNumber})).data;
+            if (isBugTask(issue)) {
+              return;
+            }
             const isAssignee = issue.assignees.some(assignee => sameUser(assignee.login, actor));
             if (!isAssignee) {
               await reply(`只有当前 Assignee 可以使用 \`/complete\` 提交完成。`);
@@ -90,8 +94,12 @@ jobs:
         uses: actions/github-script@v7
         with:
           script: |
+            const { isBugTask } = require('./.github/scripts/act4/task.cjs');
             const issue = context.payload.issue;
             if (!/^\[TASK\]\s+\S/.test(issue.title)) {
+              return;
+            }
+            if (isBugTask(issue)) {
               return;
             }
 

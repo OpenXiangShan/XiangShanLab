@@ -317,9 +317,9 @@ github.com/OpenXiangShan/XiangShanLab/tree/master/tools
 
 ## 第三部分：任务领取指南
 
-想把学习中积累的经验用到具体任务里，可以从[社区任务参与指南](./task-participation.md)开始。指南提供普通任务和 ACT4 评审任务的入口，并说明如何申请认领、确认质押和提交成果。
+想把学习中积累的经验用到具体任务里，可以从[社区任务参与指南](./task-participation.md)开始。指南提供普通任务、Bug 分析任务和 ACT4 评审任务的入口，并说明如何申请认领、确认质押和提交成果。
 
-两类任务都在原 Issue 下评论 `/assign` 申请认领，等发布人确认并由机器人分配。交付时请看任务标题前缀：`[TASK]` 使用 `/complete`，`[ACT4 Review]` 使用 `/complete #交付PR号`。
+三类任务都在原 Issue 下评论 `/assign` 申请认领，等发布人确认并由机器人分配。交付时请先看标题前缀和 `bug-task` 标签：不带该标签的 `[TASK]` 使用 `/complete`；带 `bug-task` 的 Bug 分析任务和 `[ACT4 Review]` 评审任务使用 `/complete #交付PR号`，并经过同一套验收与合并流程。
 
 ---
 
