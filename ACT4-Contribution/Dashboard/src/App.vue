@@ -16,7 +16,8 @@ const byPr=computed(()=>Object.groupBy(state.value.lab||[],item=>item.pr))
 const allRows=computed(()=>(state.value.up||[]).map(pr=>({...pr,plan:plans.value[pr.n],split:splits.value[pr.n],tasks:byPr.value[pr.n]||[]})))
 const planLabel=row=>row.plan?(row.plan.mode==='whole'?'当前整单计划':`当前 ${row.plan.tasks.length} 个子任务`):row.split?`${row.split.tasks.length} 个既有拆分项`:'待规划'
 const planningSha=row=>row.plan?.reviewedSha||row.split?.sha||''
-const stale=row=>Boolean(planningSha(row)&&!row.sha.startsWith(planningSha(row)))
+const hasSplitPlanning=row=>Boolean(row.split||row.plan?.mode==='split')
+const stale=row=>Boolean(hasSplitPlanning(row)&&planningSha(row)&&!row.sha.startsWith(planningSha(row)))
 const matchIssue=(pr,subtask)=>(byPr.value[pr]||[]).find(issue=>issue.sub===subtask)
 const planningState=row=>stale(row)?'stale':row.plan?(row.plan.tasks.every(item=>matchIssue(row.n,item.subtask))?'published':row.plan.tasks.some(item=>matchIssue(row.n,item.subtask))?'partial':'planned'):row.split?'split':'unplanned'
 const planLabels={unplanned:'待规划',split:'已有拆分',planned:'发布规划待发布',partial:'部分发布',published:'全部发布',stale:'版本已变化'}
