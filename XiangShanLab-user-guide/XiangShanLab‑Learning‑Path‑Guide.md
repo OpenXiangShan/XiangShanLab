@@ -317,72 +317,9 @@ github.com/OpenXiangShan/XiangShanLab/tree/master/tools
 
 ## 第三部分：任务领取指南
 
-> 详细可访问[本目录下XiangShan-Community-Decentralized-Governance-Strategy](./XiangShan-Community-Decentralized-Governance-Strategy.md)
+想把学习中积累的经验用到具体任务里，可以从[社区任务参与指南](./task-participation.md)开始。指南提供普通任务、Bug 分析任务和 ACT4 评审任务的入口，并说明如何申请认领、确认质押和提交成果。
 
-本课程设置了开放式的任务领取机制。无论你来自哪里、基础如何，只要你想锻炼自己，都可以来这里领取任务、大展身手！下面，就为大家详细讲解任务的领取指南
-
-一切操作都通过 Issue 完成。记住一句话：本仓库里没有"聊天群布置任务"，所有事都写在 Issue 里。五步闭环：
-https://github.com/OpenXiangShan/XiangShanLab/issues
-
-
-课程组设计并落地了一套规范化的**任务生命周期管理机制（XS-Lab-Status）**。
-
-课程组通过 Issue 发布任务；学习者可通过标准化的流程认领任务、按规范完成学习或开发任务，并配套**积分激励与审查结算**。
-
-目前该机制仍处于测试阶段，后续将持续迭代完善。
-
-### XS-Lab-Status 任务领取指南
-
-一切操作都通过 Issue 完成。记住一句话：**本仓库里没有"聊天群布置任务"，所有事都写在 Issue 里**。五步闭环：
-
-1. **发起人创建任务 Issue**（模板选"任务发布"）
-2. **执行人评论 `/assign` 认领**
-3. **线下干活**（写代码、写文档……）
-4. **执行人创建 [DELIVERY] 交付 Issue**（模板选"任务交付"）
-5. **3 名 Reviewer 各自创建审查 Issue**（模板选"审查清单"）
-
-
-### XS-Lab-Status 认领任务指南
-
-进入你想做的那个任务 Issue 页面，拉到最底部评论框，输入：
-
-```
-/assign
-```
-
-点击 Comment 提交。
-
-
-**前提条件：** 你当前可用积分 ≥ 质押额。每人初始 100 分，质押 = 复杂度 × 10（比如复杂度 3，质押 30 分）。
-
-**效果：**
-- 你变成这个 Issue 的负责人（右侧出现你的头像）
-- 标签从 pending 变成进行中
-- 你的积分里冻结对应质押额
-
-> **做不完怎么办？** 在任务 Issue 评论框输入 `/extend`，追加 20% 质押（如原质押 30，延期后变 36）。
-
-### XS-Lab-Status 任务提交交付
-
-**核心业务流程 / 任务生命周期**
-
-提交交付：**用模板，别裸写**。任务做完后，到仓库 Issues 页面 → 点 "New issue" → 选 "任务交付"模板。
-
-- 标题改成：`[DELIVERY] 关联任务 #编号`（编号填对应的任务 Issue 号）
-- 正文里你需要填的关键项：
-  - **关联任务**：填任务 Issue 编号和标题
-  - **交付清单完成情况**：完成的打 `[x]`，附上证明链接（PR #编号 或 commit 链接）；没完成的写原因，别藏着
-  - **交付元数据**：完成度自评（如 80%）、是否延期、实际完成时间、交付物链接
-  - **自评说明**：1-5 分给自己打分，写理由
-- 提交后，在交付 Issue 的评论框输入：
-
-```
-/ready-for-review
-```
-
-这就通知 Reviewer 来审你了。
-
-> 提示：整个系统测试链接为 https://github.com/OpenXiangShan/XiangShanLab/issues
+三类任务都在原 Issue 下评论 `/assign` 申请认领，等发布人确认并由机器人分配。交付时请先看标题前缀和 `bug-task` 标签：不带该标签的 `[TASK]` 使用 `/complete`；带 `bug-task` 的 Bug 分析任务和 `[ACT4 Review]` 评审任务使用 `/complete #交付PR号`，并经过同一套验收与合并流程。
 
 ---
 

@@ -1,0 +1,3 @@
+   exc_wb.bits.vstartEn  := false.B // Todo[Vector]: support vector ls exception
+   ...
+   exc_wb.bits.isVecLoad := false.B // Todo[Vector]: support vector ls exception

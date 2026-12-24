@@ -1,0 +1,10 @@
+unzip rob-vls-excp-lock-deadlock.zip -d repro && cd repro
+sh build.sh
+
+./build/emu -i vls-excp-lock-e0.bin         --diff <nemu-so> -C 30000
+./build/emu -i vls-excp-lock-e0.bin         --no-diff        -C 30000
+./build/emu -i control-vls-excp-lock-e0.bin --diff <nemu-so> -C 30000
+
+./build/emu -i vls-excp-lock-e1.bin         --diff <nemu-so> -C 30000
+./build/emu -i vls-excp-lock-e1.bin         --no-diff        -C 30000
+./build/emu -i control-vls-excp-lock-e1.bin --diff <nemu-so> -C 30000

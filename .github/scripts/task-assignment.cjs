@@ -1,5 +1,6 @@
 module.exports = async ({ github, context, core }) => {
 const timing = require('./task-deadline.cjs');
+const {isBugTask} = require('./act4/task.cjs');
 let issue = context.payload.issue;
 const command = context.payload.comment.body.trim().toLowerCase();
 if (!['/assign', '/confirm'].includes(command) || issue.pull_request) {
@@ -23,8 +24,8 @@ async function reply(body) {
 }
 
 issue = (await github.rest.issues.get({owner, repo, issue_number: issueNumber})).data;
-// ACT4 has its own claim and delivery rules, including on closed tasks.
-if (issue.title.startsWith('[ACT4 Review] ')) return;
+// ACT4 and bug-analysis tasks have their own claim and delivery rules, including on closed tasks.
+if (issue.title.startsWith('[ACT4 Review] ') || isBugTask(issue)) return;
 if (issue.state !== 'open') {
   await reply('任务已关闭，不能认领或确认。');
   return;

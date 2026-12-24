@@ -335,12 +335,12 @@ test('首单发布前可初始化标签；重复同步不覆盖现有标签，�
   const sync = (eventName,payload={}) => run({github:p.github,core:{error:assert.fail,setFailed:assert.fail},
     context:{...p.context,eventName,payload:{...p.context.payload,...payload}}});
   await sync('push');
-  assert.equal(created.length,10);
-  assert.ok(created.includes('act4/issue') && created.includes('act4/followup'));
+  assert.equal(created.length,11);
+  assert.ok(created.includes('act4/issue') && created.includes('act4/followup') && created.includes('act4/bug-task'));
   assert.deepEqual(p.notes.get(1),[]);
   p.issues.listForRepo = () => [];
   await sync('workflow_dispatch');
-  assert.equal(created.length,10);
+  assert.equal(created.length,11);
   const issue = p.store.get(1);
   await sync('issues',{issue});
   checkReviewLabels(issue,'available');
@@ -350,7 +350,7 @@ test('首单发布前可初始化标签；重复同步不覆盖现有标签，�
   p.issues.listForRepo = () => [issue];
   await sync('label',{action:'deleted',label:{name}});
   checkReviewLabels(issue,'available');
-  assert.deepEqual(created.slice(10),[name]);
+  assert.deepEqual(created.slice(11),[name]);
   assert.deepEqual(labels.slice(0,2),[{name:'documentation'},{name:'act4/active',color:'abcdef'}]);
   await run({github:{},context:{...p.context,eventName:'label',payload:{label:{name:'documentation'}}}});
 });

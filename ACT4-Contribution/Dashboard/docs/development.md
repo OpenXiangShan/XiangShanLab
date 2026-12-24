@@ -1,0 +1,45 @@
+# 开发与运维
+
+## 环境与启动
+
+需要 Node.js 22.12 或更高版本、支持稀疏检出的 Git 和已完成认证的 GitHub CLI。在本目录运行以下命令。
+
+```bash
+npm ci
+npm run dev
+```
+
+开发模式由 Node 服务监听 `0.0.0.0:4173`，Vite 提供前端资源。`npm start` 构建后以同一地址运行本地服务。`server/github.mjs` 通过 `gh api` 读取 PR 和任务，本机未设置 `HTTPS_PROXY` 时会读取 Git 的 GitHub 代理配置。`server/bug-src.mjs` 通过 Git HTTPS 读取 XiangShanLab 远端 `master` 分支的 Bug 源库。
+
+修改页面或新增任务类型前，先阅读[前端开发规范](frontend-guidelines.md)。新增界面必须沿用其中的页面结构、语义色、组件表现和响应式断点。
+
+## 修改人工计划
+
+既有拆分记录维护在 `data/ACT4-PR评审任务拆分.md`，格式由 `server/splits.mjs` 校验。确定实际发布方式后，在 `data/plans/` 新建或编辑 `<PR号>.json`，格式参见 `data/plan.schema.json`。提交前检查完整的 40 位 `reviewedSha`。已发布的子任务编号不可修改或复用；需要新增范围时，在原编号之后追加。
+
+更新 Git 管理的离线基线：
+
+```bash
+npm run snapshot
+git add data/ src/snapshot.json
+```
+
+该命令需要可用的 `gh` 登录和网络连接。不要提交 `public/state.json` 或 `dist/`。
+
+## 验证
+
+```bash
+npm test
+npm run snapshot
+npm run build:pages
+```
+
+测试覆盖规划校验、上游 Bug 源库解析、Bug 任务字段解析和 Markdown 渲染解析。静态构建验证 Pages 模式能使用生成的快照。修改界面后还应检查桌面与窄屏布局、筛选、详情弹窗，以及 PR Review 的三种内部视图和 Bug 分析的上游源库 / 任务进度视图。
+
+## 部署与故障排查
+
+`.github/workflows/act4-review-board.yml` 是 GitHub 要求保留在仓库根目录下的唯一相关文件。它在 `master` 的 Dashboard 内容变化、手动触发或每 30 分钟定时触发时执行测试、同步、构建和 Pages 部署。
+
+正式仓库首次使用前，仓库管理员需要在 Settings → Pages 中将 Source 设为 **GitHub Actions**。未启用时，工作流仍会完成测试、同步和构建，并跳过部署；启用后的下一次定时任务会自动发布页面。
+
+同步失败时，先查看 Actions 的 “Fetch ACT4 and XiangShanLab state” 日志，再本地运行 `npm run snapshot`。解析失败通常表示 Issue 表单字段或标签约定发生变化，应同步修改 `server/github.mjs` 及其测试。工作流只允许在 `OpenXiangShan/XiangShanLab` 中部署；在 Fork 中测试时应修改仓库条件并使用独立的 Pages 地址。

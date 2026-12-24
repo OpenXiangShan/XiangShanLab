@@ -1,0 +1,11 @@
+unzip frontend-ifu-lasthalf-mmio-ibuf-ftq.zip -d repro && cd repro
+sh build.sh
+
+# Default 1-core emu (assertions enabled)
+./build/emu -i ifu-lasthalf-mmio-ftq.bin --no-diff -C 30000
+./build/emu -i control-rvc-boundary.bin  --no-diff -C 30000
+
+# STOP_COND=0 1-core emu (assertions print diagnostics without aborting)
+./build/emu -i ifu-lasthalf-mmio-ftq.bin --no-diff -C 30000
+./build/emu -i ifu-lasthalf-mmio-ftq.bin --diff <nemu-so> -C 30000
+./build/emu -i control-rvc-boundary.bin  --diff <nemu-so> -C 30000

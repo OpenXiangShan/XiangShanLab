@@ -1,6 +1,6 @@
 # XiangShanLab：香山处理器学习与实践仓库
 
-[English](./README_EN.md) | [香山官网](https://openxiangshan.cc/) | [GitHub Issues](https://github.com/OpenXiangShan/XiangShanLab/issues)
+[English](./README_EN.md) | [香山官网](https://openxiangshan.cc/) | [ACT4 任务平台](https://openxiangshan.github.io/XiangShanLab/) | [GitHub Issues](https://github.com/OpenXiangShan/XiangShanLab/issues)
 
 XiangShanLab 是面向香山处理器学习、开发、验证和研究的开放仓库。仓库以课程文档为主，同时收录编程实践、问题题库、Bug 案例、分析工具、研究论文、合作机构资料、外部贡献项目以及竞赛项目。
 
@@ -24,6 +24,8 @@ git submodule update --init --recursive
 
 ### 按目标选择入口
 
+- **认领社区任务**：查看[社区任务参与指南](./XiangShanLab-user-guide/task-participation.md)，选择普通任务或 ACT4 评审任务，了解如何认领、提交和验收。
+- **参与 ACT4 贡献**：打开[ACT4 任务平台](https://openxiangshan.github.io/XiangShanLab/)查看上游 PR、拆分规划和任务进度；阅读[ACT4 社区参与指南](./XiangShanLab-user-guide/ACT4-user-guide/ACT4-社区参与指南/README.md)，了解如何认领调查、实现或评审任务，以及怎样提交成果、申请验收。
 - **第一次学习香山**：阅读[学习路径指引](./XiangShanLab-user-guide/XiangShanLab‑Learning‑Path‑Guide.md)，再从[香山开发环境课程](./xiangshan-course/docs/1-xiangshan-development-environment/)开始。
 - **学习 Scala、Chisel 和 Diplomacy**：阅读[香山编程课程](./xiangshan-course/docs/2-xiangshan-programming/)，并完成[编程实践](./xiangshan-programming-practice/)中的工程。
 - **学习 RISC-V 规范**：进入[RISC-V 规范资料](./xiangshan-course/docs/3-riscv-specification/)。
@@ -65,6 +67,7 @@ git submodule update --init --recursive
 | [`xiangshan-programming-practice/`](./xiangshan-programming-practice/) | IOPMP、AXI XBar、非阻塞 Cache、MMU/SMMPT 等实践工程 | [实践目录](./xiangshan-programming-practice/) |
 | [`xiangshan-question-bank/`](./xiangshan-question-bank/) | 香山开发、Chisel、Diplomacy、ISA、微架构、验证和系统软件题库 | [Hello XiangShan 题目](./xiangshan-question-bank/1-xiangshan-development/hello-xiangshan.md) |
 | [`xiangshan-bugs-library/`](./xiangshan-bugs-library/) | 异常类和微架构类 Bug 摘要，以及 Bug 数据处理脚本 | [微架构 Bug 摘要](./xiangshan-bugs-library/micro-arch-summary.md) |
+| [`ACT4-Contribution/`](./ACT4-Contribution/) | ACT4 社区任务的交付材料与验证记录 | [ACT4 社区参与指南](./XiangShanLab-user-guide/ACT4-user-guide/ACT4-社区参与指南/README.md) |
 | [`tools/`](./tools/) | 源码分析、波形分析、场景提取、验证驱动、Bug 分析和规范查询工具 | [工具 README](./tools/README.md) |
 | [`XiangShanLab-user-guide/`](./XiangShanLab-user-guide/) | 学习路径、任务提交、文档反馈和社区协作说明 | [学习路径指引](./XiangShanLab-user-guide/XiangShanLab‑Learning‑Path‑Guide.md) |
 | [`xiangshan-research/`](./xiangshan-research/) | 香山相关论文、研究方向和文献索引 | [论文索引](./xiangshan-research/xiangshan-related-papers.md) |
@@ -121,8 +124,6 @@ git submodule update --init --recursive
 
 新增项目时，请复制[贡献模板](./external-contribution-project/CONTRIBUTION_TEMPLATE.md)到对应项目目录，并填写项目简介、公开仓库、与 RISC-V 和香山的关系、依赖的 RISC-V 扩展和香山版本或 commit、构建或验证命令、维护组织及贡献者信息。具体项目清单和登记要求见[外部贡献项目 README](./external-contribution-project/README.md)。
 
-任务认领、同步和交付规则见[社区去中心化治理策略](./XiangShanLab-user-guide/XiangShan-Community-Decentralized-Governance-Strategy.md)，Hello XiangShan 的提交流程见[提交指南](./XiangShanLab-user-guide/how-to-commit-hello-xiangshan.md)。
-
 ## Issue 模板
 
 仓库已关闭空白 Issue。请根据问题类型选择合适的模板，并在提交前搜索已有 Issue，补充可复现的上下文、相关链接和验证结果。
@@ -130,7 +131,7 @@ git submodule update --init --recursive
 | 模板 | 适用场景 |
 | --- | --- |
 | [任务发布](./.github/ISSUE_TEMPLATE/task_request.yml) | 发布可被认领、需要质押并按 DDL 交付的课程或工程任务；请把交付物写成可验收清单。 |
-| [ACT4 Review 任务](./ACT4-Contribution/README.md) | 有仓库写权限的成员发布评审范围；同学在任务 Issue 认领，通过一个 PR 交付三份材料。 |
+| [ACT4 Review 任务](./ACT4-Contribution/README.md) | 有仓库写权限的成员发布评审范围；贡献者在任务 Issue 下认领，通过一个 PR 交付三份材料。 |
 | [hello xiangshan 作业提交](./.github/ISSUE_TEMPLATE/hello-xiangshan-submission.yml) | 提交已完成的 `hello xiangshan` 基础任务；请上传完整运行截图，并阅读[提交指南](./XiangShanLab-user-guide/how-to-commit-hello-xiangshan.md)。 |
 | [报告文档问题](./.github/ISSUE_TEMPLATE/documentation-issue.yml) | 报告课程文档中的错误、过时内容、失效链接或表述不清。 |
 | [Technical Q&A](./.github/ISSUE_TEMPLATE/technical_qa.yml) | 咨询课程材料、文档、源码或调试相关的具体技术问题；请提供准确链接、命令和错误信息。 |
@@ -138,7 +139,7 @@ git submodule update --init --recursive
 | [Contribution Certificate Application](./.github/ISSUE_TEMPLATE/contribution_certificate.yml) | 为已完成的香山项目或贡献申请贡献证明；请提供可核验的项目链接和证书信息。 |
 | [RISC-V International Proposal (XiangShan)](./.github/ISSUE_TEMPLATE/riscv-internation-proposal.yml) | 向 RISC-V International 提交与 XiangShan 开源高性能 RISC-V 处理器相关的提案；请说明目标领域（AI、SoC、Server Platform、Security 等）、目标 SIG/TG/HC、动机与解决方案、使用场景、实现与验证、时间线里程碑及成员资格状态。 |
 
-任务发布、认领、同步和交付规则见[社区去中心化治理策略](./XiangShanLab-user-guide/XiangShan-Community-Decentralized-Governance-Strategy.md)。如果模板无法覆盖你的问题，请先在对应模板中补充说明；`config.yml` 已禁用空白 Issue。
+认领和交付步骤见[社区任务参与指南](./XiangShanLab-user-guide/task-participation.md)，质押与结算规则见[社区去中心化治理策略](./XiangShanLab-user-guide/XiangShan-Community-Decentralized-Governance-Strategy.md)。如果模板无法覆盖贡献者提出的问题，请先在对应模板中补充说明；`config.yml` 已禁用空白 Issue。
 
 ## 许可与相关项目
 

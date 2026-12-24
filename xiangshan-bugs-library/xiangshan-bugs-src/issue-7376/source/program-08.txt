@@ -1,0 +1,15 @@
+unzip openncb-cam-multihit-deadlock.zip -d repro && cd repro
+sh build.sh
+
+# Default 2-core emu (assertions enabled)
+./build/emu -i ncb-cam-multihit-pure-nc-2c.bin --no-diff -C 45000
+./build/emu -i control-pure-nc-2c.bin          --no-diff -C 45000
+./build/emu -i ncb-cam-multihit-2c.bin         --no-diff -C 45000
+./build/emu -i control-2c-other-line.bin       --no-diff -C 45000
+
+# STOP_COND=0 2-core emu (assertions print diagnostics without aborting)
+./build/emu -i ncb-cam-multihit-pure-nc-2c.bin --no-diff -C 45000
+./build/emu -i control-pure-nc-2c.bin          --no-diff -C 45000
+./build/emu -i ncb-cam-multihit-2c.bin         --no-diff -C 45000
+./build/emu -i control-2c-other-line.bin       --no-diff -C 45000
+# Replacing `--no-diff` with `--diff <nemu-dual-so>` reproduces the same results.

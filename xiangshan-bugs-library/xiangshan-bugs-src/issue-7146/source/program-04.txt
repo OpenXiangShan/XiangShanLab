@@ -1,0 +1,10 @@
+diff --git a/src/main/scala/xiangshan/frontend/ifu/Ifu.scala b/src/main/scala/xiangshan/frontend/ifu/Ifu.scala
+--- a/src/main/scala/xiangshan/frontend/ifu/Ifu.scala
++++ b/src/main/scala/xiangshan/frontend/ifu/Ifu.scala
+@@ -703,7 +703,7 @@ class Ifu(implicit p: Parameters) extends IfuModule
+     io.toIBuffer.bits.enqEnable := Cat(0.U(FetchBlockInstNum.W), UIntToOH(s2_alignShiftNum))
+ 
+     uncacheFlushWb.bits.isRVC     := uncacheIsRvc
+-    uncacheFlushWb.bits.attribute := brAttribute
++    uncacheFlushWb.bits.attribute := Mux(uncacheNeedResend, BranchAttribute.None, brAttribute)
+   }

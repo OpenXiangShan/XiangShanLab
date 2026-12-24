@@ -1,0 +1,7 @@
+riscv64-unknown-elf-gcc -nostdlib -nostartfiles -static -fno-pic \
+  -march=rv64gcvh_zfh_zvfh_zba_zbb_zbc_zbs -mabi=lp64d \
+  -Wl,-T,xs.ld -Wl,-e,_start -o s1_vse32_single_elem1_mret.elf s1_vse32_single_elem1_mret.S
+riscv64-unknown-elf-objdump -d s1_vse32_single_elem1_mret.elf | grep -E "<(pass_all_stored|bug_elem0_lost|bug_elem.*)>:"
+
+./emu -i s1_vse32_single_elem1_mret.elf --no-diff -C 30000
+./emu -i s1_vse32_single_elem1_mret.elf --diff ./riscv64-nemu-interpreter-so -C 30000

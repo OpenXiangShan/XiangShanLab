@@ -1,0 +1,18 @@
+diff --git a/src/main/scala/xiangshan/frontend/ifu/FrontendTrigger.scala b/src/main/scala/xiangshan/frontend/ifu/FrontendTrigger.scala
+--- a/src/main/scala/xiangshan/frontend/ifu/FrontendTrigger.scala
++++ b/src/main/scala/xiangshan/frontend/ifu/FrontendTrigger.scala
+@@ -67,13 +67,11 @@ class FrontendTrigger(implicit p: Parameters) extends IfuModule with SdtrigExt {
+   private val triggerCanRaiseBpExp = io.frontendTrigger.triggerCanRaiseBpExp
+   // val triggerHitVec = Wire(Vec(FetchBlockInstNum, Vec(TriggerNum, Bool())))
+   private val triggerHitVec = (0 until TriggerNum).map { j =>
+-    TriggerCmpConsecutive(
+-      VecInit(io.pc.map(_.toUInt)),
+-      tdataVec(j).tdata2,
+-      tdataVec(j).matchType,
+-      triggerEnableVec(j)
+-    ).map(hit => hit && !tdataVec(j).select && !debugMode)
++    io.pc.map(pc =>
++      TriggerCmp(pc.toUInt, tdataVec(j).tdata2, tdataVec(j).matchType, triggerEnableVec(j)) &&
++        !tdataVec(j).select && !debugMode
++    )
+   }.transpose
