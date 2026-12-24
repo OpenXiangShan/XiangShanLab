@@ -1,6 +1,6 @@
 # XiangShanLab：香山处理器学习与实践仓库
 
-[English](./README_EN.md) | [香山官网](https://openxiangshan.cc/) | [GitHub Issues](https://github.com/OpenXiangShan/XiangShanLab/issues)
+[English](./README_EN.md) | [香山官网](https://openxiangshan.cc/) | [ACT4 任务平台](https://openxiangshan.github.io/XiangShanLab/) | [GitHub Issues](https://github.com/OpenXiangShan/XiangShanLab/issues)
 
 XiangShanLab 是面向香山处理器学习、开发、验证和研究的开放仓库。仓库以课程文档为主，同时收录编程实践、问题题库、Bug 案例、分析工具、研究论文、合作机构资料、外部贡献项目以及竞赛项目。
 
@@ -25,7 +25,7 @@ git submodule update --init --recursive
 ### 按目标选择入口
 
 - **认领社区任务**：查看[社区任务参与指南](./XiangShanLab-user-guide/task-participation.md)，选择普通任务或 ACT4 评审任务，了解如何认领、提交和验收。
-- **参与 ACT4 贡献**：阅读[ACT4 社区参与指南](./XiangShanLab-user-guide/ACT4-user-guide/ACT4-社区参与指南/README.md)，了解如何认领调查、实现或评审任务，以及怎样提交成果、申请验收。
+- **参与 ACT4 贡献**：打开[ACT4 任务平台](https://openxiangshan.github.io/XiangShanLab/)查看上游 PR、拆分规划和任务进度；阅读[ACT4 社区参与指南](./XiangShanLab-user-guide/ACT4-user-guide/ACT4-社区参与指南/README.md)，了解如何认领调查、实现或评审任务，以及怎样提交成果、申请验收。
 - **第一次学习香山**：阅读[学习路径指引](./XiangShanLab-user-guide/XiangShanLab‑Learning‑Path‑Guide.md)，再从[香山开发环境课程](./xiangshan-course/docs/1-xiangshan-development-environment/)开始。
 - **学习 Scala、Chisel 和 Diplomacy**：阅读[香山编程课程](./xiangshan-course/docs/2-xiangshan-programming/)，并完成[编程实践](./xiangshan-programming-practice/)中的工程。
 - **学习 RISC-V 规范**：进入[RISC-V 规范资料](./xiangshan-course/docs/3-riscv-specification/)。
