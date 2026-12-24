@@ -1,3 +1,0 @@
-- Update foldedPhr to use the oldestBits method
-- Delay the s1 taken and s3_override Phr writes by one cycle
-- remove the dead code and the dontTouch attribute from Phr

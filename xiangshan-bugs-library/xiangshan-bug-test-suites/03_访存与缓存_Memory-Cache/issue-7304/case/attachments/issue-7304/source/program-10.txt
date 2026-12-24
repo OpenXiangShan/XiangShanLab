@@ -1,7 +1,0 @@
-clang --target=riscv64-unknown-elf -march=rv64gcv_zicboz -mabi=lp64d -mno-relax -c btot-lost-store.S -o btot-lost-store.o
-riscv64-unknown-linux-gnu-ld -T link.ld btot-lost-store.o -o btot-lost-store.elf
-riscv64-unknown-linux-gnu-objcopy -O binary --only-section=.text.init btot-lost-store.elf btot-lost-store.bin
-
-clang --target=riscv64-unknown-elf -march=rv64gcv_zicboz -mabi=lp64d -mno-relax -DCONTROL_NOPROBE -c btot-lost-store.S -o control-noprobe.o
-riscv64-unknown-linux-gnu-ld -T link.ld control-noprobe.o -o control-noprobe.elf
-riscv64-unknown-linux-gnu-objcopy -O binary --only-section=.text.init control-noprobe.elf control-noprobe.bin

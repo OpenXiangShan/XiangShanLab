@@ -9,32 +9,6 @@ RTL 提交 `2e148b41d52307bb90d0e7812462dacd90bc8b33` · Config `DefaultConfig`/
 候选程序 1 个 · 实际运行 1 次
 - `misalign-canon-min-riscv64-xs.bin` 反汇编：`case/programs/disasm/misalign-canon-min-riscv64-xs.disasm`
 
-## 触发条件合取式
-
-(MinimalConfig)
-∧ (RTL commit=2e148b41d52307bb90d0e7812462dacd90bc8b33)
-∧ (配置=DefaultConfig)
-∧ (核数=1)
-∧ (satp.MODE=Sv39)
-∧ (VA 0x0000003ffffff000 映射到物理页 P_LOW)
-∧ (VA 0xffffffc000000000 映射到物理页 P_HI)
-∧ (执行 PC 0x800003de 处的 sd 0x8877665544332211,0(0x0000003ffffffffc))
-∧ (store 访问宽度为 8 字节)
-∧ (vaddr[2:0]=b100)
-∧ (低半有效地址=0x0000003ffffffffc)
-∧ (高半有效地址=0x0000004000000000)
-∧ (高半地址 bits 63–39 不全等于 bit 38，为非 canonical)
-∧ (StoreMisalignBuffer 将 SD 拆分为两笔 4 字节 SW)
-∧ (高半地址在 50-bit VAddrBits 中按 req.vaddr+4 计算)
-∧ (拆分后的高半以 misalign-buffer 流 s0_use_flow_ma=true 重发至 StoreUnit)
-∧ (s0_use_flow_ma 时 checkfullva=false)
-∧ (TLB 仅在 checkfullva=true 时计算 prepf)
-∧ (高半的 TLB 响应中 pf.st 未置位)
-∧ (PTW 以 9-bit VPN 索引将高半翻译到 P_HI 所在物理页)
-
-完整规则：
-(MinimalConfig) ∧ (RTL commit=2e148b41d52307bb90d0e7812462dacd90bc8b33) ∧ (配置=DefaultConfig) ∧ (核数=1) ∧ (satp.MODE=Sv39) ∧ (VA 0x0000003ffffff000 映射到物理页 P_LOW) ∧ (VA 0xffffffc000000000 映射到物理页 P_HI) ∧ (执行 PC 0x800003de 处的 sd 0x8877665544332211,0(0x0000003ffffffffc)) ∧ (store 访问宽度为 8 字节) ∧ (vaddr[2:0]=b100) ∧ (低半有效地址=0x0000003ffffffffc) ∧ (高半有效地址=0x0000004000000000) ∧ (高半地址 bits 63–39 不全等于 bit 38，为非 canonical) ∧ (StoreMisalignBuffer 将 SD 拆分为两笔 4 字节 SW) ∧ (高半地址在 50-bit VAddrBits 中按 req.vaddr+4 计算) ∧ (拆分后的高半以 misalign-buffer 流 s0_use_flow_ma=true 重发至 StoreUnit) ∧ (s0_use_flow_ma 时 checkfullva=false) ∧ (TLB 仅在 checkfullva=true 时计算 prepf) ∧ (高半的 TLB 响应中 pf.st 未置位) ∧ (PTW 以 9-bit VPN 索引将高半翻译到 P_HI 所在物理页) ⇒ 触发 Store/AMO page fault（cause=15，stval=0x0000004000000000），该 store 不提交且低半页与 P_HI 别名页均不被写入
-
 ## 运行结果
 
 - `misalign-canon-min-riscv64-xs.bin`（raw，constructed minimal reproducer）× `nemu` → `unknown_exit`（退出码 1；原始逐次记录保留，未篡改）

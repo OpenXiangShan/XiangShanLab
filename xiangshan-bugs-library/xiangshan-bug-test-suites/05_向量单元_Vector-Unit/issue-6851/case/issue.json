@@ -55,16 +55,5 @@
   "expected_behavior": "vector load/store 的 mcontrol6 action=0 触发器命中非首元素时，mcause=3、vstart 为命中元素索引，且 mtval 必须等于实际命中元素的虚拟地址（即 tdata2 = buf+OFF）；A/G 等控制项也应正确。",
   "actual_behavior": "A/G 控制项正确，但 B/C/D/E/F 均为 WRONG：B/E 报告 buf+0x0、C 报告 buf+0x10、D 报告 buf+0x4、F 报告 buf+0x0，而 vstart 与 mcause 正确；程序最终打印 FAIL 并以 bad trap 结束于 pc=0x80000302（instrCnt=9823、cycleCnt=71770）。",
   "assertion_text": "B mtval=buf+0x0 (required buf+0x8); C mtval=buf+0x10 (required buf+0x18); D mtval=buf+0x4 (required buf+0x8); E mtval=buf+0x0 (required buf+0x8); F mtval=buf+0x0 (required buf+0x8); FAIL; HIT BAD TRAP at pc = 0x80000302",
-  "reference_command": "artifacts/emulator/emu-e7bab53e66dfb3c4a1d11cf9519b0396f8576cae-KunminghuV2Config -i case/programs/bin/vtrig.bin --no-diff --ram-size=8386560MB -C 2000000",
-  "trigger_conditions": [
-    "KunminghuV2Config",
-    "commit=e7bab53e66dfb3c4a1d11cf9519b0396f8576cae（dirty: 0）",
-    "单核运行（Core 0）",
-    "M 模式且 mstatus.MIE=1",
-    "trigger 0 配置为 mcontrol6（type=6，m=1，match=0，size=0，select=0，action=0）",
-    "tdata2=buf+OFF 指向向量访问中的非首元素",
-    "执行向量 load 或 store（含带 mask v0.t 的 vle8.v）",
-    "命中元素地址不等于所在 16-byte flow 的首个 active byte 地址",
-    "RTL 异常地址路径使用 flow 首个 active byte 地址而非命中元素地址"
-  ]
+  "reference_command": "artifacts/emulator/emu-e7bab53e66dfb3c4a1d11cf9519b0396f8576cae-KunminghuV2Config -i case/programs/bin/vtrig.bin --no-diff --ram-size=8386560MB -C 2000000"
 }

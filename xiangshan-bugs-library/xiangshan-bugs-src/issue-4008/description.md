@@ -1,1 +1,0 @@
-The previous design set OpenNCB concurrency to the default value of 15. This commit adjusts the configuration to align with the parallelism of L2 MSHR requests and MMIO requests, enhancing overall performance.

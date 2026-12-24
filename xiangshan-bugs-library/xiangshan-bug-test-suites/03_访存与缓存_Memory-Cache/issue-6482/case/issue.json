@@ -129,36 +129,5 @@
     "original_log_ref_csr": "L90: mcause: 0x0000000000000005 mepc: 0x0000000080001040 mtval: 0x0000000000000008",
     "original_log_diff": "L188: mtval different at pc = 0x008000016a, right = 0x0000000000000008, wrong = 0x0000000000000004",
     "original_log_metrics": "L190: Core-0 instrCnt = 355, cycleCnt = 8,940, IPC = 0.039709"
-  },
-  "trigger_conditions": [
-    "DefaultConfig",
-    "NUM_CORES=1",
-    "RTL commit=5d393413277b3fab3043be145a1d48710586babf",
-    "difftest 参考模型为 NEMU",
-    "privilege mode=M",
-    "satp=0",
-    "vtype=0x9",
-    "vl=1",
-    "vstart=0",
-    "执行 0x80001038 的 vle8.v v8,(t6)",
-    "t6=0x4",
-    "首次 vle8.v 触发 Load access fault",
-    "首次 fault 的 mcause=5",
-    "首次 fault 的 mepc=0x80001038",
-    "首次 fault 的 mtval=0x4",
-    "trap handler 将 mepc 加 4",
-    "trap handler 执行 mret",
-    "执行 0x80001040 的 vle8.v v24,(t6)",
-    "t6=0x8",
-    "第二次 vle8.v 触发 Load access fault",
-    "两次 fault 均为 RVV vector load",
-    "两次 fault 方向相同",
-    "首次 fault 记录 robIdx=56 进入 LoadExceptionBuffer",
-    "首次 fault 记录的 fullva=0x4 停留在 LoadExceptionBuffer",
-    "VLS exception redirect 的 level 被 MemBlock 改写为 flushAfter",
-    "flushAfter 下 needFlush 不清理同一 robIdx 的旧记录",
-    "第二次 fault 记录 robIdx=61 进入 LoadExceptionBuffer",
-    "第二次 fault 记录的 fullva=0x8",
-    "selectOldest 仍选中更旧的 robIdx=56"
-  ]
+  }
 }

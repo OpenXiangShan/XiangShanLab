@@ -9,25 +9,6 @@ RTL 提交 `2e148b41d52307bb90d0e7812462dacd90bc8b33` · Config `DefaultConfig`/
 - `csr-misc-poc-riscv64-xs.bin` 反汇编：`case/programs/disasm/csr-misc-poc-riscv64-xs.disasm`（原始附件程序，保留但未重跑）
 - `wfi-ld-min.bin` 反汇编：`case/programs/disasm/wfi-ld-min.disasm`（本次实际运行的最小自检程序）
 
-## 触发条件合取式
-
-(RTL commit=2e148b41d52307bb90d0e7812462dacd90bc8b33)
-∧ (Config=DefaultConfig)
-∧ (核数=1)
-∧ (M 模式执行)
-∧ (mtvec=0x80000124)
-∧ (mstatus.MIE=1)
-∧ (mie.MTIE=1)
-∧ (mtimecmp=mtime+4)
-∧ (WFI 停顿期间 Machine timer interrupt pending)
-∧ (执行前 flag(0x80000240)=0)
-∧ (PC=0x8000004c 执行 wfi)
-∧ (WFI 后继指令为 PC=0x80000050 的 2 字节压缩 c.ld a0,0(s0))
-∧ (c.ld 访存地址=0x80000240)
-
-完整规则：
-(RTL commit=2e148b41d52307bb90d0e7812462dacd90bc8b33) ∧ (Config=DefaultConfig) ∧ (核数=1) ∧ (M 模式执行) ∧ (mtvec=0x80000124) ∧ (mstatus.MIE=1) ∧ (mie.MTIE=1) ∧ (mtimecmp=mtime+4) ∧ (WFI 停顿期间 Machine timer interrupt pending) ∧ (执行前 flag(0x80000240)=0) ∧ (PC=0x8000004c 执行 wfi) ∧ (WFI 后继指令为 PC=0x80000050 的 2 字节压缩 c.ld a0,0(s0)) ∧ (c.ld 访存地址=0x80000240) ⇒ mcause=0x8000000000000007，mepc=0x80000050（wfi+4），trap handler 先置 flag=1，随后 c.ld 读到 ld_flag=1
-
 ## 运行结果
 
 - `wfi-ld-min.bin`（raw，`constructed:case/programs/src/wfi-ld-min.s`）× selfcheck → `bad_trap`（退出码 1，`instrCnt=800`，`cycleCnt=12079`，耗时 219.328 s）

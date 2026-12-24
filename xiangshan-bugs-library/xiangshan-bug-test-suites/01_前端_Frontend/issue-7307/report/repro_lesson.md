@@ -1,9 +1,0 @@
-# 复现经验 #7307
-
-- 缺陷核心是 `ICache.scala:672-686` 单 `softPrefetch` 缓冲被连续 `prefetch.i` 覆盖，且 `IPrefetch.scala:173-176` 的 `toITLB.valid` 未受 `s0_can_go` 门控，使 G-stage `X=0` 的 `V_gpf` 请求泄漏进 iTLB 并锁存 `need_gpa=1`；随后 `DecodeUnit.scala:448-460` 的 `SINVAL_VMA` 不置 `flushPipe`，`TLB.scala:337-345` 仅在 `isitlb && flush_pipe(i)` 时清除 `need_gpa`，最终 `TLB.scala:599-609` 在 `need_gpa && !need_gpa_req_match && !resp_gpa_refill` 分支永久 `tlbreplay` 而不发 PTW 请求。
-- 三个程序构成完整隔离：`sinval-prefetchi-deadlock.bin` 触发死锁，`control-sfence.bin` 将 `sinval.vma` 换成 `sfence.vma` 后通过，`control-no-gpf.bin` 将 `V_gpf` 的 G-stage PTE 设为 `X=1` 后通过；缺陷与对照均需同时运行 `--no-diff` 与 `--diff`。
-- 完整波形是确认根因的关键证据：死锁运行中 `need_gpa` 自 cycle 10038 保持 1 至波形结束（nodiff cycle 30055 / nemu cycle 25408），`need_gpa_vpn=0x400f1`、`need_gpa_s2xlate=3`、`resp_gpa_refill` 全程 0；`io_ptw_req_0_valid` 最后有效于 cycle 10037；`sinval.vma` 于 cycle 10050 触发 `io_sfence_flushPipe=0`，`flush_mmu` 在 cycle 10052 单周期脉冲未清除状态；最后提交为 cycle 10403 的 `0x400f059c`，之后无提交。对照 `control-sfence` 在 cycle 10050 的 `sfence.vma` 置 `flushPipe=1`，`need_gpa` 在 `10038..10057` 后清零，`resp_gpa_refill` 在 `10766..10904` 有效。
-- 日志与 issue 报告的 `pc=0x400c02fc` 是前置循环指令 `add a0,a0,t3`，不是 trap 地址；完整波形显示它在 cycle 10005 提交后核心继续进入 `0x400f0000` 并执行 sled，最终在 `0x400f059c` 停止提交，未到达 `sfence.inval.ir`。报告中需将日志签名与波形停摆位置分别如实记录。
-- 波形自动检查的控制程序 C5 以 `mepc == 0x400c02fc` 为条件属误报：控制程序在 `pc_final` 执行 `ecall`，波形 cycle 11105（control-sfence）/ 11004（control-no-gpf）观察到 `mcause=0xa`、`mepc=0x400d0008`，随后提交至 `0x80000314`；人工复核后在 `report/wave_analysis.json` 修正并记录 M1–M4 findings。
-- 本次使用同 RTL commit `f2145ad6dd`、`KunminghuV2Config`、`NUM_CORES=1` 的共享 verified EMU 变体（`EMU_THREADS=0`、`EMU_TRACE=1` VCD），issue 构建命令为 `EMU_THREADS=8`、`EMU_TRACE=fst`；运行签名逐项一致。
-- 原始附件仅提供 raw BIN 与共享 `.S` 源，包内 ELF/disasm 由 `.s` 重建（`elf_kind=reconstructed`），重建 BIN 与原始附件逐字节一致；xPack `objdump` 将 `prefetch.i` 编码显示为 `ori zero,...` 属 HINT 反汇编显示差异。

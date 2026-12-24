@@ -1,24 +1,5 @@
 # #6399 `mtval` mismatch on scalar store access fault after a vector store access fault · reproduced
 
-## 触发条件合取式
-
-(DefaultConfig)
-∧ (NUM_CORES=1)
-∧ (RTL commit=e12436c7cba86b195deec24981976d78bc263661)
-∧ (执行 0x8000102c 的 vsse32.v v11,(t4),s1)
-∧ (t4=0x0)
-∧ (首次向量 store 访问触发 mcause=7 的 Store/AMO access fault)
-∧ (VLS exception redirect 的 flush level 被 MemBlock 降级为 flushAfter)
-∧ (StoreExceptionBuffer 中 robIdx=144、fullva=0x0 的旧记录未被 needFlush 清除)
-∧ (后续执行 0x8000105c 的 sb sp,-1918(t6))
-∧ (t6=0x917af882bf50788e)
-∧ (标量 store 有效地址=0x917af882bf507110)
-∧ (标量 store 触发 Store/AMO access fault)
-∧ (标量 store fault 新记录 robIdx=155 未被 selectOldest 选中)
-
-完整规则：
-(DefaultConfig) ∧ (NUM_CORES=1) ∧ (RTL commit=e12436c7cba86b195deec24981976d78bc263661) ∧ (执行 0x8000102c 的 vsse32.v v11,(t4),s1) ∧ (t4=0x0) ∧ (首次向量 store 访问触发 mcause=7 的 Store/AMO access fault) ∧ (VLS exception redirect 的 flush level 被 MemBlock 降级为 flushAfter) ∧ (StoreExceptionBuffer 中 robIdx=144、fullva=0x0 的旧记录未被 needFlush 清除) ∧ (后续执行 0x8000105c 的 sb sp,-1918(t6)) ∧ (t6=0x917af882bf50788e) ∧ (标量 store 有效地址=0x917af882bf507110) ∧ (标量 store 触发 Store/AMO access fault) ∧ (标量 store fault 新记录 robIdx=155 未被 selectOldest 选中) ⇒ 第二次 fault 时 mcause=0x0000000000000007、mtval=0x917af882bf507110，与 NEMU 参考模型一致
-
 ## 结论摘要
 
 - 判定：`reproduced`；`reproduced=true`；`program_reproduced=true`；`is_rtl_bug=true`；`deliver=true`

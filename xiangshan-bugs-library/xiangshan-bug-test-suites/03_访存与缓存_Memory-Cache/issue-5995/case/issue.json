@@ -61,17 +61,5 @@
     "elf": "binaries/hlvx-pma-xperm-riscv64-xs.elf",
     "source": "case/main.c",
     "prebuilt_sha256_matches_archive": true
-  },
-  "trigger_conditions": [
-    "XSNoCTopConfig --enable-difftest NUM_CORES=1",
-    "RTL 提交 4d1d56db9374d8163c1475e0ebf41265ec85d240",
-    "pmaaddr0 将目标页 0x80002000 配置为 4KB NAPOT 区域",
-    "pmacfg0 将该区域权限配置为 R=1、W=1、X=0、C=1",
-    "hstatus bit 8 清零",
-    "执行 0x800001fe 处的 hlvx.wu a0,(a1)",
-    "a1=0x80002000",
-    "目标页首 4 字节为 5a a5 3c c3",
-    "页表权限检查允许该 HLVX 访问",
-    "最终 pma_check/pmp_check 未收到 hlvx 旁带仅收到 cmd"
-  ]
+  }
 }

@@ -1,3 +1,0 @@
-Include S3-delayed DCache denied and corrupt responses in the final vector-load exception state. Previously, LoadUnit updated the outgoing exceptionVec in S3 while vecldout.hasException remained derived from the S2 exception snapshot, allowing VLMerge to treat a faulting flow as a normal completion.
-
-Use the final writeback exception to keep exceptionVec and hasException consistent, suppress conflicting rollback and RAR/RAW query completion, clear replay causes for exception writeback, and prevent a late cache error from being reissued through fast replay when the flow is already eligible for writeback. This preserves the VLMerge exception candidate, LSQ FLUSH/COMMIT decision, and FOF exception handling for late load errors.

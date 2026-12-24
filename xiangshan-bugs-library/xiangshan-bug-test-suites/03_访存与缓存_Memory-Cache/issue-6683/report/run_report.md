@@ -8,26 +8,6 @@ RTL 提交 `42f87803d10bc21bbc5df2807a2fc07db6c9dc89` · Config `KunminghuV2Conf
 候选程序 1 个 · 实际运行 1 次
 - `uncache_pma.bin` 反汇编：`case/programs/disasm/uncache_pma.disasm`
 
-## 触发条件合取式
-
-(RTL 提交 42f87803d10bc21bbc5df2807a2fc07db6c9dc89)
-∧ (KunminghuV2Config（EnableCHI=true）)
-∧ (NUM_CORES=1)
-∧ (执行于 M 模式)
-∧ (satp=0)
-∧ (在修改 PMA 前以可缓存 sd 写脏 0x80100000 所在 cache line)
-∧ (pmaaddr0（0x7c8）=0x200401FF，NAPOT 4 KiB 覆盖 0x80100000)
-∧ (pmacfg0（0x7c0）=0x1b，R/W/A_NAPOT 且 c=0)
-∧ (写入 pmaaddr0/pmacfg0 后执行 fence)
-∧ (s0=0x80100000)
-∧ (t3=0x2222222222222222)
-∧ (执行 PC 0x800000b0 的 sd t3,0(s0))
-∧ (访问地址 0x80100000 位于主存地址范围并路由到 memory NCB（非低 2 GiB MMIO 路由）)
-∧ (memory NCB 的 acceptMemAttrDevice=false)
-
-完整规则：
-(RTL 提交 42f87803d10bc21bbc5df2807a2fc07db6c9dc89) ∧ (KunminghuV2Config（EnableCHI=true）) ∧ (NUM_CORES=1) ∧ (执行于 M 模式) ∧ (satp=0) ∧ (在修改 PMA 前以可缓存 sd 写脏 0x80100000 所在 cache line) ∧ (pmaaddr0（0x7c8）=0x200401FF，NAPOT 4 KiB 覆盖 0x80100000) ∧ (pmacfg0（0x7c0）=0x1b，R/W/A_NAPOT 且 c=0) ∧ (写入 pmaaddr0/pmacfg0 后执行 fence) ∧ (s0=0x80100000) ∧ (t3=0x2222222222222222) ∧ (执行 PC 0x800000b0 的 sd t3,0(s0)) ∧ (访问地址 0x80100000 位于主存地址范围并路由到 memory NCB（非低 2 GiB MMIO 路由）) ∧ (memory NCB 的 acceptMemAttrDevice=false) ⇒ 该非缓存 store 以 Normal Non-cacheable CHI 属性（device=0）完成且不命中旧缓存行，程序按顺序继续自检并通过打印 `HIT GOOD TRAP`，不触发 `illegal MemAttr asserted: Device`
-
 ## 运行环境与配置
 
 - RTL：`42f87803d10bc21bbc5df2807a2fc07db6c9dc89`。附件 `ISSUE.md` 明确记录复现环境为 Hunt release v2-42f87803-df72f83a922f、source `42f87803d10bc21bbc5df2807a2fc07db6c9dc89`（clean）；`description.md` 的 Possible cause 另提 `f86f50b834` 作为代码阅读线索，未用于本次运行。

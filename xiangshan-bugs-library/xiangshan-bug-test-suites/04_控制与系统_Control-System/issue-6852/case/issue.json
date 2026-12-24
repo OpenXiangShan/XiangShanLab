@@ -55,18 +55,5 @@
   "expected_behavior": "显式 CSR 读发生在所有可能修改 instret/minstret 的older instructions 之后，且返回本指令执行前的状态；因此两次 csrr 之间 8 条指令的差值必须为 9（第一条 csrr 与后续 8 条指令）。",
   "actual_behavior": "A/B 为 0x5 0x0 0x0 0x0，C 为 0x5 0x5 0x0 0x22，D/E 全为 0x0；程序打印 FAIL 并以 bad trap 结束于 pc=0x80000180（instrCnt=4648、cycleCnt=26499）。",
   "assertion_text": "A: 0x5 0x0 0x0 0x0; B: 0x5 0x0 0x0 0x0; C: 0x5 0x5 0x0 0x22; D: 0x0 0x0 0x0 0x0; E: 0x0 0x0 0x0 0x0; FAIL; HIT BAD TRAP at pc = 0x80000180",
-  "reference_command": "artifacts/emulator/emu-e7bab53e66dfb3c4a1d11cf9519b0396f8576cae-KunminghuV2Config -i case/programs/bin/instret.bin --no-diff --ram-size=8386560MB -C 2000000",
-  "trigger_conditions": [
-    "RTL commit=e7bab53e66dfb3c4a1d11cf9519b0396f8576cae",
-    "Config=KunminghuV2Config",
-    "单核 Core 0 运行",
-    "M 模式裸机程序 instret.bin",
-    "mcountinhibit=0 使能 instret 与 minstret 计数",
-    "执行显式 csrr 读取 minstret 或 instret",
-    "同一计数器两次显式 csrr 之间执行 8 条指令",
-    "8 条中间指令覆盖独立 addi、依赖 mul 链、ld 与 7 条使用者、2 div 与 6 addi",
-    "每组 case 重复 4 次读取",
-    "waitForwardInOrderCsrReadList 不包含 instret 与 minstret",
-    "Rename 对该 csrr 不设置 waitForward 与 blockBackward"
-  ]
+  "reference_command": "artifacts/emulator/emu-e7bab53e66dfb3c4a1d11cf9519b0396f8576cae-KunminghuV2Config -i case/programs/bin/instret.bin --no-diff --ram-size=8386560MB -C 2000000"
 }

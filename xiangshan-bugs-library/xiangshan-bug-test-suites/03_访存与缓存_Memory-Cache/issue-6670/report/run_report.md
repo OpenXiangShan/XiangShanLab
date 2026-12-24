@@ -10,32 +10,6 @@ RTL 提交 `09453ff8f44e9d2b526e6149c60e1dc3f08c7192` · Config `DefaultConfig`/
 - `xs_ppn_high_perm_s4.bin` 反汇编：`case/programs/disasm/xs_ppn_high_perm_s4.disasm`（目标 `0x800020ea: ld t3,8(a4)`）
 - `xs_ppn_high_perm_s5.bin` 反汇编：`case/programs/disasm/xs_ppn_high_perm_s5.disasm`（目标 `0x800020ea: jalr a4`，随后跳转至 `0x40003000`）
 
-## 触发条件合取式
-
-(XiangShan commit=09453ff8f44e9d2b526e6149c60e1dc3f08c7192)
-∧ (CONFIG=DefaultConfig)
-∧ (NUM_CORES=1)
-∧ (当前特权级=S-mode)
-∧ (satp.MODE=8（Sv39 地址翻译启用）)
-∧ (sstatus.SUM=0)
-∧ (访问前执行 sfence.vma)
-∧ (Sv39 最后一级页表索引 1 的 4KiB 叶 PTE)
-∧ (叶 PTE 权限为 D=1、A=1、R=1、W=0、X=0、U=0、V=1)
-∧ (叶 PTE 完整 PPN=0x80000080006)
-∧ (叶 PTE 的 PTE bit 53（PPN bit 43）置位)
-∧ (叶 PTE 的 PPN 超出 DefaultConfig 41-bit 合法 PPN 范围)
-∧ (叶 PTE 未触发 PTE 级 page fault（isPf=false）)
-∧ (a4=0x40001000)
-∧ (执行 sd a4,8(a4)（PC=0x800020ea）)
-∧ (store 访问虚拟地址=0x40001008)
-∧ (store 访问不被叶 PTE 权限允许（W=0）)
-∧ (无更高优先级中断或异常)
-
-完整规则：
-(XiangShan commit=09453ff8f44e9d2b526e6149c60e1dc3f08c7192) ∧ (CONFIG=DefaultConfig) ∧ (NUM_CORES=1) ∧ (当前特权级=S-mode) ∧ (satp.MODE=8（Sv39 地址翻译启用）) ∧ (sstatus.SUM=0) ∧ (访问前执行 sfence.vma) ∧ (Sv39 最后一级页表索引 1 的 4KiB 叶 PTE) ∧ (叶 PTE 权限为 D=1、A=1、R=1、W=0、X=0、U=0、V=1) ∧ (叶 PTE 完整 PPN=0x80000080006) ∧ (叶 PTE 的 PTE bit 53（PPN bit 43）置位) ∧ (叶 PTE 的 PPN 超出 DefaultConfig 41-bit 合法 PPN 范围) ∧ (叶 PTE 未触发 PTE 级 page fault（isPf=false）) ∧ (a4=0x40001000) ∧ (执行 sd a4,8(a4)（PC=0x800020ea）) ∧ (store 访问虚拟地址=0x40001008) ∧ (store 访问不被叶 PTE 权限允许（W=0）) ∧ (无更高优先级中断或异常) ⇒ 异常 mcause=15（store/AMO page fault），mepc=0x800020ea，mtval=0x40001008
-
-说明：本节合取式对应主程序 `xs_ppn_high_perm.bin` 的首个复现路径 s3。`xs_ppn_high_perm_s4.bin`（叶 PTE 权限 D A U X W R V，S-mode `SUM=0`，`ld` 至 `0x40002008`）与 `xs_ppn_high_perm_s5.bin`（叶 PTE 权限 D A W R V 无 X，`jalr` 至 `0x40003000`）为同一根因的另两条同源路径，分别期望 `mcause=13` / `12`，本包仅针对主路径书写唯一合取式。
-
 ## 运行环境与配置
 
 - RTL：`09453ff8f44e9d2b526e6149c60e1dc3f08c7192`（2026-09-28 19:35:48 +0200，`feat(sim): integrate bosc IOMMU with DMAC and IOPMP (#6560)`）。issue 分支文本写 `kunminghu-v2`，但 Environment 明确给出的精确 commit 实际位于 `origin/kunminghu-v3` 等分支；本次以 Environment 的精确 commit 为准，原 v2 分支参考 `e7bab53e66dfb3c4a1d11cf9519b0396f8576cae` 仅作记录。

@@ -8,24 +8,6 @@ RTL 提交 `abd0f867a86b66a92d4fc5d3c6d62944725c747f` · Config `DefaultConfig`/
 候选程序 1 个 · 实际运行 1 次
 - `seeds_221_.elf` 反汇编：`case/programs/disasm/seeds_221_.disasm`
 
-## 触发条件合取式
-
-(RTL 提交 abd0f867a86b66a92d4fc5d3c6d62944725c747f)
-∧ (DefaultConfig)
-∧ (NUM_CORES=1)
-∧ (执行于 M 模式)
-∧ (执行指令 vlse64.v v16,(s5),a6)
-∧ (指令 PC=0x80001348)
-∧ (前序指令 0x8000133c 的 mulhu 将 s5 写为 0xffff)
-∧ (vl=8)
-∧ (vtype=0x0)
-∧ (基址 s5=0xffff)
-∧ (步长 a6=0x615d09cf)
-∧ (首个元素有效地址 0xffff 未通过平台 PMA 检查)
-
-完整规则：
-(RTL 提交 abd0f867a86b66a92d4fc5d3c6d62944725c747f) ∧ (DefaultConfig) ∧ (NUM_CORES=1) ∧ (执行于 M 模式) ∧ (执行指令 vlse64.v v16,(s5),a6) ∧ (指令 PC=0x80001348) ∧ (前序指令 0x8000133c 的 mulhu 将 s5 写为 0xffff) ∧ (vl=8) ∧ (vtype=0x0) ∧ (基址 s5=0xffff) ∧ (步长 a6=0x615d09cf) ∧ (首个元素有效地址 0xffff 未通过平台 PMA 检查) ⇒ 精确触发 load access fault，架构状态为 mcause=5、mepc=0x80001348、mtval=0x000000000000ffff，且不出现无指令提交的挂起
-
 ## 运行结果
 
 - `seeds_221_.elf`（elf，source/seed.zip:seeds_221_.elf）× nemu → `diff_mismatch`（退出码 1，`instrCnt=537`，`cycleCnt=26052`）

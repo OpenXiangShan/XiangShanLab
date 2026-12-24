@@ -1,3 +1,0 @@
-When the results of both `s1` and `s3` are `not taken`, `takenDiff` is `false`. In this case, `s3_firstTakenBranchOH` is an all-zero `Vec`. As noted in the comment for `Mux1H`, a non-one-hot input may produce undefined values, so `cfiPositionDiff` or `attributeDiff` could be incorrectly asserted, which could in turn trigger an unnecessary `s3_override`.
-
-Why hasn’t this caused problems so far? Because in the current Chisel implementation, when the input is an all-zero `Vec`, it returns `0`, so it happens not to cause a functional issue. However, to eliminate this potential risk, we fixed the condition for `s3_override`.

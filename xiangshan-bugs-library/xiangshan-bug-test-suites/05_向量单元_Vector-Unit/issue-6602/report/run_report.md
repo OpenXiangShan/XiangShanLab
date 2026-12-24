@@ -1,27 +1,5 @@
 # #6602 vl=0 unit-stride vector loads (vle8/16/32/64.v, masked and unmasked) wrongly set mstatus.VS to Dirty on kunminghu-v2 — residual load path of #6561 · reproduced
 
-## 触发条件合取式
-
-(MinimalConfig)
-∧ (NUM_CORES=1)
-∧ (RTL commit=f86f50b834c26597426b5ede7c25afaff84d11ce)
-∧ (difftest 参考模型为 NEMU)
-∧ (privilege mode=M)
-∧ (执行 0x80000020 的 vsetivli zero,0,e64,m1,tu,ma)
-∧ (vl=0)
-∧ (vstart=0)
-∧ (执行 0x80000034 的 csrw sstatus,t0 将 sstatus.VS 写为 Clean(10) 且 SD=0)
-∧ (执行前 mstatus=0x0000000a00000400)
-∧ (执行前 sstatus=0x0000000200000400)
-∧ (执行 0x80000038 的 vle64.v v0,(t1))
-∧ (基址 t1=0x80001000)
-∧ (vle64.v 为 unit-stride vector load，不写任何向量寄存器元素与向量 CSR)
-∧ (RTL Rename.scala 未对 vector load 豁免 dirtyVs（isVStore=false 且不在只读指令豁免列表）)
-∧ (Rob 提交阶段汇总 info.dirtyVs 生成 dirty_vs 并送 CSR 更新 mstatus.VS)
-
-完整规则：
-(MinimalConfig) ∧ (NUM_CORES=1) ∧ (RTL commit=f86f50b834c26597426b5ede7c25afaff84d11ce) ∧ (difftest 参考模型为 NEMU) ∧ (privilege mode=M) ∧ (执行 0x80000020 的 vsetivli zero,0,e64,m1,tu,ma) ∧ (vl=0) ∧ (vstart=0) ∧ (执行 0x80000034 的 csrw sstatus,t0 将 sstatus.VS 写为 Clean(10) 且 SD=0) ∧ (执行前 mstatus=0x0000000a00000400) ∧ (执行前 sstatus=0x0000000200000400) ∧ (执行 0x80000038 的 vle64.v v0,(t1)) ∧ (基址 t1=0x80001000) ∧ (vle64.v 为 unit-stride vector load，不写任何向量寄存器元素与向量 CSR) ∧ (RTL Rename.scala 未对 vector load 豁免 dirtyVs（isVStore=false 且不在只读指令豁免列表）) ∧ (Rob 提交阶段汇总 info.dirtyVs 生成 dirty_vs 并送 CSR 更新 mstatus.VS) ⇒ 按精确跟踪口径 mstatus.VS 保持 Clean(10) 且 SD=0（mstatus=0x0000000a00000400，sstatus=0x0000000200000400）；RTL 缺陷表现为 vle64.v 提交后 mstatus.VS 变为 Dirty(11)、SD=1（mstatus=0x8000000a00000600，sstatus=0x8000000200000600），difftest 报告 mstatus/sstatus 差异并 ABORT
-
 ## 结论摘要
 
 - 判定：`reproduced`；`reproduced=true`；`program_reproduced=true`；`is_rtl_bug=true`；`deliver=true`

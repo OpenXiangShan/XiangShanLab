@@ -11,29 +11,6 @@ RTL 提交 `7be121c71ff0534982ee0521e0b7fe8f2605a67c` · Config `DefaultConfig`/
 
 配置说明：issue 未显式给出 `CONFIG`/`NUM_CORES`。`7be121c71f` 的 Makefile 默认 `CONFIG ?= DefaultConfig`、`NUM_CORES ?= 1`，且索引中该提交的 `DefaultConfig`/1-core EMU 由 build log 验证（`--config DefaultConfig`、`--num-cores 1`、`NUM_CORES=1`、`rc=0`）。索引另有 `MinimalConfig`/1-core 候选但未使用。`metadata.json` 标明 `has_comments=false`，issue 无评论文件，未抓取评论。
 
-## 触发条件合取式
-
-(RTL 提交 7be121c71ff0534982ee0521e0b7fe8f2605a67c)
-∧ (DefaultConfig)
-∧ (NUM_CORES=1)
-∧ (执行于 M 模式)
-∧ (hstatus.SPVP=0)
-∧ (vsatp=0)
-∧ (hgatp=0)
-∧ (pmpcfg0=0x1f18)
-∧ (pmpaddr0=0x200401ff)
-∧ (PMP entry0 为未锁定 NAPOT deny)
-∧ (PMP entry0 覆盖 0x80100000 的 4 KiB 页)
-∧ (pmpaddr1=0x3fffffffffff)
-∧ (PMP entry1 为全地址空间 NAPOT RWX fallback)
-∧ (执行 HLV.WU a0,(a1))
-∧ (指令地址=0x8000029a)
-∧ (X(a1)=0x80100000)
-∧ (HLV.WU 的显式访存有效权限为 VU)
-
-完整规则：
-(RTL 提交 7be121c71ff0534982ee0521e0b7fe8f2605a67c) ∧ (DefaultConfig) ∧ (NUM_CORES=1) ∧ (执行于 M 模式) ∧ (hstatus.SPVP=0) ∧ (vsatp=0) ∧ (hgatp=0) ∧ (pmpcfg0=0x1f18) ∧ (pmpaddr0=0x200401ff) ∧ (PMP entry0 为未锁定 NAPOT deny) ∧ (PMP entry0 覆盖 0x80100000 的 4 KiB 页) ∧ (pmpaddr1=0x3fffffffffff) ∧ (PMP entry1 为全地址空间 NAPOT RWX fallback) ∧ (执行 HLV.WU a0,(a1)) ∧ (指令地址=0x8000029a) ∧ (X(a1)=0x80100000) ∧ (HLV.WU 的显式访存有效权限为 VU) ⇒ HLV.WU 应触发 load access fault（mcause=5，mtval=0x80100000），a0 不更新，不得返回受保护数据 0x5ec3e7
-
 ## 运行结果
 
 issue 原始命令为 `artifacts/emulator/emu-7be121c71ff0534982ee0521e0b7fe8f2605a67c -i case/programs/bin/bug-6126-hlv-spvp-pmp-riscv64-xs.bin --diff artifacts/references/ready-nemu.so`。本次由 `run_emu.py` 在相同 program/reference 基础上追加默认 `-C 200000` 与完整波形捕获参数 `--dump-wave-full --wave-path=run/wave_full/bug-6126-hlv-spvp-pmp-riscv64-xs-nemu.vcd`，未添加额外的 `-I`/`--ram-size` 限制，并设置 3600 s 墙钟超时：

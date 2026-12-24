@@ -1,1 +1,0 @@
-According to the statistical results, the threshold is set to 300. When a certain TAGE table is not used continuously for more than the threshold, the table will be closed. When a redirection occurs, the closed tables will be reopened.

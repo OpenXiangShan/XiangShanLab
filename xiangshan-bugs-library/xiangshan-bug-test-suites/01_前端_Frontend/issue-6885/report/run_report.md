@@ -13,24 +13,6 @@ Flash 说明：必须显式传入 `--flash=boot.bin`。Native Difftest 在未指
 - `IGPFOFF06.elf` 反汇编：`case/programs/disasm/IGPFOFF06.disasm`
 - `boot.bin` 反汇编：`case/programs/disasm/boot.disasm`
 
-## 触发条件合取式
-
-(KunminghuV2Config)
-∧ (numCores=1)
-∧ (blockOffBits=6)
-∧ (instOffsetBits=1)
-∧ (发起跨页取指)
-∧ (目标 PC=0x80200000)
-∧ (VS-stage 地址转换隐式读取 PTE)
-∧ (PTE 的 GPA=0x8003f000)
-∧ (该隐式读取在 G-stage 发生 guest-page fault)
-∧ (故障取指端口索引=1)
-∧ (isForVSnonLeafPTE=1)
-∧ (GPAMem 异常读请求的 ftqOffset=2)
-
-完整规则：
-(KunminghuV2Config) ∧ (numCores=1) ∧ (blockOffBits=6) ∧ (instOffsetBits=1) ∧ (发起跨页取指) ∧ (目标 PC=0x80200000) ∧ (VS-stage 地址转换隐式读取 PTE) ∧ (PTE 的 GPA=0x8003f000) ∧ (该隐式读取在 G-stage 发生 guest-page fault) ∧ (故障取指端口索引=1) ∧ (isForVSnonLeafPTE=1) ∧ (GPAMem 异常读请求的 ftqOffset=2) ⇒ instruction guest-page fault 的 cause=20，xepc=0x80200000，xtval∈{0, 0x80200000}。按陷入目标取 M 态的 mtval2 或 HS 态的 htval，其值须属于 {0, 0x2000fc00}，其中 0x2000fc00 = 0x8003f000 >> 2。该值非零时，对应的 mtinst 或 htinst 必须为 0x3000。
-
 ## 运行结果
 
 - `IGPFOFF01.elf`（elf，comments.md:incorrect_mtval2_htval_for_PTE_fetch_faults_6885.zip:IGPFOFF01.elf）× nemu → `diff_mismatch`（退出码 1，19.178 s，instrCnt=435，cycleCnt=6369）

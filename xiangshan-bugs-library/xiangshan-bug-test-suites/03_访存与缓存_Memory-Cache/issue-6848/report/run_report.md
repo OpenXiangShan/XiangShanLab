@@ -10,29 +10,6 @@ RTL 提交 `fe2288cb09361b65afa26be3f403520c4b496dbf` · Config `DefaultConfig`/
 候选程序 1 个 · 实际运行 2 次
 - `mm007f1b.bin` 反汇编：`case/programs/disasm/mm007f1b.disasm`
 
-## 触发条件合取式
-
-(DefaultConfig)
-∧ (1 core)
-∧ (RTL commit=fe2288cb09361b65afa26be3f403520c4b496dbf)
-∧ (vsatp=Sv39（0x8000000000080060）)
-∧ (初始 hgatp=Bare（mode=0，VMID=0）)
-∧ (VA=0x140000000 的 VS 4KiB leaf 映射到 PPN=0x20000000（GPA=2^41）)
-∧ (hgatp=Bare 下访问 VA=0x140000000 读值为 0 并生成 onlyStage1 PageTableCache 条目)
-∧ (hgatp 切换为 Sv39x4（0x8000000000080050，VMID=0）)
-∧ (执行地址特定 hfence.gvma t3,zero（t3=0x1000）)
-∧ (onlyStage1 缓存条目在地址特定 HFENCE.GVMA 后未被清除)
-∧ (访问 VA=0x80000000 因 VS root PTE 的 V=0 产生 stage-1 page fault)
-∧ (该次 walk 留下 pte_valid=1 与 pageFault=1)
-∧ (再次访问 VA=0x140000000 命中缓存 stage-1 翻译（io_req_bits_stage1Hit=1）)
-∧ (请求携带 GPA=2^41（gvpn=0x20000000，GPA[63:41] 非零）)
-∧ (stage1Hit 路径复用 stale 的 pte_valid=1 与 pageFault=1)
-∧ (stage1Hit 路径抑制 gvpn_gpf)
-∧ (G-stage 页表将 GPA[41:30]=1024 映射到含 0xdead000012345678 的 PA 0x80020000)
-
-完整规则：
-(DefaultConfig) ∧ (1 core) ∧ (RTL commit=fe2288cb09361b65afa26be3f403520c4b496dbf) ∧ (vsatp=Sv39（0x8000000000080060）) ∧ (初始 hgatp=Bare（mode=0，VMID=0）) ∧ (VA=0x140000000 的 VS 4KiB leaf 映射到 PPN=0x20000000（GPA=2^41）) ∧ (hgatp=Bare 下访问 VA=0x140000000 读值为 0 并生成 onlyStage1 PageTableCache 条目) ∧ (hgatp 切换为 Sv39x4（0x8000000000080050，VMID=0）) ∧ (执行地址特定 hfence.gvma t3,zero（t3=0x1000）) ∧ (onlyStage1 缓存条目在地址特定 HFENCE.GVMA 后未被清除) ∧ (访问 VA=0x80000000 因 VS root PTE 的 V=0 产生 stage-1 page fault) ∧ (该次 walk 留下 pte_valid=1 与 pageFault=1) ∧ (再次访问 VA=0x140000000 命中缓存 stage-1 翻译（io_req_bits_stage1Hit=1）) ∧ (请求携带 GPA=2^41（gvpn=0x20000000，GPA[63:41] 非零）) ∧ (stage1Hit 路径复用 stale 的 pte_valid=1 与 pageFault=1) ∧ (stage1Hit 路径抑制 gvpn_gpf) ∧ (G-stage 页表将 GPA[41:30]=1024 映射到含 0xdead000012345678 的 PA 0x80020000) ⇒ 结果属于允许集合：旧 Bare 映射读值 0 或新 Sv39x4 下的 guest-page fault（scause=21、htval=0x8000000000），不得返回 0xdead000012345678
-
 ## 运行结果
 
 - `mm007f1b.bin`（raw，`case/attachments/mm007-f1-verification.zip:mm007-f1/bin/mm007f1b.bin`）× NEMU → `diff_mismatch`（退出码 1，148.345 s，instrCnt=2056，cycleCnt=11874）

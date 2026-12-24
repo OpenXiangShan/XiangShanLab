@@ -1,28 +1,5 @@
 # #6561 Incorrect `mstatus.VS` Dirty update for `vl=0` vector memory instructions · reproduced
 
-## 触发条件合取式
-
-(分支=kunminghu-v2)
-∧ (RTL commit=b36a1a2a575b4a531e98c89b734c7f5bbbe5e81b)
-∧ (DefaultConfig)
-∧ (1 core)
-∧ (执行 csrwi vcsr,4)
-∧ (执行 csrwi vstart,0)
-∧ (执行 vsetivli zero,0,e64,m1,tu,ma)
-∧ (执行 fmv.x.d s7,fa0，fa0 初值=0xffffffffbf361d42)
-∧ (执行 csrrw t2,sstatus,s7)
-∧ (sstatus 写入 VS=Clean(10) 且 SD=0，基线 mstatus=0x0000000a0004058a)
-∧ (执行 vsseg4e32.v v13,(t6),v0.t)
-∧ (目标指令 PC=0x80001034)
-∧ (vl=0)
-∧ (vstart=0)
-∧ (vl=0 的向量访存指令不写任何向量寄存器或向量 CSR)
-∧ (vsseg4e32.v 不在 Rename.scala:369-382 只读向量指令豁免列表中)
-∧ (Rename 将该 uop 标记 dirtyVs=1)
-
-完整规则：
-(分支=kunminghu-v2) ∧ (RTL commit=b36a1a2a575b4a531e98c89b734c7f5bbbe5e81b) ∧ (DefaultConfig) ∧ (1 core) ∧ (执行 csrwi vcsr,4) ∧ (执行 csrwi vstart,0) ∧ (执行 vsetivli zero,0,e64,m1,tu,ma) ∧ (执行 fmv.x.d s7,fa0，fa0 初值=0xffffffffbf361d42) ∧ (执行 csrrw t2,sstatus,s7) ∧ (sstatus 写入 VS=Clean(10) 且 SD=0，基线 mstatus=0x0000000a0004058a) ∧ (执行 vsseg4e32.v v13,(t6),v0.t) ∧ (目标指令 PC=0x80001034) ∧ (vl=0) ∧ (vstart=0) ∧ (vl=0 的向量访存指令不写任何向量寄存器或向量 CSR) ∧ (vsseg4e32.v 不在 Rename.scala:369-382 只读向量指令豁免列表中) ∧ (Rename 将该 uop 标记 dirtyVs=1) ⇒ mstatus.VS 保持 Clean(10) 且 SD=0（mstatus=0x0000000a0004058a、sstatus=0x0000000200040502），difftest 不报告 mstatus/sstatus 差异
-
 ## 结论摘要
 
 - 判定：`reproduced`；`reproduced=true`；`program_reproduced=true`；`is_rtl_bug=true`；`deliver=true`

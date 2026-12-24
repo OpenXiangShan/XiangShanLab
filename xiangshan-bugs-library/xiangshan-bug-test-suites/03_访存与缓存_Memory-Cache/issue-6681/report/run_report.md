@@ -8,47 +8,6 @@ RTL 提交 `42f87803d10bc21bbc5df2807a2fc07db6c9dc89` · Config `DefaultConfig`/
 候选程序 1 个 · 实际运行 1 次
 - `gvma_addr_sel.bin` 反汇编：`case/programs/disasm/gvma_addr_sel.disasm`
 
-## 触发条件合取式
-
-(RTL 提交 42f87803d10bc21bbc5df2807a2fc07db6c9dc89)
-∧ (DefaultConfig)
-∧ (NUM_CORES=1)
-∧ (执行于 M 模式)
-∧ (difftest 参考模型为 nemu)
-∧ (satp=0)
-∧ (vsatp=0)
-∧ (pmpaddr0=0xffffffffffffffff)
-∧ (pmpcfg0=0x1f)
-∧ (g_root[2] non-leaf PTE 指向 g_l1=0x80008000)
-∧ (g_l1[0] non-leaf PTE 指向 g_l0=0x80009000)
-∧ (g_l0[12] 叶子 PTE 初始为 0x200030df（PPN=0x8000c，指向 page_old）)
-∧ (page_old 首 8 字节为 0x1111111111111111)
-∧ (hgatp.mode=8（Sv39x4）)
-∧ (hgatp.VMID=1)
-∧ (hgatp.PPN=0x80004（指向 g_root=0x80004000）)
-∧ (数据访问仅经过 G-stage 翻译（s2xlate=2 onlyStage2）)
-∧ (执行 hfence.gvma zero,zero 全局失效 G-stage 转换缓存)
-∧ (设置 mstatus.MPP=01（S-mode）)
-∧ (设置 mstatus.MPRV=1)
-∧ (设置 mstatus.MPV=1)
-∧ (在 PC 0x8000007c 执行 ld s0,0(a0)（a0=0x8000c000）首次遍历 GPA 0x8000c000 并填充 G-stage non-leaf 与叶子页表缓存)
-∧ (清除 mstatus.MPRV 后将 g_l0[12] 叶子 PTE 原地改写为 0x200034df（PPN=0x8000d，指向 page_new）)
-∧ (page_new 首 8 字节为 0x2222222222222222)
-∧ (a2=0x20003000（page_old>>2，指定 GPA 0x8000c000）)
-∧ (a1=1（匹配 hgatp.VMID=1）)
-∧ (执行 PC 0x8000009e 的地址限定 hfence.gvma a2,a1)
-∧ (再次设置 mstatus.MPRV=1 后在 PC 0x800000aa 执行 ld s1,0(a0) 访问 GPA 0x8000c000)
-∧ (清除 mstatus.MPRV 后将 g_l1b[0] 条目指向 g_l0b=0x8000b000)
-∧ (将 g_l0b[12] 叶子 PTE 改写为 0x200038df（PPN=0x8000e，指向 page_third）)
-∧ (page_third 首 8 字节为 0x3333333333333333)
-∧ (将 g_root[2] 根 non-leaf PTE 由指向 g_l1 改指向 g_l1b=0x8000a000)
-∧ (再次执行 PC 0x800000c4 的地址限定 hfence.gvma a2,a1（a2=0x20003000，a1=1）)
-∧ (地址限定 hfence.gvma 的 onlyStage2 分支仅更新 l0v 与 spv，未更新 l1v 与 l2v)
-∧ (再次设置 mstatus.MPRV=1 后在 PC 0x800000d0 执行 ld s2,0(a0) 访问 GPA 0x8000c000)
-
-完整规则：
-(RTL 提交 42f87803d10bc21bbc5df2807a2fc07db6c9dc89) ∧ (DefaultConfig) ∧ (NUM_CORES=1) ∧ (执行于 M 模式) ∧ (difftest 参考模型为 nemu) ∧ (satp=0) ∧ (vsatp=0) ∧ (pmpaddr0=0xffffffffffffffff) ∧ (pmpcfg0=0x1f) ∧ (g_root[2] non-leaf PTE 指向 g_l1=0x80008000) ∧ (g_l1[0] non-leaf PTE 指向 g_l0=0x80009000) ∧ (g_l0[12] 叶子 PTE 初始为 0x200030df（PPN=0x8000c，指向 page_old）) ∧ (page_old 首 8 字节为 0x1111111111111111) ∧ (hgatp.mode=8（Sv39x4）) ∧ (hgatp.VMID=1) ∧ (hgatp.PPN=0x80004（指向 g_root=0x80004000）) ∧ (数据访问仅经过 G-stage 翻译（s2xlate=2 onlyStage2）) ∧ (执行 hfence.gvma zero,zero 全局失效 G-stage 转换缓存) ∧ (设置 mstatus.MPP=01（S-mode）) ∧ (设置 mstatus.MPRV=1) ∧ (设置 mstatus.MPV=1) ∧ (在 PC 0x8000007c 执行 ld s0,0(a0)（a0=0x8000c000）首次遍历 GPA 0x8000c000 并填充 G-stage non-leaf 与叶子页表缓存) ∧ (清除 mstatus.MPRV 后将 g_l0[12] 叶子 PTE 原地改写为 0x200034df（PPN=0x8000d，指向 page_new）) ∧ (page_new 首 8 字节为 0x2222222222222222) ∧ (a2=0x20003000（page_old>>2，指定 GPA 0x8000c000）) ∧ (a1=1（匹配 hgatp.VMID=1）) ∧ (执行 PC 0x8000009e 的地址限定 hfence.gvma a2,a1) ∧ (再次设置 mstatus.MPRV=1 后在 PC 0x800000aa 执行 ld s1,0(a0) 访问 GPA 0x8000c000) ∧ (清除 mstatus.MPRV 后将 g_l1b[0] 条目指向 g_l0b=0x8000b000) ∧ (将 g_l0b[12] 叶子 PTE 改写为 0x200038df（PPN=0x8000e，指向 page_third）) ∧ (page_third 首 8 字节为 0x3333333333333333) ∧ (将 g_root[2] 根 non-leaf PTE 由指向 g_l1 改指向 g_l1b=0x8000a000) ∧ (再次执行 PC 0x800000c4 的地址限定 hfence.gvma a2,a1（a2=0x20003000，a1=1）) ∧ (地址限定 hfence.gvma 的 onlyStage2 分支仅更新 l0v 与 spv，未更新 l1v 与 l2v) ∧ (再次设置 mstatus.MPRV=1 后在 PC 0x800000d0 执行 ld s2,0(a0) 访问 GPA 0x8000c000) ⇒ 第二次地址限定 hfence.gvma 后 ld s2 应读到 page_third 的 0x3333333333333333，difftest 无 s2 差异且程序到达 HIT GOOD TRAP；RTL 缺陷表现为 L1 TLB refill 仍沿旧 L1/L2 non-leaf 缓存读到 0x2222222222222222，difftest 在 pc=0x80000112 报 s2 different（right=0x3333333333333333，wrong=0x2222222222222222）并 Core 0 ABORT
-
 ## 运行环境与配置
 
 - RTL：`42f87803d10bc21bbc5df2807a2fc07db6c9dc89`（2026-09-23 18:44:18 +0800 `fix(CSR): flush pipeline on nonzero vstart write`）。附件 `ISSUE.md` 明确记录复现环境为 Hunt release v2-42f87803-df72f83a922f、source `42f87803d10bc21bbc5df2807a2fc07db6c9dc89` (clean)；`description.md` 的 Possible cause 另提 `f86f50b834` 作为代码阅读线索，未用于本次运行。

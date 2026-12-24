@@ -1,1 +1,0 @@
-An MDP-predicted store may retire before the dependent load queries the `StoreQueue`. After the SQ pointer advances and wraps, the stale `waitSqIdx` can be incorrectly classified as out of range, causing the load to wait for an STA that will never arrive. Exclude retired `MDP` targets from the out-of-range check.

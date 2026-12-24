@@ -57,20 +57,6 @@
   "assertion_text": "mtval2 different at pc = 0x008020000e, right = 0x000000002000fc00, wrong = 0x000000002000fbf1\nhtval different at pc = 0x008020000e, right = 0x000000002000fc00, wrong = 0x000000002000fbf1",
   "failing_pc": "0x80200000",
   "failing_instruction": "跨页指令取指隐式 VS-stage PTE 读取产生 instruction guest-page fault（cause=20）；异常 EPC 为 0x80200000，difftest 打印的 cursor PC 0x8020000e 为独立诊断值",
-  "trigger_conditions": [
-    "KunminghuV2Config",
-    "numCores=1",
-    "blockOffBits=6",
-    "instOffsetBits=1",
-    "发起跨页取指",
-    "目标 PC=0x80200000",
-    "VS-stage 地址转换隐式读取 PTE",
-    "PTE 的 GPA=0x8003f000",
-    "该隐式读取在 G-stage 发生 guest-page fault",
-    "故障取指端口索引=1",
-    "isForVSnonLeafPTE=1",
-    "GPAMem 异常读请求的 ftqOffset=2"
-  ],
   "mismatch_pc": "0x008020000e",
   "reference_command": "./emu -i IGPFOFF01.elf --diff=./riscv64-nemu-interpreter-so --flash=./boot.bin --ram-size=256MB --max-cycles=50000 --max-instr=20000 --no-squash --seed=1 (HS-route 将 IGPFOFF01.elf 替换为 IGPFOFF06.elf)",
   "configuration": {

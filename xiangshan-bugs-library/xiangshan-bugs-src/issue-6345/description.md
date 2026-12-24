@@ -1,2 +1,0 @@
-- When req is dropped in s3/s4, tag error should also be reported
-- MultiHit in Directory now is treated as miss, and will report error to BEU

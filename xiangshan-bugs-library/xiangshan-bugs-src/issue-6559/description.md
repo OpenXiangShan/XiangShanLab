@@ -1,1 +1,0 @@
-Use the vector request's alignedType when populating the StoreUnit TLB request size. The fuOpType low bits encode the vector operation and can report byte width zero for wider vector stores, preventing full virtual-address checks from covering the accessed bytes.

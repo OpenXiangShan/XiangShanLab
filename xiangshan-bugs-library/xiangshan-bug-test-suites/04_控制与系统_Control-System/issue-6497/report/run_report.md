@@ -1,38 +1,5 @@
 # #6497 mip.LCOFIP counter-overflow request is dropped on concurrent CSR write · reproduced
 
-## 触发条件合取式
-
-(DefaultConfig)
-∧ (NUM_CORES=1)
-∧ (RTL commit=2e148b41d52307bb90d0e7812462dacd90bc8b33)
-∧ (difftest 参考模型为 NEMU)
-∧ (privilege mode=M)
-∧ (mcountinhibit=0)
-∧ (mie=0)
-∧ (mideleg=0x1444)
-∧ (执行 0x80000132 的 csrw mip,zero)
-∧ (执行 0x80000136 的 csrw mhpmevent11,a0)
-∧ (a0=4（EVENT0=decoder_utilization）)
-∧ (执行 0x8000013a 的 csrw mhpmcounter11,a1)
-∧ (执行 csrc mip,a2 前 mhpmevent11.OF=0)
-∧ (执行 csrc mip,a2 前 mip=0x0（LCOFIP=0）)
-∧ (执行 0x8000013e 的 csrc mip,a2)
-∧ (a2=2（仅含 SSIP 掩码）)
-∧ (csrc mip,a2 在 T0 采样 mip=0x0 并锁存 wdata=0x0)
-∧ (mhpmcounter11 在 csrc mip,a2 的 CSR RMW 窗口内发生 64 位无符号回绕)
-∧ (回绕拍 mhpmcounter11.counterAdd 的 bit 64=1（toMhpmeventOF=1）)
-∧ (回绕拍 mip.lcofiReq=1)
-∧ (mip.lcofiReq=1 与 csrc mip,a2 的 CSR 执行同拍)
-∧ (mip.lcofiReq 为单拍脉冲且无跨拍保持逻辑)
-∧ (下一拍 RMW 进入 T1 写回 mip（mip.w_wen=1）)
-∧ (T1 写回值 mip.w_wdata=0x0（bit13=0）)
-∧ (RTL 中 mip.LCOFIP 的 wen 分支优先于 lcofiReq)
-∧ (mhpmevent11.OF 在溢出后置 1 并保持)
-∧ (mhpmevent11.OF=1 时同一计数器不再产生新的溢出请求)
-
-完整规则：
-(DefaultConfig) ∧ (NUM_CORES=1) ∧ (RTL commit=2e148b41d52307bb90d0e7812462dacd90bc8b33) ∧ (difftest 参考模型为 NEMU) ∧ (privilege mode=M) ∧ (mcountinhibit=0) ∧ (mie=0) ∧ (mideleg=0x1444) ∧ (执行 0x80000132 的 csrw mip,zero) ∧ (执行 0x80000136 的 csrw mhpmevent11,a0) ∧ (a0=4（EVENT0=decoder_utilization）) ∧ (执行 0x8000013a 的 csrw mhpmcounter11,a1) ∧ (执行 csrc mip,a2 前 mhpmevent11.OF=0) ∧ (执行 csrc mip,a2 前 mip=0x0（LCOFIP=0）) ∧ (执行 0x8000013e 的 csrc mip,a2) ∧ (a2=2（仅含 SSIP 掩码）) ∧ (csrc mip,a2 在 T0 采样 mip=0x0 并锁存 wdata=0x0) ∧ (mhpmcounter11 在 csrc mip,a2 的 CSR RMW 窗口内发生 64 位无符号回绕) ∧ (回绕拍 mhpmcounter11.counterAdd 的 bit 64=1（toMhpmeventOF=1）) ∧ (回绕拍 mip.lcofiReq=1) ∧ (mip.lcofiReq=1 与 csrc mip,a2 的 CSR 执行同拍) ∧ (mip.lcofiReq 为单拍脉冲且无跨拍保持逻辑) ∧ (下一拍 RMW 进入 T1 写回 mip（mip.w_wen=1）) ∧ (T1 写回值 mip.w_wdata=0x0（bit13=0）) ∧ (RTL 中 mip.LCOFIP 的 wen 分支优先于 lcofiReq) ∧ (mhpmevent11.OF 在溢出后置 1 并保持) ∧ (mhpmevent11.OF=1 时同一计数器不再产生新的溢出请求) ⇒ 该溢出请求不被丢弃，mhpmevent11.OF=1 后 mip.LCOFIP 最终置 1（mip=0x2000，scountovf[11]=1），difftest 与 NEMU 参考模型一致
-
 ## 结论摘要
 
 - 判定：`reproduced`；`reproduced=true`；`program_reproduced=true`；`is_rtl_bug=true`；`deliver=true`

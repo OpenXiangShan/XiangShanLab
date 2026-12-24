@@ -11,33 +11,6 @@ RTL 提交 `f3cc750109cc2a0ff6c12a920221f1a5a324bc75` · EMU `matched` · `artif
 候选程序 1 个 · 实际运行 1 次
 - `seeds_894_.elf` 反汇编：`case/programs/disasm/seeds_894_.disasm`
 
-## 触发条件合取式
-
-(RTL 提交 f3cc750109cc2a0ff6c12a920221f1a5a324bc75)
-∧ (处理器配置为 MinimalConfig)
-∧ (StoreQueueSize=20)
-∧ (VSMergeBufferSize=8)
-∧ (RV64，XLEN=64)
-∧ (执行于 M 模式且 satp=0，禁用地址翻译)
-∧ (向量扩展已启用，misa.V=1 且 mstatus.VS≠Off)
-∧ (VLEN=128)
-∧ (SEW=8，LMUL=2)
-∧ (VLMAX=32)
-∧ (物理地址 0x19 至 0x31 区间不允许存储访问)
-∧ (平台契约：store access fault 上报 faulting 虚拟地址而非固定写零)
-∧ (执行 vsse16.v v20,(s3),t4)
-∧ (vl=25)
-∧ (X(s3)=0x19)
-∧ (X(t4)=1)
-∧ (指令未使用掩码，vm=1)
-∧ (执行前 PC=0x800023dc)
-∧ (执行前 vstart=0)
-∧ (执行前 medeleg=0，store access fault 在 M 模式处理)
-∧ (执行前中断关闭，mstatus.MIE=0 且 mie=0)
-
-完整规则：
-(RTL 提交 f3cc750109cc2a0ff6c12a920221f1a5a324bc75) ∧ (处理器配置为 MinimalConfig) ∧ (StoreQueueSize=20) ∧ (VSMergeBufferSize=8) ∧ (RV64，XLEN=64) ∧ (执行于 M 模式且 satp=0，禁用地址翻译) ∧ (向量扩展已启用，misa.V=1 且 mstatus.VS≠Off) ∧ (VLEN=128) ∧ (SEW=8，LMUL=2) ∧ (VLMAX=32) ∧ (物理地址 0x19 至 0x31 区间不允许存储访问) ∧ (平台契约：store access fault 上报 faulting 虚拟地址而非固定写零) ∧ (执行 vsse16.v v20,(s3),t4) ∧ (vl=25) ∧ (X(s3)=0x19) ∧ (X(t4)=1) ∧ (指令未使用掩码，vm=1) ∧ (执行前 PC=0x800023dc) ∧ (执行前 vstart=0) ∧ (执行前 medeleg=0，store access fault 在 M 模式处理) ∧ (执行前中断关闭，mstatus.MIE=0 且 mie=0) ⇒ 允许的架构结果：在 M 模式触发同步异常，mcause=7（store access fault），mepc=0x800023dc，vstart=0（精确向量 trap 锚定首个出错元素），mtval=0x19（首个出错元素 element 0 的地址）
-
 ## 运行结果
 
 - `seeds_894_.elf`（elf，source/testcase.zip:seeds_894_.elf）× nemu → `diff_mismatch`（退出码 1，4.63 s，instrCnt=2047，cycleCnt=18342）

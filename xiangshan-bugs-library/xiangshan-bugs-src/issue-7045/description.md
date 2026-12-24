@@ -1,3 +1,0 @@
-With pointer masking enabled, an AMO can miss an address breakpoint when its first DTLB lookup hits. AtomicsUnit compares the tagged `rs1` against `tdata2` while waiting for the DTLB and registers the result in `backendTriggerCanFireVec`. If the trigger is set on the effective address, that comparison can miss even though the AMO accesses the watched address.
-
-Use `dtlb.resp.bits.triggerVa` for both load and store trigger comparisons. Compute `backendTriggerCanFireVec` combinationally so the state machine sees the result for the current DTLB response when it decides whether to raise a breakpoint.

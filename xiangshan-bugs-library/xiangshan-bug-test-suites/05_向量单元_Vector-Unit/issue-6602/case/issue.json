@@ -101,23 +101,5 @@
     "outcome": "good_trap",
     "matches_expected": true,
     "note": "exit B (0x80000054) 是程序自身的 VS=Dirty 分支；exit A (0x80000050) 才是 VS 保持 Clean 分支。"
-  },
-  "trigger_conditions": [
-    "MinimalConfig",
-    "NUM_CORES=1",
-    "RTL commit=f86f50b834c26597426b5ede7c25afaff84d11ce",
-    "difftest 参考模型为 NEMU",
-    "privilege mode=M",
-    "执行 0x80000020 的 vsetivli zero,0,e64,m1,tu,ma",
-    "vl=0",
-    "vstart=0",
-    "执行 0x80000034 的 csrw sstatus,t0 将 sstatus.VS 写为 Clean(10) 且 SD=0",
-    "执行前 mstatus=0x0000000a00000400",
-    "执行前 sstatus=0x0000000200000400",
-    "执行 0x80000038 的 vle64.v v0,(t1)",
-    "基址 t1=0x80001000",
-    "vle64.v 为 unit-stride vector load，不写任何向量寄存器元素与向量 CSR",
-    "RTL Rename.scala 未对 vector load 豁免 dirtyVs（isVStore=false 且不在只读指令豁免列表）",
-    "Rob 提交阶段汇总 info.dirtyVs 生成 dirty_vs 并送 CSR 更新 mstatus.VS"
-  ]
+  }
 }

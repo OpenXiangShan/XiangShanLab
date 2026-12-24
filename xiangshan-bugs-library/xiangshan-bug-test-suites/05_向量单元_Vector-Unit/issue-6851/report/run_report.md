@@ -10,21 +10,6 @@ RTL 提交 `e7bab53e66dfb3c4a1d11cf9519b0396f8576cae` · Config `KunminghuV2Conf
 候选程序 1 个 · 实际运行 1 次
 - `vtrig.bin` 反汇编：`case/programs/disasm/vtrig.disasm`
 
-## 触发条件合取式
-
-(KunminghuV2Config)
-∧ (commit=e7bab53e66dfb3c4a1d11cf9519b0396f8576cae（dirty: 0）)
-∧ (单核运行（Core 0）)
-∧ (M 模式且 mstatus.MIE=1)
-∧ (trigger 0 配置为 mcontrol6（type=6，m=1，match=0，size=0，select=0，action=0）)
-∧ (tdata2=buf+OFF 指向向量访问中的非首元素)
-∧ (执行向量 load 或 store（含带 mask v0.t 的 vle8.v）)
-∧ (命中元素地址不等于所在 16-byte flow 的首个 active byte 地址)
-∧ (RTL 异常地址路径使用 flow 首个 active byte 地址而非命中元素地址)
-
-完整规则：
-(KunminghuV2Config) ∧ (commit=e7bab53e66dfb3c4a1d11cf9519b0396f8576cae（dirty: 0）) ∧ (单核运行（Core 0）) ∧ (M 模式且 mstatus.MIE=1) ∧ (trigger 0 配置为 mcontrol6（type=6，m=1，match=0，size=0，select=0，action=0）) ∧ (tdata2=buf+OFF 指向向量访问中的非首元素) ∧ (执行向量 load 或 store（含带 mask v0.t 的 vle8.v）) ∧ (命中元素地址不等于所在 16-byte flow 的首个 active byte 地址) ∧ (RTL 异常地址路径使用 flow 首个 active byte 地址而非命中元素地址) ⇒ 触发 breakpoint 异常，mcause=0x3、vstart=命中元素索引、mtval=命中元素虚拟地址（tdata2=buf+OFF）
-
 ## 运行结果
 
 - `vtrig.bin`（raw，`case/attachments/xiangshan-vector-trigger-tval.tar.gz:xiangshan-vector-trigger-tval/vtrig.elf`）× selfcheck → `bad_trap`（退出码 1，303.0 s，instrCnt=9823，cycleCnt=71770）
