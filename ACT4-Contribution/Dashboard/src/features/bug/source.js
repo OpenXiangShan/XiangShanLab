@@ -1,5 +1,28 @@
 export const BUG_TASK_LABEL = 'bug-task'
 
+export const BUG_TASK_STAGES = [
+  {key: 'available', label: '待认领'},
+  {key: 'pending', label: '待确认'},
+  {key: 'active', label: '进行中'},
+  {key: 'review', label: '待验收'},
+  {key: 'ready', label: '待合并'},
+  {key: 'completed', label: '已完成'},
+]
+
+export function bugStageOf(status) {
+  if (status === 'changes') return 'active'
+  return BUG_TASK_STAGES.some(stage => stage.key === status) ? status : null
+}
+
+export function bugStageCounts(tasks) {
+  const counts = Object.fromEntries(BUG_TASK_STAGES.map(stage => [stage.key, 0]))
+  for (const task of tasks || []) {
+    const key = bugStageOf(task?.status)
+    if (key) counts[key]++
+  }
+  return counts
+}
+
 const bugType = /^type\s*:\s*bug(?:$|\/|\s)/i
 const invalidBug = /^type\s*:\s*bug\s*\/\s*invalid$/i
 

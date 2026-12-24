@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { buildBugSrcCatalog, isBugType, normalizeBugSrcIssue, summarizeBugSrc } from './bug-src.mjs'
-import { linkBugTasks } from '../src/features/bug/source.js'
+import { bugStageCounts, linkBugTasks } from '../src/features/bug/source.js'
 
 async function put(root, relative, content) {
   const path = join(root, relative)
@@ -217,5 +217,16 @@ test('normalizes upstream links and infers missing metadata fields', () => {
     open: 0,
     closed: 0,
     categories: {},
+  })
+})
+
+test('counts all six bug task stages and groups changes under active', () => {
+  const tasks = [
+    {status: 'available'}, {status: 'available'}, {status: 'pending'},
+    {status: 'active'}, {status: 'changes'}, {status: 'review'},
+    {status: 'ready'}, {status: 'completed'}, {status: 'invalid'}, {},
+  ]
+  assert.deepEqual(bugStageCounts(tasks), {
+    available: 2, pending: 1, active: 2, review: 1, ready: 1, completed: 1,
   })
 })

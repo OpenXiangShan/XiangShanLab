@@ -2,7 +2,7 @@
 import {computed,ref} from 'vue'
 import {Search,ChevronRight,X,ExternalLink,ClipboardList,Download,Database} from 'lucide-vue-next'
 import MarkdownView from './MarkdownView.vue'
-import { BUG_TASK_LABEL, linkBugTasks } from './source.js'
+import { BUG_TASK_LABEL, BUG_TASK_STAGES, bugStageCounts, linkBugTasks } from './source.js'
 
 const props=defineProps({state:{type:Object,required:true}})
 const board = computed(() => linkBugTasks(props.state.bugSrc || [], props.state.bugTasks || []))
@@ -70,10 +70,8 @@ const taskRows = computed(() => {
 const stats=computed(()=>({
   sources:sources.value.length,
   tasks:tasks.value.length,
-  available:tasks.value.filter(task=>task.status==='available').length,
-  active:tasks.value.filter(task=>task.owners.length&&task.status!=='completed').length,
-  completed:tasks.value.filter(task=>task.status==='completed').length,
 }))
+const stageCounts=computed(()=>bugStageCounts(tasks.value))
 
 function date(value){
   if(!value)return '—'
@@ -132,9 +130,9 @@ function exportSourceCsv(){
     <article><b>{{stats.sources}}</b><span>上游源库</span></article>
     <article><b>{{sourceStats.published}}</b><span>已关联任务的 Issue</span></article>
     <article><b>{{stats.tasks}}</b><span>XiangShanLab 任务</span></article>
-    <article><b>{{stats.available}}</b><span>待认领</span></article>
-    <article><b>{{stats.active}}</b><span>已认领进行中</span></article>
-    <article><b>{{stats.completed}}</b><span>已完成</span></article>
+    <article v-for="stage in BUG_TASK_STAGES" :key="stage.key" :title="stage.key==='active' ? '进行中（含待补充）' : stage.label">
+      <b>{{stageCounts[stage.key]}}</b><span>{{stage.label}}</span>
+    </article>
   </section>
   <nav class="view-tabs" aria-label="Bug 看板视图"><button :class="{active:view==='sources'}" @click="switchView('sources')"><Database/>上游源库 <span>{{stats.sources}}</span></button><button :class="{active:view==='tasks'}" @click="switchView('tasks')"><ClipboardList/>任务进度 <span>{{stats.tasks}}</span></button></nav>
 
