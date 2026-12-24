@@ -1,6 +1,6 @@
 # ACT4 任务看板
 
-这是 ACT4 任务平台，左侧按任务类型导航，当前包含 **PR Review** 和 **Bug 分析** 两类任务。PR Review 内部呈现 ACT4 上游 PR、团队人工维护的拆分规划，以及 XiangShanLab 中实际发布的任务；Bug 分析内部呈现已交付的 XiangShan Bug 复现记录（Bug 库）和 XiangShanLab 中的 `[ACT4 XiangShanBug]` 任务进度。GitHub Actions 每 30 分钟通过 `gh api` 更新上游 PR 和任务 Issue，同时读取仓库内的 Bug 测试套件，然后构建 Vue 页面并发布到 GitHub Pages。
+这是 ACT4 任务平台，左侧按任务类型导航，当前包含 **PR Review** 和 **Bug 分析** 两类任务。PR Review 内部呈现 ACT4 上游 PR、团队人工维护的拆分规划，以及 XiangShanLab 中实际发布的任务。Bug 分析内部呈现 XiangShan 上游 Bug 源库统计和 XiangShanLab 中的 Bug 分析任务进度。GitHub Actions 每 30 分钟通过 `gh api` 更新上游 PR 和任务 Issue，同时从 XiangShanLab 远端 `master` 分支获取 Bug 源库元数据，然后构建 Vue 页面并发布到 GitHub Pages。
 
 ## 维护文档
 
@@ -37,9 +37,13 @@
 
 ## Bug 分析数据
 
-Bug 库在构建时直接读取仓库中的 `xiangshan-bugs-library/xiangshan-bug-test-suites/<分类>/issue-<N>/`，不依赖外部服务。每个条目以 `run/result.json` 为准，要求 `verdict` 为 `reproduced`、`reproduced` / `is_rtl_bug` / `deliver` 为 `true`，且 `issue_id` 与目录名一致；随后汇总 `manifest.json`、`case/issue.json`、`report/` 下的报告和 `validation/reproduce.json`。
+生成快照或实时同步时，看板通过 Git 从 [XiangShanLab 的 master 分支](https://github.com/OpenXiangShan/XiangShanLab/tree/master/xiangshan-bugs-library/xiangshan-bugs-src) 获取同一次提交的 `issue-<N>/metadata.json`。上游源库页显示来源链接和提交号。本地工作区的修改不会进入统计。
 
-Bug 任务读取 `OpenXiangShan/XiangShanLab` 中带 `act4/bug-task` 标签、标题以 `[ACT4 XiangShanBug] ` 开头的 Issue，沿用 `act4/available`、`act4/pending`、`act4/active`、`act4/review`、`act4/changes`、`act4/ready`、`act4/completed`、`act4/invalid` 状态标签。任务单中的“香山 Issue”字段用于和 Bug 库按 Issue 编号关联；字段约定见 [Bug 参与指南](../XiangShanLab-user-guide/Bug-user-guide/README.md)。
+看板只收录带有 `type: bug` 或其子标签的 Issue。所有 PR 和带有 `type: bug/invalid` 的记录都会被排除，包括同时带有其他 Bug 标签的记录。无法解析或编号与目录不一致的目录会被跳过，并在快照日志中提示。
+
+在「上游源库」按发布情况筛选，点击一行可查看该 Issue 对应的 XiangShanLab 任务和负责人。在「任务进度」按任务号、香山 Issue 号或负责人搜索，可查看任务背景、交付清单和上游记录。一张任务关联多个 Issue 时，任务总数只计一次。
+
+发布 Bug 分析任务时，给 `OpenXiangShan/XiangShanLab` Issue 添加 `bug-task` 标签，在「香山 Issue」字段填写上游编号或链接。看板只跟踪带该标签的任务，标题格式不限。进度优先采用 `act4/*` 流程标签。缺少流程标签时，以完成为由关闭的任务显示为已完成，开放且有负责人的任务显示为进行中，其余开放任务显示为待认领。交付要求见 [Bug 参与指南](../../XiangShanLab-user-guide/Bug-user-guide/README.md)。
 
 ## 本地检查
 

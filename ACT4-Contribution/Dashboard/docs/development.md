@@ -2,14 +2,14 @@
 
 ## 环境与启动
 
-需要 Node.js 22.12 或更高版本、GitHub CLI，以及已完成认证的 `gh`。在本目录运行：
+需要 Node.js 22.12 或更高版本、支持稀疏检出的 Git 和已完成认证的 GitHub CLI。在本目录运行以下命令。
 
 ```bash
 npm ci
 npm run dev
 ```
 
-开发模式由 Node 服务监听 `0.0.0.0:4173`，Vite 提供前端资源。`npm start` 构建后以同一地址运行本地服务。GitHub 请求统一由 `server/github.mjs` 调用 `gh api`；本机未设置 `HTTPS_PROXY` 时会读取 Git 的 GitHub 代理配置。
+开发模式由 Node 服务监听 `0.0.0.0:4173`，Vite 提供前端资源。`npm start` 构建后以同一地址运行本地服务。`server/github.mjs` 通过 `gh api` 读取 PR 和任务，本机未设置 `HTTPS_PROXY` 时会读取 Git 的 GitHub 代理配置。`server/bug-src.mjs` 通过 Git HTTPS 读取 XiangShanLab 远端 `master` 分支的 Bug 源库。
 
 修改页面或新增任务类型前，先阅读[前端开发规范](frontend-guidelines.md)。新增界面必须沿用其中的页面结构、语义色、组件表现和响应式断点。
 
@@ -34,7 +34,7 @@ npm run snapshot
 npm run build:pages
 ```
 
-测试覆盖规划校验、Bug 套件解析、Bug 任务字段解析和 Markdown 渲染解析。静态构建验证 Pages 模式能使用生成的快照。修改界面后还应检查桌面与窄屏布局、筛选、详情弹窗，以及 PR Review 的三种内部视图和 Bug 分析的 Bug 库 / 任务进度视图。
+测试覆盖规划校验、上游 Bug 源库解析、Bug 任务字段解析和 Markdown 渲染解析。静态构建验证 Pages 模式能使用生成的快照。修改界面后还应检查桌面与窄屏布局、筛选、详情弹窗，以及 PR Review 的三种内部视图和 Bug 分析的上游源库 / 任务进度视图。
 
 ## 部署与故障排查
 

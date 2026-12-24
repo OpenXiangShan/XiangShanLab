@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
+import { BUG_TASK_LABEL } from '../src/features/bug/source.js'
 const run = promisify(execFile)
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 const ghEnv = { ...process.env, GH_PROMPT_DISABLED:'1', GH_NO_UPDATE_NOTIFIER:'1', GH_HOST:'github.com' }
@@ -35,11 +36,20 @@ function fieldAny(body,keys) {
   }
   return ''
 }
-function issueRef(value) {
-  const match=value.match(/https:\/\/github\.com\/OpenXiangShan\/XiangShan\/issues\/(\d+)/i)
-  const n=Number(match?.[1] || value.match(/^#?(\d+)$/)?.[1])
-  if (!n) return {bugIssue:null,bugUrl:''}
-  return {bugIssue:n,bugUrl:`https://github.com/OpenXiangShan/XiangShan/issues/${n}`}
+function upstreamIssueIds(value) {
+  const links = value.matchAll(/https:\/\/github\.com\/OpenXiangShan\/XiangShan\/issues\/(\d+)\b/gi)
+  return Array.from(links, match => Number(match[1]))
+}
+
+function bugIssueIds(upstream, title, goal) {
+  if (upstream && upstream !== '_No response_') {
+    if (/^#?\d+(?:[\s,，、/]+#?\d+)*$/.test(upstream)) {
+      return upstream.match(/\d+/g).map(Number)
+    }
+    return upstreamIssueIds(upstream)
+  }
+  const subject = title.match(/(?:香山\s*Issue|XiangShan(?:\s*Issue)?)\s*#(\d+)\b/i)
+  return subject ? [Number(subject[1])] : upstreamIssueIds(goal)
 }
 export function issueRecord(issue) {
   if (issue.pull_request || !issue.title.startsWith('[ACT4 Review] ') || issue.state_reason==='not_planned') return null
@@ -54,20 +64,41 @@ export function issueRecord(issue) {
     points:field(body,'质押积分'),difficulty:field(body,'任务难度'),goal:field(body,'任务背景与目标').replaceAll('`',''),
     owners:issue.assignees.map(a=>a.login),updated:issue.updated_at}
 }
-const BUG_TASK_PREFIX='[ACT4 XiangShanBug] '
 export function bugTaskRecord(issue) {
-  if (issue.pull_request || !issue.title.startsWith(BUG_TASK_PREFIX) || issue.state_reason==='not_planned') return null
-  const body=(issue.body || '').replaceAll('\r','')
-  const labels=(issue.labels || []).map(l=>l.name)
-  const status=labels.find(l=>/^act4\/(available|pending|active|review|changes|ready|completed|invalid)$/.test(l))?.split('/')[1]
-  if (issue.state==='closed' && status!=='completed') return null
-  const ref=issueRef(fieldAny(body,['香山 Issue','香山 Issue 链接','上游 Issue']))
-  return {id:issue.number,status:status||'unknown',title:issue.title.slice(BUG_TASK_PREFIX.length).trim(),
-    bugIssue:ref.bugIssue,bugUrl:ref.bugUrl,
-    baseline:fieldAny(body,['复现基线','复现版本']),config:fieldAny(body,['复现配置','配置']),
-    deliverables:fieldAny(body,['交付清单','交付物']),goal:fieldAny(body,['任务背景与目标','任务背景']),
-    notes:fieldAny(body,['补充信息','补充说明']),points:fieldAny(body,['质押积分','积分']),
-    difficulty:fieldAny(body,['任务难度','难度']),owners:(issue.assignees || []).map(a=>a.login),updated:issue.updated_at}
+  if (issue.pull_request || ['not_planned', 'duplicate'].includes(issue.state_reason)) return null
+  const labels = (issue.labels || []).map(label => label.name.toLowerCase())
+  if (!labels.includes(BUG_TASK_LABEL) || labels.includes('type: bug/invalid')) return null
+
+  const title = issue.title.replace(/^\[(ACT4 XiangShanBug|TASK)\]\s*/, '').trim()
+  const body = (issue.body || '').replaceAll('\r', '')
+  const owners = (issue.assignees || []).map(owner => owner.login)
+  const goal = fieldAny(body, ['任务背景与目标', '任务背景']) || body.split(/^### /m, 1)[0].trim()
+  const upstream = fieldAny(body, ['香山 Issue', '香山 Issue 链接', '上游 Issue'])
+  const ids = bugIssueIds(upstream, title, goal)
+  const bugIssues = [...new Set(ids)].filter(id => Number.isSafeInteger(id) && id > 0)
+
+  let status = labels.find(label => /^act4\/(available|pending|active|review|changes|ready|completed|invalid)$/.test(label))?.split('/')[1]
+  if (!status) {
+    status = owners.length ? 'active' : 'available'
+    if (issue.state_reason === 'completed') status = 'completed'
+  }
+  if (issue.state === 'closed' && status !== 'completed') return null
+
+  const bugIssue = bugIssues[0] || null
+  const notes = fieldAny(body, ['补充信息', '补充说明'])
+  const estimatedHours = field(body, '预估工时')
+  return {
+    id: issue.number, title, status, owners, updated: issue.updated_at,
+    bugIssue, bugUrl: bugIssue ? `https://github.com/OpenXiangShan/XiangShan/issues/${bugIssue}` : '',
+    ...(bugIssues.length > 1 && {bugIssues}),
+    ...(estimatedHours && {estimatedHours}),
+    baseline: fieldAny(body, ['复现基线', '复现版本']),
+    config: fieldAny(body, ['复现配置', '配置']),
+    deliverables: fieldAny(body, ['交付清单', '交付物']),
+    goal, notes: notes === '_No response_' ? '' : notes,
+    points: fieldAny(body, ['质押积分', '积分']),
+    difficulty: fieldAny(body, ['任务难度', '难度']),
+  }
 }
 export function prRecord(p) {
   const status=p.labels.find(l=>l.name.startsWith('status: '))?.name.slice(8)
@@ -84,8 +115,8 @@ export async function issues() {
   return unique(data.map(issueRecord).filter(Boolean),'id')
 }
 export async function bugTasks() {
-  const data=await github('OpenXiangShan/XiangShanLab/issues?state=all&labels=act4%2Fbug-task&per_page=100&sort=created')
-  return unique(data.map(bugTaskRecord).filter(Boolean),'id')
+  const data = await github(`OpenXiangShan/XiangShanLab/issues?state=all&labels=${BUG_TASK_LABEL}&per_page=100&sort=created`)
+  return unique(data.map(bugTaskRecord).filter(Boolean), 'id')
 }
 export async function pulls(tracked=[]) {
   const repo='riscv/riscv-arch-test/pulls'
