@@ -28,6 +28,19 @@ async function github(path, paged=true) {
 function field(body,key) {
   return body.split(/^### /m).find(x=>x.startsWith(key+'\n'))?.slice(key.length).trim() || ''
 }
+function fieldAny(body,keys) {
+  for (const key of keys) {
+    const value=field(body,key)
+    if (value) return value
+  }
+  return ''
+}
+function issueRef(value) {
+  const match=value.match(/https:\/\/github\.com\/OpenXiangShan\/XiangShan\/issues\/(\d+)/i)
+  const n=Number(match?.[1] || value.match(/^#?(\d+)$/)?.[1])
+  if (!n) return {bugIssue:null,bugUrl:''}
+  return {bugIssue:n,bugUrl:`https://github.com/OpenXiangShan/XiangShan/issues/${n}`}
+}
 export function issueRecord(issue) {
   if (issue.pull_request || !issue.title.startsWith('[ACT4 Review] ') || issue.state_reason==='not_planned') return null
   const body=(issue.body || '').replaceAll('\r','')
@@ -40,6 +53,21 @@ export function issueRecord(issue) {
     sha:field(body,'评审版本'),scope:field(body,'范围类型'),sub:/^\d+$/.test(sub)?Number(sub):null,
     points:field(body,'质押积分'),difficulty:field(body,'任务难度'),goal:field(body,'任务背景与目标').replaceAll('`',''),
     owners:issue.assignees.map(a=>a.login),updated:issue.updated_at}
+}
+const BUG_TASK_PREFIX='[ACT4 XiangShanBug] '
+export function bugTaskRecord(issue) {
+  if (issue.pull_request || !issue.title.startsWith(BUG_TASK_PREFIX) || issue.state_reason==='not_planned') return null
+  const body=(issue.body || '').replaceAll('\r','')
+  const labels=(issue.labels || []).map(l=>l.name)
+  const status=labels.find(l=>/^act4\/(available|pending|active|review|changes|ready|completed|invalid)$/.test(l))?.split('/')[1]
+  if (issue.state==='closed' && status!=='completed') return null
+  const ref=issueRef(fieldAny(body,['香山 Issue','香山 Issue 链接','上游 Issue']))
+  return {id:issue.number,status:status||'unknown',title:issue.title.slice(BUG_TASK_PREFIX.length).trim(),
+    bugIssue:ref.bugIssue,bugUrl:ref.bugUrl,
+    baseline:fieldAny(body,['复现基线','复现版本']),config:fieldAny(body,['复现配置','配置']),
+    deliverables:fieldAny(body,['交付清单','交付物']),goal:fieldAny(body,['任务背景与目标','任务背景']),
+    notes:fieldAny(body,['补充信息','补充说明']),points:fieldAny(body,['质押积分','积分']),
+    difficulty:fieldAny(body,['任务难度','难度']),owners:(issue.assignees || []).map(a=>a.login),updated:issue.updated_at}
 }
 export function prRecord(p) {
   const status=p.labels.find(l=>l.name.startsWith('status: '))?.name.slice(8)
@@ -54,6 +82,10 @@ function unique(rows, key) {
 export async function issues() {
   const data=await github('OpenXiangShan/XiangShanLab/issues?state=all&labels=act4%2Freview-task&per_page=100&sort=created')
   return unique(data.map(issueRecord).filter(Boolean),'id')
+}
+export async function bugTasks() {
+  const data=await github('OpenXiangShan/XiangShanLab/issues?state=all&labels=act4%2Fbug-task&per_page=100&sort=created')
+  return unique(data.map(bugTaskRecord).filter(Boolean),'id')
 }
 export async function pulls(tracked=[]) {
   const repo='riscv/riscv-arch-test/pulls'

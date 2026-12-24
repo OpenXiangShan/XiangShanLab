@@ -3,7 +3,8 @@ import {readFile, stat} from 'node:fs/promises'
 import {extname, join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {buildPlanning} from './plans.mjs'
-import {issues, pulls} from './github.mjs'
+import {buildBugCatalog} from './bugs.mjs'
+import {bugTasks as fetchBugTasks, issues, pulls} from './github.mjs'
 
 const root=resolve(fileURLToPath(new URL('../dist',import.meta.url)))
 const dev=process.argv.includes('--dev')
@@ -14,10 +15,10 @@ async function live(force=false) {
   if(!force&&cache.data&&Date.now()-cache.at<18_000)return cache.data
   if(cache.inflight)return cache.inflight
   cache.inflight=(async()=>{
-    const [{plans,splits},lab]=await Promise.all([buildPlanning(),issues()])
+    const [{plans,splits},lab,bugTaskList,{issues:bugs,details:bugDetails}]=await Promise.all([buildPlanning(),issues(),fetchBugTasks(),buildBugCatalog()])
     const up=await pulls([...lab,...Object.values(plans),...Object.keys(splits).map(Number)])
     const now=new Date().toISOString()
-    cache.data={plans,splits,lab,up,time:{lab:now,up:now}}
+    cache.data={plans,splits,lab,up,bugs,bugDetails,bugTasks:bugTaskList,time:{lab:now,up:now,bugs:now}}
     cache.at=Date.now()
     return cache.data
   })().finally(()=>{cache.inflight=null})

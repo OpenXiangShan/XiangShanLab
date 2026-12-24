@@ -1,6 +1,6 @@
-# ACT4 Review 任务看板
+# ACT4 任务看板
 
-这是 ACT4 任务平台中的 PR Review 模块。平台左侧按任务类型导航；当前只提供 PR Review，模块内部再分开呈现 ACT4 上游 PR、团队人工维护的拆分规划，以及 XiangShanLab 中实际发布的任务。GitHub Actions 每 30 分钟通过 `gh api` 更新上游 PR 和任务 Issue，然后构建 Vue 页面并发布到 GitHub Pages。
+这是 ACT4 任务平台，左侧按任务类型导航，当前包含 **PR Review** 和 **Bug 分析** 两类任务。PR Review 内部呈现 ACT4 上游 PR、团队人工维护的拆分规划，以及 XiangShanLab 中实际发布的任务；Bug 分析内部呈现已交付的 XiangShan Bug 复现记录（Bug 库）和 XiangShanLab 中的 `[ACT4 XiangShanBug]` 任务进度。GitHub Actions 每 30 分钟通过 `gh api` 更新上游 PR 和任务 Issue，同时读取仓库内的 Bug 测试套件，然后构建 Vue 页面并发布到 GitHub Pages。
 
 ## 维护文档
 
@@ -34,6 +34,12 @@
 需要拆分时将 `mode` 改为 `split`，至少提供两个任务，`subtask` 从 `0` 连续编号。编号一经发布不得复用。计划绑定 `reviewedSha`；已拆分 PR 的上游提交变化后，页面会标记“版本已变化”。
 
 计划项通过“上游 PR + 子任务编号”关联 XiangShanLab Issue。整单任务的子任务编号为 `null`。
+
+## Bug 分析数据
+
+Bug 库在构建时直接读取仓库中的 `xiangshan-bugs-library/xiangshan-bug-test-suites/<分类>/issue-<N>/`，不依赖外部服务。每个条目以 `run/result.json` 为准，要求 `verdict` 为 `reproduced`、`reproduced` / `is_rtl_bug` / `deliver` 为 `true`，且 `issue_id` 与目录名一致；随后汇总 `manifest.json`、`case/issue.json`、`report/` 下的报告和 `validation/reproduce.json`。
+
+Bug 任务读取 `OpenXiangShan/XiangShanLab` 中带 `act4/bug-task` 标签、标题以 `[ACT4 XiangShanBug] ` 开头的 Issue，沿用 `act4/available`、`act4/pending`、`act4/active`、`act4/review`、`act4/changes`、`act4/ready`、`act4/completed`、`act4/invalid` 状态标签。任务单中的“香山 Issue”字段用于和 Bug 库按 Issue 编号关联；字段约定见 [Bug 参与指南](../XiangShanLab-user-guide/Bug-user-guide/README.md)。
 
 ## 本地检查
 
