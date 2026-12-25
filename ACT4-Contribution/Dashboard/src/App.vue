@@ -1,13 +1,14 @@
 <script setup>
 import {computed,onBeforeUnmount,onMounted,ref,watch} from 'vue'
-import {CircleAlert,GitPullRequest,Bug} from 'lucide-vue-next'
+import {CircleAlert,GitPullRequest,Bug,ListTodo} from 'lucide-vue-next'
 import fallback from './snapshot.json'
 import ReviewBoard from './features/review/ReviewBoard.vue'
 import BugBoard from './features/bug/BugBoard.vue'
+import TodoBoard from './features/todo/TodoBoard.vue'
 import { BUG_TASK_LABEL } from './features/bug/source.js'
 
 const staticMode=import.meta.env.VITE_STATIC_DATA==='true'
-function hashTask(){return /^#bugtask-/.test(location.hash)?'bug':'review'}
+function hashTask(){return /^#bugtask-/.test(location.hash)?'bug':/^#todo-/.test(location.hash)?'todo':'review'}
 const state=ref(fallback),task=ref(hashTask())
 const loading=ref(false),online=ref(true),error=ref('')
 const hasBugApi = ref(!staticMode)
@@ -15,7 +16,7 @@ const liveBugs = computed(() => task.value === 'bug' && hasBugApi.value)
 const bugData = ref(null)
 const bugState = computed(() => bugData.value || state.value)
 const staleBugTasks = ref(false)
-const updated = computed(() => task.value === 'bug' ? (bugState.value.time?.bugTasks || bugState.value.time?.bugs) : state.value.time?.lab)
+const updated = computed(() => task.value === 'bug' ? (bugState.value.time?.bugTasks || bugState.value.time?.bugs) : task.value === 'todo' ? state.value.time?.todos : state.value.time?.lab)
 const syncLabel = computed(() => {
   if (!online.value) return '离线快照'
   return '仓库任务每 30 秒检查 · 外部数据每 30 分钟更新'
@@ -23,6 +24,7 @@ const syncLabel = computed(() => {
 let timer, request
 const reviewStats=computed(()=>({issues:(state.value.lab||[]).length}))
 const bugStats=computed(()=>({tasks:(bugState.value.bugTasks||[]).length}))
+const todoStats=computed(()=>({items:(state.value.todos?.community||[]).length}))
 function date(value){return new Intl.DateTimeFormat('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date(value))}
 function switchTask(next){
   task.value=next
@@ -84,18 +86,19 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <header><div><span class="eyebrow">XiangShanLab · ACT4</span><h1>ACT4 任务平台</h1><p>PR 评审与 Bug 分析任务的规划与执行状态</p></div>
+  <header><div><span class="eyebrow">XiangShanLab · ACT4</span><h1>ACT4 任务平台</h1><p>PR 评审、Bug 分析与 TODO 的规划和执行状态</p></div>
     <div class="sync">
       <span :class="['dot',online?'ok':'bad']"></span>{{syncLabel}}<template v-if="updated"> · {{date(updated)}}</template>
     </div>
   </header>
   <div class="app-shell">
-    <nav class="task-nav" aria-label="ACT4 任务类型"><span>任务类型</span><button :class="{active:task==='review'}" @click="switchTask('review')"><GitPullRequest/><span><strong>PR Review</strong><small>上游评审任务</small></span><b>{{reviewStats.issues}}</b></button><button :class="{active:task==='bug'}" @click="switchTask('bug')"><Bug/><span><strong>Bug 分析</strong><small>复现与任务进度</small></span><b>{{bugStats.tasks}}</b></button></nav>
+    <nav class="task-nav" aria-label="ACT4 任务类型"><span>任务类型</span><button :class="{active:task==='review'}" @click="switchTask('review')"><GitPullRequest/><span><strong>PR Review</strong><small>上游评审任务</small></span><b>{{reviewStats.issues}}</b></button><button :class="{active:task==='bug'}" @click="switchTask('bug')"><Bug/><span><strong>Bug 分析</strong><small>复现与任务进度</small></span><b>{{bugStats.tasks}}</b></button><button :class="{active:task==='todo'}" @click="switchTask('todo')"><ListTodo/><span><strong>TODO</strong><small>社区与代码待办</small></span><b>{{todoStats.items}}</b></button></nav>
     <main>
       <div v-if="error" class="notice"><CircleAlert/>数据刷新失败：{{error}}。当前保留最近快照。</div>
       <div v-else-if="liveBugs && staleBugTasks" class="notice"><CircleAlert/>源库已更新，{{ BUG_TASK_LABEL }} 任务查询失败，任务进度沿用上次结果。</div>
       <ReviewBoard v-if="task==='review'" :state="state"/>
-      <BugBoard v-else :state="bugState"/>
+      <BugBoard v-else-if="task==='bug'" :state="bugState"/>
+      <TodoBoard v-else :state="state"/>
     </main>
   </div>
 </template>

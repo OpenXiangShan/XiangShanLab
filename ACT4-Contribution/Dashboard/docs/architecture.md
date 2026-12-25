@@ -2,7 +2,7 @@
 
 ## 目的
 
-Dashboard 用于集中展示 ACT4 各类贡献任务。左侧导航按任务类型扩展，当前实现 PR Review 与 Bug 分析。PR Review 将“上游发生了什么”“团队准备如何拆分”和“XiangshanLab 中任务进行到哪一步”分为三层，避免把外部状态与人工计划混在一起；Bug 分析把上游 Bug 源库统计和任务单进度并列展示，并按香山 Issue 编号关联。
+Dashboard 用于集中展示 ACT4 各类贡献任务。左侧导航按任务类型扩展，当前实现 PR Review、Bug 分析与 TODO。PR Review 将“上游发生了什么”“团队准备如何拆分”和“XiangShanLab 中任务进行到哪一步”分为三层；Bug 分析把上游 Bug 源库统计和任务单进度并列展示，并按香山 Issue 编号关联；TODO 保留社区与代码来源，不把可能重复的记录合并计数。
 
 ## 三层数据模型
 
@@ -18,7 +18,15 @@ Dashboard 用于集中展示 ACT4 各类贡献任务。左侧导航按任务类�
 4. **快照** `state.json` 中的 `bugTasks` 保存任务，`bugSrc` 保存筛选后的上游源库记录，`bugSrcStats` 保存统计、来源链接 `sourceUrl` 和提交号 `commit`。
 5. **分层同步**。`act4/review-task` 和 `bug-task` 都属于 XiangShanLab 自己的任务状态。对应任务工作流处理完 Issue 事件后，以 `scope=tasks` 触发看板工作流；该运行只更新 `lab` 和 `bugTasks`，保留已部署快照中的外部数据。页面每 30 秒重新读取状态。本地 Node 服务同样以 30 秒缓存读取这两类任务。ACT4 上游 PR 和其他外部数据使用 30 分钟缓存，并由定时工作流每 30 分钟生成完整快照。这样高频检查不会连带访问外部仓库。
 
-`server/snapshot.mjs` 汇总数据并生成 `public/state.json` 和 `src/snapshot.json`。前者供 Pages 构建使用，后者是 Git 管理的离线基线。生成文件 `public/state.json` 和 `dist/` 不提交。
+## TODO 数据模型
+
+1. `server/todos.mjs` 通过 `gh api` 读取上游 `act4` 提交、开放 Issue、#3040 正文与评论。社区工作项只收录表格状态字段明确含 `todo` 的行，以稳定 ID 去重。
+2. 开放 Issue 根据 `status: *` 标签和负责人归一化为“可开展、已认领、已有进展、等待条件、待分类”。只有 `ready-to-work` 且无人负责的记录属于“可开展”。
+3. 代码扫描先用 GitHub Code Search 获取含 `TODO`、`FIXME`、`TBD` 的候选路径，再从指定 revision 读取文件内容和行号。扫描排除生成测试、文档、依赖及构建产物；每条记录链接到固定提交。
+4. `data/todos.json` 是归一化的 Git 基线。完整快照在线重建 `todos`；GitHub 查询失败时使用基线并将 `meta.live` 标为 `false`。`snapshot:tasks` 只替换本仓库任务，保留 TODO 数据及其时间戳。
+5. 三种来源可能描述同一缺口，因此分别统计。#3040 的维护者政策随快照保存，界面将其工作项表述为验证和协调对象。
+
+`server/snapshot.mjs` 汇总数据并生成 `public/state.json` 和 `src/snapshot.json`。前者供 Pages 构建使用，后者是 Git 管理的离线基线。生成文件 `public/state.json` 和 `dist/` 不提交。TODO 属于外部数据，和 ACT4 PR 一样每 30 分钟更新；本仓库任务每 30 秒检查一次。
 
 ## 运行模式
 
@@ -27,4 +35,4 @@ Dashboard 用于集中展示 ACT4 各类贡献任务。左侧导航按任务类�
 
 ## 扩展任务类型
 
-新增任务类型时，应为其建立独立的数据读取、人工计划和视图组件，再把入口加入左侧导航。共享 GitHub 请求、更新时间和错误展示可以复用；不同任务类型的匹配键和状态转换应保持独立，并增加解析与校验测试。现有业务视图分别位于 `src/features/review/` 和 `src/features/bug/`，`App.vue` 只负责外壳、任务切换和同步状态。
+新增任务类型时，应为其建立独立的数据读取、人工计划和视图组件，再把入口加入左侧导航。共享 GitHub 请求、更新时间和错误展示可以复用；不同任务类型的匹配键和状态转换应保持独立，并增加解析与校验测试。现有业务视图分别位于 `src/features/review/`、`src/features/bug/` 和 `src/features/todo/`，`App.vue` 只负责外壳、任务切换和同步状态。

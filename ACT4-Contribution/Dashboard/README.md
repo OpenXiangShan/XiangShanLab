@@ -1,6 +1,6 @@
 # ACT4 任务看板
 
-这是 ACT4 任务平台，左侧按任务类型导航，当前包含 **PR Review** 和 **Bug 分析** 两类任务。PR Review 内部呈现 ACT4 上游 PR、团队人工维护的拆分规划，以及 XiangShanLab 中实际发布的任务。Bug 分析内部呈现上游 Bug 源库统计和 XiangShanLab 中的 Bug 分析任务进度。同步按数据来源分层：XiangShanLab 自己的任务工作流在状态变化后生成任务快照，页面每 30 秒检查一次；ACT4 上游 PR 等外部数据由 GitHub Actions 每 30 分钟通过 `gh api` 更新。
+这是 ACT4 任务平台，左侧按任务类型导航，当前包含 **PR Review**、**Bug 分析** 和 **TODO** 三类任务。PR Review 呈现 ACT4 上游 PR、团队人工维护的拆分规划，以及 XiangShanLab 中实际发布的任务；Bug 分析关联上游 Bug 源库和 XiangShanLab 任务；TODO 汇总社区维护清单、开放 Issue 和源码中的明确标记。同步按数据来源分层：XiangShanLab 自己的任务工作流在状态变化后生成任务快照，页面每 30 秒检查一次；ACT4 上游 PR、TODO 等外部数据由 GitHub Actions 每 30 分钟通过 `gh api` 更新。
 
 ## 维护文档
 
@@ -45,11 +45,22 @@
 
 发布 Bug 分析任务时，给 `OpenXiangShan/XiangShanLab` Issue 添加 `bug-task` 标签，在「香山 Issue」字段填写上游编号或链接。看板只跟踪带该标签的任务，标题格式不限。Bug 分析任务由独立的机器人状态机维护 `bug-task/<状态>` 流程标签；看板优先采用这些标签，并兼容尚未迁移任务的旧 `act4/<状态>` 标签。缺少流程标签时，以完成为由关闭的任务显示为已完成，开放且有负责人的任务显示为进行中，其余开放任务显示为待认领。交付要求见 [Bug 参与指南](../../XiangShanLab-user-guide/Bug-user-guide/README.md)。
 
+## TODO 数据
+
+TODO 页面分为三个来源，彼此可能重叠，不能把数量相加作为唯一任务数：
+
+- **社区 TODO**：解析上游 [Issue #3040](https://github.com/riscv/riscv-arch-test/issues/3040) 正文和评论表格中状态字段明确包含 `todo` 的工作项，并保留编号、重要程度、原状态和来源链接。
+- **开放 Issue**：读取 `riscv/riscv-arch-test` 的全部开放 Issue，按 `status: ready-to-work`、`in-progress`、`blocked` 等标签及负责人归类。`ready-to-work` 且未指派的 Issue 显示为“可开展”。
+- **代码标记**：通过 GitHub Code Search 找出候选文件，再通过 `gh api` 读取 `act4` 当前提交的文件内容，记录源码中的 `TODO`、`FIXME` 和 `TBD`。生成测试、文档和第三方/构建目录不计入。
+
+`data/todos.json` 是 Git 管理的离线基线，记录扫描时间和上游 revision。运行 `npm run todos:update` 可更新它；完整快照会重新获取线上数据，失败时回退到该基线。#3040 明确说明它是维护者工作清单，页面因此将其条目标为“先验证/协调”，不表示可以直接提交逐项修复 PR。
+
 ## 本地检查
 
 ```bash
 npm ci
 npm test
+npm run todos:update
 npm run snapshot
 npm run build:pages
 npm start

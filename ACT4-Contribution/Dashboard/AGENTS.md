@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-This directory contains the Vue 3 ACT4 task dashboard. Frontend code lives in `src/`; `App.vue` owns the shared shell and task switching, `board.css` contains shared layout, and task-specific views live under `src/features/<task-type>/` (`review/` and `bug/`). Node-side GitHub access, split parsing, plan validation, bug source catalog parsing, snapshot generation, and local serving live in `server/`. Git-managed planning data is under `data/`: `ACT4-PR评审任务拆分.md` records existing split work, while `plans/<PR>.json` records current publication decisions. Bug source records are read at build time from `../xiangshan-bugs-library/xiangshan-bugs-src`. Architecture and operations notes are in `docs/`. Generated `dist/` and `public/state.json` files must remain untracked.
+This directory contains the Vue 3 ACT4 task dashboard. Frontend code lives in `src/`; `App.vue` owns the shared shell and task switching, `board.css` contains shared layout, and task-specific views live under `src/features/<task-type>/` (`review/`, `bug/`, and `todo/`). Node-side GitHub access, split parsing, plan validation, bug source parsing, TODO normalization, snapshot generation, and local serving live in `server/`. Git-managed data is under `data/`: `ACT4-PR评审任务拆分.md` records existing split work, `plans/<PR>.json` records publication decisions, and `todos.json` is the external TODO baseline. Architecture and operations notes are in `docs/`. Generated `dist/` and `public/state.json` files must remain untracked.
 
 ## Build, Test, and Development Commands
 
@@ -11,9 +11,10 @@ This directory contains the Vue 3 ACT4 task dashboard. Frontend code lives in `s
 - `npm start` serves the built application on `0.0.0.0:4173`.
 - `npm test` runs Node tests for plan validation and GitHub record parsing.
 - `npm run snapshot` refreshes GitHub data through authenticated `gh api` calls.
+- `npm run todos:update` refreshes the Git-managed TODO baseline from the upstream `act4` branch.
 - `npm run build:pages` creates the static GitHub Pages bundle.
 
-Run tests, snapshot generation, and the Pages build before committing data or application changes.
+Run tests, snapshot generation, and the Pages build before committing data or application changes. Use `~/tmp` for temporary files, logs, caches, and temporary workspaces.
 
 ## Coding Style & Naming Conventions
 
@@ -23,7 +24,7 @@ All frontend work must follow `docs/frontend-guidelines.md`. Reuse its colors, s
 
 ## Testing Guidelines
 
-Use the built-in `node:test` framework. Name tests `*.test.mjs` beside their server module. Add focused cases when changing parsing, task matching, or validation rules, including bug source catalog summaries, `[TASK]` + `bug-task` task fields, and the bug Markdown parser. UI changes require a successful static build and manual checks at desktop and narrow widths.
+Use the built-in `node:test` framework. Name tests `*.test.mjs` beside their server module. Add focused cases when changing parsing, task matching, or validation rules, including TODO table/status parsing and code-path exclusions. UI changes require a successful static build and manual checks at desktop and narrow widths.
 
 ## Commit & Pull Request Guidelines
 
