@@ -174,4 +174,49 @@ mise exec -- prek run --files generators/testgen/src/testgen/coverpoints/cp_fma_
 
 还没有 `emu`，可以先看 XiangShanLab [第一章第 1.5 节，准备环境并编译仿真器](https://github.com/OpenXiangShan/XiangShanLab/blob/master/xiangshan-course/docs/1-xiangshan-development-environment/Chapter_1_Overview_of_the_Xiangshan_Development_Environment.md)。仿真参数和运行流程见[第六章第 6.4 节](https://github.com/OpenXiangShan/XiangShanLab/blob/master/xiangshan-course/docs/1-xiangshan-development-environment/Chapter_6_The_Xiang_Shan_Simulation_Process.md)。
 
-TODO。。。
+### 2.1 在 ACT4 仓库生成香山用的 ELF
+
+前面生成的 Sail 和 Spike 程序各自使用对应平台的输出和退出方式。香山通过串口打印结果，通过仿真退出指令结束测试。**复用前面选好的汇编，按香山配置重新生成自检 ELF。**
+
+这里以 `KunminghuV2Config` 为例。先确认 `emu` 的构建配置与[香山的 ACT4 配置](https://github.com/XiangShanLab/riscv-arch-test/tree/act4/config/cores/xiangshan)相符。沿用前面设置的 `TEST` 和 `work/one`，在装有 ACT4 的机器上执行下面的命令。
+
+```bash
+cd "$ACT4_ROOT"
+ls -l "work/one/rv64i/F/$TEST.S"
+
+XS=config/cores/xiangshan/xiangshan-kmhv2
+make elfs CONFIG_FILES="$XS/test_config.yaml" EXTENSIONS=F \
+  TESTDIR=work/one WORKDIR=work/xiangshan JOBS=2
+  
+ELF="$ACT4_ROOT/work/xiangshan/xiangshan-kmhv2/elfs/rv64i/F/$TEST.elf"
+ls -l "$ELF"
+```
+
+本例最后一行应列出 `F-fmadd.s-09.elf`。交给香山的是 `elfs/` 下这个文件。`build/` 下的 `*.sig.elf` 供 Sail 计算预期值时使用。
+
+### 2.2 让香山仿真器读到 ELF
+
+只要运行 `emu` 的终端能用 `ls -l "$ELF"` 找到文件，就可以直接运行下一节的命令。换了终端或挂载路径不同，在新终端里把 `ELF` 设为该文件的实际路径。
+
+### 2.3 用 emu 运行并检查结果
+
+在运行仿真的机器上，`NOOP_HOME` 指向香山源码根目录。如果已经配置过这个变量，保留原值。下面假设香山源码位于 `$HOME/OpenXiangShan/xs-env/XiangShan`，请按实际位置调整。
+
+```bash
+export NOOP_HOME="$HOME/OpenXiangShan/xs-env/XiangShan"
+```
+
+先核对仿真器和 ELF 的路径。确认两个文件都存在后，在有写权限的目录运行仿真。
+
+```bash
+ls -l "$NOOP_HOME/build/emu" "$ELF"
+cd "$NOOP_HOME"
+./build/emu -i "$ELF" --no-diff -C 20000000
+```
+
+`--no-diff` 关闭在线差分比对，程序仍会自行检查结果。`-C 20000000` 将仿真上限设为 2000 万周期。仿真结束后，可以在终端中直接看到结果。
+
+- `RVCP-SUMMARY: TEST PASSED` 表示测试程序自检通过。
+- `HIT GOOD TRAP` 表示香山正常退出。
+
+出现 `HIT BAD TRAP`，或只看到周期上限提示时，不能判为通过。
