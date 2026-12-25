@@ -12,4 +12,4 @@ await Promise.all([
   writeFile(source, JSON.stringify(state)),
   writeFile(new URL('../public/state.json', import.meta.url), JSON.stringify(state)),
 ])
-console.log(`Task snapshot: ${lab.length} ACT4 Review tasks, ${bugTaskList.length} Bug tasks`)
+console.log(`Task snapshot: ${lab.length} ACT4 Review tasks, ${bugTaskList.length} Bug tasks, ${todoTaskList.length} TODO tasks`)

@@ -2,7 +2,7 @@
 
 ## 目的
 
-Dashboard 用于集中展示 ACT4 各类贡献任务。左侧导航按任务类型扩展，当前实现 PR Review、Bug 分析与 TODO。PR Review 将“上游发生了什么”“团队准备如何拆分”和“XiangShanLab 中任务进行到哪一步”分为三层；Bug 分析把上游 Bug 源库统计和任务单进度并列展示，并按香山 Issue 编号关联；TODO 保留社区与代码来源，不把可能重复的记录合并计数。
+Dashboard 用于集中展示 ACT4 各类贡献任务。左侧导航按任务类型扩展，当前实现 PR Review、Bug 分析与 TODO。PR Review 将“上游发生了什么”“团队准备如何拆分”和“XiangShanLab 中任务进行到哪一步”分为三层；Bug 分析把上游 Bug 源库统计和任务单进度并列展示，并按香山 Issue 编号关联；TODO 只展示 XiangShanLab 内部发布的任务。
 
 ## 三层数据模型
 
@@ -20,19 +20,14 @@ Dashboard 用于集中展示 ACT4 各类贡献任务。左侧导航按任务类�
 
 ## TODO 数据模型
 
-1. `server/todos.mjs` 通过 `gh api` 读取上游 `act4` 提交、开放 Issue、#3040 正文与评论。社区工作项只收录表格状态字段明确含 `todo` 的行，以稳定 ID 去重。
-2. 开放 Issue 根据 `status: *` 标签和负责人归一化为“可开展、已认领、已有进展、等待条件、待分类”。只有 `ready-to-work` 且无人负责的记录属于“可开展”。
-3. 代码扫描先用 GitHub Code Search 获取含 `TODO`、`FIXME`、`TBD` 的候选路径，再从指定 revision 读取文件内容和行号。扫描排除生成测试、文档、依赖及构建产物；每条记录链接到固定提交。
-4. `data/todos.json` 是归一化的 Git 基线。完整快照在线重建 `todos`；GitHub 查询失败时使用基线并将 `meta.live` 标为 `false`。`snapshot:tasks` 只替换本仓库任务，保留 TODO 数据及其时间戳。
-5. 三种来源可能描述同一缺口，因此分别统计。#3040 的维护者政策随快照保存，界面将其工作项表述为验证和协调对象。
-6. XiangShanLab 的 TODO 任务通过 `[ACT4 TODO]` 标题和 `act4/todo-task` 标签识别。`任务来源`（兼容旧字段 `TODO 位置`）保留上游 TODO 或 Bug 分析来源；任务状态和自动化评论中的上游 Issue、交付 PR 一起进入 `todoTasks`。页面按来源 URL 反向显示对应任务，任务状态随本仓库任务每 30 秒更新。
+TODO 任务由 `server/github.mjs` 通过 `[ACT4 TODO]` 标题前缀和 `act4/todo-task` 标签识别。`任务来源`（兼容旧字段 `TODO 位置`）是 XiangShanLab Issue 中人工填写的链接；看板同时展示负责人、流程状态、关联的上游 Issue 和代码 PR。TODO 不读取或同步上游社区清单、上游开放 Issue 或源码 TODO 标记，也不自动建立上游关联。任务状态随 XiangShanLab 任务快照每 30 秒更新。
 
-`server/snapshot.mjs` 汇总数据并生成 `public/state.json` 和 `src/snapshot.json`。前者供 Pages 构建使用，后者是 Git 管理的离线基线。生成文件 `public/state.json` 和 `dist/` 不提交。TODO 属于外部数据，和 ACT4 PR 一样每 30 分钟更新；本仓库任务每 30 秒检查一次。
+`server/snapshot.mjs` 汇总数据并生成 `public/state.json` 和 `src/snapshot.json`。前者供 Pages 构建使用，后者是 Git 管理的离线基线。生成文件 `public/state.json` 和 `dist/` 不提交。PR Review 和 Bug 分析使用的外部数据仍按原有 30 分钟节奏更新；XiangShanLab 内部任务每 30 秒检查一次。
 
 ## 运行模式
 
-- GitHub Pages：外部数据每 30 分钟生成完整快照；XiangShanLab 任务状态变化后生成任务快照。页面每 30 秒检查最新快照。
-- 本地服务：`server/index.mjs` 提供 `/api/state`。XiangShanLab 任务缓存 30 秒，外部数据缓存 30 分钟；Vue 开发服务器代理该接口。
+- GitHub Pages：PR Review 和 Bug 分析所需外部数据每 30 分钟生成完整快照；XiangShanLab 任务状态变化后生成任务快照。页面每 30 秒检查最新快照。
+- 本地服务：`server/index.mjs` 提供 `/api/state`。XiangShanLab 任务缓存 30 秒，PR Review 和 Bug 分析所需外部数据缓存 30 分钟；Vue 开发服务器代理该接口。
 
 ## 扩展任务类型
 
