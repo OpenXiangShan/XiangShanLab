@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-This directory contains the Vue 3 ACT4 task dashboard. Frontend code lives in `src/`; `App.vue` owns the shared shell and task switching, `board.css` contains shared layout, and task-specific views live under `src/features/<task-type>/` (`review/`, `bug/`, and `todo/`). Node-side GitHub access, split parsing, plan validation, bug source parsing, snapshot generation, and local serving live in `server/`. Git-managed planning data is under `data/`: `ACT4-PR评审任务拆分.md` records existing split work and `plans/<PR>.json` records publication decisions. The TODO view reads XiangShanLab TODO Issues only; its source links are entered manually on those Issues. Architecture and operations notes are in `docs/`. Generated `dist/` and `public/state.json` files must remain untracked.
+This directory contains the Vue 3 ACT4 task dashboard. Frontend code lives in `src/`; `App.vue` owns the shared shell and task switching, `board.css` contains shared layout, and task-specific views live under `src/features/<task-type>/` (`review/`, `bug/`, and `todo/`). Node-side GitHub access, split parsing, plan validation, bug source parsing, snapshot generation, and local serving live in `server/`. Git-managed data is under `data/`: `ACT4-PR评审任务拆分.md` and `plans/<PR>.json` hold review planning; `todos.json` is the manually maintained reference dataset displayed by TODO. XiangShanLab TODO task sources are manually entered on their Issues. Architecture and operations notes are in `docs/`. Generated `dist/` and `public/state.json` files must remain untracked.
 
 ## Build, Test, and Development Commands
 

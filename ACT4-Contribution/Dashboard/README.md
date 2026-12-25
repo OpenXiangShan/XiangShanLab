@@ -1,6 +1,6 @@
 # ACT4 任务看板
 
-这是 ACT4 任务平台，左侧按任务类型导航，当前包含 **PR Review**、**Bug 分析** 和 **TODO** 三类任务。PR Review 呈现 ACT4 上游 PR、团队人工维护的拆分规划，以及 XiangShanLab 中实际发布的任务；Bug 分析关联上游 Bug 源库和 XiangShanLab 任务；TODO 只展示 XiangShanLab 已发布的 TODO 任务。XiangShanLab 自己的任务状态每 30 秒检查一次；PR Review 和 Bug 分析涉及的外部数据仍由 GitHub Actions 每 30 分钟更新。
+这是 ACT4 任务平台，左侧按任务类型导航，当前包含 **PR Review**、**Bug 分析** 和 **TODO** 三类任务。PR Review 呈现 ACT4 上游 PR、团队人工维护的拆分规划，以及 XiangShanLab 中实际发布的任务；Bug 分析关联上游 Bug 源库和 XiangShanLab 任务；TODO 展示社区 TODO、开放 Issue、代码标记和 XiangShanLab 已发布任务。TODO 参考信息由团队维护在 Git 管理的数据文件中，不会自动从上游获取；XiangShanLab 任务状态每 30 秒检查一次。PR Review 和 Bug 分析现有的外部数据同步保持原样。
 
 ## 维护文档
 
@@ -47,7 +47,7 @@
 
 ## TODO 数据
 
-TODO 页面只读取 XiangShanLab 中标题以 `[ACT4 TODO]` 开头且带 `act4/todo-task` 标签的 Issue。任务来源取自 Issue 的“任务来源”字段（兼容旧字段“TODO 位置”）；看板展示认领人、当前阶段、关联的上游 Issue 和交付 PR。任务来源链接由维护者在 XiangShanLab 任务中手动填写；TODO 看板不读取或同步 ACT4 上游 TODO 清单、开放 Issue 或源码标记。任务状态随 XiangShanLab 任务快照每 30 秒更新。
+TODO 页面展示 `data/todos.json` 中团队手动维护的社区 TODO、开放 Issue 和代码标记，以及 XiangShanLab 中标题以 `[ACT4 TODO]` 开头且带 `act4/todo-task` 标签的任务。参考清单不会自动从上游获取；更新内容时直接编辑并提交 `data/todos.json`。任务来源由维护者在 XiangShanLab Issue 的“任务来源”字段（兼容旧字段“TODO 位置”）中手动填写，页面据此关联并展示认领人、当前阶段、上游 Issue 和交付 PR。XiangShanLab 任务状态每 30 秒更新。
 
 ## 本地检查
 

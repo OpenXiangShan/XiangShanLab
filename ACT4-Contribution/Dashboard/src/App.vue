@@ -19,12 +19,12 @@ const staleBugTasks = ref(false)
 const updated = computed(() => task.value === 'bug' ? (bugState.value.time?.bugTasks || bugState.value.time?.bugs) : task.value === 'todo' ? state.value.time?.todoTasks : state.value.time?.lab)
 const syncLabel = computed(() => {
   if (!online.value) return '离线快照'
-  return '仓库任务每 30 秒检查 · 外部数据每 30 分钟更新'
+  return task.value === 'todo' ? '仓库任务每 30 秒检查 · 上游参考信息使用已提交快照' : '仓库任务每 30 秒检查 · 外部数据每 30 分钟更新'
 })
 let timer, request
 const reviewStats=computed(()=>({issues:(state.value.lab||[]).length}))
 const bugStats=computed(()=>({tasks:(bugState.value.bugTasks||[]).length}))
-const todoStats=computed(()=>({items:(state.value.todoTasks||[]).length}))
+const todoStats=computed(()=>({items:(state.value.todos?.community||[]).length}))
 function date(value){return new Intl.DateTimeFormat('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date(value))}
 function switchTask(next){
   task.value=next
@@ -92,13 +92,13 @@ onBeforeUnmount(() => {
     </div>
   </header>
   <div class="app-shell">
-    <nav class="task-nav" aria-label="ACT4 任务类型"><span>任务类型</span><button :class="{active:task==='review'}" @click="switchTask('review')"><GitPullRequest/><span><strong>PR Review</strong><small>上游评审任务</small></span><b>{{reviewStats.issues}}</b></button><button :class="{active:task==='bug'}" @click="switchTask('bug')"><Bug/><span><strong>Bug 分析</strong><small>复现与任务进度</small></span><b>{{bugStats.tasks}}</b></button><button :class="{active:task==='todo'}" @click="switchTask('todo')"><ListTodo/><span><strong>TODO</strong><small>XiangShanLab 任务</small></span><b>{{todoStats.items}}</b></button></nav>
+  <nav class="task-nav" aria-label="ACT4 任务类型"><span>任务类型</span><button :class="{active:task==='review'}" @click="switchTask('review')"><GitPullRequest/><span><strong>PR Review</strong><small>上游评审任务</small></span><b>{{reviewStats.issues}}</b></button><button :class="{active:task==='bug'}" @click="switchTask('bug')"><Bug/><span><strong>Bug 分析</strong><small>复现与任务进度</small></span><b>{{bugStats.tasks}}</b></button><button :class="{active:task==='todo'}" @click="switchTask('todo')"><ListTodo/><span><strong>TODO</strong><small>社区与代码待办</small></span><b>{{todoStats.items}}</b></button></nav>
     <main>
       <div v-if="error" class="notice"><CircleAlert/>数据刷新失败：{{error}}。当前保留最近快照。</div>
       <div v-else-if="liveBugs && staleBugTasks" class="notice"><CircleAlert/>源库已更新，{{ BUG_TASK_LABEL }} 任务查询失败，任务进度沿用上次结果。</div>
       <ReviewBoard v-if="task==='review'" :state="state"/>
       <BugBoard v-else-if="task==='bug'" :state="bugState"/>
-      <TodoBoard v-else :tasks="state.todoTasks" :loading="loading"/>
+      <TodoBoard v-else :state="state"/>
     </main>
   </div>
 </template>

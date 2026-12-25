@@ -2,7 +2,7 @@
 
 ## 目的
 
-Dashboard 用于集中展示 ACT4 各类贡献任务。左侧导航按任务类型扩展，当前实现 PR Review、Bug 分析与 TODO。PR Review 将“上游发生了什么”“团队准备如何拆分”和“XiangShanLab 中任务进行到哪一步”分为三层；Bug 分析把上游 Bug 源库统计和任务单进度并列展示，并按香山 Issue 编号关联；TODO 只展示 XiangShanLab 内部发布的任务。
+Dashboard 用于集中展示 ACT4 各类贡献任务。左侧导航按任务类型扩展，当前实现 PR Review、Bug 分析与 TODO。PR Review 将“上游发生了什么”“团队准备如何拆分”和“XiangShanLab 中任务进行到哪一步”分为三层；Bug 分析把上游 Bug 源库统计和任务单进度并列展示，并按香山 Issue 编号关联；TODO 同时展示人工维护的参考信息和 XiangShanLab 内部任务。
 
 ## 三层数据模型
 
@@ -20,7 +20,7 @@ Dashboard 用于集中展示 ACT4 各类贡献任务。左侧导航按任务类�
 
 ## TODO 数据模型
 
-TODO 任务由 `server/github.mjs` 通过 `[ACT4 TODO]` 标题前缀和 `act4/todo-task` 标签识别。`任务来源`（兼容旧字段 `TODO 位置`）是 XiangShanLab Issue 中人工填写的链接；看板同时展示负责人、流程状态、关联的上游 Issue 和代码 PR。TODO 不读取或同步上游社区清单、上游开放 Issue 或源码 TODO 标记，也不自动建立上游关联。任务状态随 XiangShanLab 任务快照每 30 秒更新。
+TODO 的社区清单、开放 Issue 和源码标记保存在 `data/todos.json`，团队直接维护该文件；快照和服务只读取 Git 管理的数据，不查询上游仓库更新这些列表。XiangShanLab 任务由 `server/github.mjs` 通过 `[ACT4 TODO]` 标题前缀和 `act4/todo-task` 标签识别。`任务来源`（兼容旧字段 `TODO 位置`）由维护者在 Issue 中手动填写，页面按该来源链接展示关联项，并显示负责人、流程状态、上游 Issue 和代码 PR。内部任务状态随 XiangShanLab 任务快照每 30 秒更新。
 
 `server/snapshot.mjs` 汇总数据并生成 `public/state.json` 和 `src/snapshot.json`。前者供 Pages 构建使用，后者是 Git 管理的离线基线。生成文件 `public/state.json` 和 `dist/` 不提交。PR Review 和 Bug 分析使用的外部数据仍按原有 30 分钟节奏更新；XiangShanLab 内部任务每 30 秒检查一次。
 

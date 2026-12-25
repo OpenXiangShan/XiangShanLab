@@ -5,6 +5,7 @@ import {fileURLToPath} from 'node:url'
 import {buildPlanning} from './plans.mjs'
 import {buildBugSrcCatalog} from './bug-src.mjs'
 import {bugTasks as fetchBugTasks, issues, pulls, todoTasks as fetchTodoTasks} from './github.mjs'
+import {loadTodoBaseline} from './todos.mjs'
 
 const root=resolve(fileURLToPath(new URL('../dist',import.meta.url)))
 const dev=process.argv.includes('--dev')
@@ -52,12 +53,12 @@ async function liveBugs() {
 }
 
 async function live() {
-  const [tasks, {plans, splits}, source] = await Promise.all([ownTasks(), buildPlanning(), bugSource()])
+  const [tasks, {plans, splits}, source, todos] = await Promise.all([ownTasks(), buildPlanning(), bugSource(), loadTodoBaseline()])
   const review = await cached(pullCache, EXTERNAL_TTL, async () => ({
     up: await pulls([...tasks.lab, ...Object.values(plans), ...Object.keys(splits).map(Number)]),
     time: {up: new Date().toISOString()},
   }))
-  return {plans, splits, ...tasks, ...review, ...source, time: {...tasks.time, ...review.time, ...source.time}}
+  return {plans, splits, ...tasks, ...review, ...source, todos, time: {...tasks.time, ...review.time, ...source.time, todos: todos.meta.checkedAt}}
 }
 
 async function sendState(res, url) {
