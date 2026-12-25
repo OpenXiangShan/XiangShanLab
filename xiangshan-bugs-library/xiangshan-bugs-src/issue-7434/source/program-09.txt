@@ -1,0 +1,7 @@
+unzip mmu-bitmap-stale-flush-resp-bypass.zip -d repro && cd repro
+sh build.sh
+
+./build/emu -i bitmap-stale-flush-bypass.bin --no-diff        -C 30000
+./build/emu -i bitmap-stale-flush-bypass.bin --diff <nemu-so> -C 30000
+./build/emu -i control-old-bitmap-denied.bin --diff <nemu-so> -C 30000
+./build/emu -i control-no-stale-inflight.bin --diff <nemu-so> -C 30000

@@ -1,0 +1,8 @@
+                // ATTENTION: SUM is never used for S2_LEAF_PTE.U check. "when checking the U bit (S2_LEAF_PTE's U), the current privilege mode is always taken to be U-mode, impilies that U must be 1 to be legal"
+                else if(lookup_ack_i.S1MODE!='d0 &
+                            (                                                                                    // U check
+                               (~priv                    & ~lookup_ack_i.S1_PERM[3])                             // U_MODE with U==0
+                             | ( priv &  ext             &  lookup_ack_i.S1_PERM[3])                             // S_MODE with EXCUTE but U==1
+                             | ( priv & ~ext & ~work_sum &  lookup_ack_i.S1_PERM[3])                             // s_MODE without EXCUTE but SUM==0 and U==1
+                            )
+                        )begin

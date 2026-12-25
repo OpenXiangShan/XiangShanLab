@@ -1,0 +1,11 @@
+=== BUG-18 E2E: LLPTW PMP AF Leaks Stale G=1, N=1 ===
+[S1 ASID1 G=1,N=1]     mcause=0x9 val=0x1111222233334444
+[S2 ASID2 PMP AF]      mcause=0x5 mtval=0x20000000
+[S4 ASID3 VA2 G=1!]    mcause=0x5 mtval=0x20000000
+[S5 ASID3 +4K N=1!]    mcause=0x5 mtval=0x20001000
+[CTRL ASID3 VA2 post]  mcause=0x9 val=0x1122334455667788
+[CTRL ASID3 +4K post]  mcause=0x9 val=0xcafebabedeadbeef
+predicate_result = llptw_pmp_af_stale_gn_cross_asid_napot_e2e_reproduced
+BUG_REPRODUCED=true
+Core 0: HIT GOOD TRAP at pc = 0x8000059c
+Core-0 instrCnt = 5,888, cycleCnt = 43,110, IPC = 0.136581

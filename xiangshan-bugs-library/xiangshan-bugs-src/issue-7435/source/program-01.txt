@@ -1,0 +1,40 @@
+[1/3] Compiling bare-metal RISC-V PoC (poc.S -> build/poc.bin)...
+[2/3] Running full-core XiangShan WITH_IOMMU=1 emulator (tight FST window 11000..17000)...
+emu-iommu-fst compiled at Dec 25 2026, 01:33:29
+[INFO] init for constantin: loaded from init.
+[BUG-03 A] A2_w0=0x519759a0cafe0000 A2_w1=0x000080d3 fq_cause=0x0000000f
+[BUG-03 B] B1_dst=0x00000000 B2_dst=0x5ec2e7b003defec7 fq_cause=0x00000015
+BUG_REPRODUCED=true
+Using simulated 1048576B flash
+dump wave to .../poc/build/poc.fst...
+Core  0's Commit SHA is: 015c647a02, dirty: 0
+Using simulated 8386560MB RAM
+The image is .../poc/build/poc.bin
+Core 0: HIT GOOD TRAP at pc = 0x800005be
+Core-0 instrCnt = 2,172, cycleCnt = 27,665, IPC = 0.078511
+Seed=0 Guest cycle spent: 27,671 (this will be different from cycleCnt if emu loads a snapshot)
+Host time spent: 338,642ms
+
+[3/3] Verifying architectural DRAM result & live FST waveform...
+[FST-MON BUG-03] Live AXI transactions on TOP.SimTop.cpu.l_simMMIO.iommu.bb:
+  [cyc=11277] SLV_AR: 0x0000002000
+  [cyc=11995] SLV_AR: 0x0000001000
+  [cyc=14882] SLV_AR: 0x0000001000
+  [cyc=15525] SLV_AR: 0x0000001000
+  [cyc=11429] MST_AR: 0x0080135000
+  [cyc=12009] MST_AR: 0x0080132000
+  [cyc=15539] MST_AR: 0x0080146000
+  [cyc=11433] SLV_AW: 0x0000001000
+  [cyc=12013] SLV_AW: 0x0000003000
+  [cyc=14973] SLV_AW: 0x0000002000
+  [cyc=15543] SLV_AW: 0x0000003000
+  [cyc=12108] MST_AW: 0x0080136000
+  [cyc=15045] MST_AW: 0x0080147000
+  [cyc=15602] MST_AW: 0x0080148000
+  [cyc=11514] DS_AW: 0x008010a000
+  [cyc=14954] DS_AW: 0x008010a000
+  defect_a_iotlb_hit_s1_pt_spa_0x80132000 = true (ds_ar_between=0)
+  defect_b_iotlb_hit_s2_u0_0x80146000     = true (ds_ar_between=0, fq_writes=2)
+FST_VERIFIED=true
+predicate_result = openiommu_opcode01_cache_poison_and_s2_u_bypass_e2e_reproduced
+BUG_REPRODUCED=true

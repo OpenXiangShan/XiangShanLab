@@ -1,0 +1,30 @@
+PA_IO=0x0000000080007000 PA_NC=0x0000000080008000 WIN=8848..10700 OK
+Core  0's Commit SHA is: 015c647a02, dirty: 0
+Core 0: HIT GOOD TRAP at pc = 0x80000282
+Core-0 instrCnt = 1,221, cycleCnt = 19,917, IPC = 0.061304
+
+=== [FST MONITOR] CoupledL2.MMIOBridge Live Full-Core Trace ===
+  [cyc=  8951] TXREQ ReadNoSnp      txn= 0 addr=0x0080007000 (MM=1,NC=0) memAttr=0x1(dev=0,ewa=1) order=RequestOrder(2) waitRR=0  <-- BUG1a: PMA=MM,PBMT=IO Read downgraded to memAttr=0x1, RequestOrder(2)!
+  [cyc=  8959] RXRSP ReadReceipt(op=0x08) txn= 0
+  [cyc=  9052] TXREQ WriteNoSnpPtl  txn= 0 addr=0x0080007008 (MM=1,NC=0) memAttr=0x1(dev=0,ewa=1) order=RequestOrder(2) waitRR=0  <-- BUG1b: PMA=MM,PBMT=IO Write downgraded to memAttr=0x1, RequestOrder(2)!
+  [cyc=  9134] TXREQ ReadNoSnp      txn= 0 addr=0x0080008010 (MM=1,NC=1) memAttr=0x1(dev=0,ewa=1) order=RequestOrder(2) waitRR=0  [REF: PMA=MM,PBMT=NC identical memAttr=0x1, RequestOrder(2)]
+  [cyc=  9142] RXRSP ReadReceipt(op=0x08) txn= 0
+  [cyc=  9232] TXREQ ReadNoSnp      txn= 0 addr=0x0040600008 (MM=0,NC=0) memAttr=0x2(dev=1,ewa=0) order=EndpointOrder(3) waitRR=0  [REF: PMA=IO,PBMT=IO Device-nRnE memAttr=0x2, EndpointOrder(3)]
+  [cyc=  9245] RXRSP ReadReceipt(op=0x08) txn= 0
+  ...
+  [cyc=  9646] TXREQ ReadNoSnp      txn= 0 addr=0x0080001018 (MM=1,NC=1) memAttr=0x1(dev=0,ewa=1) order=RequestOrder(2) waitRR=0
+  [cyc=  9650] TXREQ WriteNoSnpPtl  txn= 1 addr=0x0080007020 (MM=1,NC=0) memAttr=0x1(dev=0,ewa=1) order=RequestOrder(2) waitRR=1  <-- BUG2: ORDERED WRITE BYPASSED waitOnReadReceipt=1!
+  [cyc=  9654] RXRSP ReadReceipt(op=0x08) txn= 0
+  ...
+  [cyc=  9956] TXREQ WriteNoSnpPtl  txn= 1 addr=0x0040600004 (MM=0,NC=0) memAttr=0x2(dev=1,ewa=0) order=EndpointOrder(3) waitRR=1  <-- BUG2: ORDERED WRITE BYPASSED waitOnReadReceipt=1!
+  [cyc=  9960] RXRSP ReadReceipt(op=0x08) txn= 0
+
+=== VERIFICATION SUMMARY (Full-Core ./build/emu FST) ===
+subclaim1_pma_mm_pbmt_io_read_downgraded  = true (memAttr=0x1, order=RequestOrder(2))
+subclaim1_pma_mm_pbmt_io_write_downgraded = true (memAttr=0x1, order=RequestOrder(2))
+ref_pma_mm_pbmt_nc_identical              = true (memAttr=0x1, order=RequestOrder(2))
+ref_pma_io_pbmt_io_device_nrne_eo         = true (memAttr=0x2, order=EndpointOrder(3))
+subclaim2_ordered_write_bypassed_rr_count = 8
+subclaim2_first_bypass_witness            = cyc=9650 txn=1 op=0x1c addr=0x80007020 order=2 memAttr=0x1 while olderRead=(cyc=9646, txn=0, addr=0x80001018, order=2, memAttr=0x1)
+predicate_result = mmiobridge_pbmt_io_downgrade_and_readreceipt_bypass_reproduced
+BUG_REPRODUCED=true

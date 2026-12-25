@@ -1,0 +1,118 @@
+diff --git a/src/main/scala/xiangshan/backend/fu/NewCSR/CSREvents/DretEvent.scala b/src/main/scala/xiangshan/backend/fu/NewCSR/CSREvents/DretEvent.scala
+index 66cf099..2137849 100644
+--- a/src/main/scala/xiangshan/backend/fu/NewCSR/CSREvents/DretEvent.scala
++++ b/src/main/scala/xiangshan/backend/fu/NewCSR/CSREvents/DretEvent.scala
+@@ -21,7 +21,6 @@ class DretEventInput extends Bundle {
+   val dcsr = Input(new DcsrBundle)
+   val dpc = Input(new Epc)
+   val mstatus = Input(new MstatusBundle)
+-  val vsstatus = Input(new SstatusBundle)
+   val satp = Input(new SatpBundle)
+   val vsatp = Input(new SatpBundle)
+   val hgatp = Input(new HgatpBundle)
+@@ -53,7 +52,7 @@ class DretEventModule(implicit p: Parameters) extends Module with CSREventBase {
+   out.debugMode.valid       := valid
+   out.privState.valid       := valid
+   out.mstatus.valid         := valid
+-  out.vsstatus.valid        := valid
++  out.vsstatus.valid        := valid && nextPrivState.isModeVU
+   out.debugIntrEnable.valid := valid
+   out.targetPc.valid        := valid
+ 
+@@ -62,7 +61,7 @@ class DretEventModule(implicit p: Parameters) extends Module with CSREventBase {
+   out.mstatus.bits.MPRV       := Mux(!out.privState.bits.isModeM, 0.U, in.mstatus.MPRV.asUInt)
+   out.mstatus.bits.MDT        := Mux(!out.privState.bits.isModeM, 0.U, in.mstatus.MDT.asBool)
+   out.mstatus.bits.SDT        := Mux(out.privState.bits.isVirtual || out.privState.bits.isModeHU, 0.U, in.mstatus.SDT.asBool)
+-  out.vsstatus.bits.SDT       := Mux(out.privState.bits.isModeVU, 0.U, in.vsstatus.SDT.asBool)
++  out.vsstatus.bits.SDT       := 0.U
+   out.debugMode.bits          := false.B
+   out.debugIntrEnable.bits    := true.B
+   out.targetPc.bits.pc        := in.dpc.asUInt
+diff --git a/src/main/scala/xiangshan/backend/fu/NewCSR/CSREvents/MNretEvent.scala b/src/main/scala/xiangshan/backend/fu/NewCSR/CSREvents/MNretEvent.scala
+index c09aae0..5098f06 100644
+--- a/src/main/scala/xiangshan/backend/fu/NewCSR/CSREvents/MNretEvent.scala
++++ b/src/main/scala/xiangshan/backend/fu/NewCSR/CSREvents/MNretEvent.scala
+@@ -25,7 +25,6 @@ class MNretEventInput extends Bundle {
+   val satp     = Input(new SatpBundle)
+   val vsatp    = Input(new SatpBundle)
+   val hgatp    = Input(new HgatpBundle)
+-  val vsstatus = Input(new SstatusBundle)
+ }
+ 
+ class MNretEventModule(implicit p: Parameters) extends Module with CSREventBase {
+@@ -62,7 +61,7 @@ class MNretEventModule(implicit p: Parameters) extends Module with CSREventBase
+   out.privState.valid := valid
+   out.mnstatus .valid := valid
+   out.mstatus  .valid := valid
+-  out.vsstatus .valid := valid
++  out.vsstatus .valid := valid && mnretToVU
+   out.targetPc .valid := valid
+ 
+   out.privState.bits          := outPrivState
+@@ -71,7 +70,7 @@ class MNretEventModule(implicit p: Parameters) extends Module with CSREventBase
+   // clear MDT when mnret to below M
+   out.mstatus.bits.MDT        := Mux(mnretToM, in.mstatus.MDT.asBool, 0.U)
+   out.mstatus.bits.SDT        := Mux(mnretToM || mnretToS, in.mstatus.SDT.asBool, 0.U)
+-  out.vsstatus.bits.SDT       := Mux(mnretToVU, 0.U, in.vsstatus.SDT.asBool)
++  out.vsstatus.bits.SDT       := 0.U
+   out.targetPc.bits.pc        := in.mnepc.asUInt
+   out.targetPc.bits.raiseIPF  := instrAddrTransType.checkPageFault(in.mnepc.asUInt)
+   out.targetPc.bits.raiseIAF  := instrAddrTransType.checkAccessFault(in.mnepc.asUInt)
+diff --git a/src/main/scala/xiangshan/backend/fu/NewCSR/CSREvents/MretEvent.scala b/src/main/scala/xiangshan/backend/fu/NewCSR/CSREvents/MretEvent.scala
+index 95920da..a7ff6e4 100644
+--- a/src/main/scala/xiangshan/backend/fu/NewCSR/CSREvents/MretEvent.scala
++++ b/src/main/scala/xiangshan/backend/fu/NewCSR/CSREvents/MretEvent.scala
+@@ -19,7 +19,6 @@ class MretEventOutput extends Bundle with EventUpdatePrivStateOutput with EventO
+ 
+ class MretEventInput extends Bundle {
+   val mstatus  = Input(new MstatusBundle)
+-  val vsstatus = Input(new SstatusBundle)
+   val mepc     = Input(new Epc())
+   val satp     = Input(new SatpBundle)
+   val vsatp    = Input(new SatpBundle)
+@@ -58,7 +57,7 @@ class MretEventModule(implicit p: Parameters) extends Module with CSREventBase {
+ 
+   out.privState.valid := valid
+   out.mstatus  .valid := valid
+-  out.vsstatus .valid := valid
++  out.vsstatus .valid := valid && mretToVu
+   out.targetPc .valid := valid
+ 
+   out.privState.bits          := outPrivState
+@@ -72,7 +71,7 @@ class MretEventModule(implicit p: Parameters) extends Module with CSREventBase {
+   // clear sstatus.SDT when return mode below M and HS
+   out.mstatus.bits.SDT    := Mux(mretToM || mretToS, in.mstatus.SDT.asBool, 0.U)
+   // clear vsstatus.SDT when return to VU
+-  out.vsstatus.bits.SDT   := Mux(mretToVu, 0.U, in.vsstatus.SDT.asBool)
++  out.vsstatus.bits.SDT   := 0.U
+ 
+   out.targetPc.bits.pc        := in.mepc.asUInt
+   out.targetPc.bits.raiseIPF  := instrAddrTransType.checkPageFault(in.mepc.asUInt)
+diff --git a/src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala b/src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala
+index 4f9df71..334c7eb 100644
+--- a/src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala
++++ b/src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala
+@@ -908,7 +908,6 @@ class NewCSR(implicit val p: Parameters) extends Module
+   mnretEvent.in match {
+     case in =>
+       in.mstatus := mstatus.regOut
+-      in.vsstatus := vsstatus.regOut
+       in.mnepc   := mnepc.regOut
+       in.mnstatus:= mnstatus.regOut
+       in.satp := satp.regOut
+@@ -920,7 +919,6 @@ class NewCSR(implicit val p: Parameters) extends Module
+   mretEvent.in match {
+     case in =>
+       in.mstatus := mstatus.regOut
+-      in.vsstatus := vsstatus.regOut
+       in.mepc := mepc.regOut
+       in.satp := satp.regOut
+       in.vsatp := vsatp.regOut
+@@ -947,7 +945,6 @@ class NewCSR(implicit val p: Parameters) extends Module
+       in.dcsr := dcsr.regOut
+       in.dpc  := dpc.regOut
+       in.mstatus := mstatus.regOut
+-      in.vsstatus := vsstatus.regOut
+       in.satp := satp.regOut
+       in.vsatp := vsatp.regOut
+       in.hgatp := hgatp.regOut

@@ -1,0 +1,29 @@
+S=21e3 E=29d4 LP=0001 SP=0001
+Core 0: HIT GOOD TRAP at pc = 0x800003ec
+Core-0 instrCnt = 886, cycleCnt = 14,697, IPC = 0.060284
+
+=== BUG-14 Full-Core FST Waveform Analysis (9720..10527) ===
+[cyc 9741] [Case 1] PTWFilter port=3 (StreamStride) allocates filters_0 vpn=0x10208 fromHwPrefetch=1
+[cyc 9742] [Case 1] PTWFilter filters_0 -> L2TLB/PTW fire vpn=0x10208
+[cyc 9784] [Case 1] PTWFilter port=0 (DEMAND LOAD) merges into in-flight filters_0 vpn=0x10208 with fromHwPrefetch=0 (slot bit NOT cleared!)
+[cyc 9801] [Case 1] *** ORIGIN_OK VIOLATION *** PTWFilter RESP vpn=0x10208 vec=(load=1,store=0,pf=0) data.fromHwPrefetch=1 (expected 0!) s1.pf=1
+[cyc 9802] [Case 1] dtlb_ld TLBFA REFILL: entryFromHwPrefetch=1 s1.pf=1 (pollutes hwPrefetchPfVec!)
+[cyc 10465] [Case 2] PTWFilter port=8 (SMS Prefetch) allocates filters_2 vpn=0x10200 fromHwPrefetch=1
+[cyc 10466] [Case 2] PTWFilter filters_2 -> L2TLB/PTW fire vpn=0x10200
+[cyc 10503] [Case 2] PTWFilter port=4 (DEMAND STORE) allocates filters_1 vpn=0x10200 fromHwPrefetch=0
+[cyc 10504] [Case 2] PTWFilter filters_1 -> L2TLB/PTW fire vpn=0x10200
+[cyc 10525] [Case 2] *** SCOPE_OK VIOLATION *** PTWFilter RESP vpn=0x10200 vec=(load=0,store=1,pf=1) filters_1.fromHwPrefetch=0 filters_2.fromHwPrefetch=1 -> shared data.fromHwPrefetch=1 (overwrites dtlb_st!) s1.pf=1
+[cyc 10526] [Case 2] dtlb_st TLBFA REFILL: entryFromHwPrefetch=1 s1.pf=1 (demand-only Store DTLB polluted!)
+
+=== VERIFICATION SUMMARY ===
+case1_intragroup_pf_alloc_cyc                     = 9741
+case1_intragroup_demand_merge_cyc                 = 9784 (port=0)
+case1_intragroup_corrupt_resp_cyc                 = 9801
+case1_dtlb_ld_hwPrefetchPfVec_polluted_cyc        = 9802
+case2_crossgroup_sms_pf_alloc_cyc                 = 10465
+case2_crossgroup_demand_store_alloc_cyc           = 10503 (port=4)
+case2_crossgroup_shared_wire_overwrite_cyc        = 10525
+case2_dtlb_st_polluted_cyc                        = 10526
+case1_intragroup_demand_inherits_fromHwPrefetch   = true
+case2_crossgroup_pf_overwrites_demand_fromHwPref  = true
+BUG_REPRODUCED=true

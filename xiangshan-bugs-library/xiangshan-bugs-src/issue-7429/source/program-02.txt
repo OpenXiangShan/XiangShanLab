@@ -1,0 +1,4 @@
+riscv64-linux-gnu-gcc -march=rv64gc -mabi=lp64 -fno-pic -mcmodel=medany \
+  -nostdlib -nostartfiles -Wl,-Ttext=0x80000000,--build-id=none \
+  -o repro_1a_icache.elf repro_1a_icache.S
+riscv64-linux-gnu-objcopy -O binary -j .text repro_1a_icache.elf repro_1a_icache.bin

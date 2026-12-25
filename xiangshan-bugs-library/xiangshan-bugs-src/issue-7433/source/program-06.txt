@@ -1,0 +1,7 @@
+unzip mmu-bitmapcache-pmp-fault-poison-bypass.zip -d repro && cd repro
+sh build.sh
+
+./build/emu -i bitmapcache-pmp-poison-bypass.bin --no-diff        -C 30000
+./build/emu -i bitmapcache-pmp-poison-bypass.bin --diff <nemu-so> -C 30000
+./build/emu -i control-pmp-initially-allowed.bin --diff <nemu-so> -C 30000
+./build/emu -i control-with-bclear.bin           --diff <nemu-so> -C 30000

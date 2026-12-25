@@ -1,0 +1,4 @@
+forall fetch req with (isMmio == 1 || itlbPbmt in {PBMT.NC, PBMT.IO} || !s1_exceptionOut.isNone):
+  S0: io.dataRead.req.bits(i).bits.waymask == 0
+  S2: io.toIfu.corrupt(i) == 0
+  S2: request-associated io.error.valid == 0 (no spurious EX_HWE suppressing s1_useUncacheFetch)

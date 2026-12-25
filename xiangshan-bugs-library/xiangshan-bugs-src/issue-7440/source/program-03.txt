@@ -1,0 +1,5 @@
+// Every non-canceled clean refill response and MSHR release must follow accepted meta+data SRAM writes:
+(missUnit.io.resp.valid && !corrupt && !flush && !fencei) -> (metaWrite_accepted && dataWrite_accepted)
+
+// Executing line_T (0x8004_0400) must return 0x5555, never stale victim 0x6666 (from 0x8003_0400):
+a0 == 0x5555

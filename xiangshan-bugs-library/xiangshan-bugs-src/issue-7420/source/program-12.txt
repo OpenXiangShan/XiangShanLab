@@ -1,0 +1,17 @@
+unzip storeunit-misalign-replay-early-addrvalid.zip -d repro && cd repro
+sh build.sh
+
+# 2-core SMP pure U-mode reproducer + 2-byte control
+./build/emu -i misalign-replay-raw-2c-smp.bin     --no-diff        -C 25000
+./build/emu -i control-aligned-store-2c-smp.bin   --no-diff        -C 25000
+
+# 1-core speculative replay (s1_misalignNeedReplay = 1) + controls
+./build/emu -i misalign-replay-raw.bin            --diff <nemu-so> -C 20000
+./build/emu -i misalign-replay-raw.bin            --no-diff        -C 20000
+./build/emu -i control-aligned-store.bin          --diff <nemu-so> -C 20000
+./build/emu -i control-fence-before-store.bin     --diff <nemu-so> -C 20000
+
+# 1-core StoreMisalignBuffer-busy head-of-SQ (s1_misalignNeedReplay = 0 && !req.ready) + control
+./build/emu -i misalign-replay-raw-smb-busy.bin   --diff <nemu-so> -C 25000
+./build/emu -i misalign-replay-raw-smb-busy.bin   --no-diff        -C 25000
+./build/emu -i control-aligned-store-smb-busy.bin --diff <nemu-so> -C 25000

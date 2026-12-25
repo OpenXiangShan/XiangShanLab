@@ -1,0 +1,5 @@
+// Disallowed on PMA=MM, PBMT=IO:
+!(isBackTypeMM && !isPageTypeNC && (txreq.memAttr.ewa == 1 || txreq.memAttr.device == 0))
+
+// Disallowed while an older ordered read awaits ReadReceipt:
+!(waitOnReadReceipt && txreq.fire && (txreq.bits.order >= RequestOrder))

@@ -1,0 +1,18 @@
+B1:13/0x00000000c0000ffc B2:5/0x00000000c0002ffc W=9693..9847 OK
+Core  0's Commit SHA is: 015c647a02, dirty: 0
+Core 0: HIT GOOD TRAP at pc = 0x8000034e
+Core-0 instrCnt = 1,571, cycleCnt = 18,545, IPC = 0.084713
+
+=== [FST MONITOR] NewLoadUnit_0..2 Dual-WB + LoadQueueReplay Acceptance Scan ===
+  [cyc=  9698] LDU0: toRob.valid=1 excp13(LPF)=1 excp5(LAF)=0 robIdx=(1, 21) vaddr=0x00c0000ffc fullva=0x00c0000ffc | lqWrite.valid=1 need_rep=1 causes=[6] rep_from_unalign_head=0  <-- BUG: FAULTING LOAD DUAL ROB-WB + LRQ REPLAY!
+           -> LoadQueueReplay ACCEPTED entry[4]: allocated=1 cause=0x40 (C_DM) vaddr=0x00c0000ffc pending=0 (held live for 6 cycles until trap redirect!)
+  [cyc=  9789] LDU0: toRob.valid=1 excp13(LPF)=0 excp5(LAF)=1 robIdx=(1, 31) vaddr=0x00c0002ffc fullva=0x00c0002ffc | lqWrite.valid=1 need_rep=1 causes=[6] rep_from_unalign_head=0  <-- BUG: FAULTING LOAD DUAL ROB-WB + LRQ REPLAY!
+           -> LoadQueueReplay ACCEPTED entry[5]: allocated=1 cause=0x40 (C_DM) vaddr=0x00c0002ffc pending=0 (held live for 6 cycles until trap redirect!)
+
+=== VERIFICATION SUMMARY (Full-Core ./build/emu FST) ===
+caseB1_unalign_head_lpf_dual_wb_and_C_DM_replay = true
+caseB2_unalign_head_laf_dual_wb_and_C_DM_replay = true
+lrq_accepted_replay_entry_for_faulting_load     = true
+total_dual_wb_replay_events                     = 2
+predicate_result = faulting_load_dual_wb_and_replay_reproduced
+BUG_REPRODUCED=true

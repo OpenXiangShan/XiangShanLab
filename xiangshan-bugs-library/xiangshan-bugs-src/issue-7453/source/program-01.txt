@@ -1,0 +1,28 @@
+S=2d12 E=312a C=0000 V=00000123
+Core 0: HIT GOOD TRAP at pc = 0x800003c4
+Core-0 instrCnt = 2,823, cycleCnt = 16,838, IPC = 0.167656
+
+=== BUG-19 Full-Core FST Waveform Analysis (11580..11694) ===
+[cyc 11599] [Part 1] ICacheMissUnit TileLink Acquire: FETCH_MSHR source=0 addr=0x80010fc0 (PA_A)
+[cyc 11603] [Part 1] ICacheMissUnit TileLink Acquire: PREFETCH_MSHR source=5 addr=0x80011000 (PA_B)
+[cyc 11608] [Part 1] ICacheMissUnit io.flush=1 (FTQ redirect #1 while FETCH_MSHR source=0 is in-flight)
+[cyc 11620] [Part 1] ICacheMissUnit io.flush=1 (FTQ redirect #2 while FETCH_MSHR source=0 is in-flight)
+[cyc 11641] [Part 1] ICacheMissUnit io.flush=1 (FTQ redirect #3 while FETCH_MSHR source=0 is in-flight)
+[cyc 11647] [Part 1] ICacheMissUnit io.flush=1 (FTQ redirect #4 while FETCH_MSHR source=0 is in-flight)
+[cyc 11652] [Part 1] *** TIME_OK VIOLATION *** Surviving FETCH_MSHR source=0 broadcasts io.resp.valid=1 after 4 redirect flushes: pa=0x80010fc0 metaWrite=1 dataWrite=1 data[63:0]=0x5a500f935a500f93
+[cyc 11652] [Part 2] S1 TURNOVER (s1_fire=1 && s0_fire=1): outgoing VA_A_MMIO=0x80020fc0 (PA_A=0x80010fc0, pbmt=2, s1_isMmio=1, ftqIdx=45) matches surviving MSHR (s1_mshrValid_0_0=1) while ctrlUnit.io_injecting=1 keeps dataRead.ready=1
+[cyc 11653] [Part 2] *** ORIGIN_OK VIOLATION (SILENT DATA HIJACK) *** Incoming cold-miss VA_B=0x80021000 (PA_B=0x80011000, waymask=0x0, pbmt=0): s1_mshrValidReg_0_0=1 missReq_valid=0 (expected 1!) toIfu_req_valid=1 (expected 0!) ftqIdx=46 ifuPC=0x80021000 ifuPA=0x80011000 excp=0 data[63:0]=0x5a500f935a500f93 (PA_A's 0x5a500f935a500f93, expected PA_B's 0x12300f1312300f13!) maybeRvcMap=0xaaaaaaaa
+[cyc 11693] [Reference] Real PA_B DRAM refill arrives 40 cycles later: pa=0x80011000 data[63:0]=0x12300f1312300f13
+
+=== VERIFICATION SUMMARY ===
+fetch_mshr_acquire_cyc                    = 11599 (source=0, pa=0x80010fc0)
+prefetch_mshr_b_canceled_acquire_cyc      = 11603 (source=5, pa=0x80011000)
+redirect_flush_cycles_survived            = [11608, 11620, 11641, 11647]
+fetch_mshr_post_flush_resp_cyc            = 11652 (metaWr=1, dataWr=1)
+mainpipe_s1_turnover_cyc                  = 11652 (VA_A_MMIO ftqIdx=45)
+mainpipe_va_b_hijacked_cyc                = 11653 (VA_B ftqIdx=46, waymask=0x0, missReq=0)
+hijacked_ifu_data64                       = 0x5a500f935a500f93 (PA_A=0x5a500f935a500f93, PA_B=0x12300f1312300f13)
+pa_b_actual_dram_refill_cyc               = 11693
+PART1_REPRODUCED=true
+PART2_REPRODUCED=true
+BUG_REPRODUCED=true

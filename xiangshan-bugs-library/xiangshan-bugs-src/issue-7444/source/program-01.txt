@@ -1,0 +1,30 @@
+=== BUG-10 Full-Core VecRegion Unflushed vldS6 Pipe ===
+PROBES_RUN=36
+TEST_CYCLE_WIN=9311..10497
+ARCH_RUN_OK=true
+Core  0's Commit SHA is: 015c647a02, dirty: 0
+Core 0: HIT GOOD TRAP at pc = 0x8000022a
+Core-0 instrCnt = 2,549, cycleCnt = 25,659, IPC = 0.099341
+
+=== [FST MONITOR] VecRegionModule Unflushed 3-Stage vldS6RobWb Scan ===
+
+  [WITNESS #1] pipe=vldS3_7_0 -> wbData_12 | killed_vld robIdx=(1,17,1) excp13=1 | older_redir@T_r=9355 robIdx=(0,159,1) lv=0
+    RelCyc |  Cyc   | vldS3 | redir(s1/s2) | vldS6(out)         | ctrlDelayedWB      | ExceptionGen.current
+    -------+--------+-------+--------------+--------------------+--------------------+---------------------------
+    T_r -1 |   9354 |   1   |    0 / 0     | v=0 r=(1,  5) e13=1 | v=0 r=(1,  5) e13=1 | v=1 r=(1,  0) e13=1
+    T_r +0 |   9355 |   0   |    1 / 0     | v=0 r=(1,  5) e13=1 | v=0 r=(1,  5) e13=1 | v=1 r=(1,  0) e13=1
+    T_r +1 |   9356 |   0   |    0 / 1     | v=0 r=(1,  5) e13=1 | v=0 r=(1,  5) e13=1 | v=0 r=(1,  0) e13=1
+    T_r +2 |   9357 |   0   |    0 / 0     | v=1 r=(1, 17) e13=1 | v=0 r=(1,  5) e13=1 | v=0 r=(1,  0) e13=1
+    T_r +3 |   9358 |   0   |    0 / 0     | v=0 r=(1, 17) e13=1 | v=1 r=(1, 17) e13=1 | v=0 r=(1,  0) e13=1
+    T_r +4 |   9359 |   0   |    0 / 0     | v=0 r=(1, 17) e13=1 | v=0 r=(1, 17) e13=1 | v=0 r=(1,  0) e13=1
+    T_r +5 |   9360 |   0   |    0 / 0     | v=0 r=(1, 17) e13=1 | v=0 r=(1, 17) e13=1 | v=0 r=(1,  0) e13=1
+    T_r +6 |   9361 |   0   |    0 / 0     | v=0 r=(1, 17) e13=1 | v=0 r=(1, 17) e13=1 | v=1 r=(1, 17) e13=1
+    T_r +7 |   9362 |   0   |    0 / 0     | v=0 r=(1, 17) e13=1 | v=0 r=(1, 17) e13=1 | v=1 r=(1, 17) e13=1
+    T_r +8 |   9363 |   0   |    0 / 0     | v=0 r=(1, 17) e13=1 | v=0 r=(1, 17) e13=1 | v=1 r=(1, 17) e13=1
+    T_r +9 |   9364 |   0   |    0 / 0     | v=0 r=(1, 17) e13=1 | v=0 r=(1, 17) e13=1 | v=1 r=(1, 17) e13=1
+
+=== VERIFICATION SUMMARY (Full-Core ./build/emu FST) ===
+escaped_killed_vlds6_writebacks_count    = 4
+exceptiongen_poisoned_with_stale_fault   = true (count=4)
+predicate_result = vecregion_unflushed_vlds6_pipe_escaped_redirect_reproduced
+BUG_REPRODUCED=true

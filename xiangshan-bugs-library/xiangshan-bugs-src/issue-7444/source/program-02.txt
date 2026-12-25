@@ -1,0 +1,5 @@
+// A writeback R killed by in_flush at T_r must NEVER emerge valid from vldS6RobWb at T_r+2:
+!(vld_s3_valid_at(T_r-1) && killed_by_redirect_at(T_r) && vld_s6_valid_at(T_r+2))
+
+// Stale killed R must never poison ExceptionGen.current at T_r+6:
+!(excp_state_valid_at(T_r+6) && excp_state_robIdx == killed_robIdx)

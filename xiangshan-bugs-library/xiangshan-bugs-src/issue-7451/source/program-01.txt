@@ -1,0 +1,32 @@
+E0=2199 E1=24e1 LS=0039 LC=0055
+Core 0: HIT GOOD TRAP at pc = 0x8000032c
+Core-0 instrCnt = 954, cycleCnt = 14,320, IPC = 0.066620
+
+=== BUG-17 Full-Core FST Waveform Analysis (9050..9831) ===
+[cyc 9138] [E0] MutiLevelPrefetchFilter TLB_REQ  va=0x10000400 (asid=0)
+[cyc 9139] [E0] MutiLevelPrefetchFilter TLB_REQ  va=0x10001000 (asid=0)
+[cyc 9139] [E0] MutiLevelPrefetchFilter TLB_RESP miss=0 paddr=0x80200400 pmp_ld=0
+[cyc 9140] [E0] MutiLevelPrefetchFilter TLB_RESP miss=0 paddr=0x80201000 pmp_ld=0
+[cyc 9142] [E0] MutiLevelPrefetchFilter L1_PF_FIRE paddr=0x80200480 vaddr=0x10000480 (asid=0)
+[cyc 9143] [E0] MutiLevelPrefetchFilter L2_PF_VALID paddr=0x80201280 (asid=0)
+[cyc 9322] PMP1 tightened: TOR [0x80200000, 0x80202000) RWX=000 (DENY PA_E0)
+[cyc 9389] satp.ASID switched: 0 -> 1 (VA 0x1000_0000..0x1000_1FFF remapped -> PA_E1 0x8030_xxxx)
+[cyc 9418] SFENCE.VMA executed in Epoch E1 (asid=1, pmp_denies_PA_E0=True)
+[cyc 9657] [E1] *** STALE_PA_E0_VIOLATION *** L1_PF_FIRE paddr=0x80200500 vaddr=0x10000500 (asid=1, pmp1_TOR_RWX=000)
+[cyc 9658] [E1] *** STALE_PA_E0_VIOLATION *** L2_PF_VALID paddr=0x80201300 (asid=1, pmp1_TOR_RWX=000)
+[cyc 9712] [E1] *** STALE_PA_E0_VIOLATION *** L1_PF_FIRE paddr=0x80200580 vaddr=0x10000580 (asid=1, pmp1_TOR_RWX=000)
+[cyc 9713] [E1] *** STALE_PA_E0_VIOLATION *** L2_PF_VALID paddr=0x80201380 (asid=1, pmp1_TOR_RWX=000)
+
+=== VERIFICATION SUMMARY ===
+epoch_e0_tlb_queries               = 2
+epoch_e1_tlb_queries               = 0 (expected 0 on stale filter hit)
+epoch_e1_pmp_deny_cycle            = 9322
+epoch_e1_sfence_cycle              = 9418
+epoch_e1_stale_l1_pfs              = ['0x80200500', '0x80200580']
+epoch_e1_stale_l2_pfs              = ['0x80201300', '0x80201380']
+predicate_e0_populated_filter      = true
+predicate_e1_mmu_pmp_sfence_active = true
+predicate_e1_zero_tlb_pmp_recheck  = true
+predicate_e1_stale_l1_pa_emitted   = true
+predicate_e1_stale_l2_pa_emitted   = true
+BUG_REPRODUCED=true

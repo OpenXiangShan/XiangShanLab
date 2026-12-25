@@ -1,0 +1,3 @@
+     out.vsstatus .valid := valid
+     ...
+     out.vsstatus.bits.SDT       := Mux(mnretToVU, 0.U, in.vsstatus.SDT.asBool)

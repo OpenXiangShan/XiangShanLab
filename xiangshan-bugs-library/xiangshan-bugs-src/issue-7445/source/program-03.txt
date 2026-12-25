@@ -1,0 +1,5 @@
+// Every valid store entry in Uncache must belong to exactly one forwarding class:
+forall w: states(w).isValid() -> (states(w).isFwdOld() ^ states(w).isFwdNew())
+
+// A non-killed matching forward probe against a valid 8B NC store must never yield mask == 0:
+(f0_fwdValid && !f0_kill && f0_validMask(w) && f0_vtagMatches(w) && !matchInvalid) -> (forwardMask != 0)

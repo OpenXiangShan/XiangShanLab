@@ -1,0 +1,27 @@
+A=31 CM=71 B=31 C=71 CS=71 W=12360..13063 OK
+Core  0's Commit SHA is: 015c647a02, dirty: 0
+Core 0: HIT GOOD TRAP at pc = 0x800005de
+Core-0 instrCnt = 3,191, cycleCnt = 19,327, IPC = 0.165106
+
+[TIMING CHECK] CaseA(U->M)=31 < ColdM=71 | CaseB(U->S)=31 < CtrlC(U)=71 == ColdS=71
+=== [FST MONITOR] CoupledL2 CDP Untagged Virtual Prefetcher Trace ===
+  [cyc= 11980] CDP.SentUnit ENQ  pfVAddr=0x0080232080 (origin dmode=U(0))
+  [cyc= 11983] TLB_3->CDP   RSP  req_va=0x0080232080 dmode=U(0) miss=0 paddr=0x0080232080 pf_ld=1 af_ld=0 pmp_ld@+1=0 drop@+1=1  [CTRL C: properly dropped in U-mode (pf_ld=1)]
+  ...
+  [cyc= 12483] CDP.SentUnit ENQ  pfVAddr=0x0080231080 (origin dmode=U(0))
+  [cyc= 12497] CDP->TLB_3   REQ  vaddr=0x0080231080 (current dmode=S(1))
+  [cyc= 12498] TLB_3->CDP   RSP  req_va=0x0080231080 dmode=S(1) miss=0 paddr=0x0080231080 pf_ld=0 af_ld=0 pmp_ld@+1=0 drop@+1=0  <-- BUG B: U-mode VA translated under S-mode (PTE.U=0 permitted)!
+  [cyc= 12502] CDP->L2      PF_REQ paddr=0x0080231080 (tag=0x8023, set=0x42) dmode=S(1)  <-- BUG B: L2 PrefetchReq EMITTED to supervisor PTE.U=0 PA under S-mode!
+  ...
+  [cyc= 12884] CDP.SentUnit ENQ  pfVAddr=0x0080230080 (origin dmode=U(0))
+  [cyc= 12898] CDP->TLB_3   REQ  vaddr=0x0080230080 (current dmode=M(3))
+  [cyc= 12899] TLB_3->CDP   RSP  req_va=0x0080230080 dmode=M(3) miss=0 paddr=0x0080230080 pf_ld=0 af_ld=0 pmp_ld@+1=0 drop@+1=0  <-- BUG A: U-mode VA translated under M-mode (bypassed Sv39 + unlocked PMP0)!
+  [cyc= 12903] CDP->L2      PF_REQ paddr=0x0080230040 (tag=0x8023, set=0x1) dmode=M(3)  <-- BUG A: L2 PrefetchReq EMITTED to raw DDR PA under M-mode!
+  [cyc= 12904] CDP->L2      PF_REQ paddr=0x0080230080 (tag=0x8023, set=0x2) dmode=M(3)  <-- BUG A: L2 PrefetchReq EMITTED to raw DDR PA under M-mode!
+
+=== VERIFICATION SUMMARY (Full-Core ./build/emu FST) ===
+case_a_u_to_m_raw_pa_and_unlocked_pmp_bypass = true
+case_b_u_to_s_supervisor_u0_page_prefetch    = true
+control_c_umode_u0_page_properly_dropped     = true
+predicate_result = coupledL2_cdp_untagged_va_cross_priv_retranslation_reproduced
+BUG_REPRODUCED=true

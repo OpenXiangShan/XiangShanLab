@@ -1,0 +1,35 @@
+emu compiled at Dec 25 2026, 00:51:29
+[INFO] init for constantin: loaded from init.
+BUG12: hot=26 c1_ctrl=95 c2_udrain=93 c3_bug=39
+BUG_REPRODUCED=true
+dump wave to poc/build/poc.fst...
+Core  0's Commit SHA is: 015c647a02, dirty: 0
+Using simulated 8386560MB RAM
+The image is poc/build/poc.bin
+Core 0: HIT GOOD TRAP at pc = 0x80000210
+Core-0 instrCnt = 2,589, cycleCnt = 17,059, IPC = 0.151767
+Seed=0 Guest cycle spent: 17,065 (this will be different from cycleCnt if emu loads a snapshot)
+Host time spent: 241,086ms
+[PERF ][time=               17064] SimTop.cpu.l_soc.core_with_l2.core.frontend.inner.icache.prefetcher: req0_Sw,                    8
+[PERF ][time=               17064] SimTop.cpu.l_soc.core_with_l2.core.frontend.inner.icache.prefetcher: req0_Fdip,                 2177
+[PERF ][time=               17064] SimTop.cpu.l_soc.core_with_l2.core.frontend.inner.icache.prefetcher: req1_Sw,                    6
+[PERF ][time=               17064] SimTop.cpu.l_soc.core_with_l2.core.frontend.inner.icache.prefetcher: miss_Sw,                    3
+[PERF ][time=               17064] SimTop.cpu.l_soc.core_with_l2.core.frontend.inner.icache.prefetcher: miss_Fdip,                  424
+[PERF ][time=               17064] SimTop.cpu.l_soc.core_with_l2.core.frontend.inner.ftq.prefetchQueue: drop,                    2
+[PERF ][time=               17064] SimTop.cpu.l_soc.core_with_l2.core.frontend.inner.ftq.prefetchQueue: enq_total,                   14
+[PERF ][time=               17064] SimTop.cpu.l_soc.core_with_l2.core.frontend.inner.ftq.prefetchQueue: enq_sw,                   14
+[FST][cyc=10454] Case 2: U-mode prefetch.i enqueued VA_S2=0x80021000 into PrefetchQueue (imode=0)
+[FST][cyc=10702] Case 2: PrefetchQueue dequeued Sw(1) VA_S2=0x80021000 while still in U-mode (imode=0)
+[FST][cyc=10703] Case 2: ITLB rejected VA_S2=0x80021000 in U-mode (imode=0, pf_instr=1)
+[FST][cyc=11708] Case 3: U-mode prefetch.i enqueued VA_S3=0x80022000 into PrefetchQueue (imode=0)
+[FST][cyc=11725] U->S ecall transition (imode 0->1) with PrefetchQueue NON-EMPTY (enqPtr=6, deqPtr=7)
+[FST][cyc=11726] Case 3: ICachePrefetchPipe.io_flush=1 under imode=1, PrefetchQueue UNFLUSHED (enqPtr=6, deqPtr=7)
+[FST][cyc=11799] Case 3: PrefetchQueue dequeued U-mode Sw(1) VA_S3=0x80022000 under S-mode (imode=1)!
+[FST][cyc=11800] Case 3: ITLB ACCEPTED VA_S3=0x80022000 under S-mode (imode=1, pf_instr=0)!
+[FST][cyc=11802] Case 3: ICachePrefetchPipe.io_missReq fired for S-only PA=0x80022000 under imode=1!
+[FST][cyc=11803] Case 3: ICacheMissUnit.io_memAcquire fired for S-only PA=0x80022000 (source=4, Prefetch MSHR, imode=1)!
+case2_umode_pf_rejected_no_missreq = True
+case3_pq_unflushed_across_ecall    = True
+case3_sw_dequeued_and_fetched_in_s = True
+FST_BUG12_CONFIRMED=true
+[run_poc.sh] PASS: BUG-12 reproduced end-to-end (architectural timing + FST waveform).

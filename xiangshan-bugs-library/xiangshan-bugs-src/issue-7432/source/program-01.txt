@@ -1,0 +1,32 @@
+[1/3] Compiling bare-metal RISC-V PoC (poc.S -> build/poc.bin)...
+[2/3] Running full-core XiangShan WITH_IOMMU=1 emulator (tight FST window 12000..14500)...
+emu-iommu-fst compiled at Dec 25 2026, 01:33:29
+[INFO] init for constantin: loaded from init.
+[BUG-02] PA_STALE=0xaaaa5555aaaa5555 PA_OUT=0xaaaa5555aaaa5555 CQH=0x0000003c
+BUG_REPRODUCED=true
+Using simulated 1048576B flash
+dump wave to .../poc/build/poc.fst...
+Core  0's Commit SHA is: 015c647a02, dirty: 0
+Using simulated 8386560MB RAM
+The image is .../poc/build/poc.bin
+Core 0: HIT GOOD TRAP at pc = 0x80000336
+Core-0 instrCnt = 1,603, cycleCnt = 21,240, IPC = 0.075471
+Seed=0 Guest cycle spent: 21,246 (this will be different from cycleCnt if emu loads a snapshot)
+Host time spent: 249,771ms
+
+[3/3] Verifying architectural DRAM result & live FST waveform...
+[FST-MON BUG-02] Live AXI transactions on TOP.SimTop.cpu.l_simMMIO.iommu.bb:
+  [cyc=12356] SLV_AR: 0x0000001000
+  [cyc=13090] SLV_AR: 0x0000003000
+  [cyc=12445] MST_AR: 0x0080110000
+  [cyc=13932] MST_AR: 0x0080111000
+  [cyc=12449] SLV_AW: 0x0000002000
+  [cyc=13936] SLV_AW: 0x0000004000
+  [cyc=12514] MST_AW: 0x0080111000
+  [cyc=13994] MST_AW: 0x0080113000
+  t1_populated_stale_pa_0x80111000 = true
+  t2_iova_0x3000_emitted_stale_pa  = true (expected 0x80112000, actual 0x80111000)
+  t2_iova_0x4000_wrote_pa_0x80113000 = true
+FST_VERIFIED=true
+predicate_result = openiommu_nocache_ptwack_stale_work_ppn_e2e_reproduced
+BUG_REPRODUCED=true

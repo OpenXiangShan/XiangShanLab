@@ -1,0 +1,3 @@
+     out.vsstatus.valid        := valid
+     ...
+     out.vsstatus.bits.SDT       := Mux(out.privState.bits.isModeVU, 0.U, in.vsstatus.SDT.asBool)

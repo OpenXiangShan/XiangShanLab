@@ -1,0 +1,18 @@
+emu compiled at Dec 25 2026, 00:51:29
+[INFO] init for constantin: loaded from init.
+=== BUG-04 E2E ===
+[Cal] cold=71 warm=24
+[CaseA U=0] pfr=71 pfw=44
+[CaseB PMP0] pfr=71 pfw=44
+[CaseC RO+LPMP] ctrl=93 pfw=47
+[Summary]
+case_a_umode_prefetchw_u0_page_allocates_l1d      = true
+case_b_umode_prefetchw_pmp_rwx0_allocates_l1d     = true
+case_c_umode_prefetchw_ro_locked_pmp_allocates_l1d = true
+BUG_REPRODUCED=true
+Core  0's Commit SHA is: 015c647a02, dirty: 0
+Using simulated 8386560MB RAM
+The image is ./poc/build/poc.bin
+Core 0: HIT GOOD TRAP at pc = 0x80000572
+Core-0 instrCnt = 8,000, cycleCnt = 37,871, IPC = 0.211243
+[run_poc.sh] PASS: BUG-04 reproduced end-to-end on full-core XiangShan emu.

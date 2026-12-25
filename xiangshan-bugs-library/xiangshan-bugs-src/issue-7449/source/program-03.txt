@@ -1,0 +1,4 @@
+Expected behavior on VU-mode `sd` to structurally valid RO VS leaf (V=U=R=A=D=1, W=0, perm.pf=0, perm.af=0) with final G-stage PMP AF (g_perm.af=1):
+  - Control (VA=0x10008000, final G-stage OK):     mcause == 15 (0xf, Store/AMO Page Fault), mtval == 0x10008000
+  - Witness (VA=0x10000000, final G-stage PMP AF): mcause == 15 (0xf, Store/AMO Page Fault), mtval == 0x10000000
+    (must NOT trap with mcause == 7 Store/AMO Access Fault)

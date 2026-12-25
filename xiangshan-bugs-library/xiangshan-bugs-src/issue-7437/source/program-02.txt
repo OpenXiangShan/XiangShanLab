@@ -1,0 +1,9 @@
+=== CASE A: U-mode prefetch.w to supervisor-only (U=0) PTE ===
+[prefetch.w] S1: tlb_hit=1 pf_st=1 pf_ld=0 -> dcache_s1_kill=0 (BUG: pf_st IGNORED!)
+[prefetch.w] S2: dcache_s2_kill=0 prefetchTrain_valid=1 (UNCANCELED DCache M_PFW miss!)
+[control prefetch.r] S1: pf_ld=1 pf_st=0 -> dcache_s1_kill=1 (killed properly)
+
+=== CASE B: U-mode prefetch.w to locked PMP (L=1, R=0, W=0, X=0) DDR block ===
+[prefetch.w] S2: pmp_st=1 pmp_ld=0 pmp_mmio=0 -> dcache_s2_kill=0 prefetchTrain_valid=1 (BUG: pmp_st IGNORED!)
+[control prefetch.r] S2: pmp_ld=1 pmp_st=0 -> dcache_s2_kill=1 prefetchTrain_valid=0 (killed properly)
+BUG_REPRODUCED=true

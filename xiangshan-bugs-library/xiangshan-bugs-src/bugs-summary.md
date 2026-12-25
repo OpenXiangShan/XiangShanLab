@@ -2,8 +2,8 @@
 
 - Repository: `OpenXiangShan/XiangShan`
 - Issue state filter: `all`
-- Generated at: `2026-12-24T15:26:39.956220+00:00`
-- Bug issues: **1333** (open: **281**, closed: **1052**)
+- Generated at: `2026-12-25T13:54:20.863260+00:00`
+- Bug issues: **1368** (open: **315**, closed: **1053**)
 - Bug PRs: **874** (open: **0**, closed: **874**)
 
 ## Category Counts
@@ -13,7 +13,7 @@
 | Frontend | 0 | 0 | 0 | 0 | 0 | 0 |
 | Backend | 0 | 0 | 0 | 0 | 0 | 0 |
 | Mem/Cache | 1 | 0 | 1 | 0 | 0 | 0 |
-| Uncategorized | 1332 | 281 | 1051 | 874 | 0 | 874 |
+| Uncategorized | 1367 | 315 | 1052 | 874 | 0 | 874 |
 
 ## Frontend Bugs
 
@@ -63,6 +63,41 @@
 
 | Issue | Title | Author | Submitted at | Branch | RTL commit | Reproducer files |
 |---:|---|---|---|---|---|---:|
+| [#7456](https://github.com/OpenXiangShan/XiangShan/issues/7456) | MMU: bitmap wakeup racing with L0 cache refill bypasses page isolation | DFPMTS | 2026-12-25 | kunminghu-v2 | `-` | 8 |
+| [#7454](https://github.com/OpenXiangShan/XiangShan/issues/7454) | ChiselAIA APLIC retains raw ips/ies across sourcecfg delegation/deactivation, arbitrates unmasked topi to emit stale M-domain MSIs, and blocks clripnum/io.ack clears | crerfindco745 | 2026-12-25 | kunminghu-v3 | `015c647a026c519a437c7c20937458a62647c5a0` | 8 |
+| [#7453](https://github.com/OpenXiangShan/XiangShan/issues/7453) | `ICacheMissUnit` Hardwires Fetch MSHR `flush := false.B` and `ICacheMainPipe` Hijacks Incoming Miss Request Across `s1_fire && s0_fire` Turnover | crerfindco745 | 2026-12-25 | kunminghu-v3 | `015c647a026c519a437c7c20937458a62647c5a0` | 6 |
+| [#7452](https://github.com/OpenXiangShan/XiangShan/issues/7452) | L2TLB/LLPTW leaks stale `resp_pte_sector` attributes (`G=1`, `N=1`) on PMP access fault when reusing an LLPTW slot, poisoning L1 DTLB across ASIDs and a 64 KiB NAPOT range | crerfindco745 | 2026-12-25 | kunminghu-v3 | `015c647a026c519a437c7c20937458a62647c5a0` | 8 |
+| [#7451](https://github.com/OpenXiangShan/XiangShan/issues/7451) | Data prefetch filters (MutiLevelPrefetchFilter, SMS PrefetchFilter, Berti) retain translated PAs across MMU/PMP context changes without invalidation | crerfindco745 | 2026-12-25 | kunminghu-v3 | `015c647a026c519a437c7c20937458a62647c5a0` | 7 |
+| [#7450](https://github.com/OpenXiangShan/XiangShan/issues/7450) | ICachePrefetchPipe/ICacheMainPipe fail to gate WayLookup waymask and Stage-2 ECC checks on uncacheable (PBMT.NC/IO) fetches | crerfindco745 | 2026-12-25 | kunminghu-v3 | `015c647a026c519a437c7c20937458a62647c5a0` | 9 |
+| [#7449](https://github.com/OpenXiangShan/XiangShan/issues/7449) | `TlbAccessCheck` Lets a Final G-Stage Access Fault (`g_perm.af`) Override an Earlier VS-Stage Leaf Permission Page Fault | crerfindco745 | 2026-12-25 | kunminghu-v3 | `-` | 9 |
+| [#7448](https://github.com/OpenXiangShan/XiangShan/issues/7448) | `PTWFilter` Corrupts `fromHwPrefetch` and `getGpa` Metadata Across Merged Demand/Prefetch Waiters and Shared DTLB Response Broadcasts | crerfindco745 | 2026-12-25 | kunminghu-v3 | `-` | 7 |
+| [#7447](https://github.com/OpenXiangShan/XiangShan/issues/7447) | `NewLoadUnit` Unaligned `s4HeadAlwaysWriteback` and `specialModeReplay` Precedence Error Allow Faulting Loads to Simultaneously Write Back to ROB and Enqueue a `LoadQueueReplay` Replay | crerfindco745 | 2026-12-25 | kunminghu-v3 | `-` | 10 |
+| [#7446](https://github.com/OpenXiangShan/XiangShan/issues/7446) | `PrefetchQueue` (`prefetch.i`) Never Flushes on Redirect or Privilege Transitions and `NewLoadUnit` S1 Emits `swInstrPrefetch.valid` Without `!kill` | crerfindco745 | 2026-12-25 | kunminghu-v3 | `-` | 8 |
+| [#7445](https://github.com/OpenXiangShan/XiangShan/issues/7445) | `Uncache` omits valid committed `PBMT=NC` stores in `can2Bus()` state from NC load forwarding (`isFwdOld()` / `isFwdNew()` state coverage gap) | crerfindco745 | 2026-12-25 | kunminghu-v3 | `-` | 8 |
+| [#7444](https://github.com/OpenXiangShan/XiangShan/issues/7444) | `VecRegionModule` Delays Vector-Load ROB Writebacks Through an Unflushed 3-Stage `Pipe`, Allowing Killed Writebacks to Escape `CtrlBlock`'s 2-Cycle Redirect Window and Poison `ExceptionGen` / `Rob` | Pujx315 | 2026-12-25 | kunminghu-v3 | `-` | 8 |
+| [#7443](https://github.com/OpenXiangShan/XiangShan/issues/7443) | `ICacheMainPipe` and `Ifu` collapse cross-line (`port 1`-only) TileLink `Af`/`Hwe` and SRAM ECC `Hwe` faults onto the first aligned instruction in clean line 0 | Pujx315 | 2026-12-25 | kunminghu-v3 | `-` | 7 |
+| [#7442](https://github.com/OpenXiangShan/XiangShan/issues/7442) | CoupledL2 `MMIOBridge` Downgrades `PMA=MM, PBMT=IO` to Bufferable Normal Memory (`RequestOrder`) and Lets Ordered Writes Bypass `waitOnReadReceipt` | Pujx315 | 2026-12-25 | kunminghu-v3 | `-` | 8 |
+| [#7441](https://github.com/OpenXiangShan/XiangShan/issues/7441) | `RERIErrorAdapter` Ignores 2-bit RERI v1.0 Signaling Priority Level (`UECS`/`UEDS`/`CES`), Routing Low-Priority UEC to RNMI and High-Priority UED/CE to PLIC | Pujx315 | 2026-12-25 | kunminghu-v3 | `-` | 4 |
+| [#7440](https://github.com/OpenXiangShan/XiangShan/issues/7440) | `ICacheMissUnit` ignores `metaWrite.req.ready` and `dataWrite.req.ready` during `ICacheCtrlUnit` injection, announcing a clean refill HIT to `ICacheWayLookup` without committing SRAM writes | Pujx315 | 2026-12-25 | kunminghu-v3 | `-` | 7 |
+| [#7439](https://github.com/OpenXiangShan/XiangShan/issues/7439) | [Bug report] kunminghu-v2: the PLIC completes a source when software writes an interrupt ID that does not exist | r0r0k | 2026-12-25 | kunminghu-v2 | `e1a63206e` | 4 |
+| [#7438](https://github.com/OpenXiangShan/XiangShan/issues/7438) | `Bitmap` Duplicate-Merge Bypasses (`dup_wait_resp` / `cm_dup_wait_resp`) Omit `flush_latch` and `wait_id` Ownership Checks, Consuming Stale Pre-Flush Bitmap Responses | Pujx315 | 2026-12-25 | kunminghu-v3 | `-` | 6 |
+| [#7437](https://github.com/OpenXiangShan/XiangShan/issues/7437) | `NewLoadUnit`: `prefetch.w` (`Zicbop`) Sends `TlbCmd.write` in `LoadUnitS0`, but `LoadUnitS1`/`LoadUnitS2` Only Check `.ld` TLB Faults and `pmp.ld`, Issuing Uncanceled `M_PFW` Cache Prefetches to Inaccessible (`PTE.U=0`) and PMP-Denied Regions | Pujx315 | 2026-12-25 | kunminghu-v3 | `-` | 8 |
+| [#7436](https://github.com/OpenXiangShan/XiangShan/issues/7436) | MMU: LLPTW bitmap fault masks illegal sibling PTE page fault as access fault | DFPMTS | 2026-12-25 | kunminghu-v2 | `-` | 7 |
+| [#7435](https://github.com/OpenXiangShan/XiangShan/issues/7435) | OpenIOMMU Caches Permission-Denied PTW Replies (`op_code = 2'b01`) Carrying Unwalked S1 Page-Table SPA Into Main-TLB and Omits Stage-2 `PTE.U` Check on IOTLB Hit | Pujx315 | 2026-12-25 | kunminghu-v3 | `-` | 7 |
+| [#7434](https://github.com/OpenXiangShan/XiangShan/issues/7434) | MMU: stale post-sfence bitmap reply hijacks check and reads forbidden page | DFPMTS | 2026-12-25 | kunminghu-v2 | `-` | 10 |
+| [#7433](https://github.com/OpenXiangShan/XiangShan/issues/7433) | MMU: PMP-denied bitmap read poisons cache and bypasses isolation after sfence | DFPMTS | 2026-12-25 | kunminghu-v2 | `-` | 7 |
+| [#7432](https://github.com/OpenXiangShan/XiangShan/issues/7432) | OpenIOMMU Non-Cacheable PTW ACK (`opcode = 3'b100`) Returns Stale `work_ppn`/`work_range`/`work_pbmt` From Previous Slot Occupant With `resp = 2'b00` | Pujx315 | 2026-12-25 | kunminghu-v3 | `-` | 7 |
+| [#7430](https://github.com/OpenXiangShan/XiangShan/issues/7430) | NewCSR / TrapEntry: frontend fetch hardwareError (cause 19) is treated as memory fault and writes uninitialized memExceptionVAddr to mtval | happy-lzq | 2026-12-25 | kunminghu-v3 | `015c647a026c519a437c7c20937458a62647c5a0` | 3 |
+| [#7429](https://github.com/OpenXiangShan/XiangShan/issues/7429) | DecodeStage: frontend fetch hardwareError (cause 19) is overwritten by illegalInstr/virtualInstr | happy-lzq | 2026-12-25 | kunminghu-v3 | `015c647a026c519a437c7c20937458a62647c5a0` | 6 |
+| [#7428](https://github.com/OpenXiangShan/XiangShan/issues/7428) | CoupledL2 Virtual Prefetchers (`CDP`/`VBestOffsetPrefetch`) Re-Translate Untagged Queued U-Mode VAs Under M/S-Mode Privilege + Unspecified `DontCare` Fields in `L2Top` | YzhDDDing | 2026-12-25 | kunminghu-v3 | `-` | 7 |
+| [#7423](https://github.com/OpenXiangShan/XiangShan/issues/7423) | Uncache: outstanding NC write forwarding drops idle store and returns stale data | DFPMTS | 2026-12-25 | kunminghu-v2 | `-` | 12 |
+| [#7422](https://github.com/OpenXiangShan/XiangShan/issues/7422) | StoreMisalignBuffer: PBMT=NC cross-page store drops breakpoint and reports split mtval | DFPMTS | 2026-12-25 | kunminghu-v2 | `-` | 8 |
+| [#7421](https://github.com/OpenXiangShan/XiangShan/issues/7421) | [Bug] `Uncache.scala`: `UncacheSkidBuffer` gates `io.lsq.req.ready` on `!io.flush.valid`, causing permanent core deadlock (`[CROB-STUCK]`) on 2+ `Svpbmt=NC` stores followed by `fence` | BrainLyh | 2026-12-25 | kunminghu-v3 | `206f5c4dfee1c3b14eae5285952a686af4b2d1ef` | 6 |
+| [#7420](https://github.com/OpenXiangShan/XiangShan/issues/7420) | StoreUnit: replayed faulting cross-16B store drops RAW check and returns stale data | DFPMTS | 2026-12-25 | kunminghu-v2 | `-` | 13 |
+| [#7417](https://github.com/OpenXiangShan/XiangShan/issues/7417) | [Bug] NewCSR: Unconditional out.vsstatus.valid in MretEvent/MNretEvent/DretEvent clears stored vsstatus.SDT on non-VU returns when DTE=0 | JUSDJTIN | 2026-12-25 | kunminghu-v3 | `015c647a026c519a437c7c20937458a62647c5a0` | 10 |
+| [#7414](https://github.com/OpenXiangShan/XiangShan/issues/7414) | [Bug report] kunminghu-v2: an AMO that takes a hardware error exception still writes its result to memory | r0r0k | 2026-12-24 | kunminghu-v2 | `e1a63206ecbca2688d598ae9e720545913ef2fde` | 4 |
+| [#7413](https://github.com/OpenXiangShan/XiangShan/issues/7413) | [Bug report] MMU/LLPTW: PMP/PMA Access Fault reuses stale `resp_pte_sector` PTEs, installing `af=1` L1TLB entries with stale `G=1` | maplejty814 | 2026-12-24 | kunminghu-v3 | `015c647a026c519a437c7c20937458a62647c5a0` | 3 |
+| [#7412](https://github.com/OpenXiangShan/XiangShan/issues/7412) | [Bug report] MMU/TLB: Final-GPA G-stage Access Fault overrides VS-stage Page Fault in two-stage translation | maplejty814 | 2026-12-24 | kunminghu-v2 | `015c647a026c519a437c7c20937458a62647c5a0` | 4 |
 | [#7397](https://github.com/OpenXiangShan/XiangShan/issues/7397) | [Bug Report] BaseTrigger picks lowest trigger slot instead of lowest matching element on unit-stride vector loads/stores | jimmymtest | 2026-12-24 | kunminghu-v2 | `f2145ad6dd8cd2568711123c28ea5859ef1a60f6` | 4 |
 | [#7395](https://github.com/OpenXiangShan/XiangShan/issues/7395) | aBTB drops pending writes to different ways of the same set during SRAM read contention | deepINsilence | 2026-12-24 | kunminghu-v3 | `8b59bf5c49698d46e96f325e03c8dc158fd67013` | 4 |
 | [#7389](https://github.com/OpenXiangShan/XiangShan/issues/7389) | [Bug] `VFDivWrapper` hardcodes `outFuLat = 31`, prematurely clearing `WbFuBusyTable.normalFuBlock` and causing `VFEX1` simultaneous writeback collision | BrainLyh | 2026-12-24 | kunminghu-v3 | `-` | 7 |

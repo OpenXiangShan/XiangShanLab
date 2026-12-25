@@ -1,0 +1,13 @@
+        S_TRANSLATE  : begin
+            if(ptw_ack_valid) begin                         // get ptw_ack
+                if(dirty_check_fail_ff)                     // internal invalid not finish
+                    ns = S_TRANSLATE;
+                else if(translate_fail | translate_no_cache)// translate_fail and not just permission fail, ack to BUS_HANDLER without update
+                    ns = S_OUTPUT;                          // if non-cache hint, do not update
+...
+    assign translate_fail       = ptw_ack_valid_i ? (ptw_ack_i.opcode[1:0] == 'b10) : (ptw_ack_ff.opcode[1:0] == 'b10);
+    assign translate_deny       = ptw_ack_valid_i ? (ptw_ack_i.opcode[1:0] == 'b01) : (ptw_ack_ff.opcode[1:0] == 'b01);
+    assign translate_no_cache   = ptw_ack_valid_i ? ptw_ack_i.opcode[2] : ptw_ack_ff.opcode[2];
+...
+            else if((cs == S_TRANSLATE) & (ns == S_OUTPUT)) begin   // this only happens with translate_fail, no fault rpt
+                fault_detect<= 1'b0;

@@ -1,0 +1,6 @@
+Expected invariants in NewLoadUnit S2/S3:
+  - In S2: cause(C_TM) == (troubleMaker && (tlbMiss || specialModeReplay))
+  - In S3: !(io.ldout.toRob.valid && io.ldout.toRob.bits.exceptionVec.orR &&
+             io.lqWrite.valid && io.lqWrite.bits.rep_info.need_rep)
+  - Whenever replay is suppressed on a faulting / s4HeadAlwaysWriteback load,
+    io.lqWrite.bits.rep_info.need_rep == 0 and io.lqWrite.bits.rep_info.cause == 0.

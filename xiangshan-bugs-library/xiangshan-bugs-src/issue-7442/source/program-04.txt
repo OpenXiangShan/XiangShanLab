@@ -1,0 +1,10 @@
+=== VERIFICATION SUMMARY (Full-Core ./build/emu FST) ===
+subclaim1_pma_mm_pbmt_io_read_downgraded  = true (memAttr=0x1, order=RequestOrder(2))
+subclaim1_pma_mm_pbmt_io_write_downgraded = true (memAttr=0x1, order=RequestOrder(2))
+ref_pma_mm_pbmt_nc_identical              = true (memAttr=0x1, order=RequestOrder(2))
+ref_pma_io_pbmt_io_device_nrne_eo         = true (memAttr=0x2, order=EndpointOrder(3))
+subclaim2_ordered_write_bypassed_rr_count = 8
+subclaim2_first_bypass_witness            = cyc=9650 txn=1 op=0x1c addr=0x80007020 order=2 memAttr=0x1 while olderRead=(cyc=9646, txn=0, addr=0x80001018, order=2, memAttr=0x1)
+predicate_result = mmiobridge_pbmt_io_downgrade_and_readreceipt_bypass_reproduced
+BUG_REPRODUCED=true
+[run_poc.sh] PASS: BUG-08 reproduced end-to-end on full-core XiangShan emu.

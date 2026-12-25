@@ -1,0 +1,8 @@
+    else if ((ptw_cs == S1_L3_PTE || ptw_cs == S1_L2_PTE || ptw_cs == S1_L1_PTE || ptw_cs == S1_L0_PTE) &&
+                    ((ptw_rvalid_i && ptw_rlast_i) || (s1ptc_hit_valid && s1ptc_hit)) &&
+                    (pte.r || pte.x) && (s1_permit_error || s1_ens_error))
+        op_code <= 2'd1;
+    else if ((ptw_cs == S2_L3_PTE || ptw_cs == S2_L2_PTE || ptw_cs == S2_L1_PTE || ptw_cs == S2_L0_PTE) &&
+                    ((ptw_rvalid_i && ptw_rlast_i) || (s2ptc_hit_valid && s2ptc_hit)) && !iova_is_msi && !gpa_is_msi &&
+                    (pte.r || pte.x) && s2_last_flag && (s2_permit_error || !pte.u))
+        op_code <= 2'd1;

@@ -1,0 +1,18 @@
+BUG-11 SWEEP_WIN=8956..15577 OK
+Core 0: HIT GOOD TRAP at pc = 0x80000e8c
+Core-0 instrCnt = 8,390, cycleCnt = 17,929, IPC = 0.467957
+
+=== [FST MONITOR] Uncache.io.forward Live Full-Core Trace (Default CSRs) ===
+
+  [CONTROL: Store A in inflight (isFwdOld=1)] cyc=9137 port=1 entry=0 enOut=0 state=(v=1,inf=1,ws=0,wr=0) vtag=1 isFwdOld=1 isFwdNew=0
+    -> entry data=0xaaaabbbbccccdddd mask=0xff | s2Resp(cyc=9138): valid=1 forwardMask=0x00ff forwardData=0xaaaabbbbccccdddd matchInvalid=0
+
+  [WITNESS #1: Store A in can2Bus() OMITTED!] cyc=15258 port=1 entry=0 enOut=0 state=(v=1,inf=0,ws=0,wr=0) vtag=1 isFwdOld=0 isFwdNew=0 kill=0
+    -> entry va=0xc0000000 pa=0x80005000 data=0xaaaabbbbccccdddd mask=0xff
+    -> s2Resp(cyc=15259): valid=1 forwardMask=0x0000 matchInvalid=0  <-- BUG: matching valid NC store omitted!
+
+=== VERIFICATION SUMMARY (Full-Core ./build/emu FST) ===
+control_inflight_nc_store_forwarded      = true (count=17)
+witness_can2bus_nc_store_omitted_mask0   = true (count=1)
+predicate_result = uncache_can2bus_store_omitted_from_nc_load_forwarding_reproduced
+BUG_REPRODUCED=true

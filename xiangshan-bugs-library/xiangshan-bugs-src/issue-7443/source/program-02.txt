@@ -1,0 +1,5 @@
+// Line-1-only fault must NOT suppress valid older instructions wholly in clean Line 0:
+(line0_clean && line1_fault && control_leaves_in_line0) -> (traps == 0 && s0 == 0x123)
+
+// When sequential flow reaches Line 1, exceptionMask must NOT blame an instruction wholly in clean Line 0:
+(line0_clean && line1_fault && ibuf.exceptionType != None) -> !(ibuf.exceptionMask[0] && instr0_wholly_in_line0)

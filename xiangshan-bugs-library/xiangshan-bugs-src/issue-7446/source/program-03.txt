@@ -1,0 +1,4 @@
+Expected invariants:
+  - Killed S1 prefetch.i (s1.kill == 1)        => NewLoadUnit.io.swInstrPrefetch.valid == 0
+  - Redirect / privilege / translation change  => PrefetchQueue flushes all valid entries and resets enqPtr/deqPtr (pq.io.deq.valid == 0 post-redirect)
+  - Cross-context boundary                     => no U-mode or killed prefetch.i entry may dequeue into ICachePrefetchPipe under a later privilege context; Case 3 must remain cold (~93-95 cycles) with zero S-mode ITLB acceptance or ICacheMissUnit Acquire for VA_S3

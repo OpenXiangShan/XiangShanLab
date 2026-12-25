@@ -1,0 +1,30 @@
+emu compiled at Dec 25 2026, 00:51:29
+[INFO] init for constantin: loaded from init.
+BUG06: base=0x5555 K=0x0002 got=0x6666 ctrl=0x0029 traps=0x0000 refetch=0x5555
+BUG_REPRODUCED=true
+dump wave to ./build/poc.fst...
+Core  0's Commit SHA is: 015c647a02, dirty: 0
+Using simulated 8386560MB RAM
+The image is ./build/poc.bin
+Core 0: HIT GOOD TRAP at pc = 0x8000026c
+Core-0 instrCnt = 1,437, cycleCnt = 17,244, IPC = 0.083333
+Seed=0 Guest cycle spent: 17,250 (this will be different from cycleCnt if emu loads a snapshot)
+Host time spent: 155,496ms
+[PERF ][time=               17249] SimTop.cpu.l_soc.core_with_l2.core.frontend.inner.icache.metaArray: refill,                   90
+[PERF ][time=               17249] SimTop.cpu.l_soc.core_with_l2.core.frontend.inner.icache.metaArray: flushAll,                    2
+[PERF ][time=               17249] SimTop.cpu.l_soc.core_with_l2.core.frontend.inner.icache.missUnit: enqFetchReq,                    1
+[PERF ][time=               17249] SimTop.cpu.l_soc.core_with_l2.core.frontend.inner.icache.missUnit: enqPrefetchReq,                  342
+[PERF ][time=               17249] SimTop.cpu.l_soc.core_with_l2.core.frontend.inner.icache.missUnit: sentFetchReq,                    1
+[PERF ][time=               17249] SimTop.cpu.l_soc.core_with_l2.core.frontend.inner.icache.missUnit: sentPrefetchReq,                  306
+[FST][cyc=10164] DROPPED REFILL: pa=0x80040400 missUnit(metaWrite.valid=1 set=16, dataWrite.valid=1 set=16, resp.valid=1 waymask=0x1 corrupt=0, mshr_5.finish=1) while ctrlUnit(injecting=1 iState=4 set=17) muxed metaArray(v=0,set=17) dataArray(v=1,set=17)!
+[FST][cyc=10165] ICacheCtrlUnit finished injection cleanly (iStatus=2 Injected, io_injecting=0)
+[FST][cyc=10203] ICacheWayLookup dequeued va=0x80040400 to MainPipe with FALSE HIT waymask=0x1 (reads stale victim from DataArray[set=16])!
+[FST][cyc=10208] Subsequent fetch of va=0x80040400 MISSED in ICacheMetaArray (WayLookup enqueued with waymask=0x0)!
+[FST][cyc=10210] ICacheMissUnit re-emitted TileLink Acquire for pa=0x80040400 (source=4), confirming metaWrite was dropped!
+fst_missunit_sram_writes_dropped_with_mshr_finish = True
+fst_ctrlunit_injection_completed_cleanly          = True
+fst_waylookup_false_hit_delivered_to_mainpipe     = True
+fst_zero_icache_ecc_and_corrupt_errors            = True
+fst_refetch_missed_in_metaarray_and_reacquired    = True
+FST_BUG06_CONFIRMED=true
+[run_poc.sh] PASS: BUG-06 reproduced end-to-end (architectural stale-victim execution + FST waveform).

@@ -1,0 +1,8 @@
+unzip mmu-llptw-bitmap-cf-suppresses-sibling-pf.zip -d repro && cd repro
+sh build.sh
+
+./build/emu -i llptw-cf-suppresses-rsv-pf.bin   --no-diff        -C 30000
+./build/emu -i llptw-cf-suppresses-rsv-pf.bin   --diff <nemu-so> -C 30000
+./build/emu -i llptw-cf-suppresses-napot-pf.bin --diff <nemu-so> -C 30000
+./build/emu -i control-sibling-first-order.bin  --diff <nemu-so> -C 30000
+./build/emu -i control-bitmap-allowed.bin       --diff <nemu-so> -C 30000
