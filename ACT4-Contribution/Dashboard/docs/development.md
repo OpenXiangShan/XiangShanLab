@@ -38,7 +38,7 @@ npm run build:pages
 
 ## 部署与故障排查
 
-`.github/workflows/act4-review-board.yml` 是 GitHub 要求保留在仓库根目录下的唯一相关文件。它在 `master` 的 Dashboard 内容变化、手动触发或每 30 分钟定时触发时执行测试、同步、构建和 Pages 部署。
+`.github/workflows/act4-review-board.yml` 是 GitHub 要求保留在仓库根目录下的唯一相关文件。它在 `master` 的 Dashboard 内容变化、手动触发或每 10 分钟定时触发时执行测试、同步、构建和 Pages 部署。线上 `gh api` 使用该次工作流自动生成的 `${{ github.token }}`，以 GitHub Actions 机器人身份读取数据，不依赖维护者的个人令牌。
 
 正式仓库首次使用前，仓库管理员需要在 Settings → Pages 中将 Source 设为 **GitHub Actions**。未启用时，工作流仍会完成测试、同步和构建，并跳过部署；启用后的下一次定时任务会自动发布页面。
 

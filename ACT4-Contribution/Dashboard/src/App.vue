@@ -19,7 +19,7 @@ const updated = computed(() => task.value === 'bug' ? bugState.value.time?.bugs 
 const syncLabel = computed(() => {
   if (!online.value) return '离线快照'
   if (liveBugs.value) return '每 20 秒检查源库'
-  return staticMode ? '每 30 分钟更新' : '实时同步'
+  return staticMode ? '每 10 分钟更新' : '实时同步'
 })
 let timer, request
 const reviewStats=computed(()=>({issues:(state.value.lab||[]).length}))
@@ -92,7 +92,7 @@ onBeforeUnmount(() => {
         <button aria-describedby="sync-tip" @click="refresh(true)" :disabled="loading"><RefreshCw :class="{spin:loading}"/>刷新</button>
         <span id="sync-tip" role="tooltip">
           <template v-if="liveBugs">立即检查 XiangShanLab 的 master 分支和 {{ BUG_TASK_LABEL }} 任务。香山新 Issue 收录到 xiangshan-bugs-src 后才会显示。</template>
-          <template v-else>{{staticMode?'读取 Actions 最近生成的快照。上游 PR、XiangShanLab 任务和上游源库每 30 分钟更新一次。':'立即通过服务端刷新上游 PR、XiangShanLab 任务和上游源库。'}}只读，不会修改 GitHub。</template>
+          <template v-else>{{staticMode?'读取 Actions 最近生成的快照。上游 PR、XiangShanLab 任务和上游源库每 10 分钟更新一次。':'立即通过服务端刷新上游 PR、XiangShanLab 任务和上游源库。'}}只读，不会修改 GitHub。</template>
         </span>
       </span>
     </div>

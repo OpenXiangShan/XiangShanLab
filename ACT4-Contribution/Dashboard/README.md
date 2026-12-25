@@ -1,6 +1,6 @@
 # ACT4 任务看板
 
-这是 ACT4 任务平台，左侧按任务类型导航，当前包含 **PR Review** 和 **Bug 分析** 两类任务。PR Review 内部呈现 ACT4 上游 PR、团队人工维护的拆分规划，以及 XiangShanLab 中实际发布的任务。Bug 分析内部呈现 XiangShan 上游 Bug 源库统计和 XiangShanLab 中的 Bug 分析任务进度。GitHub Actions 每 30 分钟通过 `gh api` 更新上游 PR 和任务 Issue，同时从 XiangShanLab 远端 `master` 分支获取 Bug 源库元数据，然后构建 Vue 页面并发布到 GitHub Pages。
+这是 ACT4 任务平台，左侧按任务类型导航，当前包含 **PR Review** 和 **Bug 分析** 两类任务。PR Review 内部呈现 ACT4 上游 PR、团队人工维护的拆分规划，以及 XiangShanLab 中实际发布的任务。Bug 分析内部呈现 XiangShan 上游 Bug 源库统计和 XiangShanLab 中的 Bug 分析任务进度。GitHub Actions 每 10 分钟通过 `gh api` 更新上游 PR 和任务 Issue，同时从 XiangShanLab 远端 `master` 分支获取 Bug 源库元数据，然后构建 Vue 页面并发布到 GitHub Pages。
 
 ## 维护文档
 

@@ -22,7 +22,7 @@ Dashboard 用于集中展示 ACT4 各类贡献任务。左侧导航按任务类�
 
 ## 运行模式
 
-- GitHub Pages：Actions 每 30 分钟生成一次快照并部署。页面刷新只重新读取最近一次快照。
+- GitHub Pages：Actions 每 10 分钟生成一次快照并部署。页面刷新只重新读取最近一次快照。
 - 本地服务：`server/index.mjs` 提供 `/api/state`，缓存数据并通过 `gh api` 实时刷新。Vue 开发服务器代理该接口。
 
 ## 扩展任务类型
