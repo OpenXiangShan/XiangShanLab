@@ -1,4 +1,4 @@
-name: ACT4 Review
+name: ACT4 Tasks
 on:
   push:
     branches: [master]
@@ -6,6 +6,7 @@ on:
       - '.github/workflows/act4-review.yml'
       - '.github/scripts/act4/**'
       - '.github/scripts/common/**'
+      - '.github/ISSUE_TEMPLATE/act4_*.yml'
   label:
     types: [deleted]
   issues:
@@ -16,6 +17,7 @@ on:
     workflows: [ACT4 delivery event]
     types: [completed]
   schedule:
+    - cron: '8,23,38,53 * * * *'
     - cron: '17 */6 * * *'
   workflow_dispatch:
 
@@ -31,7 +33,7 @@ jobs:
       github.ref == 'refs/heads/master' &&
       (github.event_name != 'label' || startsWith(github.event.label.name, 'act4/')) &&
       (!github.event.issue || (!github.event.issue.pull_request &&
-        startsWith(github.event.issue.title, '[ACT4 Review] '))) &&
+        startsWith(github.event.issue.title, '[ACT4 '))) &&
       (github.event_name != 'issue_comment' || startsWith(github.event.comment.body, '/'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -47,9 +49,17 @@ jobs:
           ref: refs/heads/master
           persist-credentials: false
       - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        env:
+          # Only TODO events and reconciliation sweeps may need to create a branch.
+          ACT4_FORK_TOKEN: >-
+            ${{ (startsWith(github.event.issue.title, '[ACT4 TODO] ') ||
+                 github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+                 github.event_name == 'label') && secrets.ACT4_FORK_TOKEN || '' }}
         with:
           script: |
-            await require('./.github/scripts/act4/run.cjs').run({github, context, core});
+            await require('./.github/scripts/act4/run.cjs').run({
+              github, context, core, forkToken: process.env.ACT4_FORK_TOKEN
+            });
       - name: Refresh dashboard task state
         if: github.event_name != 'push'
         env:

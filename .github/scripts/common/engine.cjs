@@ -29,6 +29,18 @@ function createTaskApi({github, context, config}) {
     return permissions.get(key);
   }
 
+  // Only decisions from eligible reviewers on or before the merge can count.
+  async function getReviews(pr, args, claimant) {
+    const reviews = await list(pulls.listReviews, args);
+    const eligible = [];
+    for (const review of reviews) {
+      if (!['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'].includes(review.state)) continue;
+      if (pr.merged && !(Date.parse(review.submitted_at) <= Date.parse(pr.merged_at))) continue;
+      if (!same(review.user?.login, claimant) && await canWrite(review.user)) eligible.push(review);
+    }
+    return eligible;
+  }
+
   return {
     canWrite,
     async inspect(s, n) {
@@ -42,18 +54,10 @@ function createTaskApi({github, context, config}) {
       };
       const errors = config.validate(options);
       if (errors.length) return {errors, pr};
-      const reviews = await list(pulls.listReviews, args);
-      // Reviews made after the merge are not retroactive approval for this task.
-      const eligible = pr.merged_at
-        ? reviews.filter(r => r.submitted_at && Date.parse(r.submitted_at) <= Date.parse(pr.merged_at))
-        : reviews;
-      const reviewers = new Set();
-      for (const review of eligible) {
-        if (!['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'].includes(review.state)) continue;
-        if (!same(review.user?.login, s.claimant) && await canWrite(review.user)) reviewers.add(review.user.login);
-      }
+      const eligible = await getReviews(pr, args, s.claimant);
       const summary = config.summarize({
-        reviews: eligible, head: pr.head.sha, claimant: s.claimant, maintainers: [...reviewers],
+        reviews: eligible, head: pr.head.sha, claimant: s.claimant, maintainers: eligible.map(r => r.user.login),
+        files, task,
       });
       return {errors, pr, summary};
     },
@@ -61,11 +65,11 @@ function createTaskApi({github, context, config}) {
       // Patch only our own labels. Never replace a maintainer's unrelated labels.
       const params = {...repo, issue_number: issue.number};
       const current = issue.labels.map(l => l.name);
-      const desired = config.desiredLabels(status);
+      const desired = config.desiredLabels(status, issue);
       const missing = desired.filter(name => !current.includes(name));
       if (missing.length) await issues.addLabels({...params, labels: missing});
       for (const name of current) {
-        if (config.isManagedLabel(name) && !desired.includes(name)) {
+        if (config.isManagedLabel(name, issue) && !desired.includes(name)) {
           await issues.removeLabel({...params, name});
         }
       }
@@ -75,13 +79,24 @@ function createTaskApi({github, context, config}) {
       const {data: issue} = await issues.get(params);
       // Neither a workflow label nor a copied form gives permission to manage an issue.
       if (!config.isTask(issue) || !(await canWrite(issue.user))) return;
+      const policy = config.forIssue ? config.forIssue(issue, getReviews) : config;
+      if (policy.labelOnly) return this.label(issue, null);
       const comments = await list(issues.listComments, params);
-      const {comment, state: s} = config.record(comments, number);
+      const {comment, state: s, wrongKind} = config.record(comments, number, policy.kind);
+      if (wrongKind) {
+        const warning = '任务类型已改变，自动流转暂停。请发布人恢复原任务的标题前缀。';
+        if (!comment.body.includes(warning)) {
+          await issues.updateComment({...repo, comment_id: comment.id, body: comment.body + '\n\n' + warning});
+        }
+        return this.label(issue, 'invalid');
+      }
       if (!comment && issue.state !== 'open') return;
-      if (!s.kind) s.kind = config.kind;
+      if (!s.kind) s.kind = policy.kind;
+      const cursor = s.cursor;
+      const {delivery} = policy;
       const post = body => issues.createComment({...params, body});
       if (!s.receipt) {
-        const {errors, spec} = config.parseForm(issue.body, issue);
+        const {errors, spec} = await policy.parseForm(issue.body, issue, s);
         if (s.claimant && s.spec?.fingerprint !== spec.fingerprint) {
           errors.push('认领后任务内容发生变化，验收已暂停。请维护者恢复原表单；如需改范围，请退领后再修改。');
         }
@@ -90,20 +105,27 @@ function createTaskApi({github, context, config}) {
           return;
         }
         if (!s.claimant) s.spec = errors.length ? undefined : spec;
+        if (!errors.length && s.assigned && issue.assignees.some(a => same(a.login, s.assigned))) {
+          await delivery?.prepare(s);
+        }
         let submitted;
         // Commands are consumed in order, even when a burst of events is coalesced.
         for (const c of comments) {
           if (c.id <= s.cursor || !c.user?.login || c.user.type === 'Bot' || c.user.login === BOT) continue;
-          const command = (c.body || '').trim().match(/^\/(assign|confirm|unclaim|sync|complete)(?:[ \t]+#([1-9]\d{0,8}))?$/i);
-          if (!command || (command[2] && command[1].toLowerCase() !== 'complete')) continue;
+          const text = (c.body || '').trim();
+          const custom = delivery?.parseComment(text);
+          const command = text.match(/^\/(assign|confirm|unclaim|sync|complete)(?:[ \t]+#([1-9]\d{0,8}))?$/i);
+          if (!custom && (!command || (command[2] && command[1].toLowerCase() !== 'complete'))) continue;
           s.cursor = c.id;
-          const op = command[1].toLowerCase();
+          const op = custom?.op || command[1].toLowerCase();
           const actor = c.user.login;
           const mine = same(actor, s.claimant);
           const reply = msg => post(`@${actor} ${msg}`);
           if (op === 'sync') continue;
           if (op === 'unclaim') {
-            if (!s.claimant || s.pr || (!mine && !(await canWrite(c.user)))) await reply('仅认领人或有仓库写权限的成员可在交付前退领。');
+            const refusal = delivery?.unclaimError(s, issue, actor);
+            if (refusal) await reply(refusal);
+            else if (!s.claimant || s.pr || (!mine && !(await canWrite(c.user)))) await reply('仅认领人或有仓库写权限的成员可在交付前退领。');
             else {
               await post(`@${s.claimant} 已退领，任务重新开放。`);
               delete s.claimant; delete s.due; delete s.reminder; delete s.claimedAt;
@@ -112,10 +134,11 @@ function createTaskApi({github, context, config}) {
                 issue.assignees = issue.assignees.filter(a => !same(a.login, s.assigned));
               }
               delete s.assigned;
+              delivery?.reset(s);
             }
             continue;
           }
-          if (errors.length) { await reply('请先由团队修正任务表单。'); continue; }
+          if (errors.length) { await reply('请先由发布人修正任务表单。'); continue; }
           if (op === 'assign') {
             if (s.claimant) { await reply(`已有 @${s.claimant} 申请或认领，请选择其他任务。`); continue; }
             if (issue.assignees?.length) { await reply('已有 Assignee，请发布人先核对。'); continue; }
@@ -143,13 +166,18 @@ function createTaskApi({github, context, config}) {
             }
             s.assigned = claimant;
             s.claimedAt = new Date(now).toISOString();
-            if (config.usesHours && s.spec?.hours) {
+            if (delivery) {
+              const instructions = await delivery.confirm(s);
+              await post(`认领已确认：@${claimant}。${instructions}`);
+            } else if (policy.usesHours && s.spec?.hours) {
               const deadline = timing.makeRecord(claimant, s.spec.hours, new Date(now));
               s.due = Date.parse(deadline.deadline);
               await post(`<!-- task-assignment:resolved claimant=${claimant} -->\n${timing.recordMarker(deadline)}\n认领已确认：@${claimant}。\n成功认领时间：\`${timing.format(deadline.claimedAt)}\`；预估工时：${s.spec.hours} 小时（每天 8 小时）。\n截止时间（DDL）：\`${timing.format(deadline.deadline)}\`（北京时间 UTC+8）。非工作时间和休息日不计时；认领后修改预估工时不会自动改变此 DDL。`);
             } else {
               await post(`认领已确认：@${claimant}。`);
             }
+          } else if (delivery) {
+            submitted = await delivery.command({s, issue, actor, delivery: custom, reply, post}) || submitted;
           } else if (op === 'complete') {
             if (!mine || !same(actor, s.assigned) || !issue.assignees.some(a => same(a.login, actor))) {
               await reply('只有已确认的当前 Assignee 可以申请验收。'); continue;
@@ -176,6 +204,7 @@ function createTaskApi({github, context, config}) {
           s.notice = '原认领人已不在 Assignee 中，验收已暂停。请维护者核对指派。';
         }
         if (s.notice) s.status = 'invalid';
+        else if (delivery) await delivery.refresh(s, submitted);
         else if (s.pr) {
           const {pr, errors: problems, summary} = submitted ?? await this.inspect(s, s.pr);
           if (pr.state === 'closed' && !pr.merged) {
@@ -193,7 +222,7 @@ function createTaskApi({github, context, config}) {
             s.status = summary.ready ? 'ready' : needsChanges ? 'changes' : 'review';
             if (pr.merged) {
               if (approvedBeforeMerge && summary.ready) {
-                s.status = 'completed';
+                s.status = policy.mergedStatus || 'completed';
                 s.receipt = {points: s.spec.points, mergedAt: pr.merged_at, commit: pr.merge_commit_sha};
               } else {
                 s.status = 'invalid';
@@ -211,13 +240,18 @@ function createTaskApi({github, context, config}) {
           }
         }
       }
+      // Keep the original cursor: a coalesced /sync must not consume a follow-up command.
+      if (policy.followup && s.status !== 'completed') {
+        await policy.followup({s, issue, comments, cursor, now, post, canWrite, rest: github.rest});
+      }
+      const finished = s.receipt && s.status === 'completed';
       // Persist the receipt before closing. Retries repair labels and closure without creating a second receipt.
       const body = config.renderStatus(s);
       if (!comment) await post(body);
       else if (comment.body !== body) await issues.updateComment({...repo, comment_id: comment.id, body});
       await this.label(issue, s.status);
-      if (s.receipt && issue.state !== 'closed') await issues.update({...params, state: 'closed', state_reason: 'completed'});
-      if (!s.receipt && s.claimant && issue.state === 'closed') await issues.update({...params, state: 'open'});
+      if (finished && issue.state !== 'closed') await issues.update({...params, state: 'closed', state_reason: 'completed'});
+      if (!finished && s.claimant && issue.state === 'closed') await issues.update({...params, state: 'open'});
       return s;
     },
   };

@@ -29,6 +29,21 @@ test('同一任务下三份材料和可选二进制证据，支持更新或已�
   assert.deepEqual(validateDelivery(input), []);
 });
 
+test('仅 Review 报告必交，可选文档允许缺省但不能是空文件', () => {
+  for (const optional of [[], [0], [1]]) {
+    const input = delivery();
+    input.files = [...optional, 2].map(i => input.files[i]);
+    input.pr.changed_files = input.files.length;
+    assert.deepEqual(validateDelivery(input), []);
+    input.files[0].additions = 0;
+    assert.notDeepEqual(validateDelivery(input), []);
+  }
+  const missing = delivery();
+  missing.files = [];
+  missing.pr.changed_files = 0;
+  assert.deepEqual(validateDelivery(missing), [`缺少交付文档：${dir}03-review.md。`]);
+});
+
 test('三份文档放错同一子任务目录时，只提示移动目录和重新申请验收', () => {
   const input = delivery();
   input.task = {...task, subtask: 1};
@@ -109,6 +124,18 @@ test('两名维护者分审 01、02，共审 03；一般评论不撤销已有批
   });
   assert.deepEqual(summary(a, review('bob', '02: 通过')).items, ['通过', '通过', '待审核']);
   assert.equal(summary(a, review('bob', '02: 通过')).ready, false);
+});
+
+test('只交报告仍需两人分别 Approve 并明确通过 03，已交附件至少需一人审核', () => {
+  const reports = [review('alice', '03: 通过'), review('bob', '03: 通过')];
+  const documents = ['03-review.md'];
+  const check = reviews => reviewSummary({reviews, head, claimant: task.claimant, maintainers: ['alice', 'bob'], documents});
+  assert.equal(check([reports[0], review('bob', '')]).ready, false);
+  assert.equal(check([reports[0], review('bob', '03: 通过', 'COMMENTED')]).ready, false);
+  assert.equal(check(reports).ready, true);
+  documents.push('02-test-description.md');
+  assert.equal(check(reports).ready, false);
+  assert.equal(check([reports[0], b]).ready, true);
 });
 
 test('一人多票、执行人自审和非维护者的意见不计入验收', () => {

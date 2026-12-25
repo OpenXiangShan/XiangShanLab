@@ -25,7 +25,7 @@ async function reply(body) {
 
 issue = (await github.rest.issues.get({owner, repo, issue_number: issueNumber})).data;
 // ACT4 and bug-analysis tasks have their own claim and delivery rules, including on closed tasks.
-if (issue.title.startsWith('[ACT4 Review] ') || isBugTask(issue)) return;
+if (issue.title.startsWith('[ACT4 ') || isBugTask(issue)) return;
 if (issue.state !== 'open') {
   await reply('任务已关闭，不能认领或确认。');
   return;

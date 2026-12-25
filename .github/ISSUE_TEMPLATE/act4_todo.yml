@@ -1,0 +1,97 @@
+name: 🧩 创建 ACT4 TODO 任务
+description: 独立发布 ACT4 测试任务，或根据已完成的香山 Bug 分析补充测试。
+title: "[ACT4 TODO] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        发布人需对 `OpenXiangShan/XiangShanLab` 有写权限。保留 `[ACT4 TODO] ` 前缀，标题写明要补充或改进的测试。
+        认领已有任务请查看[待认领的 TODO 任务](https://github.com/OpenXiangShan/XiangShanLab/issues?q=is%3Aissue%20is%3Aopen%20label%3Aact4%2Ftodo-task%20label%3Aact4%2Favailable)。
+  - type: dropdown
+    id: source_type
+    attributes:
+      label: 任务来源类型
+      options:
+        - 承接 Bug 分析
+        - 独立发起
+    validations:
+      required: true
+  - type: input
+    id: bug_task
+    attributes:
+      label: 前置 Bug 任务
+      description: >-
+        选择「承接 Bug 分析」时必填。请粘贴已完成的 XiangShanLab Bug 任务单链接，或已合并且正文用独立一行 `Refs #任务编号` 关联该任务的交付 PR 链接。独立发起时留空。
+  - type: input
+    id: upstream_issue
+    attributes:
+      label: 上游 Issue
+      description: 已有相关讨论时，填写 riscv/riscv-arch-test 的 Issue 完整链接，可使用他人创建的 Issue。没有则留空，认领后再提交方案。
+  - type: textarea
+    id: background
+    attributes:
+      label: 任务背景
+      description: 说明现有测试和需要解决的问题。承接 Bug 分析时，请说明复现条件和现有测试为何未能发现问题。
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: 任务目标
+      description: 说明要覆盖的场景、预期结果和本次改动范围。
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 验收要求
+      description: 列明需要运行的测试、验证方法、通过条件及应提交的证据。
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: 参考资料
+      description: 可附上游 TODO 的代码位置、规范章节、相关测试或讨论链接。
+  - type: textarea
+    id: deliverables
+    attributes:
+      label: 交付清单
+      description: 保留下方两次交付的操作说明，可根据任务范围补充材料要求。
+      value: |
+        **所属目录：`ACT4-Contribution`。** 请在本任务单下单独评论每条命令，将 `<编号>` 替换为实际编号。
+
+        | 环节 | 操作 |
+        | --- | --- |
+        | 认领 | 贡献者评论 `/assign`，原发布人评论 `/confirm`。机器人从最新的团队 `act4` 创建 `task-<本任务单号>` 分支。 |
+        | 第一次交付：上游 Issue | 已预填上游 Issue 时，认领确认后直接参与原讨论，跳过 `/issue`。未预填时，认领人提交方案后评论 `/issue https://github.com/riscv/riscv-arch-test/issues/<编号>`。若认领后发现他人已提出同一问题，请联系原发布人用 `/issue` 代为登记。 |
+        | 确认方案 | 上游同意后，认领人贴出上游回复链接即可开发。原发布人核实后评论 `/upstream-confirm`。 |
+        | 第二次交付：代码 PR | 认领人完成开发和验证，且原发布人已核实上游回复后，在 PR 合并前评论 `/pr https://github.com/XiangShanLab/riscv-arch-test/pull/<编号>`。 |
+
+        **提交代码**：Fork [香山团队仓库](https://github.com/XiangShanLab/riscv-arch-test)，从团队任务分支新建个人开发分支，向同一团队任务分支提交非草稿 PR。例如任务 #217 的目标是 `XiangShanLab/riscv-arch-test:task-217`。PR 正文附本任务单及上游 Issue 的完整链接，说明改动和验证结果。
+
+        **验收**：根据审核意见更新原 PR，最新版本需经两位审核人批准。评论 `/sync` 可刷新进度或重试创建任务分支。若上游未采纳方案，请在本单同步讨论结果并联系原发布人。
+    validations:
+      required: true
+  - type: dropdown
+    id: difficulty
+    attributes:
+      label: 任务难度
+      options:
+        - 低
+        - 中
+        - 高
+    validations:
+      required: true
+  - type: input
+    id: stake_points
+    attributes:
+      label: 质押积分
+      description: 填写正整数。上游 Issue 仅记录沟通进度，积分按社区治理规则结算。
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: 补充信息
+      description: 可填写协作方式或其他注意事项。

@@ -2,7 +2,8 @@
 
 const {commonErrors} = require('../common/delivery.cjs');
 
-const DOCUMENTS = ['01-rtl-analysis.md', '02-test-description.md', '03-review.md'];
+const REPORT = '03-review.md';
+const DOCUMENTS = ['01-rtl-analysis.md', '02-test-description.md', REPORT];
 const login = name => String(name || '').toLowerCase();
 
 // Only the upstream PR and optional zero-based subtask identify the directory.
@@ -29,22 +30,22 @@ function validateDelivery({task, pr, files, defaultBranch, repo}) {
   // Only collapse the missing-file errors if changing the directory alone would pass.
   const actual = files[0]?.filename.match(/^ACT4-Contribution\/Review\/[1-9]\d*\/(?:\d+\/)?/)?.[0];
   if (!errors.length && actual && actual !== root && !documentErrors(files, actual).length) {
-    return [`三份文档的文件名都正确，无需改名。请将本次提交的文件从 \`${actual}\` 移到 \`${root}\`，更新 PR 后回到 Issue #${task.number} 重新评论 \`/complete #${pr.number ?? '交付PR号'}\`。`];
+    return [`文档的文件名正确，无需改名。请将本次提交的文件从 \`${actual}\` 移到 \`${root}\`，更新 PR 后回到 Issue #${task.number} 重新评论 \`/complete #${pr.number ?? '交付PR号'}\`。`];
   }
   return errors.concat(documentErrors(files, root));
 }
 
 function documentErrors(files, root) {
   const errors = [];
-  const required = DOCUMENTS.map(name => root + name);
-  if (files.some(({filename}) => !required.includes(filename) &&
+  const allowed = DOCUMENTS.map(name => root + name);
+  if (files.some(({filename}) => !allowed.includes(filename) &&
     !(filename.startsWith(root + 'assets/') && filename.split('/').every(p => p && p !== '.' && p !== '..')))) {
-    errors.push(`请只提交 ${root} 下的三份指定文档和 assets/ 内的证据文件。`);
+    errors.push(`请只提交 ${root} 下的 Review 报告、可选分析材料和 assets/ 内的证据文件。`);
   }
-  for (const path of required) {
+  for (const path of allowed) {
     const file = files.find(f => f.filename === path);
     if (!file) {
-      errors.push(`缺少交付文档：${path}。`);
+      if (path === root + REPORT) errors.push(`缺少交付文档：${path}。`);
     } else if (!(file.additions > 0) || (file.patch != null && !/^\+[^\r\n]*\S/m.test(file.patch))) {
       errors.push(`请在 ${path} 中提交非空的分析内容。`);
     }
@@ -64,7 +65,7 @@ function verdicts(body) {
   return results;
 }
 
-function reviewSummary({reviews, head, claimant, maintainers}) {
+function reviewSummary({reviews, head, claimant, maintainers, documents = DOCUMENTS}) {
   const allowed = new Set(maintainers.map(login));
   allowed.delete(login(claimant));
   const latest = new Map();
@@ -97,11 +98,13 @@ function reviewSummary({reviews, head, claimant, maintainers}) {
     }
   }
   const items = counts.map((count, i) => {
+    const name = DOCUMENTS[i];
+    if (name !== REPORT && !documents.includes(name)) return '未提交（可选）';
     if (changes.has(i)) return '待补充';
-    if (count >= (i === 2 ? 2 : 1)) return '通过';
+    if (count >= (name === REPORT ? 2 : 1)) return '通过';
     return stale.has(i) ? '待复核' : '待审核';
   });
-  return {items, approved, blocked, ready: !blocked && approved.length >= 2 && items.every(s => s === '通过')};
+  return {items, approved, blocked, ready: !blocked && approved.length >= 2 && items.every(s => s === '通过' || s === '未提交（可选）')};
 }
 
 module.exports = {DOCUMENTS, validateDelivery, reviewSummary, reviewDir};

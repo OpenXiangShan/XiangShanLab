@@ -5,13 +5,13 @@ body:
   - type: markdown
     attributes:
       value: |
-        **发布任务需对 `OpenXiangShan/XiangShanLab` 有写权限（Write、Maintain 或 Admin）。** 认领已有任务请查看[待认领列表](https://github.com/OpenXiangShan/XiangShanLab/issues?q=is%3Aissue%20is%3Aopen%20label%3Aact4%2Favailable)。
+        **发布任务需对 `OpenXiangShan/XiangShanLab` 有写权限（Write、Maintain 或 Admin）。** 认领已有任务请查看[待认领的 Review 任务](https://github.com/OpenXiangShan/XiangShanLab/issues?q=is%3Aissue%20is%3Aopen%20label%3Aact4%2Freview-task%20label%3Aact4%2Favailable)。
 
         **所属目录：`ACT4-Contribution`**（所有 ACT4 任务统一归档于此）
 
         保留标题前缀 `[ACT4 Review] `，后面写明具体范围，例如「FCLASS.S 正零与负零用例」。同一 PR 可拆成多张独立认领和验收的任务单。
 
-        同学在任务 Issue 下评论 `/assign` 后，机器人会提醒发布人。仅发布人可评论 `/confirm` 确认认领。
+        贡献者在任务 Issue 下评论 `/assign` 后，机器人会提醒发布人。仅发布人可评论 `/confirm` 确认认领。
   - type: textarea
     id: goal
     attributes:
@@ -51,17 +51,23 @@ body:
     id: deliverables
     attributes:
       label: 交付清单
-      description: 保留三项交付内容，可逐项补充本任务的验收要求。三份材料围绕同一批测试，在一个 PR 中提交。
+      description: 保留 Review 报告这一必交项，按任务范围补充验收要求。其他两份分析材料可选。
       value: |
+        **在本任务下单独发评论**：贡献者回复 `/assign` 申请认领，发布人回复 `/confirm` 确认。贡献者提交报告 PR 后回复 `/complete #交付PR号` 申请验收。需要补充时更新原 PR，无需重复申请；可回复 `/sync` 刷新进度。
+
+        **交付 PR 合并后继续在本单跟进**：香山社区统一向上游反馈，用 `/upstream <上游评审或评论完整链接>` 登记一次。认领人跟踪回复和修改，用 `/followup <复核结论>` 写明核对的版本和结果。后续有新进展时，认领人继续用 `/followup` 更新即可。原发布人确认无待办后回复 `/finish` 结单。详见[上游跟进与结单](https://github.com/OpenXiangShan/XiangShanLab/blob/master/ACT4-Contribution/README.md#上游跟进与结单)。
+
         Review 材料通过一个 PR 提交到 [XiangShanLab 的 ACT4-Contribution](https://github.com/OpenXiangShan/XiangShanLab/tree/master/ACT4-Contribution)，目标分支为 `master`。
 
         Review 任务以**上游 PR 编号**为二级目录，路径为 `ACT4-Contribution/Review/<上游 PR 编号>/`。未拆分时直接在该目录交付；拆分后再按发布人分配的子任务编号建三级目录，从 `0` 开始。
 
-        三份材料请按机器人评论中的路径和文件名保存。提交时请复制[交付 PR 正文示例](https://github.com/OpenXiangShan/XiangShanLab/blob/master/ACT4-Contribution/README.md#交付-pr-正文示例)，然后回到本单评论 `/complete #交付PR号`。
+        请按机器人评论中的路径和文件名保存材料。提交时请复制[交付 PR 正文示例](https://github.com/OpenXiangShan/XiangShanLab/blob/master/ACT4-Contribution/README.md#交付-pr-正文示例)，然后回到本单评论 `/complete #交付PR号`。
 
-        - [ ] [01 香山 RTL 场景分析报告](https://github.com/OpenXiangShan/XiangShanLab/blob/master/XiangShanLab-user-guide/ACT4-user-guide/templates/review/01-香山RTL场景分析报告模板.md)
-        - [ ] [02 ACT4 测试形式化描述](https://github.com/OpenXiangShan/XiangShanLab/blob/master/XiangShanLab-user-guide/ACT4-user-guide/templates/review/02-ACT4测试形式化描述模板.md)
-        - [ ] [03 上游评审意见](https://github.com/OpenXiangShan/XiangShanLab/blob/master/XiangShanLab-user-guide/ACT4-user-guide/templates/review/03-ACT4上游评审意见模板.md)
+        - [ ] [Review 报告（必交）](https://github.com/OpenXiangShan/XiangShanLab/blob/master/XiangShanLab-user-guide/ACT4-user-guide/templates/review/03-ACT4上游评审意见模板.md)：写清评审范围、验证依据和结论。
+
+        可选材料（按需附上，无需创建占位文件）：
+        - [01 香山 RTL 场景分析报告](https://github.com/OpenXiangShan/XiangShanLab/blob/master/XiangShanLab-user-guide/ACT4-user-guide/templates/review/01-香山RTL场景分析报告模板.md)
+        - [02 ACT4 测试形式化描述](https://github.com/OpenXiangShan/XiangShanLab/blob/master/XiangShanLab-user-guide/ACT4-user-guide/templates/review/02-ACT4测试形式化描述模板.md)
     validations:
       required: true
   - type: dropdown

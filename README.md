@@ -24,8 +24,8 @@ git submodule update --init --recursive
 
 ### 按目标选择入口
 
-- **认领社区任务**：查看[社区任务参与指南](./XiangShanLab-user-guide/task-participation.md)，选择普通任务或 ACT4 评审任务，了解如何认领、提交和验收。
-- **参与 ACT4 贡献**：打开[ACT4 任务平台](https://openxiangshan.github.io/XiangShanLab/)查看上游 PR、拆分规划和任务进度；阅读[ACT4 社区参与指南](./XiangShanLab-user-guide/ACT4-user-guide/ACT4-社区参与指南/README.md)，了解如何认领调查、实现或评审任务，以及怎样提交成果、申请验收。
+- **认领社区任务**：查看[社区任务参与指南](./XiangShanLab-user-guide/task-participation.md)，了解普通任务、Bug 分析、ACT4 Review 和 TODO 任务的认领、提交和验收方式。
+- **参与 ACT4 贡献**：打开[ACT4 任务平台](https://openxiangshan.github.io/XiangShanLab/)查看上游 PR、评审拆分和 Bug 分析进度；阅读[ACT4 社区参与指南](./XiangShanLab-user-guide/ACT4-user-guide/ACT4-社区参与指南/README.md)，按五个贡献方向选择任务。
 - **第一次学习香山**：阅读[学习路径指引](./XiangShanLab-user-guide/XiangShanLab‑Learning‑Path‑Guide.md)，再从[香山开发环境课程](./xiangshan-course/docs/1-xiangshan-development-environment/)开始。
 - **学习 Scala、Chisel 和 Diplomacy**：阅读[香山编程课程](./xiangshan-course/docs/2-xiangshan-programming/)，并完成[编程实践](./xiangshan-programming-practice/)中的工程。
 - **学习 RISC-V 规范**：进入[RISC-V 规范资料](./xiangshan-course/docs/3-riscv-specification/)。
@@ -131,7 +131,8 @@ git submodule update --init --recursive
 | 模板 | 适用场景 |
 | --- | --- |
 | [任务发布](./.github/ISSUE_TEMPLATE/task_request.yml) | 发布可被认领、需要质押并按 DDL 交付的课程或工程任务；请把交付物写成可验收清单。 |
-| [ACT4 Review 任务](./ACT4-Contribution/README.md) | 有仓库写权限的成员发布评审范围；贡献者在任务 Issue 下认领，通过一个 PR 交付三份材料。 |
+| [ACT4 Review 任务](./ACT4-Contribution/README.md#认领与交付) | 有仓库写权限的成员发布评审范围；贡献者在任务 Issue 下认领，通过一个 PR 提交 Review 报告，可按需附上分析材料。 |
+| [ACT4 TODO 任务](./ACT4-Contribution/README.md#todo-认领与交付) | 认领后先核对或登记上游 Issue；上游同意后贴出回复链接即可开发，向香山团队提交代码 PR 并回填链接申请验收。 |
 | [hello xiangshan 作业提交](./.github/ISSUE_TEMPLATE/hello-xiangshan-submission.yml) | 提交已完成的 `hello xiangshan` 基础任务；请上传完整运行截图，并阅读[提交指南](./XiangShanLab-user-guide/how-to-commit-hello-xiangshan.md)。 |
 | [报告文档问题](./.github/ISSUE_TEMPLATE/documentation-issue.yml) | 报告课程文档中的错误、过时内容、失效链接或表述不清。 |
 | [Technical Q&A](./.github/ISSUE_TEMPLATE/technical_qa.yml) | 咨询课程材料、文档、源码或调试相关的具体技术问题；请提供准确链接、命令和错误信息。 |

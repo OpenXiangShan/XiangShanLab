@@ -6,14 +6,14 @@ on:
       - ".github/scripts/**"
       - ".github/task-calendar.json"
       - ".github/ISSUE_TEMPLATE/task_request.yml"
-      - ".github/ISSUE_TEMPLATE/act4_review.yml"
+      - ".github/ISSUE_TEMPLATE/act4_*.yml"
       - ".github/workflows/**"
   pull_request:
     paths:
       - ".github/scripts/**"
       - ".github/task-calendar.json"
       - ".github/ISSUE_TEMPLATE/task_request.yml"
-      - ".github/ISSUE_TEMPLATE/act4_review.yml"
+      - ".github/ISSUE_TEMPLATE/act4_*.yml"
       - ".github/workflows/**"
 
 permissions:
@@ -23,10 +23,12 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version: "20"
-      - run: node --test .github/scripts/*.test.cjs .github/scripts/act4/*.test.cjs .github/scripts/bug-task/*.test.cjs .github/scripts/common/*.test.cjs
+          node-version: "22"
+      - name: Run task automation tests
+        working-directory: .github/scripts
+        run: node --test

@@ -25,7 +25,7 @@ async function runTaskWorkflow({github, context, core, config}) {
     labelsReady = true;
   }
   const candidates = payload.issue ? [payload.issue] :
-    await github.paginate(github.rest.issues.listForRepo, {...repo, state: 'all', per_page: 100});
+    await github.paginate(github.rest.issues.listForRepo, {...repo, state: 'all', ...config.listOptions, per_page: 100});
   const tasks = candidates.filter(config.isTask);
   if (!tasks.length) return;
   const api = config.makeApi(github, context);
