@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { BUG_TASK_LABEL } from '../src/features/bug/source.js'
+import { BUG_TASK_LABEL, bugTaskStatus } from '../src/features/bug/source.js'
 const run = promisify(execFile)
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 const ghEnv = { ...process.env, GH_PROMPT_DISABLED:'1', GH_NO_UPDATE_NOTIFIER:'1', GH_HOST:'github.com' }
@@ -77,7 +77,7 @@ export function bugTaskRecord(issue) {
   const ids = bugIssueIds(upstream, title, goal)
   const bugIssues = [...new Set(ids)].filter(id => Number.isSafeInteger(id) && id > 0)
 
-  let status = labels.find(label => /^act4\/(available|pending|active|review|changes|ready|completed|invalid)$/.test(label))?.split('/')[1]
+  let status = bugTaskStatus(labels)
   if (!status) {
     status = owners.length ? 'active' : 'available'
     if (issue.state_reason === 'completed') status = 'completed'

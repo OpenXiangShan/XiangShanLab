@@ -116,3 +116,12 @@ test('excludes labeled PRs, invalid reports, and withdrawn or duplicate work', (
     assert.equal(bugTaskRecord({...issue, ...override}), null)
   }
 })
+
+test('prefers bug-task status labels and keeps legacy act4 labels as fallback', () => {
+  const issue = {number: 303, title: '[TASK] 香山 Issue #6149', state: 'open', labels: [{name: 'bug-task'}]}
+  const status = labels => bugTaskRecord({...issue, labels: [...issue.labels, ...labels.map(name => ({name}))]}).status
+  assert.equal(status(['bug-task/ready']), 'ready')
+  assert.equal(status(['bug-task/review', 'act4/ready']), 'review')
+  assert.equal(status(['act4/changes']), 'changes')
+  assert.equal(status(['bug-task/unknown']), 'available')
+})

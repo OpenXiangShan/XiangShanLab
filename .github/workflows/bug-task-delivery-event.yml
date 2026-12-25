@@ -1,0 +1,19 @@
+name: Bug task delivery event
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, edited, closed]
+    branches: [master]
+    paths: ['xiangshan-course/docs/**']
+  pull_request_review:
+    types: [submitted, edited, dismissed]
+
+# Even on a fork, this job can only signal a refresh. The trusted workflow
+# reads PR metadata independently and never consumes anything from this runner.
+permissions: {}
+jobs:
+  signal:
+    if: github.repository == 'OpenXiangShan/XiangShanLab'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo 'Refresh Bug task deliveries from the default branch.'

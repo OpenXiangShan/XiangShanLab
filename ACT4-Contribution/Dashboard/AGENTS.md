@@ -23,7 +23,7 @@ All frontend work must follow `docs/frontend-guidelines.md`. Reuse its colors, s
 
 ## Testing Guidelines
 
-Use the built-in `node:test` framework. Name tests `*.test.mjs` beside their server module. Add focused cases when changing parsing, task matching, or validation rules, including bug source catalog summaries, `[ACT4 XiangShanBug]` task fields, and the bug Markdown parser. UI changes require a successful static build and manual checks at desktop and narrow widths.
+Use the built-in `node:test` framework. Name tests `*.test.mjs` beside their server module. Add focused cases when changing parsing, task matching, or validation rules, including bug source catalog summaries, `[TASK]` + `bug-task` task fields, and the bug Markdown parser. UI changes require a successful static build and manual checks at desktop and narrow widths.
 
 ## Commit & Pull Request Guidelines
 

@@ -1,6 +1,6 @@
 module.exports = async ({ github, context, core }) => {
 const timing = require('./task-deadline.cjs');
-const {isBugTask} = require('./act4/task.cjs');
+const {isBugTask} = require('./bug-task/identity.cjs');
 let issue = context.payload.issue;
 const command = context.payload.comment.body.trim().toLowerCase();
 if (!['/assign', '/confirm'].includes(command) || issue.pull_request) {

@@ -29,7 +29,7 @@ jobs:
         with:
           script: |
             const timing = require('./.github/scripts/task-deadline.cjs');
-            const { isBugTask } = require('./.github/scripts/act4/task.cjs');
+            const { isBugTask } = require('./.github/scripts/bug-task/identity.cjs');
             let issue = context.payload.issue;
             const currentComment = context.payload.comment;
             const command = currentComment.body.trim();
@@ -94,7 +94,7 @@ jobs:
         uses: actions/github-script@v7
         with:
           script: |
-            const { isBugTask } = require('./.github/scripts/act4/task.cjs');
+            const { isBugTask } = require('./.github/scripts/bug-task/identity.cjs');
             const issue = context.payload.issue;
             if (!/^\[TASK\]\s+\S/.test(issue.title)) {
               return;

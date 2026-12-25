@@ -1,7 +1,7 @@
 'use strict';
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-const {makeApi, record, parseBugForm, isReview, isBugTask, isTask} = require('./task.cjs');
+const {makeApi, record, parseBugForm, isBugTask, isTask} = require('./task.cjs');
 const bot = {login:'github-actions[bot]',type:'Bot'};
 const actor = login => ({login,type:'User'});
 const now = Date.parse('2026-12-22T08:00:00Z');
@@ -46,8 +46,8 @@ ${issue}
 
 function checkLabels(issue, status, ...extra) {
   assert.deepEqual(issue.labels.map(l=>l.name).sort(),
-    ['bug-task', 'act4/bug-task', `act4/${status}`, ...extra].sort(),
-    `任务 #${issue.number} 应保留 bug-task、ACT4 类别、${status} 状态及无关标签`);
+    ['bug-task', `bug-task/${status}`, ...extra].sort(),
+    `任务 #${issue.number} 应保留 bug-task、bug-task/${status} 状态及无关标签`);
 }
 
 async function pilot() {
@@ -104,7 +104,6 @@ test('识别带 bug-task 标签的 [TASK] Issue，普通 [TASK] 与 Review 任�
   assert.equal(isTask({title:'[TASK] 课程作业',labels:[{name:'bug-task'}]}), true);
   assert.equal(isBugTask({title:'[TASK] 课程作业',labels:[]}), false);
   assert.equal(isBugTask({title:'[ACT4 Review] x',labels:[{name:'bug-task'}]}), false);
-  assert.equal(isReview({title:'[ACT4 Review] x'}), true);
   assert.equal(isBugTask({...bug,pull_request:{}}), false);
 });
 
@@ -135,6 +134,7 @@ test('Bug 任务走完整状态机：待认领 → 待确认 → 进行中 → �
   const available = await p.process();
   assert.equal(available.status, 'available');
   checkLabels(issue, 'available');
+  assert.ok(p.notes.get(1)[0].body.includes('<!-- bug-task-v1:'));
   assert.ok(p.notes.get(1)[0].body.includes('xiangshan-course/docs/6-xiangshan-debug/xiangshan-issue-5943/'));
   assert.ok(p.notes.get(1)[0].body.includes('香山 Issue：#5943'));
 
@@ -214,6 +214,25 @@ test('未完成两人验收就合并的 Bug 交付不计验收，修订后重新
   assert.equal(invalid.prematureMerge, true);
 });
 
+test('旧 ACT4 Bug 状态评论和标签会在同步时迁移到 bug-task/*', async () => {
+  const p = await pilot();
+  const issue = p.store.get(1);
+  await p.process();
+  const {comment, state} = record(p.notes.get(1), 1);
+  comment.body = comment.body.replace(/^<!-- bug-task-v1:/, '<!-- act4-review-v1:');
+  issue.labels = [
+    {name: 'bug-task'},
+    {name: 'act4/bug-task'},
+    {name: 'act4/available'},
+    {name: 'documentation'},
+  ];
+  const synced = await p.process();
+  assert.equal(synced.status, 'available');
+  checkLabels(issue, 'available', 'documentation');
+  assert.match(comment.body, /^<!-- bug-task-v1:/);
+  assert.equal(state.number, 1);
+});
+
 test('普通 [TASK] 任务不进入 Bug 状态机；旧认领脚本忽略 bug-task 任务', async () => {
   const {run} = require('./run.cjs');
   const assign = require('../task-assignment.cjs');
@@ -229,4 +248,39 @@ test('普通 [TASK] 任务不进入 Bug 状态机；旧认领脚本忽略 bug-ta
   const comment = {body:'/assign', user:actor('student')};
   await assign({github:p.github, context:{...p.context, payload:{issue, comment}}, core});
   assert.deepEqual(p.notes.get(1), []);
+});
+
+test('Bug 工作流只创建 bug-task/<status> 标签，并修复被删除的状态标签', async () => {
+  const {run} = require('./run.cjs');
+  const p = await pilot();
+  const labels = [{name:'documentation'}];
+  const created = [];
+  p.issues.listLabelsForRepo = () => labels;
+  p.issues.createLabel = ({name, color, description}) => {
+    created.push(name);
+    labels.push({name, color, description});
+  };
+  const sync = (eventName, payload = {}) => run({
+    github: p.github,
+    core: {error: assert.fail, setFailed: assert.fail},
+    context: {...p.context, eventName, payload: {...p.context.payload, ...payload}},
+  });
+  await sync('push');
+  assert.equal(created.length, 8);
+  assert.ok(created.includes('bug-task/available'));
+  assert.ok(created.includes('bug-task/completed'));
+  assert.ok(!created.some(name => name.startsWith('act4/')));
+  p.issues.listForRepo = () => [];
+  await sync('workflow_dispatch');
+  assert.equal(created.length, 8);
+  const issue = p.store.get(1);
+  await sync('issues', {issue});
+  checkLabels(issue, 'available');
+  const name = 'bug-task/available';
+  labels.splice(labels.findIndex(label => label.name === name), 1);
+  issue.labels = issue.labels.filter(label => label.name !== name);
+  p.issues.listForRepo = () => [issue];
+  await sync('label', {action: 'deleted', label: {name}});
+  checkLabels(issue, 'available');
+  assert.deepEqual(created.slice(8), [name]);
 });

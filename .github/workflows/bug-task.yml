@@ -1,0 +1,52 @@
+name: Bug Task
+on:
+  push:
+    branches: [master]
+    paths:
+      - '.github/workflows/bug-task.yml'
+      - '.github/scripts/bug-task/**'
+      - '.github/scripts/common/**'
+  label:
+    types: [deleted]
+  issues:
+    types: [opened, edited, reopened, closed, assigned, unassigned, labeled, unlabeled]
+  issue_comment:
+    types: [created]
+  workflow_run:
+    workflows: [Bug task delivery event]
+    types: [completed]
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: bug-task-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: >-
+      github.repository == 'OpenXiangShan/XiangShanLab' &&
+      github.ref == 'refs/heads/master' &&
+      (github.event_name != 'label' || startsWith(github.event.label.name, 'bug-task/')) &&
+      (!github.event.issue || (!github.event.issue.pull_request &&
+        startsWith(github.event.issue.title, '[TASK]') &&
+        contains(github.event.issue.labels.*.name, 'bug-task'))) &&
+      (github.event_name != 'issue_comment' || startsWith(github.event.comment.body, '/'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    steps:
+      # Only the trusted default branch can update Issues. The PR supplies no code or artifacts.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: refs/heads/master
+          persist-credentials: false
+      - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        with:
+          script: |
+            await require('./.github/scripts/bug-task/run.cjs').run({github, context, core});

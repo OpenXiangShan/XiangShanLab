@@ -1,6 +1,6 @@
 # 如何参与 XiangShanLab 社区任务
 
-[查看未分配的普通任务](https://github.com/OpenXiangShan/XiangShanLab/issues?q=is%3Aissue%20is%3Aopen%20no%3Aassignee%20in%3Atitle%20%22%5BTASK%5D%22) · [查看待认领的 ACT4 评审任务](https://github.com/OpenXiangShan/XiangShanLab/issues?q=is%3Aissue%20is%3Aopen%20label%3Aact4%2Favailable) · [查看我认领的任务](https://github.com/OpenXiangShan/XiangShanLab/issues?q=is%3Aissue%20is%3Aopen%20assignee%3A%40me)
+[查看未分配的普通任务](https://github.com/OpenXiangShan/XiangShanLab/issues?q=is%3Aissue%20is%3Aopen%20no%3Aassignee%20in%3Atitle%20%22%5BTASK%5D%22) · [查看待认领的 ACT4 评审任务](https://github.com/OpenXiangShan/XiangShanLab/issues?q=is%3Aissue%20is%3Aopen%20label%3Aact4%2Favailable) · [查看待认领的 Bug 分析任务](https://github.com/OpenXiangShan/XiangShanLab/issues?q=is%3Aissue%20is%3Aopen%20label%3Abug-task%2Favailable) · [查看我认领的任务](https://github.com/OpenXiangShan/XiangShanLab/issues?q=is%3Aissue%20is%3Aopen%20assignee%3A%40me)
 
 XiangShanLab 把课程、开发和验证中需要协作的工作发布在 GitHub Issues 里。每条任务 Issue 就是一张任务单，写明要解决的问题、需要提交的成果和验收要求。你可以用自己的 GitHub 账号申请认领，完成后回到原任务单提交。
 
@@ -18,7 +18,7 @@ XiangShanLab 把课程、开发和验证中需要协作的工作发布在 GitHub
 
 打开任务单，先读「任务背景与目标」「交付清单」和「补充信息」。确认自己能搭好所需环境、有时间完成清单，再看任务难度和质押积分。普通任务还要看预估工时。范围不清楚、缺少运行环境或不确定积分是否够用，都可以先在任务下问发布人。
 
-普通任务的 **Assignees（负责人）** 为空时，也要翻一下最新评论，看是否有人正在等确认。ACT4 评审任务可以直接找带 `act4/available` 标签的任务。
+普通任务的 **Assignees（负责人）** 为空时，也要翻一下最新评论，看是否有人正在等确认。ACT4 评审任务可以直接找带 `act4/available` 标签的任务，Bug 分析任务可以直接找带 `bug-task/available` 标签的任务。
 
 ## 2. 在任务下申请认领
 
@@ -83,7 +83,7 @@ XiangShanLab 把课程、开发和验证中需要协作的工作发布在 GitHub
 
 ### Bug 分析任务 `[TASK]` + `bug-task`
 
-Bug 分析任务与评审任务使用同一套机器人状态机：**待认领 → 待确认 → 进行中 → 待验收 → 待补充 / 待合并 → 已完成**。认领、确认质押和退领命令与评审任务相同。
+Bug 分析任务有独立的机器人状态机和流程标签 `bug-task/<状态>`：**待认领（`bug-task/available`）→ 待确认（`bug-task/pending`）→ 进行中（`bug-task/active`）→ 待验收（`bug-task/review`）→ 待补充（`bug-task/changes`）/ 待合并（`bug-task/ready`）→ 已完成（`bug-task/completed`）**；不符合要求的任务会标为 `bug-task/invalid`。`bug-task` 标签本身用于标识任务类型，不要手动修改 `bug-task/*` 流程标签。认领、确认质押和退领命令与评审任务相同。
 
 1. **准备材料**：按任务单的「交付清单」完成复现和分析，把分析文档、复现程序、运行脚本和关键日志整理到机器人给出的目录 `xiangshan-course/docs/<所属目录>/xiangshan-issue-<香山 Issue 号>/`，并更新所属章节的 `VERSIONS.md`。
 2. **提交交付 PR**：用**一个非草稿 PR** 提交到 `OpenXiangShan/XiangShanLab` 的 `master`，正文单独一行写 `Refs #任务号`。

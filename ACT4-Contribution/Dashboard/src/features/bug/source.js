@@ -1,5 +1,10 @@
 export const BUG_TASK_LABEL = 'bug-task'
 
+const BUG_TASK_STATUS_PREFIX = 'bug-task/'
+const BUG_TASK_STATUSES = [
+  'available', 'pending', 'active', 'review', 'changes', 'ready', 'completed', 'invalid',
+]
+
 export const BUG_TASK_STAGES = [
   {key: 'available', label: '待认领'},
   {key: 'pending', label: '待确认'},
@@ -8,6 +13,26 @@ export const BUG_TASK_STAGES = [
   {key: 'ready', label: '待合并'},
   {key: 'completed', label: '已完成'},
 ]
+
+// Prefer the Bug task state label, falling back to the retired act4/* label
+// only while existing tasks are being migrated.
+export function bugTaskStatus(labels) {
+  const names = (Array.isArray(labels) ? labels : []).map(label => {
+    const value = typeof label === 'string' ? label : label?.name
+    return typeof value === 'string' ? value.trim().toLowerCase() : ''
+  })
+  for (const name of names) {
+    if (!name.startsWith(BUG_TASK_STATUS_PREFIX)) continue
+    const status = name.slice(BUG_TASK_STATUS_PREFIX.length)
+    if (BUG_TASK_STATUSES.includes(status)) return status
+  }
+  for (const name of names) {
+    if (!name.startsWith('act4/')) continue
+    const status = name.slice(5)
+    if (BUG_TASK_STATUSES.includes(status)) return status
+  }
+  return null
+}
 
 export function bugStageOf(status) {
   if (status === 'changes') return 'active'
