@@ -4,7 +4,8 @@ import {extname, join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {buildPlanning} from './plans.mjs'
 import {buildBugSrcCatalog} from './bug-src.mjs'
-import {bugTasks as fetchBugTasks, issues, pulls} from './github.mjs'
+import {bugTasks as fetchBugTasks, issues, pulls, todoTasks as fetchTodoTasks} from './github.mjs'
+import {buildTodoCatalog} from './todos.mjs'
 
 const root=resolve(fileURLToPath(new URL('../dist',import.meta.url)))
 const dev=process.argv.includes('--dev')
@@ -14,6 +15,7 @@ const EXTERNAL_TTL = 30 * 60_000
 const taskCache = {data: null, at: 0, inflight: null}
 const pullCache = {data: null, at: 0, inflight: null}
 const bugSourceCache = {data: null, at: 0, inflight: null}
+const todoCache = {data: null, at: 0, inflight: null}
 
 function cached(entry, ttl, load) {
   if (entry.data && Date.now() - entry.at < ttl) return entry.data
@@ -28,9 +30,9 @@ function cached(entry, ttl, load) {
 
 function ownTasks() {
   return cached(taskCache, TASK_TTL, async () => {
-    const [lab, bugTasks] = await Promise.all([issues(), fetchBugTasks()])
+    const [lab, bugTasks, todoTasks] = await Promise.all([issues(), fetchBugTasks(), fetchTodoTasks()])
     const time = new Date().toISOString()
-    return {lab, bugTasks, time: {lab: time, bugTasks: time, bugs: time}}
+    return {lab, bugTasks, todoTasks, time: {lab: time, bugTasks: time, todoTasks: time, bugs: time}}
   })
 }
 
@@ -41,22 +43,30 @@ function bugSource() {
   })
 }
 
+function todoSource() {
+  return cached(todoCache, EXTERNAL_TTL, async () => {
+    const todos = await buildTodoCatalog()
+    return {todos, time: {todos: todos.meta.checkedAt}}
+  })
+}
+
 async function liveBugs() {
   const [tasks, source] = await Promise.all([ownTasks(), bugSource()])
   return {
     bugTasks: tasks.bugTasks,
+    todoTasks: tasks.todoTasks,
     ...source,
     time: {...tasks.time, ...source.time},
   }
 }
 
 async function live() {
-  const [tasks, {plans, splits}, source] = await Promise.all([ownTasks(), buildPlanning(), bugSource()])
+  const [tasks, {plans, splits}, source, todo] = await Promise.all([ownTasks(), buildPlanning(), bugSource(), todoSource()])
   const review = await cached(pullCache, EXTERNAL_TTL, async () => ({
     up: await pulls([...tasks.lab, ...Object.values(plans), ...Object.keys(splits).map(Number)]),
     time: {up: new Date().toISOString()},
   }))
-  return {plans, splits, ...tasks, ...review, ...source, time: {...tasks.time, ...review.time, ...source.time}}
+  return {plans, splits, ...tasks, ...review, ...source, ...todo, time: {...tasks.time, ...review.time, ...source.time, ...todo.time}}
 }
 
 async function sendState(res, url) {

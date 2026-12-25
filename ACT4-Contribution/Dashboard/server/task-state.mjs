@@ -1,8 +1,9 @@
-export function mergeTaskState(base, {lab, bugTasks}, time = new Date().toISOString()) {
+export function mergeTaskState(base, {lab, bugTasks, todoTasks = []}, time = new Date().toISOString()) {
   return {
     ...base,
     lab,
     bugTasks,
-    time: {...base.time, lab: time, bugTasks: time, bugs: time},
+    todoTasks,
+    time: {...base.time, lab: time, bugTasks: time, todoTasks: time, bugs: time},
   }
 }

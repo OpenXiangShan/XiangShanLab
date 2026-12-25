@@ -118,6 +118,63 @@ export async function bugTasks() {
   const data = await github(`OpenXiangShan/XiangShanLab/issues?state=all&labels=${BUG_TASK_LABEL}&per_page=100&sort=created`)
   return unique(data.map(bugTaskRecord).filter(Boolean), 'id')
 }
+const todoPrefix = '[ACT4 TODO] '
+const todoLabel = /^act4\/(available|pending|research|waiting-upstream|developing|review|changes|ready|completed|invalid)$/
+const positiveId = id => Number.isSafeInteger(id) && id > 0 ? id : null
+function todoState(comments, number) {
+  for (const comment of comments) {
+    if (comment.user?.login !== 'github-actions[bot]') continue
+    const encoded = comment.body?.match(/^<!-- act4-todo-v1:([A-Za-z0-9+/=]+) -->/)?.[1]
+    if (!encoded) continue
+    try {
+      const state = JSON.parse(Buffer.from(encoded, 'base64').toString())
+      if (state.number === number) return state
+    } catch { /* Ignore malformed automation records. */ }
+  }
+  return {}
+}
+export function todoTaskRecord(issue, comments = []) {
+  const labels = (issue.labels || []).map(label => label.name.toLowerCase())
+  if (issue.pull_request || !issue.title.startsWith(todoPrefix) || !labels.includes('act4/todo-task') ||
+      labels.includes(BUG_TASK_LABEL) || ['not_planned', 'duplicate'].includes(issue.state_reason)) return null
+  const status = labels.find(label => todoLabel.test(label))?.split('/')[1] || 'unknown'
+  if (issue.state === 'closed' && status !== 'completed') return null
+  const body = (issue.body || '').replaceAll('\r', '')
+  const source = fieldAny(body, ['任务来源', 'TODO 位置'])
+  const analysis = source.match(/^https:\/\/github\.com\/OpenXiangShan\/XiangShanLab\/(issues|pull)\/([1-9]\d*)\/?$/i)
+  const upstream = /^https:\/\/github\.com\/riscv\/riscv-arch-test\/(?:blob|tree|issues|pull)\/\S+$/i.test(source)
+  const sourceLabel = analysis ? `Bug 分析 ${analysis[1].toLowerCase() === 'pull' ? 'PR' : 'Issue'} #${analysis[2]}` : upstream ? '上游 TODO' : ''
+  const state = todoState(comments, issue.number)
+  return {
+    id: issue.number, title: issue.title.slice(todoPrefix.length).trim(), status,
+    source: sourceLabel ? source : '', sourceLabel,
+    goal: field(body, '任务背景与目标').replaceAll('`', ''), difficulty: field(body, '任务难度'),
+    points: field(body, '质押积分'), updated: issue.updated_at,
+    claimant: state.claimant || issue.assignees?.[0]?.login || '',
+    upstreamIssue: positiveId(state.upstreamIssue), pr: positiveId(state.pr),
+    upstreamConfirmedBy: state.upstreamConfirmedBy || '',
+  }
+}
+const todoTaskCache = new Map()
+export async function todoTasks() {
+  const repo = 'OpenXiangShan/XiangShanLab/issues'
+  const data = await github(`${repo}?state=all&labels=act4%2Ftodo-task&per_page=100&sort=created`)
+  const tasks = []
+  for (const issue of data) {
+    let task = todoTaskRecord(issue)
+    if (!task) continue
+    if (issue.comments && task.status !== 'available') {
+      const cached = todoTaskCache.get(task.id)
+      if (cached?.updated === task.updated) task = cached
+      else {
+        task = todoTaskRecord(issue, await github(`${repo}/${task.id}/comments?per_page=100`))
+        todoTaskCache.set(task.id, task)
+      }
+    }
+    tasks.push(task)
+  }
+  return unique(tasks, 'id')
+}
 export async function pulls(tracked=[]) {
   const repo='riscv/riscv-arch-test/pulls'
   const data=await github(repo+'?state=open&per_page=100&sort=created')
