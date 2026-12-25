@@ -16,14 +16,14 @@ Dashboard 用于集中展示 ACT4 各类贡献任务。左侧导航按任务类�
 2. **Bug 任务进度**由 `server/github.mjs` 按 `bug-task` 标签分页读取，涵盖 `OpenXiangShan/XiangShanLab` 的开放和已完成任务。带 `bug-task` 的 `[TASK]` 任务由独立的 Bug 机器人状态机维护 `bug-task/<状态>` 流程标签；看板优先读取这些标签，并兼容尚未迁移任务的旧 `act4/<状态>` 标签，在标签缺失时回退到负责人与关闭原因。看板排除 PR、无效、撤回和重复记录。任务优先通过「香山 Issue」字段关联上游，缺失时使用标题中明确标注的香山 Issue 编号或任务背景中的 XiangShan Issue 链接。未填写上游编号的任务仍列入任务进度。源库尚无元数据的 Issue 保留上游链接并显示“未收录”。
 3. `src/features/bug/source.js` 按编号建立**双向关联**。任务保留 `bugIssue` 和 `bugUrl`，关联多个 Issue 时用 `bugIssues` 保存所有目标编号。源库统计关联到任务的不同 Issue 数，任务进度按 XiangShanLab 任务号计数。
 4. **快照** `state.json` 中的 `bugTasks` 保存任务，`bugSrc` 保存筛选后的上游源库记录，`bugSrcStats` 保存统计、来源链接 `sourceUrl` 和提交号 `commit`。
-5. **实时检查**。Node 服务通过 `state.json` 响应头 `X-Bug-Api: 1` 告知 Pages 构建可以使用实时接口。打开 Bug 分析时立即请求 `/api/state?scope=bugs`，随后每 20 秒检查一次。手动刷新附加 `refresh=1`，跳过 18 秒缓存。源库读取失败时保留上次结果，任务查询失败时单独保留任务数据并提示。GitHub Pages 静态托管时继续读取 Actions 快照。
+5. **分层同步**。`act4/review-task` 和 `bug-task` 都属于 XiangShanLab 自己的任务状态。对应任务工作流处理完 Issue 事件后，以 `scope=tasks` 触发看板工作流；该运行只更新 `lab` 和 `bugTasks`，保留已部署快照中的外部数据。页面每 30 秒重新读取状态。本地 Node 服务同样以 30 秒缓存读取这两类任务。ACT4 上游 PR 和其他外部数据使用 30 分钟缓存，并由定时工作流每 30 分钟生成完整快照。这样高频检查不会连带访问外部仓库。
 
 `server/snapshot.mjs` 汇总数据并生成 `public/state.json` 和 `src/snapshot.json`。前者供 Pages 构建使用，后者是 Git 管理的离线基线。生成文件 `public/state.json` 和 `dist/` 不提交。
 
 ## 运行模式
 
-- GitHub Pages：Actions 每 10 分钟生成一次快照并部署。页面刷新只重新读取最近一次快照。
-- 本地服务：`server/index.mjs` 提供 `/api/state`，缓存数据并通过 `gh api` 实时刷新。Vue 开发服务器代理该接口。
+- GitHub Pages：外部数据每 30 分钟生成完整快照；XiangShanLab 任务状态变化后生成任务快照。页面每 30 秒检查最新快照。
+- 本地服务：`server/index.mjs` 提供 `/api/state`。XiangShanLab 任务缓存 30 秒，外部数据缓存 30 分钟；Vue 开发服务器代理该接口。
 
 ## 扩展任务类型
 

@@ -31,6 +31,7 @@ git add data/ src/snapshot.json
 ```bash
 npm test
 npm run snapshot
+npm run snapshot:tasks
 npm run build:pages
 ```
 
@@ -38,8 +39,10 @@ npm run build:pages
 
 ## 部署与故障排查
 
-`.github/workflows/act4-review-board.yml` 是 GitHub 要求保留在仓库根目录下的唯一相关文件。它在 `master` 的 Dashboard 内容变化、手动触发或每 10 分钟定时触发时执行测试、同步、构建和 Pages 部署。线上 `gh api` 使用该次工作流自动生成的 `${{ github.token }}`，以 GitHub Actions 机器人身份读取数据，不依赖维护者的个人令牌。
+`.github/workflows/act4-review-board.yml` 在 `master` 的 Dashboard 内容变化、手动触发或每 30 分钟定时触发时执行完整同步、构建和 Pages 部署。`.github/workflows/act4-review.yml` 与 `.github/workflows/bug-task.yml` 完成任务状态处理后，以 `scope=tasks` 触发同一看板工作流；任务模式先读取最近部署的 `state.json`，只通过 `gh api` 替换 XiangShanLab 的 Review 和 Bug 任务状态，外部数据保持不变。浏览器每 30 秒读取一次最新快照。
+
+本地服务遵循相同边界：XiangShanLab 自己的任务状态缓存 30 秒，ACT4 上游 PR 和外部源数据缓存 30 分钟。线上 `gh api` 使用该次工作流自动生成的 `${{ github.token }}`，以 GitHub Actions 机器人身份读取数据，不依赖维护者的个人令牌。
 
 正式仓库首次使用前，仓库管理员需要在 Settings → Pages 中将 Source 设为 **GitHub Actions**。未启用时，工作流仍会完成测试、同步和构建，并跳过部署；启用后的下一次定时任务会自动发布页面。
 
-同步失败时，先查看 Actions 的 “Fetch ACT4 and XiangShanLab state” 日志，再本地运行 `npm run snapshot`。解析失败通常表示 Issue 表单字段或标签约定发生变化，应同步修改 `server/github.mjs` 及其测试。工作流只允许在 `OpenXiangShan/XiangShanLab` 中部署；在 Fork 中测试时应修改仓库条件并使用独立的 Pages 地址。
+完整同步失败时检查 Actions 的 “Fetch external and XiangShanLab state” 日志；任务同步失败时检查 “Fetch XiangShanLab task state”。本地分别运行 `npm run snapshot` 或 `npm run snapshot:tasks` 复现。解析失败通常表示 Issue 表单字段或标签约定发生变化，应同步修改 `server/github.mjs` 及其测试。工作流只允许在 `OpenXiangShan/XiangShanLab` 中部署；在 Fork 中测试时应修改仓库条件并使用独立的 Pages 地址。

@@ -7,8 +7,14 @@ on:
       - 'ACT4-Contribution/Dashboard/**'
       - '.github/workflows/act4-review-board.yml'
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '*/30 * * * *'
   workflow_dispatch:
+    inputs:
+      scope:
+        description: Data scope to refresh
+        type: choice
+        options: [all, tasks]
+        default: all
 
 permissions:
   contents: read
@@ -18,7 +24,7 @@ permissions:
 
 concurrency:
   group: act4-review-board-pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -42,11 +48,32 @@ jobs:
       - name: Test planning and GitHub data parsing
         working-directory: ACT4-Contribution/Dashboard
         run: npm test
-      - name: Fetch ACT4 and XiangShanLab state
+      - name: Restore latest deployed snapshot
+        if: inputs.scope == 'tasks'
+        working-directory: ACT4-Contribution/Dashboard
+        run: |
+          mkdir -p public
+          snapshot="$RUNNER_TEMP/act4-dashboard-state.json"
+          if curl --fail --silent --show-error --location \
+            "https://openxiangshan.github.io/XiangShanLab/state.json" --output "$snapshot" \
+            && node -e 'JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"))' "$snapshot"; then
+            cp "$snapshot" src/snapshot.json
+            cp "$snapshot" public/state.json
+          else
+            cp src/snapshot.json public/state.json
+          fi
+      - name: Fetch external and XiangShanLab state
+        if: inputs.scope != 'tasks'
         working-directory: ACT4-Contribution/Dashboard
         env:
           GH_TOKEN: ${{ github.token }}
         run: npm run snapshot
+      - name: Fetch XiangShanLab task state
+        if: inputs.scope == 'tasks'
+        working-directory: ACT4-Contribution/Dashboard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: npm run snapshot:tasks
       - name: Build static board
         working-directory: ACT4-Contribution/Dashboard
         run: npm run build:pages

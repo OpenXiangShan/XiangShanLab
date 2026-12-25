@@ -7,7 +7,7 @@ const [{plans,splits},lab,bugTaskList,{issues:bugSrc,stats:bugSrcStats,skipped:s
 const up=await pulls([...lab,...Object.values(plans),...Object.keys(splits).map(Number)])
 const time=new Date().toISOString()
 if(!up.length||lab.some(issue=>!issue.pr))throw Error('Incomplete GitHub data')
-const state={plans,splits,lab,up,bugTasks:bugTaskList,bugSrc,bugSrcStats,time:{lab:time,up:time,bugs:time}}
+const state={plans,splits,lab,up,bugTasks:bugTaskList,bugSrc,bugSrcStats,time:{lab:time,bugTasks:time,up:time,bugSrc:time,bugs:time}}
 await mkdir(new URL('../public/',import.meta.url),{recursive:true})
 await Promise.all([
   writeFile(new URL('../src/snapshot.json',import.meta.url),JSON.stringify(state)),

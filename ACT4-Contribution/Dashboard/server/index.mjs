@@ -9,11 +9,14 @@ import {bugTasks as fetchBugTasks, issues, pulls} from './github.mjs'
 const root=resolve(fileURLToPath(new URL('../dist',import.meta.url)))
 const dev=process.argv.includes('--dev')
 const port=Number(process.env.PORT||4173)
-const cache = {data: null, at: 0, inflight: null}
-const bugCache = {data: null, at: 0, inflight: null}
+const TASK_TTL = 30_000
+const EXTERNAL_TTL = 30 * 60_000
+const taskCache = {data: null, at: 0, inflight: null}
+const pullCache = {data: null, at: 0, inflight: null}
+const bugSourceCache = {data: null, at: 0, inflight: null}
 
-function cached(entry, force, load) {
-  if (!force && entry.data && Date.now() - entry.at < 18_000) return entry.data
+function cached(entry, ttl, load) {
+  if (entry.data && Date.now() - entry.at < ttl) return entry.data
   if (entry.inflight) return entry.inflight
   entry.inflight = load().then(data => {
     entry.data = data
@@ -23,37 +26,49 @@ function cached(entry, force, load) {
   return entry.inflight
 }
 
-function liveBugs(force) {
-  return cached(bugCache, force, async () => {
-    // A rate-limited task lookup must not hide a new Git revision.
-    const [{issues: bugSrc, stats: bugSrcStats}, bugTasks] = await Promise.all([
-      buildBugSrcCatalog(), fetchBugTasks().catch(() => null),
-    ])
-    return {bugSrc, bugSrcStats, bugTasks, time: {bugs: new Date().toISOString()}}
+function ownTasks() {
+  return cached(taskCache, TASK_TTL, async () => {
+    const [lab, bugTasks] = await Promise.all([issues(), fetchBugTasks()])
+    const time = new Date().toISOString()
+    return {lab, bugTasks, time: {lab: time, bugTasks: time, bugs: time}}
   })
 }
 
-function live(force) {
-  return cached(cache, force, async () => {
-    const [{plans, splits}, lab, bugs] = await Promise.all([buildPlanning(), issues(), liveBugs(force)])
-    if (bugs.bugTasks === null) throw new Error('读取 XiangShanLab Bug 任务失败')
-    const up = await pulls([...lab, ...Object.values(plans), ...Object.keys(splits).map(Number)])
-    const now = new Date().toISOString()
-    return {plans, splits, lab, up, ...bugs, time: {lab: now, up: now, bugs: bugs.time.bugs}}
+function bugSource() {
+  return cached(bugSourceCache, EXTERNAL_TTL, async () => {
+    const {issues: bugSrc, stats: bugSrcStats} = await buildBugSrcCatalog()
+    return {bugSrc, bugSrcStats, time: {bugSrc: new Date().toISOString()}}
   })
+}
+
+async function liveBugs() {
+  const [tasks, source] = await Promise.all([ownTasks(), bugSource()])
+  return {
+    bugTasks: tasks.bugTasks,
+    ...source,
+    time: {...tasks.time, ...source.time},
+  }
+}
+
+async function live() {
+  const [tasks, {plans, splits}, source] = await Promise.all([ownTasks(), buildPlanning(), bugSource()])
+  const review = await cached(pullCache, EXTERNAL_TTL, async () => ({
+    up: await pulls([...tasks.lab, ...Object.values(plans), ...Object.keys(splits).map(Number)]),
+    time: {up: new Date().toISOString()},
+  }))
+  return {plans, splits, ...tasks, ...review, ...source, time: {...tasks.time, ...review.time, ...source.time}}
 }
 
 async function sendState(res, url) {
   const bugsOnly = url.searchParams.get('scope') === 'bugs'
-  const force = url.searchParams.has('refresh')
   res.setHeader('content-type', 'application/json; charset=utf-8')
   res.setHeader('cache-control', 'no-store')
   try {
-    const data = await (bugsOnly ? liveBugs(force) : live(force))
+    const data = await (bugsOnly ? liveBugs() : live())
     res.end(JSON.stringify(data))
   } catch (error) {
     res.statusCode = 503
-    res.end(JSON.stringify({error: error.message, stale: bugsOnly ? bugCache.data : cache.data}))
+    res.end(JSON.stringify({error: error.message, stale: null}))
   }
 }
 
@@ -75,7 +90,7 @@ const server=createServer(async(req,res)=>{
     await sendFile(res,decodeURIComponent(url.pathname))
   }catch(error){
     res.writeHead(503,{'content-type':'application/json; charset=utf-8','cache-control':'no-store'})
-    res.end(JSON.stringify({error:error.message,stale:cache.data||null}))
+    res.end(JSON.stringify({error:error.message,stale:null}))
   }
 })
 

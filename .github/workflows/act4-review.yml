@@ -36,6 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
+      actions: write
       contents: read
       issues: write
       pull-requests: read
@@ -49,3 +50,8 @@ jobs:
         with:
           script: |
             await require('./.github/scripts/act4/run.cjs').run({github, context, core});
+      - name: Refresh dashboard task state
+        if: github.event_name != 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run act4-review-board.yml --repo "$GITHUB_REPOSITORY" --ref master -f scope=tasks
