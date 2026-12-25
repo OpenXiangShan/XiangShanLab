@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { bugTaskRecord, issueRecord, prRecord } from './github.mjs'
+import { bugTaskRecord, issueRecord, prRecord, todoTaskRecord } from './github.mjs'
 
 test('normalizes an ACT4 issue and ignores withdrawn work', () => {
   const issue={number:217,title:'[ACT4 Review] 3458 PMP',pull_request:null,state:'open',state_reason:null,updated_at:'2026-01-01',assignees:[],labels:[{name:'act4/review-task'},{name:'act4/available'}],body:'### 上游 PR\n\nhttps://github.com/riscv/riscv-arch-test/pull/3458\n\n### 评审版本\n\nabc\n\n### 范围类型\n\n整个 PR\n\n### 质押积分\n\n30\n\n### 任务难度\n\n中\n\n### 任务背景与目标\n\n评审 PMP'}
@@ -12,6 +12,17 @@ test('uses draft and label status for upstream PRs', () => {
   const base={number:1,title:'T',head:{sha:'abc'},user:{login:'u'},updated_at:'x',state:'open',merged_at:null,labels:[{name:'status: needs-review'}]}
   assert.equal(prRecord({...base,draft:false}).status,'needs-review')
   assert.equal(prRecord({...base,draft:true}).status,'draft')
+})
+
+test('normalizes existing ACT4 TODO tasks and their real source fields', () => {
+  const issue={number:421,title:'[ACT4 TODO] Float rounding coverage',state:'open',state_reason:null,updated_at:'2026-12-25',assignees:[{login:'alice'}],labels:[{name:'act4/todo-task'},{name:'act4/waiting-upstream'}],body:'### 任务来源\n\nhttps://github.com/riscv/riscv-arch-test/issues/3040#issuecomment-123\n\n### 任务背景与目标\n\nAdd coverage\n\n### 任务难度\n\n中\n\n### 质押积分\n\n30'}
+  const encoded=Buffer.from(JSON.stringify({number:421,claimant:'alice',upstreamIssue:3040,pr:91,upstreamConfirmedBy:'maintainer'})).toString('base64')
+  const task=todoTaskRecord(issue,[{user:{login:'github-actions[bot]'},body:`<!-- act4-todo-v1:${encoded} -->`}])
+  assert.deepEqual(task,{id:421,title:'Float rounding coverage',status:'waiting-upstream',source:'https://github.com/riscv/riscv-arch-test/issues/3040#issuecomment-123',sourceLabel:'上游 TODO',goal:'Add coverage',difficulty:'中',points:'30',updated:'2026-12-25',claimant:'alice',upstreamIssue:3040,pr:91,upstreamConfirmedBy:'maintainer'})
+  assert.equal(todoTaskRecord({...issue,title:'[ACT4 Review] wrong type'}),null)
+  assert.equal(todoTaskRecord({...issue,labels:[{name:'act4/todo-task'},{name:'bug-task'}]}),null)
+  assert.equal(todoTaskRecord({...issue,state:'closed'}),null)
+  assert.equal(todoTaskRecord({...issue,state:'closed',labels:[{name:'act4/todo-task'},{name:'act4/completed'}]}).status,'completed')
 })
 
 test('normalizes an ACT4 XiangShanBug task and ignores withdrawn work', () => {

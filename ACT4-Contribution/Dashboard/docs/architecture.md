@@ -25,6 +25,7 @@ Dashboard 用于集中展示 ACT4 各类贡献任务。左侧导航按任务类�
 3. 代码扫描先用 GitHub Code Search 获取含 `TODO`、`FIXME`、`TBD` 的候选路径，再从指定 revision 读取文件内容和行号。扫描排除生成测试、文档、依赖及构建产物；每条记录链接到固定提交。
 4. `data/todos.json` 是归一化的 Git 基线。完整快照在线重建 `todos`；GitHub 查询失败时使用基线并将 `meta.live` 标为 `false`。`snapshot:tasks` 只替换本仓库任务，保留 TODO 数据及其时间戳。
 5. 三种来源可能描述同一缺口，因此分别统计。#3040 的维护者政策随快照保存，界面将其工作项表述为验证和协调对象。
+6. XiangShanLab 的 TODO 任务通过 `[ACT4 TODO]` 标题和 `act4/todo-task` 标签识别。`任务来源`（兼容旧字段 `TODO 位置`）保留上游 TODO 或 Bug 分析来源；任务状态和自动化评论中的上游 Issue、交付 PR 一起进入 `todoTasks`。页面按来源 URL 反向显示对应任务，任务状态随本仓库任务每 30 秒更新。
 
 `server/snapshot.mjs` 汇总数据并生成 `public/state.json` 和 `src/snapshot.json`。前者供 Pages 构建使用，后者是 Git 管理的离线基线。生成文件 `public/state.json` 和 `dist/` 不提交。TODO 属于外部数据，和 ACT4 PR 一样每 30 分钟更新；本仓库任务每 30 秒检查一次。
 

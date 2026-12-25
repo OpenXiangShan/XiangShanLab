@@ -16,7 +16,7 @@ const liveBugs = computed(() => task.value === 'bug' && hasBugApi.value)
 const bugData = ref(null)
 const bugState = computed(() => bugData.value || state.value)
 const staleBugTasks = ref(false)
-const updated = computed(() => task.value === 'bug' ? (bugState.value.time?.bugTasks || bugState.value.time?.bugs) : task.value === 'todo' ? state.value.time?.todos : state.value.time?.lab)
+const updated = computed(() => task.value === 'bug' ? (bugState.value.time?.bugTasks || bugState.value.time?.bugs) : task.value === 'todo' ? (state.value.time?.todoTasks || state.value.time?.todos) : state.value.time?.lab)
 const syncLabel = computed(() => {
   if (!online.value) return '离线快照'
   return '仓库任务每 30 秒检查 · 外部数据每 30 分钟更新'

@@ -7,20 +7,27 @@ const todos=computed(()=>props.state.todos||{community:[],openIssues:[],code:[],
 const community=computed(()=>todos.value.community||[])
 const issues=computed(()=>todos.value.openIssues||[])
 const code=computed(()=>todos.value.code||[])
+const todoTasks=computed(()=>props.state.todoTasks||[])
 
 const hash=location.hash
-const view=ref(hash.startsWith('#todo-issue')?'issues':hash.startsWith('#todo-code')?'code':'community')
+const view=ref(hash.startsWith('#todo-issue')?'issues':hash.startsWith('#todo-code')?'code':hash.startsWith('#todo-tasks')?'tasks':'community')
 const selected=ref(null)
 const query=ref(''),importance=ref('all'),communityState=ref('all'),suite=ref('all')
 const issueStatus=ref('all'),issueState=ref('all')
 const marker=ref('all'),area=ref('all')
+const todoTaskState=ref('all')
 
 const importanceLabels={Blocking:'阻断', 'Should fix':'应修复',Minor:'次要',Doubtful:'待确认',Unspecified:'未标注'}
 const communityLabels={verify:'先验证',claimed:'已有人处理',waiting:'等待条件','related-pr':'关联 PR'}
 const issueLabels={ready:'可开展',claimed:'已认领','in-progress':'已有进展',waiting:'等待条件',triage:'待分类'}
 const workflowLabels={'ready-to-work':'可开展','in-progress':'进行中',blocked:'受阻',deferred:'暂缓','fix-in-pr':'PR 修复中','needs-decision':'等待决策','needs-triage':'待分类',unclassified:'未分类'}
+const taskLabels={available:'待认领',pending:'待确认',research:'调研中','waiting-upstream':'等待上游确认',developing:'开发中',review:'待验收',changes:'待补充',ready:'待合并',completed:'已完成',invalid:'待修正',unknown:'状态未知'}
 const suites=computed(()=>[...new Set(community.value.map(item=>item.suite))].sort((a,b)=>a.localeCompare(b,'en')))
 const areas=computed(()=>[...new Set(code.value.map(item=>item.area))].sort())
+const todoTaskRows=computed(()=>todoTasks.value.filter(task=>{
+  const q=query.value.trim().toLowerCase(),text=`${task.id} ${task.title} ${task.claimant} ${task.sourceLabel} ${task.upstreamIssue||''} ${task.pr||''}`.toLowerCase()
+  return(!q||text.includes(q))&&(todoTaskState.value==='all'||task.status===todoTaskState.value)
+}))
 
 const communityRows=computed(()=>community.value.filter(item=>{
   const text=`${item.id} ${item.suite} ${item.finding} ${item.status}`.toLowerCase()
@@ -53,10 +60,11 @@ function date(value){
   if(!value)return '—'
   return new Intl.DateTimeFormat('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(value))
 }
-function switchView(next){view.value=next;selected.value=null;query.value='';history.replaceState(null,'',`#todo-${next}`)}
+function switchView(next){view.value=next;selected.value=null;query.value='';history.replaceState(null,'',`#todo-${next==='tasks'?'tasks':next}`)}
 function open(type,item){selected.value={type,item};history.replaceState(null,'',`#todo-${type}-${encodeURIComponent(item.id)}`)}
 function close(){selected.value=null;history.replaceState(null,'',`#todo-${view.value}`)}
 function sourceLabel(){return selected.value?.type==='community'?'社区工作项':selected.value?.type==='issue'?'开放 Issue':'代码标记'}
+function linkedTasks(item){return todoTasks.value.filter(task=>task.source&&item.url&&task.source.replace(/\/$/,'')===item.url.replace(/\/$/,''))}
 </script>
 
 <template>
@@ -76,16 +84,22 @@ function sourceLabel(){return selected.value?.type==='community'?'社区工作�
     <button :class="{active:view==='community'}" @click="switchView('community')"><ClipboardList/>社区 TODO <span>{{stats.community}}</span></button>
     <button :class="{active:view==='issues'}" @click="switchView('issues')"><MessagesSquare/>开放 Issue <span>{{stats.issues}}</span></button>
     <button :class="{active:view==='code'}" @click="switchView('code')"><Code2/>代码标记 <span>{{stats.markers}}</span></button>
+    <button :class="{active:view==='tasks'}" @click="switchView('tasks')"><ClipboardList/>XiangShanLab 任务 <span>{{todoTasks.length}}</span></button>
   </nav>
 
-  <template v-if="view==='community'">
+  <template v-if="view==='tasks'">
+    <section class="toolbar"><label class="search"><Search/><input v-model="query" placeholder="搜索任务、认领人或 Issue/PR 编号"></label><select v-model="todoTaskState" aria-label="TODO 任务流程环节"><option value="all">全部流程环节</option><option v-for="(label,key) in taskLabels" :key="key" :value="key">{{label}}</option></select><span class="count">{{todoTaskRows.length}} 项</span></section>
+    <section v-if="todoTaskRows.length" class="table-wrap todo-task-table"><table><thead><tr><th>XiangShanLab 任务</th><th>任务来源</th><th>认领人</th><th>当前环节</th><th>上游 Issue</th><th>交付 PR</th></tr></thead><tbody><tr v-for="task in todoTaskRows" :key="task.id"><td><a :href="`https://github.com/OpenXiangShan/XiangShanLab/issues/${task.id}`" target="_blank">#{{task.id}}</a><strong>{{task.title}}</strong><small>{{task.difficulty&&task.points?`${task.difficulty}难度 · ${task.points} 分`:''}}</small></td><td><a v-if="task.source" :href="task.source" target="_blank">{{task.sourceLabel}}</a><span v-else class="muted">—</span></td><td><span v-if="task.claimant">@{{task.claimant}}</span><span v-else class="muted">—</span></td><td><span :class="['tag','task-'+task.status]">{{taskLabels[task.status]}}</span></td><td><a v-if="task.upstreamIssue" :href="`https://github.com/riscv/riscv-arch-test/issues/${task.upstreamIssue}`" target="_blank">#{{task.upstreamIssue}}</a><span v-else class="muted">—</span></td><td><a v-if="task.pr" :href="`https://github.com/XiangShanLab/riscv-arch-test/pull/${task.pr}`" target="_blank">#{{task.pr}}</a><span v-else class="muted">—</span></td></tr></tbody></table></section><p v-else class="empty">{{todoTasks.length?'没有符合条件的任务':'尚无已发布的 XiangShanLab TODO 任务'}}</p>
+    <p class="flow-note">流程：待认领 → 待确认 → 调研中 → 等待上游确认 → 开发中 → 待验收 → 待合并 → 已完成。</p>
+  </template>
+  <template v-else-if="view==='community'">
     <section class="toolbar"><label class="search"><Search/><input v-model="query" placeholder="搜索编号、套件、问题或状态"></label>
       <select v-model="importance" aria-label="重要程度"><option value="all">全部重要程度</option><option v-for="(label,key) in importanceLabels" :key="key" :value="key">{{label}}</option></select>
       <select v-model="communityState" aria-label="处置状态"><option value="all">全部处置状态</option><option v-for="(label,key) in communityLabels" :key="key" :value="key">{{label}}</option></select>
       <select v-model="suite" aria-label="套件"><option value="all">全部套件</option><option v-for="name in suites" :key="name" :value="name">{{name}}</option></select><span class="count">{{communityRows.length}} 项</span>
     </section>
-    <section class="table-wrap todo-table"><table><thead><tr><th>编号</th><th>明确工作项</th><th>重要程度</th><th>处置</th><th>上游状态</th><th>套件</th><th></th></tr></thead><tbody>
-      <tr v-for="item in communityRows" :key="item.id" @click="open('community',item)"><td><a :href="item.url" target="_blank" @click.stop>{{item.id}}</a></td><td><strong>{{item.finding}}</strong></td><td><span :class="['tag','todo-importance-'+item.importance.toLowerCase().replaceAll(' ','-')]">{{importanceLabels[item.importance]}}</span></td><td><span :class="['tag','todo-state-'+item.disposition]">{{communityLabels[item.disposition]}}</span></td><td><small class="todo-status-text">{{item.status}}</small></td><td>{{item.suite}}</td><td><ChevronRight/></td></tr>
+    <section class="table-wrap todo-table"><table><thead><tr><th>编号</th><th>明确工作项</th><th>重要程度</th><th>处置</th><th>上游状态</th><th>套件</th><th>XiangShanLab</th><th></th></tr></thead><tbody>
+      <tr v-for="item in communityRows" :key="item.id" @click="open('community',item)"><td><a :href="item.url" target="_blank" @click.stop>{{item.id}}</a></td><td><strong>{{item.finding}}</strong></td><td><span :class="['tag','todo-importance-'+item.importance.toLowerCase().replaceAll(' ','-')]">{{importanceLabels[item.importance]}}</span></td><td><span :class="['tag','todo-state-'+item.disposition]">{{communityLabels[item.disposition]}}</span></td><td><small class="todo-status-text">{{item.status}}</small></td><td>{{item.suite}}</td><td><a v-for="task in linkedTasks(item)" :key="task.id" :href="`https://github.com/OpenXiangShan/XiangShanLab/issues/${task.id}`" target="_blank" @click.stop>#{{task.id}} · {{taskLabels[task.status]}}</a><span v-if="!linkedTasks(item).length" class="muted">未关联</span></td><td><ChevronRight/></td></tr>
     </tbody></table><p v-if="!communityRows.length" class="empty">没有符合条件的社区 TODO</p></section>
   </template>
 
@@ -94,8 +108,8 @@ function sourceLabel(){return selected.value?.type==='community'?'社区工作�
       <select v-model="issueStatus" aria-label="社区状态"><option value="all">全部社区状态</option><option v-for="(label,key) in workflowLabels" :key="key" :value="key">{{label}}</option></select>
       <select v-model="issueState" aria-label="处置状态"><option value="all">全部处置状态</option><option v-for="(label,key) in issueLabels" :key="key" :value="key">{{label}}</option></select><span class="count">{{issueRows.length}} 项</span>
     </section>
-    <section class="table-wrap todo-issue-table"><table><thead><tr><th>Issue</th><th>标题</th><th>社区状态</th><th>处置</th><th>负责人</th><th>更新</th><th></th></tr></thead><tbody>
-      <tr v-for="item in issueRows" :key="item.id" @click="open('issue',item)"><td><a :href="item.url" target="_blank" @click.stop>#{{item.id}}</a></td><td><strong>{{item.title}}</strong><small>{{item.labels.filter(label=>!label.startsWith('status: ')).slice(0,3).join(' · ')||'无其他标签'}}</small></td><td><span :class="['tag','todo-workflow-'+item.status]">{{workflowLabels[item.status]||item.status}}</span></td><td><span :class="['tag','todo-state-'+item.disposition]">{{issueLabels[item.disposition]}}</span></td><td><div v-if="item.assignees.length" class="owners"><span v-for="owner in item.assignees" :key="owner">@{{owner}}</span></div><span v-else class="muted">未指派</span></td><td>{{date(item.updated)}}</td><td><ChevronRight/></td></tr>
+    <section class="table-wrap todo-issue-table"><table><thead><tr><th>Issue</th><th>标题</th><th>社区状态</th><th>处置</th><th>负责人</th><th>更新</th><th>XiangShanLab</th><th></th></tr></thead><tbody>
+      <tr v-for="item in issueRows" :key="item.id" @click="open('issue',item)"><td><a :href="item.url" target="_blank" @click.stop>#{{item.id}}</a></td><td><strong>{{item.title}}</strong><small>{{item.labels.filter(label=>!label.startsWith('status: ')).slice(0,3).join(' · ')||'无其他标签'}}</small></td><td><span :class="['tag','todo-workflow-'+item.status]">{{workflowLabels[item.status]||item.status}}</span></td><td><span :class="['tag','todo-state-'+item.disposition]">{{issueLabels[item.disposition]}}</span></td><td><div v-if="item.assignees.length" class="owners"><span v-for="owner in item.assignees" :key="owner">@{{owner}}</span></div><span v-else class="muted">未指派</span></td><td>{{date(item.updated)}}</td><td><a v-for="task in linkedTasks(item)" :key="task.id" :href="`https://github.com/OpenXiangShan/XiangShanLab/issues/${task.id}`" target="_blank" @click.stop>#{{task.id}} · {{taskLabels[task.status]}}</a><span v-if="!linkedTasks(item).length" class="muted">未关联</span></td><td><ChevronRight/></td></tr>
     </tbody></table><p v-if="!issueRows.length" class="empty">没有符合条件的开放 Issue</p></section>
   </template>
 
@@ -105,8 +119,8 @@ function sourceLabel(){return selected.value?.type==='community'?'社区工作�
       <select v-model="marker" aria-label="标记类型"><option value="all">全部标记</option><option value="TODO">TODO</option><option value="FIXME">FIXME</option><option value="TBD">TBD</option></select>
       <select v-model="area" aria-label="代码区域"><option value="all">全部代码区域</option><option v-for="name in areas" :key="name" :value="name">{{name}}</option></select><span class="count">{{codeRows.length}} 项</span>
     </section>
-    <section class="table-wrap todo-code-table"><table><thead><tr><th>位置</th><th>标记内容</th><th>类型</th><th>区域</th><th></th></tr></thead><tbody>
-      <tr v-for="item in codeRows" :key="item.id" @click="open('code',item)"><td><a :href="item.url" target="_blank" @click.stop>{{item.path}}:{{item.line}}</a></td><td><code>{{item.text}}</code></td><td><span class="tag todo-code-marker">{{item.marker}}</span></td><td>{{item.area}}</td><td><ChevronRight/></td></tr>
+    <section class="table-wrap todo-code-table"><table><thead><tr><th>位置</th><th>标记内容</th><th>类型</th><th>区域</th><th>XiangShanLab</th><th></th></tr></thead><tbody>
+      <tr v-for="item in codeRows" :key="item.id" @click="open('code',item)"><td><a :href="item.url" target="_blank" @click.stop>{{item.path}}:{{item.line}}</a></td><td><code>{{item.text}}</code></td><td><span class="tag todo-code-marker">{{item.marker}}</span></td><td>{{item.area}}</td><td><a v-for="task in linkedTasks(item)" :key="task.id" :href="`https://github.com/OpenXiangShan/XiangShanLab/issues/${task.id}`" target="_blank" @click.stop>#{{task.id}} · {{taskLabels[task.status]}}</a><span v-if="!linkedTasks(item).length" class="muted">未关联</span></td><td><ChevronRight/></td></tr>
     </tbody></table><p v-if="!codeRows.length" class="empty">没有符合条件的代码标记</p></section>
   </template>
 
@@ -118,6 +132,7 @@ function sourceLabel(){return selected.value?.type==='community'?'社区工作�
     <section v-if="selected.type==='community'"><div class="section-title"><h3>上游记录状态</h3></div><p class="todo-detail-text">{{selected.item.status}}</p><p class="flow-note">该项来自 #3040，先形成验证证据并与维护者协调。</p></section>
     <section v-if="selected.type==='issue'&&selected.item.labels.length"><div class="section-title"><h3>标签</h3></div><div class="task-tags"><span v-for="label in selected.item.labels" :key="label" class="tag">{{label}}</span></div></section>
     <section v-if="selected.type==='code'"><div class="section-title"><h3>扫描版本</h3></div><p class="todo-detail-text"><code>{{todos.meta.revision}}</code></p><p class="flow-note">代码标记仅说明源码中存在待办文字，需要先核对是否已由社区 Issue 或 PR 跟踪。</p></section>
+    <section><div class="section-title"><h3>XiangShanLab 任务</h3><span>{{linkedTasks(selected.item).length}} 项</span></div><div v-if="linkedTasks(selected.item).length" class="todo-linked-tasks"><a v-for="task in linkedTasks(selected.item)" :key="task.id" :href="`https://github.com/OpenXiangShan/XiangShanLab/issues/${task.id}`" target="_blank"><span :class="['tag','task-'+task.status]">{{taskLabels[task.status]}}</span><strong>#{{task.id}} {{task.title}}</strong><small>{{task.claimant?'认领人：@'+task.claimant:'暂无认领人'}} · 更新于 {{date(task.updated)}}</small></a></div><p v-else class="muted panel">尚未关联 XiangShanLab 任务。</p></section>
     <footer><a :href="selected.item.url" target="_blank">打开上游来源 <ExternalLink/></a></footer>
   </aside></div>
 </template>

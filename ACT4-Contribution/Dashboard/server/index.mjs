@@ -4,7 +4,7 @@ import {extname, join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {buildPlanning} from './plans.mjs'
 import {buildBugSrcCatalog} from './bug-src.mjs'
-import {bugTasks as fetchBugTasks, issues, pulls} from './github.mjs'
+import {bugTasks as fetchBugTasks, issues, pulls, todoTasks as fetchTodoTasks} from './github.mjs'
 import {buildTodoCatalog} from './todos.mjs'
 
 const root=resolve(fileURLToPath(new URL('../dist',import.meta.url)))
@@ -30,9 +30,9 @@ function cached(entry, ttl, load) {
 
 function ownTasks() {
   return cached(taskCache, TASK_TTL, async () => {
-    const [lab, bugTasks] = await Promise.all([issues(), fetchBugTasks()])
+    const [lab, bugTasks, todoTasks] = await Promise.all([issues(), fetchBugTasks(), fetchTodoTasks()])
     const time = new Date().toISOString()
-    return {lab, bugTasks, time: {lab: time, bugTasks: time, bugs: time}}
+    return {lab, bugTasks, todoTasks, time: {lab: time, bugTasks: time, todoTasks: time, bugs: time}}
   })
 }
 
@@ -54,6 +54,7 @@ async function liveBugs() {
   const [tasks, source] = await Promise.all([ownTasks(), bugSource()])
   return {
     bugTasks: tasks.bugTasks,
+    todoTasks: tasks.todoTasks,
     ...source,
     time: {...tasks.time, ...source.time},
   }

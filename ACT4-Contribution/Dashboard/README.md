@@ -1,6 +1,6 @@
 # ACT4 任务看板
 
-这是 ACT4 任务平台，左侧按任务类型导航，当前包含 **PR Review**、**Bug 分析** 和 **TODO** 三类任务。PR Review 呈现 ACT4 上游 PR、团队人工维护的拆分规划，以及 XiangShanLab 中实际发布的任务；Bug 分析关联上游 Bug 源库和 XiangShanLab 任务；TODO 汇总社区维护清单、开放 Issue 和源码中的明确标记。同步按数据来源分层：XiangShanLab 自己的任务工作流在状态变化后生成任务快照，页面每 30 秒检查一次；ACT4 上游 PR、TODO 等外部数据由 GitHub Actions 每 30 分钟通过 `gh api` 更新。
+这是 ACT4 任务平台，左侧按任务类型导航，当前包含 **PR Review**、**Bug 分析** 和 **TODO** 三类任务。PR Review 呈现 ACT4 上游 PR、团队人工维护的拆分规划，以及 XiangShanLab 中实际发布的任务；Bug 分析关联上游 Bug 源库和 XiangShanLab 任务；TODO 汇总社区维护清单、开放 Issue、源码标记和 XiangShanLab 已发布的 TODO 任务。同步按数据来源分层：XiangShanLab 自己的任务工作流在状态变化后生成任务快照，页面每 30 秒检查一次；ACT4 上游 PR、TODO 等外部数据由 GitHub Actions 每 30 分钟通过 `gh api` 更新。
 
 ## 维护文档
 
@@ -52,6 +52,7 @@ TODO 页面分为三个来源，彼此可能重叠，不能把数量相加作为
 - **社区 TODO**：解析上游 [Issue #3040](https://github.com/riscv/riscv-arch-test/issues/3040) 正文和评论表格中状态字段明确包含 `todo` 的工作项，并保留编号、重要程度、原状态和来源链接。
 - **开放 Issue**：读取 `riscv/riscv-arch-test` 的全部开放 Issue，按 `status: ready-to-work`、`in-progress`、`blocked` 等标签及负责人归类。`ready-to-work` 且未指派的 Issue 显示为“可开展”。
 - **代码标记**：通过 GitHub Code Search 找出候选文件，再通过 `gh api` 读取 `act4` 当前提交的文件内容，记录源码中的 `TODO`、`FIXME` 和 `TBD`。生成测试、文档和第三方/构建目录不计入。
+- **XiangShanLab 任务**：读取标题以 `[ACT4 TODO]` 开头且带 `act4/todo-task` 标签的 Issue。任务来源取自“任务来源”（兼容旧字段“TODO 位置”）；界面根据来源链接把上游 TODO 与任务单关联，并展示认领人、阶段、已交付的上游 Issue 和代码 PR。
 
 `data/todos.json` 是 Git 管理的离线基线，记录扫描时间和上游 revision。运行 `npm run todos:update` 可更新它；完整快照会重新获取线上数据，失败时回退到该基线。#3040 明确说明它是维护者工作清单，页面因此将其条目标为“先验证/协调”，不表示可以直接提交逐项修复 PR。
 
