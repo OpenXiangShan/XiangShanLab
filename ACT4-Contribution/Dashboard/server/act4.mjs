@@ -1,6 +1,9 @@
 import {readFile} from 'node:fs/promises'
+import {homedir} from 'node:os'
+import {join} from 'node:path'
 
 const dataUrl = new URL('../data/act4-xs.json', import.meta.url)
+const livePath = process.env.ACT4_LIVE_PATH || join(homedir(), 'act4-xs/live.json')
 const STATUSES = ['passed', 'failed', 'timeout', 'error', 'running', 'pending']
 
 export const EMPTY_ACT4 = {
@@ -51,5 +54,14 @@ export async function loadAct4Baseline() {
   } catch (error) {
     if (error?.code === 'ENOENT') return EMPTY_ACT4
     throw error
+  }
+}
+
+export async function loadAct4Live() {
+  try {
+    return normalizeAct4(JSON.parse(await readFile(livePath, 'utf8')))
+  } catch (error) {
+    if (error?.code !== 'ENOENT') console.warn(`ACT4 live file unreadable: ${error.message}`)
+    return loadAct4Baseline()
   }
 }

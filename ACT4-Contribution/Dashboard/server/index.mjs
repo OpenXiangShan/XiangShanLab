@@ -6,7 +6,7 @@ import {buildPlanning} from './plans.mjs'
 import {buildBugSrcCatalog} from './bug-src.mjs'
 import {bugTasks as fetchBugTasks, issues, pulls, todoTasks as fetchTodoTasks} from './github.mjs'
 import {loadTodoBaseline} from './todos.mjs'
-import {loadAct4Baseline} from './act4.mjs'
+import {loadAct4Live} from './act4.mjs'
 
 const root=resolve(fileURLToPath(new URL('../dist',import.meta.url)))
 const dev=process.argv.includes('--dev')
@@ -55,7 +55,7 @@ async function liveBugs() {
 }
 
 function act4State() {
-  return cached(act4Cache, 2_000, loadAct4Baseline)
+  return cached(act4Cache, 2_000, loadAct4Live)
 }
 
 async function live() {
