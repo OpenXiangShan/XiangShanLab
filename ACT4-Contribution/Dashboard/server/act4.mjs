@@ -44,7 +44,19 @@ export function normalizeAct4(raw) {
       message: typeof test.message === 'string' ? test.message : '',
       logTail: typeof test.logTail === 'string' ? test.logTail : '',
     }))
-  const meta = {...EMPTY_ACT4.meta, ...(raw.meta && typeof raw.meta === 'object' ? raw.meta : {})}
+  const rawMeta = raw.meta && typeof raw.meta === 'object' ? raw.meta : {}
+  const allowedMeta = [
+    'dut', 'config', 'emulatorConfig', 'emulatorCommit', 'emulatorBranch',
+    'emulatorBuiltAt', 'emulatorSha256', 'repository', 'revision',
+    'localAct4Commit', 'upstreamAct4Commit', 'testedAct4Commit',
+    'testedUpstreamAct4Commit', 'testedLocalAct4Commit', 'branch',
+    'elfManifestSha256', 'parserVersion', 'cycleLimit', 'timeoutSeconds',
+    'jobs', 'phase', 'startedAt', 'updatedAt', 'completedAt', 'valid', 'conclusion',
+  ]
+  const meta = {...EMPTY_ACT4.meta}
+  for (const key of allowedMeta) {
+    if (key in rawMeta) meta[key] = rawMeta[key]
+  }
   return {meta, summary: summarizeAct4(tests), tests}
 }
 
