@@ -51,7 +51,7 @@ TODO 页面展示 `data/todos.json` 中团队手动维护的社区 TODO、开放
 
 ## ACT4 测试数据
 
-ACT4 测试页读取 `data/act4-xs.json`。该文件由测试运行脚本增量写入，记录 XiangShan KMHv2 对 riscv-arch-test act4 全部 7351 个自检 ELF（115 个套件）的执行状态（通过、失败、超时、异常、运行中、待运行）、周期数、耗时和失败日志片段。运行脚本位于 `~/act4-xs/run_act4.py`，使用本目录自行构建的 `~/act4-xs/bin/kmhv2-emu`（由 `~/act4-xs/build_kmhv2.sh` 每天 00:00 从 `OpenXiangShan/XiangShan` 的 `kunminghu-v2` 分支增量构建）。每日任务同时跟踪 `upstream/act4` 测试相关文件变化，无更新不重跑；结果语义不变不自动 commit/push。本地服务通过 `/api/act4` 返回最新结果，Pages 构建时将同一份数据写入快照。`data/act4-xs.json` 由 Git 管理，页面只读展示。
+ACT4 测试页读取 `data/act4-xs.json`。该文件由测试运行脚本增量写入，记录 XiangShan KMHv2 对 `riscv/riscv-arch-test` 官方 `act4` 分支最新提交生成的全部 4647 个自检 ELF（89 个套件）的执行状态（通过、失败、超时、异常、运行中、待运行）、周期数、耗时和失败日志片段。运行脚本位于 `~/act4-xs/run_act4.py`，使用本目录自行构建的 `~/act4-xs/bin/kmhv2-emu`（由 `~/act4-xs/build_kmhv2.sh` 每天 00:00 从 `OpenXiangShan/XiangShan` 的 `kunminghu-v2` 分支增量构建）。每日任务同时跟踪官方 `upstream/act4` 测试相关文件变化，无更新不重跑；运行期间每小时按结果变化推送快照，结果语义不变不 commit/push。本地服务通过 `/api/act4` 返回最新结果，Pages 构建时将同一份数据写入快照。`data/act4-xs.json` 由 Git 管理，页面只读展示。
 
 ## 本地检查
 
