@@ -101,7 +101,7 @@ function close(){
     <span>配置 <b>{{meta.config||'xiangshan-kmhv2'}}</b></span>
     <span>已完成通过率 <b>{{stats.finished?percent(stats.finishedPassRate):'—'}}</b></span>
     <span>全量通过率 <b>{{stats.total?percent(stats.passRate):'—'}}</b></span>
-    <span>模拟器 <b>{{meta.emulatorCommit?meta.emulatorCommit.slice(0,8):'—'}}</b></span>
+    <span>emu <b>{{meta.emulatorCommit?meta.emulatorCommit.slice(0,8):'—'}}</b></span>
     <span v-if="meta.nemuRefCommit">NEMU (difftest) <b>{{meta.nemuRefCommit.slice(0,8)}}</b></span>
     <span v-if="meta.difftestCommit">Difftest <b>{{meta.difftestCommit.slice(0,8)}}</b></span>
     <span>构建时间 <b>{{date(meta.emulatorBuiltAt)}}</b></span>
@@ -162,7 +162,7 @@ function close(){
         <div><span>指令数</span><b>{{count(selected.instructions)}}</b></div>
         <div><span>测试路径</span><b>{{selected.path}}</b></div>
         <div><span>配置</span><b>{{meta.config||'xiangshan-kmhv2'}}</b></div>
-        <div><span>模拟器版本</span><b>{{meta.emulatorCommit?meta.emulatorCommit.slice(0,12):'—'}}</b></div>
+        <div><span>emu 版本</span><b>{{meta.emulatorCommit?meta.emulatorCommit.slice(0,12):'—'}}</b></div>
         <div v-if="meta.nemuRefCommit"><span>NEMU (difftest)</span><b>{{meta.nemuRefCommit.slice(0,12)}}</b></div>
         <div v-if="meta.difftestCommit"><span>Difftest 版本</span><b>{{meta.difftestCommit.slice(0,12)}}</b></div>
         <div><span>周期上限</span><b>{{count(meta.cycleLimit)}}</b></div>
