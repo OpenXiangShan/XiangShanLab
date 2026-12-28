@@ -1,0 +1,104 @@
+name: 🐞 创建 Bug 分析任务
+description: 围绕已有的香山 Issue 发布缺陷复现、RTL 根因分析和 ACT4 覆盖调查任务。
+title: "[TASK] "
+labels: ["bug-task"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        发布任务需对 `OpenXiangShan/XiangShanLab` 有写权限。请先按香山 Issue 编号搜索[已有的 Bug 分析任务](https://github.com/OpenXiangShan/XiangShanLab/issues?q=is%3Aissue%20label%3Abug-task)。
+
+        保留标题前缀 `[TASK] `，例如 `[TASK] 香山 Issue #5943：分析 vsse16.v 访存异常时 mtval 取值错误`。
+
+        自己认领时，等任务出现 `bug-task/available` 标签后单独评论 `/assign`，确认申请人是自己后，再单独评论 `/confirm`。
+
+  - type: dropdown
+    id: course_directory
+    attributes:
+      label: 所属目录
+      description: 选择分析材料所属的课程章节，香山调试案例通常选 debug。
+      options:
+        - development-environment
+        - programming
+        - riscv-specification
+        - microarchitecture-analysis
+        - scenarios-analysis
+        - debug
+        - NoC
+        - AI/basic-algorithm
+        - AIA
+        - ddr
+        - security
+        - verification/uvm
+        - aglie-tools
+      default: 5
+    validations:
+      required: true
+
+  - type: input
+    id: xiangshan_issue
+    attributes:
+      label: 香山 Issue
+      description: 填写 OpenXiangShan/XiangShan 中的缺陷 Issue 链接或编号。
+      placeholder: https://github.com/OpenXiangShan/XiangShan/issues/5943
+    validations:
+      required: true
+
+  - type: textarea
+    id: goal
+    attributes:
+      label: 任务背景与目标
+      description: 说明已知的缺陷现象、涉及的版本、复现目标和需要分析的问题。
+      placeholder: 在香山缺陷版本上复现问题，分析触发条件与 RTL 根因，调查已有 ACT4 测试能否检出该缺陷。
+    validations:
+      required: true
+
+  - type: textarea
+    id: deliverables
+    attributes:
+      label: 交付清单
+      description: 按实际任务范围调整下方清单，每项保留可勾选的复选框。
+      value: |
+        - [ ] 01 复现与 RTL 根因分析，附复现用例、运行脚本和关键日志。没有现成用例时，构造最小测试用例。
+        - [ ] 02 测试条件与 ACT4 覆盖调查，记录触发条件、相关测试及验证结果。
+        - [ ] 03 分析交付与 PR 提交，汇总分析结论、证据和待验证项。
+        - [ ] 将材料放入机器人给出的提交目录，更新所属章节的 `VERSIONS.md`。
+
+        认领和交付详见[香山 Bug 参与指南](https://github.com/OpenXiangShan/XiangShanLab/blob/master/XiangShanLab-user-guide/Bug-user-guide/Bug参与指南/README.md)。提交 PR 后，在本任务单下单独评论 `/complete #交付PR号` 申请验收。
+    validations:
+      required: true
+
+  - type: dropdown
+    id: difficulty
+    attributes:
+      label: 任务难度
+      options:
+        - 低
+        - 中
+        - 高
+    validations:
+      required: true
+
+  - type: input
+    id: estimated_hours
+    attributes:
+      label: 预估工时
+      description: 填写大于 0、不超过 2920 的小时数，可使用小数。认领成功后机器人按工时计算截止时间。
+      placeholder: "8"
+    validations:
+      required: true
+
+  - type: input
+    id: stake_points
+    attributes:
+      label: 质押积分
+      description: 填写大于 0 的整数。
+      placeholder: "10"
+    validations:
+      required: true
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: 补充信息
+      description: 可附上复现用例、运行环境、日志、波形或相关修复 PR 链接。
