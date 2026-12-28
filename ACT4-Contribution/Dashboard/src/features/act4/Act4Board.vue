@@ -1,0 +1,170 @@
+<script setup>
+import {computed,ref} from 'vue'
+import {Search,ChevronRight,X,ExternalLink,Cpu,ClipboardList,Database} from 'lucide-vue-next'
+
+const props=defineProps({state:{type:Object,required:true}})
+const meta=computed(()=>props.state.meta||{})
+const tests=computed(()=>props.state.tests||[])
+const summary=computed(()=>props.state.summary||{total:tests.value.length,passed:0,failed:0,timeout:0,error:0,running:0,pending:0,finished:0})
+const suites=computed(()=>[...new Set(tests.value.map(item=>item.suite))].sort((a,b)=>a.localeCompare(b,'en')))
+
+const statusLabels={passed:'通过',failed:'失败',timeout:'超时',error:'异常',running:'运行中',pending:'待运行'}
+const statusRank={failed:0,timeout:1,error:2,running:3,pending:4,passed:5}
+const staticMode=import.meta.env.VITE_STATIC_DATA==='true'
+const view=ref(location.hash.startsWith('#act4-suites')?'suites':'tests')
+const query=ref(''),statusFilter=ref('all'),suiteFilter=ref('all')
+const selectedId=ref(null)
+const selected=computed(()=>tests.value.find(test=>test.id===selectedId.value)||null)
+
+const suiteRows=computed(()=>{
+  const map=new Map()
+  for(const test of tests.value){
+    const suite=test.suite||'root'
+    if(!map.has(suite))map.set(suite,{suite,total:0,passed:0,failed:0,timeout:0,error:0,running:0,pending:0})
+    const row=map.get(suite)
+    row.total+=1
+    row[Object.hasOwn(row,test.status)?test.status:'error']+=1
+  }
+  return [...map.values()]
+    .map(row=>({...row,passRate:row.total?row.passed/row.total:0}))
+    .sort((a,b)=>a.suite.localeCompare(b.suite,'en'))
+})
+const testRows=computed(()=>{
+  const q=query.value.trim().toLowerCase()
+  return tests.value
+    .filter(test=>{
+      const text=`${test.id} ${test.path} ${test.suite} ${test.message||''}`.toLowerCase()
+      return(!q||text.includes(q))
+        &&(statusFilter.value==='all'||test.status===statusFilter.value)
+        &&(suiteFilter.value==='all'||test.suite===suiteFilter.value)
+    })
+    .sort((a,b)=>(statusRank[a.status]??9)-(statusRank[b.status]??9)||a.path.localeCompare(b.path,'en'))
+})
+const stats=computed(()=>({
+  total:summary.value.total??tests.value.length,
+  passed:summary.value.passed??0,
+  failed:summary.value.failed??0,
+  timeout:summary.value.timeout??0,
+  error:summary.value.error??0,
+  running:summary.value.running??0,
+  pending:summary.value.pending??0,
+  finished:summary.value.finished??0,
+  passRate:summary.value.total?summary.value.passed/summary.value.total:0,
+  finishedPassRate:summary.value.finished?summary.value.passed/summary.value.finished:0,
+}))
+const running=computed(()=>['running','building'].includes(meta.value.phase))
+const revision=computed(()=>meta.value.revision||'')
+
+function percent(value){return `${(value*100).toFixed(1)}%`}
+function duration(sec){
+  if(sec==null||!Number.isFinite(sec))return '—'
+  if(sec<60)return `${sec.toFixed(1)}s`
+  const m=Math.floor(sec/60),s=Math.round(sec%60)
+  return s?`${m}m ${s}s`:`${m}m`
+}
+function count(value){return value==null?'—':Number(value).toLocaleString('zh-CN')}
+function date(value){
+  if(!value)return '—'
+  const parsed=new Date(value)
+  return Number.isNaN(parsed.getTime())?'—':new Intl.DateTimeFormat('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(parsed)
+}
+function switchView(next){
+  view.value=next;selected.value=null
+  history.replaceState(null,'',next==='suites'?'#act4-suites':'#act4-tests')
+}
+function openSuite(name){
+  suiteFilter.value=name;statusFilter.value='all';query.value=''
+  switchView('tests')
+}
+function open(test){
+  selectedId.value=test.id
+  history.replaceState(null,'',`#act4-test-${encodeURIComponent(test.id)}`)
+}
+function close(){
+  selectedId.value=null
+  history.replaceState(null,'',view.value==='suites'?'#act4-suites':'#act4-tests')
+}
+</script>
+
+<template>
+  <div class="task-heading"><div><span class="eyebrow">当前任务</span><h2>ACT4 测试</h2><p>用 XiangShan KMHv2 运行 riscv-arch-test act4 的自检程序，实时跟踪是否通过 ACT 测试。</p></div></div>
+  <div v-if="running" class="notice act4-running-notice"><Cpu/>{{staticMode?'快照中的测试正在运行':'测试正在运行'}}（{{meta.phase}}），{{staticMode?'当前为 Git 快照，不是实时状态':'结果每 5 秒刷新'}}；已完成 {{stats.finished}} / {{stats.total}}。</div>
+  <section class="metrics act4-metrics">
+    <article><b>{{stats.total}}</b><span>ACT4 用例</span></article>
+    <article><b>{{stats.passed}}</b><span>通过</span></article>
+    <article><b>{{stats.failed}}</b><span>失败</span></article>
+    <article><b>{{stats.timeout}}</b><span>超时</span></article>
+    <article><b>{{stats.error}}</b><span>异常</span></article>
+    <article><b>{{stats.running+stats.pending}}</b><span>待完成</span></article>
+  </section>
+  <section class="source-summary act4-source-summary">
+    <span>配置 <b>{{meta.config||'xiangshan-kmhv2'}}</b></span>
+    <span>已完成通过率 <b>{{stats.finished?percent(stats.finishedPassRate):'—'}}</b></span>
+    <span>全量通过率 <b>{{stats.total?percent(stats.passRate):'—'}}</b></span>
+    <span>模拟器 <b>{{meta.emulatorCommit?meta.emulatorCommit.slice(0,8):'—'}}</b></span>
+    <span>构建时间 <b>{{date(meta.emulatorBuiltAt)}}</b></span>
+    <span>更新时间 <b>{{date(meta.updatedAt)}}</b></span>
+    <a v-if="revision" class="source-link" :href="`${meta.repository||'https://github.com/riscv/riscv-arch-test'}/tree/${revision}`" target="_blank" :title="'查看 riscv-arch-test 提交 ' + revision">act4 · {{revision.slice(0,8)}} <ExternalLink/></a>
+  </section>
+  <nav class="view-tabs" aria-label="ACT4 测试视图">
+    <button :class="{active:view==='tests'}" @click="switchView('tests')"><ClipboardList/>测试用例 <span>{{tests.length}}</span></button>
+    <button :class="{active:view==='suites'}" @click="switchView('suites')"><Database/>套件汇总 <span>{{suiteRows.length}}</span></button>
+  </nav>
+
+  <template v-if="view==='tests'">
+    <section class="toolbar act4-toolbar">
+      <label class="search"><Search/><input v-model="query" placeholder="搜索用例名、路径、套件或结果信息"></label>
+      <select v-model="statusFilter" aria-label="测试状态"><option value="all">全部状态</option><option v-for="(label,key) in statusLabels" :key="key" :value="key">{{label}}</option></select>
+      <select v-model="suiteFilter" aria-label="套件"><option value="all">全部套件</option><option v-for="name in suites" :key="name" :value="name">{{name}}</option></select>
+      <span class="count">{{testRows.length}} 项</span>
+    </section>
+    <section v-if="testRows.length" class="table-wrap act4-test-table"><table><thead><tr><th>测试用例</th><th>状态</th><th>套件</th><th>耗时</th><th>周期</th><th>结果信息</th><th></th></tr></thead><tbody>
+      <tr v-for="test in testRows" :key="test.id" @click="open(test)">
+        <td><strong>{{test.id.split('/').at(-1)}}</strong><small>{{test.path}}</small></td>
+        <td><span :class="['tag','act4-status-'+test.status]">{{statusLabels[test.status]||test.status}}</span></td>
+        <td>{{test.suite}}</td>
+        <td>{{duration(test.durationSec)}}</td>
+        <td>{{count(test.cycles)}}</td>
+        <td><small class="act4-message">{{test.message||'—'}}</small></td>
+        <td><ChevronRight/></td>
+      </tr>
+    </tbody></table></section>
+    <p v-else class="empty">{{tests.length?'没有符合条件的测试用例':'尚无 ACT4 测试结果。运行 ~/act4-xs/run_act4.py 后会在此显示。'}}</p>
+  </template>
+
+  <template v-else>
+    <section v-if="suiteRows.length" class="table-wrap act4-summary-table"><table><thead><tr><th>套件</th><th>总数</th><th>通过</th><th>失败</th><th>超时</th><th>异常</th><th>待完成</th><th>通过率</th><th></th></tr></thead><tbody>
+      <tr v-for="row in suiteRows" :key="row.suite" @click="openSuite(row.suite)">
+        <td><strong>{{row.suite}}</strong></td>
+        <td>{{row.total}}</td>
+        <td>{{row.passed}}</td>
+        <td>{{row.failed}}</td>
+        <td>{{row.timeout}}</td>
+        <td>{{row.error}}</td>
+        <td>{{row.running+row.pending}}</td>
+        <td>{{row.total?percent(row.passRate):'—'}}</td>
+        <td><ChevronRight/></td>
+      </tr>
+    </tbody></table></section>
+    <p v-else class="empty">尚无 ACT4 测试结果。运行测试脚本后可按套件查看通过率。</p>
+    <p class="flow-note">点击套件可筛选并查看该套件下的全部测试用例。</p>
+  </template>
+
+  <div v-if="selected" class="overlay" @click.self="close"><aside class="act4-drawer">
+    <div class="drawer-head"><div><span class="eyebrow">{{selected.suite}} · ACT4 测试用例</span><h2>{{selected.id.split('/').at(-1)}}</h2></div><button class="icon" aria-label="关闭测试详情" @click="close"><X/></button></div>
+    <div class="facts"><span><b><span :class="['tag','act4-status-'+selected.status]">{{statusLabels[selected.status]||selected.status}}</span></b>状态</span><span><b>{{selected.suite}}</b>套件</span><span><b>{{duration(selected.durationSec)}}</b>耗时</span></div>
+    <section><div class="section-title"><h3>结果信息</h3></div><p class="todo-detail-text">{{selected.message||'无附加信息'}}</p></section>
+    <section><div class="section-title"><h3>运行信息</h3></div>
+      <div class="act4-meta">
+        <div><span>周期数</span><b>{{count(selected.cycles)}}</b></div>
+        <div><span>指令数</span><b>{{count(selected.instructions)}}</b></div>
+        <div><span>测试路径</span><b>{{selected.path}}</b></div>
+        <div><span>配置</span><b>{{meta.config||'xiangshan-kmhv2'}}</b></div>
+        <div><span>模拟器版本</span><b>{{meta.emulatorCommit?meta.emulatorCommit.slice(0,12):'—'}}</b></div>
+        <div><span>周期上限</span><b>{{count(meta.cycleLimit)}}</b></div>
+      </div>
+    </section>
+    <section><div class="section-title"><h3>日志片段</h3><span v-if="selected.logTail">{{selected.logTail.split('\n').length}} 行</span></div><pre v-if="selected.logTail" class="act4-log">{{selected.logTail}}</pre><p v-else class="muted panel">通过用例不保存日志片段。</p></section>
+    <footer><a v-if="revision" :href="`${meta.repository||'https://github.com/riscv/riscv-arch-test'}/tree/${revision}`" target="_blank">打开上游 riscv-arch-test <ExternalLink/></a></footer>
+  </aside></div>
+</template>

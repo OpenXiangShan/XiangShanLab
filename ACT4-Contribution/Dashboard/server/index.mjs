@@ -6,6 +6,7 @@ import {buildPlanning} from './plans.mjs'
 import {buildBugSrcCatalog} from './bug-src.mjs'
 import {bugTasks as fetchBugTasks, issues, pulls, todoTasks as fetchTodoTasks} from './github.mjs'
 import {loadTodoBaseline} from './todos.mjs'
+import {loadAct4Baseline} from './act4.mjs'
 
 const root=resolve(fileURLToPath(new URL('../dist',import.meta.url)))
 const dev=process.argv.includes('--dev')
@@ -15,6 +16,7 @@ const EXTERNAL_TTL = 30 * 60_000
 const taskCache = {data: null, at: 0, inflight: null}
 const pullCache = {data: null, at: 0, inflight: null}
 const bugSourceCache = {data: null, at: 0, inflight: null}
+const act4Cache = {data: null, at: 0, inflight: null}
 
 function cached(entry, ttl, load) {
   if (entry.data && Date.now() - entry.at < ttl) return entry.data
@@ -52,13 +54,17 @@ async function liveBugs() {
   }
 }
 
+function act4State() {
+  return cached(act4Cache, 2_000, loadAct4Baseline)
+}
+
 async function live() {
-  const [tasks, {plans, splits}, source, todos] = await Promise.all([ownTasks(), buildPlanning(), bugSource(), loadTodoBaseline()])
+  const [tasks, {plans, splits}, source, todos, act4] = await Promise.all([ownTasks(), buildPlanning(), bugSource(), loadTodoBaseline(), act4State()])
   const review = await cached(pullCache, EXTERNAL_TTL, async () => ({
     up: await pulls([...tasks.lab, ...Object.values(plans), ...Object.keys(splits).map(Number)]),
     time: {up: new Date().toISOString()},
   }))
-  return {plans, splits, ...tasks, ...review, ...source, todos, time: {...tasks.time, ...review.time, ...source.time, todos: todos.meta.checkedAt}}
+  return {plans, splits, ...tasks, ...review, ...source, todos, act4, time: {...tasks.time, ...review.time, ...source.time, todos: todos.meta.checkedAt, act4: act4.meta.updatedAt || new Date().toISOString()}}
 }
 
 async function sendState(res, url) {
@@ -71,6 +77,17 @@ async function sendState(res, url) {
   } catch (error) {
     res.statusCode = 503
     res.end(JSON.stringify({error: error.message, stale: null}))
+  }
+}
+
+async function sendAct4(res) {
+  res.setHeader('content-type', 'application/json; charset=utf-8')
+  res.setHeader('cache-control', 'no-store')
+  try {
+    res.end(JSON.stringify(await act4State()))
+  } catch (error) {
+    res.statusCode = 503
+    res.end(JSON.stringify({error: error.message}))
   }
 }
 
@@ -89,6 +106,7 @@ const server=createServer(async(req,res)=>{
   try{
     const url=new URL(req.url,`http://${req.headers.host}`)
     if (url.pathname === '/api/state') return sendState(res, url)
+    if (url.pathname === '/api/act4') return sendAct4(res)
     await sendFile(res,decodeURIComponent(url.pathname))
   }catch(error){
     res.writeHead(503,{'content-type':'application/json; charset=utf-8','cache-control':'no-store'})
@@ -103,6 +121,7 @@ if(dev){
   server.on('request',async(req,res)=>{
     const url = new URL(req.url, 'http://localhost')
     if (url.pathname === '/api/state') return sendState(res, url)
+    if (url.pathname === '/api/act4') return sendAct4(res)
     vite.middlewares(req,res)
   })
 }

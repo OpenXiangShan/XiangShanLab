@@ -24,6 +24,10 @@ TODO 的社区清单、开放 Issue 和源码标记保存在 `data/todos.json`�
 
 `server/snapshot.mjs` 汇总数据并生成 `public/state.json` 和 `src/snapshot.json`。前者供 Pages 构建使用，后者是 Git 管理的离线基线。生成文件 `public/state.json` 和 `dist/` 不提交。PR Review 和 Bug 分析使用的外部数据仍按原有 30 分钟节奏更新；XiangShanLab 内部任务每 30 秒检查一次。
 
+## ACT4 测试数据模型
+
+ACT4 测试页展示 XiangShan KMHv2 运行 riscv-arch-test act4 自检 ELF 的结果。测试运行脚本增量写入 `data/act4-xs.json`，包含 `meta`（配置、模拟器版本、上游提交、运行阶段与周期上限）、`summary`（各状态计数）和 `tests`（逐用例状态、耗时、周期、结果信息与失败日志片段）。本地服务通过 `/api/act4` 读取该文件（2 秒缓存），页面每 5 秒刷新；完整快照和 Pages 构建通过 `server/act4.mjs` 读取同一文件。该数据只读展示，不在浏览器中触发模拟器运行。
+
 ## 运行模式
 
 - GitHub Pages：PR Review 和 Bug 分析所需外部数据每 30 分钟生成完整快照；XiangShanLab 任务状态变化后生成任务快照。页面每 30 秒检查最新快照。
