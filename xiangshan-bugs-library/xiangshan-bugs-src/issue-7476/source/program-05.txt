@@ -1,0 +1,8 @@
+--- a/src/main/scala/xiangshan/mem/pipeline/LoadUnit.scala
++++ b/src/main/scala/xiangshan/mem/pipeline/LoadUnit.scala
+@@ -337,7 +337,7 @@ class LoadUnit_S2(implicit p: Parameters) extends XSModule with HasLoadHelper {
+   val s2_ldld_violation = io.loadViolationQueryResp.valid &&
+     io.loadViolationQueryResp.bits.have_violation &&
+     RegNext(io.csrCtrl.ldld_vio_check_enable)
+-  val s2_data_invalid = io.lsq.dataInvalid && !s2_ldld_violation && !s2_exception
++  val s2_data_invalid = io.lsq.dataInvalid && !s2_ldld_violation && !s2_exception && !s2_is_prefetch

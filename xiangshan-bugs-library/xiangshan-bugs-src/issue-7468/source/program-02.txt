@@ -1,0 +1,10 @@
+Expected invariants:
+  Sub-defect (a):
+    - Load PTE A-bit SET  : 0x20044017 | 0x40 == 0x20044057 (V/R/W/U preserved; NOT 0x20044040)
+    - Store PTE A|D SET   : 0x20044417 | 0xc0 == 0x200444d7 (V/R/W/U preserved; NOT 0x200444c0)
+    - MRIF pending-bit SET: 0x00000005 | 0x00000008 == 0x0000000d (sibling bits preserved)
+    - Or, if AXI5 atomics are unsupported by the memory path, AMO_HWAD/AMO_MRIF must NOT be advertised
+      and unsupported AWATOP != 0 writes must be rejected instead of acknowledged as destructive overwrites.
+  Sub-defect (b):
+    - IOMMU internal structure accesses on dsMasterNode must be governed by an explicit IOPMP policy
+      (routed through an IOPMP ingress with a dedicated RRID rather than wired past IOPMP).

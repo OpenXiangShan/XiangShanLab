@@ -1,0 +1,5 @@
+Expected invariants for addr in [0x3802_0000, 0x3802_0FFF] with debug == 1:
+  CASE-1 (Locked PMP L=1, R=W=X=0)        : JTAG haltreq -> dmstatus.allhalted == 1, Debug ROM executes cleanly (resp_instr/ld/st == 0)
+  CASE-2 (mode = S/U via MPRVEN/MPRV)     : resp_ld == 0 && resp_st == 0
+  CASE-3 (Restrictive hart-local PMA CSR) : JTAG haltreq -> dmstatus.allhalted == 1, Debug ROM executes cleanly (resp_instr/ld/st == 0)
+  CTRL-1 (debug == 0, normal mode)        : resp_instr == 1 && resp_ld == 1 && resp_st == 1

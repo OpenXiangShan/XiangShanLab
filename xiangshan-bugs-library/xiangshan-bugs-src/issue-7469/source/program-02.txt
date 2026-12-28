@@ -1,0 +1,29 @@
+=== BUG-22 Full-Core E2E JTAG PoC: PMPChecker/PMA Denies Debug Mode Fetch to Debug Module Window (0x3802_0000..0x3802_0FFF) ===
+--- [RUN 1 / CONTROL] No locked PMP & default PMA -> Hart halts & executes Debug ROM @ 0x3802_0800 ---
+  [GUEST] CTRL
+  READY_FOR_JTAG
+[CTRL] JTAG IDCODE=0x00000001 DTMCS=0x00005071 (abits=7)
+[CTRL] Pre-halt  dmstatus=0x00030ca2 (allrunning=1, allhalted=0)
+[CTRL] Post-halt dmstatus=0x000303a2 (anyhalted=1, allhalted=1, polls=1)
+[CTRL] Abstract Read s7 (0x1017): abstractcs=0x10000002 (cmderr=0) s7=0x12345678cafebabe
+[CTRL] VERDICT: PASS (halted & Debug ROM executed cleanly)
+--- [RUN 2 / BUG CASE 1] Locked PMP0 (L=1, R=W=X=0) on 0x3802_0000..0x3802_0FFF -> Hart FAILS to halt ---
+  [GUEST] LOCKED_PMP
+  READY_FOR_JTAG
+[LOCKED_PMP] JTAG IDCODE=0x00000001 DTMCS=0x00005071 (abits=7)
+[LOCKED_PMP] Pre-halt  dmstatus=0x00030ca2 (allrunning=1, allhalted=0)
+[LOCKED_PMP] Post-halt dmstatus=0x00030ca2 (anyhalted=0, allhalted=0, polls=10)
+[LOCKED_PMP] VERDICT: BUG_TRIGGERED (hart FAILED to halt; Debug ROM fetch @ 0x38020800 denied!)
+--- [RUN 3 / BUG CASE 2] Restrictive Hart-Local PMA0 (R=W=X=0) on 0x3802_0000..0x3802_0FFF -> Hart FAILS to halt ---
+  [GUEST] HART_PMA
+  READY_FOR_JTAG
+[HART_PMA] JTAG IDCODE=0x00000001 DTMCS=0x00005071 (abits=7)
+[HART_PMA] Pre-halt  dmstatus=0x00030ca2 (allrunning=1, allhalted=0)
+[HART_PMA] Post-halt dmstatus=0x00030ca2 (anyhalted=0, allhalted=0, polls=10)
+[HART_PMA] VERDICT: BUG_TRIGGERED (hart FAILED to halt; Debug ROM fetch @ 0x38020800 denied!)
+=== SUMMARY ===
+control_debug_halt_and_abstract_read_ok = true
+case1_locked_pmp_blocks_debug_halt      = true
+case2_hart_pma_blocks_debug_halt        = true
+BUG_REPRODUCED=true
+[run_poc.sh] PASS: BUG-22 reproduced end-to-end via live JTAG on full-core XiangShan emu.

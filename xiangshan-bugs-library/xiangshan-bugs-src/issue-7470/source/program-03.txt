@@ -1,0 +1,5 @@
+Expected invariants:
+  SUBCLAIM-1  : random_vec_data shifts bits [126:0] -> [127:1]; consecutive mode=2 keys have full 128-bit entropy
+  SUBCLAIM-3A : reg_tweak_round_keys[0] unchanged when KeyExtender is IDLE and key_init_req == 0; DRAM readback == PT2
+  SUBCLAIM-3B : keyTable[1].rk[0..31] all populated; keyTable[2].encdec_mode remains 0 during mid-expansion CSR write
+  SUBCLAIM-4  : len=0 full-strobe write emits out_aw_fires == 1 && out_w_fires == 1 without stalling on uncache_en

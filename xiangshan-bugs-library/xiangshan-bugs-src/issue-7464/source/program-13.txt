@@ -1,0 +1,7 @@
+riscv64-linux-gnu-gcc -march=rv64gcv -mabi=lp64d -nostdlib \
+  -Wl,--build-id=none -T link.ld -o vmerge_zero.elf vmerge_zero.S
+riscv64-linux-gnu-objcopy -O binary vmerge_zero.elf vmerge_zero.bin
+
+./simv +workload=$PWD/vmerge_zero.bin \
+  +diff=$NOOP_HOME/ready-to-run/riscv64-nemu-interpreter-so \
+  +dump-commit-trace

@@ -1,0 +1,15 @@
+yunsuan/src/main/scala/yunsuan/vector/VectorMove/VMove.scala:53-58
+    vmergeTmp(i) := Mux(mask(i), vs1, vs2)
+    vmergeResult := Mux(vm, vs1, vmergeTmp)
+
+src/main/scala/xiangshan/backend/vector/Exu.scala:154-167
+    mgu.in.data.mask := Fill(vlenb, context.ctrl.vm.get) | context.data.v0.get
+    ...
+    mgu.in.data.oldVd := context.data.src(2).toByteVec
+    mgu.in.data.vd := vd.toByteVec
+
+yunsuan/src/main/scala/yunsuan/vector/v2/MergeUnit.scala:66-81
+    activeMask = bodyMask & maskEn
+    ...
+    resTmp(i) := Mux(agnosticMask(i), 0xff, oldVd(i))
+    out.res(i) := Mux(activeMask(i), vd(i), resTmp(i))

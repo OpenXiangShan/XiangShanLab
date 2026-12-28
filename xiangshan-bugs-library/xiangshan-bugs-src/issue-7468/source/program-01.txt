@@ -1,0 +1,34 @@
+[1/3] Compiling bare-metal RISC-V PoC (poc.S -> build/poc.bin)...
+[2/3] Running full-core XiangShan WITH_IOMMU=1 emulator (tight FST window 10500..13000)...
+emu-iommu-fst compiled at Dec 25 2026, 01:33:29
+[INFO] init for constantin: loaded from init.
+[BUG-21] caps=0x000001f8c7e68610 pteA=0x20044040 pteAD=0x200444c0 dst1=0x1122334455667788
+[IOPMP] blocked err=0x00000013@0x80120000 dst2=0xdeadbeefdeadbeef
+[BYPASS] ds_pte3=0x20048040 fq(t/cause/iova)=0x00000001/0x0000000d/0x00006000
+BUG_REPRODUCED=true
+Using simulated 1048576B flash
+dump wave to .../poc/build/poc.fst...
+Core  0's Commit SHA is: 015c647a02, dirty: 0
+Using simulated 8386560MB RAM
+The image is .../poc/build/poc.bin
+Core 0: HIT GOOD TRAP at pc = 0x800004d6
+Core-0 instrCnt = 2,908, cycleCnt = 30,980, IPC = 0.093867
+Seed=0 Guest cycle spent: 30,986 (this will be different from cycleCnt if emu loads a snapshot)
+Host time spent: 349,117ms
+
+[3/3] Verifying architectural DRAM result & live FST waveform...
+[FST-MON BUG-21] Live AXI5/AXI4 transactions on TOP.SimTop.cpu.l_simMMIO.iommu.bb:
+  [cyc=10952] DS_AW : pa=0x0080103008 awatop=0x13
+  [cyc=11024] DS_AW : pa=0x0080103010 awatop=0x13
+  [cyc=12160] DS_AW : pa=0x0080103018 awatop=0x13
+  [cyc=12760] DS_AW : pa=0x0080123000 awatop=0x00
+  [cyc=10968] MST_AR: pa=0x0080110000
+  [cyc=12176] MST_AR: pa=0x0080120000
+  ds_awatop_0x13_load_pte_0x80103008  = true
+  ds_awatop_0x13_store_pte_0x80103010 = true
+  ds_bypass_iopmp_pte3_0x80103018     = true
+  ds_bypass_iopmp_fq_0x80123000       = true
+  mst_ar_hit_iopmp_0x80120000         = true
+FST_VERIFIED=true
+predicate_result = awatop_dropped_pte_corrupted_and_ds_bypasses_iopmp_e2e_reproduced
+BUG_REPRODUCED=true

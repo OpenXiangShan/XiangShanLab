@@ -1,0 +1,6 @@
+[CTRL-0] Baseline Debug Mode (debug=1, mode=M, default PMA, no PMP): EXEC/READ/WRITE -> 0/0/0 (permitted)
+[CTRL-1] Normal Mode (debug=0, mode=M, default PMA, no PMP):         EXEC/READ/WRITE -> 1/1/1 (denied)
+[CASE-1] Locked PMP (L=1, R=W=X=0) on 0x38020000..0x38020fff, debug=1 -> EXEC/READ/WRITE = 1/1/1 (BUG)
+[CASE-2] debug=1, mode=S/U (MPRVEN=1/MPRV=1/NMIE=1), no matching PMP  -> READ/WRITE = 1/1 (BUG)
+[CASE-3] Restrictive hart-local PMA (R=W=X=0), debug=1                -> EXEC/READ/WRITE = 1/1/1 (BUG)
+BUG_REPRODUCED = true

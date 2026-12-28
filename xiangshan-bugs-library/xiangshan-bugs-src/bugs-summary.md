@@ -2,8 +2,8 @@
 
 - Repository: `OpenXiangShan/XiangShan`
 - Issue state filter: `all`
-- Generated at: `2026-12-25T13:54:20.863260+00:00`
-- Bug issues: **1368** (open: **315**, closed: **1053**)
+- Generated at: `2026-12-28T07:13:52.833827+00:00`
+- Bug issues: **1382** (open: **328**, closed: **1054**)
 - Bug PRs: **874** (open: **0**, closed: **874**)
 
 ## Category Counts
@@ -13,7 +13,7 @@
 | Frontend | 0 | 0 | 0 | 0 | 0 | 0 |
 | Backend | 0 | 0 | 0 | 0 | 0 | 0 |
 | Mem/Cache | 1 | 0 | 1 | 0 | 0 | 0 |
-| Uncategorized | 1367 | 315 | 1052 | 874 | 0 | 874 |
+| Uncategorized | 1381 | 328 | 1053 | 874 | 0 | 874 |
 
 ## Frontend Bugs
 
@@ -63,6 +63,20 @@
 
 | Issue | Title | Author | Submitted at | Branch | RTL commit | Reproducer files |
 |---:|---|---|---|---|---|---:|
+| [#7480](https://github.com/OpenXiangShan/XiangShan/issues/7480) | TLB: G-stage PTE update without fence leaves need_gpa stuck and deadlocks | DFPMTS | 2026-12-28 | kunminghu-v2 | `-` | 6 |
+| [#7476](https://github.com/OpenXiangShan/XiangShan/issues/7476) | [Nanhu] LoadUnit_S2 drops software prefetch / RV64I ORI x0 on s2_data_invalid while reporting RS hit, causing permanent ROB-head deadlock | happy-lzq | 2026-12-27 | nanhu | `-` | 9 |
+| [#7475](https://github.com/OpenXiangShan/XiangShan/issues/7475) | StoreMisalignBuffer: DebugMode trigger on TLB miss hangs vector store and corrupts mtval2 | DFPMTS | 2026-12-27 | kunminghu-v2 | `-` | 6 |
+| [#7474](https://github.com/OpenXiangShan/XiangShan/issues/7474) | Frontend: meta-write-blocked prefetch.i still queries iTLB and deadlocks fetch | DFPMTS | 2026-12-27 | kunminghu-v2 | `-` | 7 |
+| [#7472](https://github.com/OpenXiangShan/XiangShan/issues/7472) | [BUG] InstrUncache/Ifu: InstrUncacheEntry drops Beat-1 fault provenance on intra-page cross-8B-boundary 32-bit RVI fetches, reporting xtval = PC instead of PC + 2 on Instruction Access Fault | fireceW | 2026-12-27 | kunminghu-v3 | `-` | 3 |
+| [#7471](https://github.com/OpenXiangShan/XiangShan/issues/7471) | [BUG] Ifu/CompressUnit: Ifu forwards unfixed isPredTaken on notCfiTaken instructions and CompressUnit merges across FTQ/predTaken boundaries, shifting latter-slot trap epc by -4 bytes and double-executing retired instructions | fireceW | 2026-12-27 | kunminghu-v3 | `-` | 3 |
+| [#7470](https://github.com/OpenXiangShan/XiangShan/issues/7470) | `AXI4MemEncrypt` (`CVMConfig`) traps 128-bit random key shift to 1 bit, leaves `keyID`/`tweak_flage` live during 32-round key expansion (plus unguarded idle tweak overwrite), and deadlocks `len=0` full-strobe encrypted writes | kfcv114514 | 2026-12-27 | kunminghu-v3 | `-` | 10 |
+| [#7469](https://github.com/OpenXiangShan/XiangShan/issues/7469) | `PMPChecker`/`PMA` enforce locked PMP, `MPRVEN`/`MPRV` S/U effective privilege, and restrictive hart-local PMA CSRs against Debug Mode accesses to the Debug Module window (`0x3802_0000..0x3802_0FFF`) | kfcv114514 | 2026-12-27 | kunminghu-v3 | `-` | 13 |
+| [#7468](https://github.com/OpenXiangShan/XiangShan/issues/7468) | `IommuLazy`/`SimMMIO` Drops AXI5 `AWATOP=0x13` (AtomicStore SET) on `iommu_ds`/`iommu_mst`, Corrupting Hardware PTE A/D and MRIF Updates via Plain `AXI4RAM` Overwrites, and Wires `dsMasterNode` Downstream of `ChiselIOPMP` | kfcv114514 | 2026-12-27 | kunminghu-v3 | `-` | 8 |
+| [#7467](https://github.com/OpenXiangShan/XiangShan/issues/7467) | [Bug] genVWmask drops the vector bit of the access size: vector loads return stale bytes, and load/store ordering violations are missed | 90ICEDA | 2026-12-27 | kunminghu-v3 | `869d375d119a645b0dbb314fb1c9d2403f14053a` | 5 |
+| [#7464](https://github.com/OpenXiangShan/XiangShan/issues/7464) | [RVV] Legal vmerge.vvm retains old vd instead of selecting vs2 with a zero mask | sunxiaofan21 | 2026-12-26 | kunminghu-v3 | `-` | 16 |
+| [#7463](https://github.com/OpenXiangShan/XiangShan/issues/7463) | TLB: vector load trigger during G-stage fault leaves need_gpa stuck and deadlocks | DFPMTS | 2026-12-26 | kunminghu-v2 | `-` | 9 |
+| [#7462](https://github.com/OpenXiangShan/XiangShan/issues/7462) | L2TLB: walker ignores G-stage PBMT NC/IO for guest page tables and gets stale PTEs from the cache hierarchy | dreamqin68 | 2026-12-25 | kunminghu-v3 | `-` | 11 |
+| [#7458](https://github.com/OpenXiangShan/XiangShan/issues/7458) | RERI / Uncache / MMIOBridge: Record 7 (`uncache-corrupt`) is structurally unreachable and CHI write `DERR` is misclassified into `uncache-denied` | happy-lzq | 2026-12-25 | kunminghu-v3 | `015c647a026c519a437c7c20937458a62647c5a0` | 6 |
 | [#7456](https://github.com/OpenXiangShan/XiangShan/issues/7456) | MMU: bitmap wakeup racing with L0 cache refill bypasses page isolation | DFPMTS | 2026-12-25 | kunminghu-v2 | `-` | 8 |
 | [#7454](https://github.com/OpenXiangShan/XiangShan/issues/7454) | ChiselAIA APLIC retains raw ips/ies across sourcecfg delegation/deactivation, arbitrates unmasked topi to emit stale M-domain MSIs, and blocks clripnum/io.ack clears | crerfindco745 | 2026-12-25 | kunminghu-v3 | `015c647a026c519a437c7c20937458a62647c5a0` | 8 |
 | [#7453](https://github.com/OpenXiangShan/XiangShan/issues/7453) | `ICacheMissUnit` Hardwires Fetch MSHR `flush := false.B` and `ICacheMainPipe` Hijacks Incoming Miss Request Across `s1_fire && s0_fire` Turnover | crerfindco745 | 2026-12-25 | kunminghu-v3 | `015c647a026c519a437c7c20937458a62647c5a0` | 6 |

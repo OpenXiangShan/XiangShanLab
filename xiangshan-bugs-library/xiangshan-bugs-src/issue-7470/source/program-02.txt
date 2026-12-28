@@ -1,0 +1,12 @@
+[SUBCLAIM-3B] Unlatched keyID Race During 32-Round Expansion (MemEncrypt.scala:691):
+  Started key expansion for keyID=1; at round=10 wrote CSR keyID=2 (key_init_req=0)
+  keyTable[1]: encdec_mode=1 rk[0]=0x9ae41677 rk[31]=0x00000000 (before=0x00000000 -> UNWRITTEN/STALE!)
+  keyTable[2]: encdec_mode=1 (before=0!) rk[0]=0x00000000 rk[31]=0x58b99cf3 (before=0x00000000 -> HIJACKED!)
+
+[SUBCLAIM-4] Single-Beat (len=0) Full-Strobe Encrypted Write Deadlock (MemEncrypt.scala:1111):
+  Control (len=1, 2-beat, keyID=3, full wstrb=0xffffffff): out_aw_fires=1 out_w_fires=2 (PASS)
+  Trigger (len=0, 1-beat, keyID=3, full wstrb=0xffffffff): in_aw_acc=1 in_w_acc=1
+  After 80 cycles with downstream ready=1:
+    waddr_q.deq.valid = 1 (head entry stuck!)
+    write_machine.uncache_en = 0 (never asserted for full-strobe write!)
+    out_ar_fires=0 out_aw_fires=0 out_w_fires=0 (PERMANENT AXI4 WRITE DEADLOCK!)

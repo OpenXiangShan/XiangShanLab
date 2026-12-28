@@ -1,0 +1,38 @@
+emu-cvm-fst compiled at Dec 25 2026, 02:11:52
+[INFO] init for constantin: loaded from init.
+WIN=00002851:00003308
+S1A=34a017913f748078 cafebabe12345678
+S1B=838de5bc0f68fcf4 deadbeef55aa1234
+S3A=feedface87654321 2607b480f368b63a ARCH_OK
+Using simulated 1048576B flash
+dump wave to ./poc/build/poc.fst...
+Core  0's Commit SHA is: 015c647a02, dirty: 0
+Using simulated 8386560MB RAM
+The image is ./poc/build/poc.bin
+Core 0: HIT GOOD TRAP at pc = 0x800004d6
+Core-0 instrCnt = 9,154, cycleCnt = 31,939, IPC = 0.286609
+
+=== [FST MONITOR] CVMConfig AXI4MemEncrypt Live Full-Core Trace ===
+
+[SUBCLAIM-1] 128-bit Random Key Shift Collapse & Deterministic Counter (MemEncrypt.scala:719, SoC.scala:542):
+  mode=2 Gen#1 handshake @ cyc= 10942: key_id=1 random_cnt=128 key=0x00000000000000000000000000000001 bits[127:1]=0x0000000000000000000000000000000
+  mode=2 Gen#2 handshake @ cyc= 11677: key_id=1 random_cnt=128 key=0x00000000000000000000000000000001 bits[127:1]=0x0000000000000000000000000000000
+  128-sample refill window cyc=10943..11198: samples=128 (zeros=64, ones=64), end random_vec_data=0x00000000000000000000000000000001, bits[127:1] ever_nonzero=False
+
+[SUBCLAIM-3A] Unguarded Idle Tweak Round-Key Write (MemEncrypt.scala:899):
+  Legitimate tweak expansion @ cyc= 10621: reg_tweak_round_keys_0=0xff9361c3 (current=1)
+  IDLE overwrite witness     @ cyc= 12909: reg_tweak_round_keys_0 0xff9361c3 -> 0xd9b399f6 (current=0 IDLE, reg_count_round=0, tweak_flage=1, key_init_req=0)  <-- BUG!
+
+[SUBCLAIM-4 BUS WITNESS] len=0 Encrypted Writes Gated on write_machine.uncache_en (MemEncrypt.scala:1111):
+  waddr_q.deq FIRE @ cyc= 11077: addr=0x000080020000 len=0 uncache_en=1 (escaped deadlock only via partial-strobe RMW)
+  waddr_q.deq FIRE @ cyc= 11814: addr=0x000080020020 len=0 uncache_en=1 (escaped deadlock only via partial-strobe RMW)
+  waddr_q.deq FIRE @ cyc= 12620: addr=0x000080020040 len=0 uncache_en=1 (escaped deadlock only via partial-strobe RMW)
+
+=== VERIFICATION SUMMARY (Full-Core CVMConfig emu-cvm-fst FST) ===
+subclaim1_1bit_random_shift_stuck        = true (bits[127:1]==0 across all 128 samples; key=0x1)
+subclaim1_deterministic_counter_repeat   = true (2 consecutive mode=2 keys identical: 0x1 == 0x1)
+subclaim3a_idle_tweak_rk0_overwritten    = true (0xff9361c3 -> 0xd9b399f6 while IDLE)
+subclaim4_len0_gate_witnessed_on_rmw     = true (3 len=0 writes required uncache_en=1; full-strobe deadlock in poc/rtl_unit/)
+predicate_result = memencrypt_cvm_e2e_defects_reproduced
+BUG_REPRODUCED=true
+[run_poc.sh] PASS: BUG-23 reproduced end-to-end on full-core CVMConfig emu-cvm-fst.
