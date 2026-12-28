@@ -10,9 +10,11 @@ const suites=computed(()=>[...new Set(tests.value.map(item=>item.suite))].sort((
 
 const statusLabels={passed:'通过',failed:'失败',timeout:'超时',error:'异常',running:'运行中',pending:'待运行'}
 const statusRank={failed:0,timeout:1,error:2,running:3,pending:4,passed:5}
+const staticMode=import.meta.env.VITE_STATIC_DATA==='true'
 const view=ref(location.hash.startsWith('#act4-suites')?'suites':'tests')
 const query=ref(''),statusFilter=ref('all'),suiteFilter=ref('all')
-const selected=ref(null)
+const selectedId=ref(null)
+const selected=computed(()=>tests.value.find(test=>test.id===selectedId.value)||null)
 
 const suiteRows=computed(()=>{
   const map=new Map()
@@ -48,6 +50,7 @@ const stats=computed(()=>({
   pending:summary.value.pending??0,
   finished:summary.value.finished??0,
   passRate:summary.value.total?summary.value.passed/summary.value.total:0,
+  finishedPassRate:summary.value.finished?summary.value.passed/summary.value.finished:0,
 }))
 const running=computed(()=>['running','building'].includes(meta.value.phase))
 const revision=computed(()=>meta.value.revision||'')
@@ -74,18 +77,18 @@ function openSuite(name){
   switchView('tests')
 }
 function open(test){
-  selected.value=test
+  selectedId.value=test.id
   history.replaceState(null,'',`#act4-test-${encodeURIComponent(test.id)}`)
 }
 function close(){
-  selected.value=null
+  selectedId.value=null
   history.replaceState(null,'',view.value==='suites'?'#act4-suites':'#act4-tests')
 }
 </script>
 
 <template>
   <div class="task-heading"><div><span class="eyebrow">当前任务</span><h2>ACT4 测试</h2><p>用 XiangShan KMHv2 运行 riscv-arch-test act4 的自检程序，实时跟踪是否通过 ACT 测试。</p></div></div>
-  <div v-if="running" class="notice act4-running-notice"><Cpu/>测试正在运行（{{meta.phase}}），结果每 5 秒刷新；当前已完成 {{stats.finished}} / {{stats.total}}。</div>
+  <div v-if="running" class="notice act4-running-notice"><Cpu/>{{staticMode?'快照中的测试正在运行':'测试正在运行'}}（{{meta.phase}}），{{staticMode?'当前为 Git 快照，不是实时状态':'结果每 5 秒刷新'}}；已完成 {{stats.finished}} / {{stats.total}}。</div>
   <section class="metrics act4-metrics">
     <article><b>{{stats.total}}</b><span>ACT4 用例</span></article>
     <article><b>{{stats.passed}}</b><span>通过</span></article>
@@ -96,8 +99,10 @@ function close(){
   </section>
   <section class="source-summary act4-source-summary">
     <span>配置 <b>{{meta.config||'xiangshan-kmhv2'}}</b></span>
-    <span>通过率 <b>{{stats.total?percent(stats.passRate):'—'}}</b></span>
+    <span>已完成通过率 <b>{{stats.finished?percent(stats.finishedPassRate):'—'}}</b></span>
+    <span>全量通过率 <b>{{stats.total?percent(stats.passRate):'—'}}</b></span>
     <span>模拟器 <b>{{meta.emulatorCommit?meta.emulatorCommit.slice(0,8):'—'}}</b></span>
+    <span>构建时间 <b>{{date(meta.emulatorBuiltAt)}}</b></span>
     <span>更新时间 <b>{{date(meta.updatedAt)}}</b></span>
     <a v-if="revision" class="source-link" :href="`${meta.repository||'https://github.com/riscv/riscv-arch-test'}/tree/${revision}`" target="_blank" :title="'查看 riscv-arch-test 提交 ' + revision">act4 · {{revision.slice(0,8)}} <ExternalLink/></a>
   </section>
