@@ -47,7 +47,8 @@ export function normalizeAct4(raw) {
   const rawMeta = raw.meta && typeof raw.meta === 'object' ? raw.meta : {}
   const allowedMeta = [
     'dut', 'config', 'emulatorConfig', 'emulatorCommit', 'emulatorBranch',
-    'emulatorBuiltAt', 'emulatorSha256', 'repository', 'revision',
+    'emulatorBuiltAt', 'emulatorSha256', 'difftestEnabled', 'difftestCommit',
+    'nemuRefCommit', 'nemuRefSha256', 'readyToRunCommit', 'repository', 'revision',
     'localAct4Commit', 'upstreamAct4Commit', 'testedAct4Commit',
     'testedUpstreamAct4Commit', 'testedLocalAct4Commit', 'branch',
     'elfManifestSha256', 'parserVersion', 'cycleLimit', 'timeoutSeconds',
