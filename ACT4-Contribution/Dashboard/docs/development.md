@@ -30,12 +30,17 @@ git add data/ src/snapshot.json
 
 该命令需要可用的 `gh` 登录和网络连接。不要提交 `public/state.json` 或 `dist/`。
 
+## ACT4 测试结果
+
+XiangShan KMHv2 的 ACT4 测试由 `~/act4-xs/run_act4.py` 执行：它读取生成的 `work/xiangshan-kmhv2/elfs`，调用本目录自行构建的 `~/act4-xs/bin/kmhv2-emu`（`KunminghuV2Config`，由 `~/act4-xs/build_kmhv2.sh` 每天从 `OpenXiangShan/XiangShan` 的 `kunminghu-v2` 分支重新构建）运行每个 ELF，并增量更新 `data/act4-xs.json`。本地服务 `/api/act4` 和页面会实时读取最新结果；生成 Pages 快照前确保该文件已更新。
+
 ## 验证
 
 ```bash
 npm test
 npm run snapshot
 npm run snapshot:tasks
+npm run snapshot:act4
 npm run build:pages
 ```
 
