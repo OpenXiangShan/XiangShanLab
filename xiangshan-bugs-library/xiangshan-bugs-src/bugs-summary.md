@@ -2,8 +2,8 @@
 
 - Repository: `OpenXiangShan/XiangShan`
 - Issue state filter: `all`
-- Generated at: `2026-12-28T07:13:52.833827+00:00`
-- Bug issues: **1382** (open: **328**, closed: **1054**)
+- Generated at: `2026-12-29T03:30:39.020796+00:00`
+- Bug issues: **1394** (open: **340**, closed: **1054**)
 - Bug PRs: **874** (open: **0**, closed: **874**)
 
 ## Category Counts
@@ -13,7 +13,7 @@
 | Frontend | 0 | 0 | 0 | 0 | 0 | 0 |
 | Backend | 0 | 0 | 0 | 0 | 0 | 0 |
 | Mem/Cache | 1 | 0 | 1 | 0 | 0 | 0 |
-| Uncategorized | 1381 | 328 | 1053 | 874 | 0 | 874 |
+| Uncategorized | 1393 | 340 | 1053 | 874 | 0 | 874 |
 
 ## Frontend Bugs
 
@@ -63,6 +63,18 @@
 
 | Issue | Title | Author | Submitted at | Branch | RTL commit | Reproducer files |
 |---:|---|---|---|---|---|---:|
+| [#7515](https://github.com/OpenXiangShan/XiangShan/issues/7515) | [Bug] `NewLoadUnit` / `NewStoreUnit`: `unalignTail` evaluates `MemTrigger` against the internal 16-byte split boundary address, causing inconsistent `mcontrol6` breakpoints and DiffTest ABORTs on `kunminghu-v3` | BrainLyh | 2026-12-29 | kunminghu-v3 | `206f5c4dfee1c3b14eae5285952a686af4b2d1ef` | 7 |
+| [#7514](https://github.com/OpenXiangShan/XiangShan/issues/7514) | Mispredicted branches can cancel retired stores in VirtualStoreQueue and stop the hart | flaviens | 2026-12-28 | kunminghu-v3 | `25153ef7cf40b346292b4be9d2916f034fa33206` | 4 |
+| [#7512](https://github.com/OpenXiangShan/XiangShan/issues/7512) | [Bug report] MMU/Bitmap: `PtwCache.l0BitmapReg` is never cleared on `mbmc.BCLEAR`, returning stale cached bitmap-pass results after bitmap updates | maplejty814 | 2026-12-28 | kunminghu-v3 | `b16357d26a84653693ac83de5ba4e061e71f192e` | 4 |
+| [#7511](https://github.com/OpenXiangShan/XiangShan/issues/7511) | MMU/CSR: `satp`/`vsatp`/`hgatp` same-ASID/VMID `MODE`/`PPN` updates omit `isMmuFlush`, causing in-flight PTW walks to read `PA 0x0` and install stale 1 GiB `af=1` L1TLB entries | maplejty814 | 2026-12-28 | kunminghu-v3 | `b16357d26a84653693ac83de5ba4e061e71f192e` | 5 |
+| [#7508](https://github.com/OpenXiangShan/XiangShan/issues/7508) | `OpenIOMMU` retired invalidation, disabled `qdepend`, and T2C CQ priority allow in-flight/queued pre-invalidation PTW responses to bypass `IOTINVAL.VMA` + `IOFENCE.C(PR=0, PW=0)` and refill the IOTLB cache | kfcv114514 | 2026-12-28 | kunminghu-v3 | `-` | 8 |
+| [#7507](https://github.com/OpenXiangShan/XiangShan/issues/7507) | `OpenIOMMU` nested `IOTINVAL.VMA(AV=1)` probes only a single `(bank, set)` in `BANK_4K`, leaving split S1-superpage / S2-4KiB translations live across all other sets | kfcv114514 | 2026-12-28 | kunminghu-v3 | `-` | 8 |
+| [#7506](https://github.com/OpenXiangShan/XiangShan/issues/7506) | `Rob` hardwires `vstartEn = false` and `vstart = 0` on `ExceptionGen` writeback inputs, allowing later vector-load uops to overwrite earlier-element faults in the same ROB slot | kfcv114514 | 2026-12-28 | kunminghu-v3 | `-` | 6 |
+| [#7503](https://github.com/OpenXiangShan/XiangShan/issues/7503) | MMU: L2TLB deadlocks permanently when prefetch misses at full MissQueue | DFPMTS | 2026-12-28 | kunminghu-v2 kunminghu-v3 | `-` | 6 |
+| [#7502](https://github.com/OpenXiangShan/XiangShan/issues/7502) | SMSPrefetcher: `io.s2_pf_gen_req.valid` is hardcoded `false.B` while `s1_pf_gen_valid` still suppresses `s1_pht_lookup_valid`, blackholing PHT prefetches on active regions | Makiras | 2026-12-28 | kunminghu-v3 | `9b0eeb0a578200b0cff50e0f03f10d459adef1ab` | 3 |
+| [#7501](https://github.com/OpenXiangShan/XiangShan/issues/7501) | Sbuffer: Chisel last-connect overrides `cohCount := 0` on same-slot merge before timeout (and unexpectedly resets `cohCount` on post-timeout merge) | Makiras | 2026-12-28 | kunminghu-v3 | `9b0eeb0a578200b0cff50e0f03f10d459adef1ab` | 2 |
+| [#7500](https://github.com/OpenXiangShan/XiangShan/issues/7500) | MMU/PTW: unreset and ungated `PTW.hptw_resp` leaks stale/uninitialized `s2.gaf = 1` on Stage-1-only responses | Makiras | 2026-12-28 | kunminghu-v3 | `9b0eeb0a578200b0cff50e0f03f10d459adef1ab` | 3 |
+| [#7499](https://github.com/OpenXiangShan/XiangShan/issues/7499) | MainBTB: `MainBtbAlignBank` 2-bit direction counter update omits `meta.rawHit`, corrupting unrelated same-position branches | Makiras | 2026-12-28 | kunminghu-v3 | `9b0eeb0a578200b0cff50e0f03f10d459adef1ab` | 3 |
 | [#7480](https://github.com/OpenXiangShan/XiangShan/issues/7480) | TLB: G-stage PTE update without fence leaves need_gpa stuck and deadlocks | DFPMTS | 2026-12-28 | kunminghu-v2 | `-` | 6 |
 | [#7476](https://github.com/OpenXiangShan/XiangShan/issues/7476) | [Nanhu] LoadUnit_S2 drops software prefetch / RV64I ORI x0 on s2_data_invalid while reporting RS hit, causing permanent ROB-head deadlock | happy-lzq | 2026-12-27 | nanhu | `-` | 9 |
 | [#7475](https://github.com/OpenXiangShan/XiangShan/issues/7475) | StoreMisalignBuffer: DebugMode trigger on TLB miss hangs vector store and corrupts mtval2 | DFPMTS | 2026-12-27 | kunminghu-v2 | `-` | 6 |

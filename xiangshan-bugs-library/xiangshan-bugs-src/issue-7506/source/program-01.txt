@@ -1,0 +1,26 @@
+BUG-24 CTRL traps=1 mcause=5 mepc=0x00000000800001f4
+BUG-24 WIT  traps=1 mcause=13 mepc=0x0000000080000274 vstart=0 win=9580..9803
+BUG_REPRODUCED=true
+Core 0: HIT GOOD TRAP at pc = 0x80000488
+Core-0 instrCnt = 2,005, cycleCnt = 20,453, IPC = 0.098030
+
+=== [FST MONITOR] Rob.excpGen Same-Slot Vector Fault Overwrite ===
+  [WITNESS] SAME robIdx=(0, 150, 1): EX_LAF(5) latched at cyc=9590 (vstartEn=0) -> OVERWRITTEN to EX_LPF(13) at cyc=9612 (vstartEn=0, delta=+22 cyc)!
+    Cyc   | s1_out (robIdx, e5, e13)         | ExceptionGen.current (valid, robIdx, e5, e13, vstartEn) | flushOut
+    ------+----------------------------------+---------------------------------------------------------+---------
+     9588 | v=0                              | v=0 r=(0,136,1) e5=0 e13=0 vstartEn=0                  | 0
+     9589 | v=1 r=(0,150,1) e5=1 e13=0       | v=0 r=(0,136,1) e5=0 e13=0 vstartEn=0                  | 0
+     9590 | v=0                              | v=1 r=(0,150,1) e5=1 e13=0 vstartEn=0                  | 0
+     9591 | v=0                              | v=1 r=(0,150,1) e5=1 e13=0 vstartEn=0                  | 0
+     9592 | v=0                              | v=1 r=(0,150,1) e5=1 e13=0 vstartEn=0                  | 0
+    ...
+     9610 | v=0                              | v=1 r=(0,150,1) e5=1 e13=0 vstartEn=0                  | 0
+     9611 | v=1 r=(0,150,1) e5=0 e13=1       | v=1 r=(0,150,1) e5=1 e13=0 vstartEn=0                  | 0
+     9612 | v=0                              | v=1 r=(0,150,1) e5=0 e13=1 vstartEn=0                  | 0
+     9613 | v=0                              | v=1 r=(0,150,1) e5=0 e13=1 vstartEn=0                  | 0
+     9614 | v=0                              | v=1 r=(0,150,1) e5=0 e13=1 vstartEn=0                  | 0
+     9615 | v=0                              | v=1 r=(0,150,1) e5=0 e13=1 vstartEn=0                  | 0
+
+=== VERIFICATION SUMMARY (Full-Core ./build/emu FST) ===
+fst_same_slot_laf_to_lpf_overwrite = true
+BUG_REPRODUCED=true

@@ -1,0 +1,21 @@
+# Build emu on kunminghu-v3
+make emu CONFIG=MinimalConfig EMU_THREADS=4 -j$(nproc)
+
+# Run load PoC standalone (--no-diff) -> traps to 0x80000208 (instead of main_end 0x80000124):
+./build/emu -i repro_v3_ld_cross16b.bin -F preset_flash.bin -C 50000 --no-diff
+# Observed: Core 0: HIT GOOD TRAP at pc = 0x80000208   (trapped into trap_handler!)
+
+# Run load PoC with DiffTest (--diff):
+./build/emu -i repro_v3_ld_cross16b.bin -F preset_flash.bin -C 50000 \
+    --diff ready-to-run/riscv64-nemu-interpreter-so
+# Observed:
+#   s1 different      ... right = 0x0000000000000000, wrong = 0x1122334455667788
+#   mstatus different ... right = 0x0000000a00000008, wrong = 0x0000040a00001880
+#   mepc different    ... right = 0x0000000000000000, wrong = 0x00000000800000d0
+#   mtval different   ... right = 0x0000000000000000, wrong = 0x0000000080008ff0
+#   mcause different  ... right = 0x0000000000000000, wrong = 0x0000000000000003
+#   Core 0: ABORT
+
+# Control (same-16B misaligned ld at 0x80008ff4, tdata2=0x80008ff8):
+./build/emu -i repro_v3_ld_same16b_ctrl.bin -F preset_flash.bin -C 50000 --no-diff
+# Observed: Core 0: HIT GOOD TRAP at pc = 0x80000124   (did NOT trap; also PASS under --diff)

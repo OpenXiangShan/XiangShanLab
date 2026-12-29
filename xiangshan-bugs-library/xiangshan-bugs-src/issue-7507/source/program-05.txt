@@ -1,0 +1,11 @@
+    assign inv_in_is_vma_with_av = (inv_req_i.itype==2'b10) & inv_req_i.av;
+...
+                if(inv_in_is_vma_with_av) begin // VMA with VA, can cal idx
+                    ns = S_TAG;
+                end
+...
+    assign inv_all_cnt_thr[0]    = (cs==S_ALL) ? {1'b1, BANK_4K_SET_IDX_WIDTH'(0)} : 'd1;
+...
+    assign inv2bank_req[0].bank_set_idx = (cs==S_ALL) ? inv_all_cnt[0][MAX_BANK_SET_IDX_WIDTH-1:0] : {{(MAX_BANK_SET_IDX_WIDTH-BANK_4K_SET_IDX_WIDTH){1'b0}}, idx_4k[BANK_4K_SET_IDX_WIDTH-1:0]};
+    assign inv2bank_req[0].bank_idx_val = (cs!=S_ALL);
+    assign inv2bank_req[0].bank_idx     = {{(MAX_BANK_IDX_WIDTH-BANK_4K_IDX_WIDTH){1'b0}}, idx_4k[BANK_4K_IDX_WIDTH+BANK_4K_SET_IDX_WIDTH-1:BANK_4K_SET_IDX_WIDTH]};

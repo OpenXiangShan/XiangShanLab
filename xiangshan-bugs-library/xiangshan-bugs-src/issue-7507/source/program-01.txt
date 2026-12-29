@@ -1,0 +1,18 @@
+B25 CYC=00003fb2-00004e3e P0=aaaa0000 P1=deadbeef Q0=cafe0000 Q1=deadbeef F=87654321 FQ=00 BUG_REPRODUCED=true
+Core 0: HIT GOOD TRAP at pc = 0x80000720
+Core-0 instrCnt = 2,202, cycleCnt = 27,908, IPC = 0.078902
+
+=== BUG-25 FST Waveform Verification (SimTop.cpu.l_simMMIO.iommu.bb) ===
+  DMA#1 [PRE-INV ] cyc=17343->17485 (lat=142 cyc, ptw_reads=8): IOVA=0x00200000 -> PA=0x80200000
+  DMA#2 [PRE-INV ] cyc=17875->17966 (lat=91 cyc, ptw_reads=3): IOVA=0x00210000 -> PA=0x80210000
+  DMA#3 [POST-INV] cyc=19209->19300 (lat=91 cyc, ptw_reads=3): IOVA=0x00200000 -> PA=0x80220000
+  DMA#4 [POST-INV] cyc=19665->19679 (lat=14 cyc, ptw_reads=0): IOVA=0x00210000 -> PA=0x80210000
+  CQ_SUBMIT(CQT=2) cyc=18777, IOFENCE_AW(0x80131000) cyc=18815, CQH==2 cyc=18832
+
+=== BUG-25 Waveform Predicate Summary ===
+  pre_invalidation_split_entries_cached = true
+  iotinval_vma_av1_and_iofence_retired  = true
+  post_inv_va0_missed_and_walked_new0   = true
+  post_inv_va1_stale_bank4k_hit_old1    = true
+  BUG_REPRODUCED=true
+[run_poc.sh] PASS: BUG-25 reproduced end-to-end on full-core XiangShan WITH_IOMMU=1 emu.

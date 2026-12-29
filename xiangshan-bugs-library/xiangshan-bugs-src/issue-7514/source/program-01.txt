@@ -1,0 +1,5 @@
+FLAGS="--target=riscv64-unknown-elf -march=rv64ima_zicsr -mabi=lp64 -mcmodel=medany -mno-relax -nostdlib -static -fuse-ld=lld -Wl,-Ttext=0x80000000 -Wl,--no-relax -x assembler-with-cpp"
+clang $FLAGS retired-stores.S -o fail.elf
+clang $FLAGS -DCONTROL retired-stores.S -o control.elf
+llvm-objcopy -O binary fail.elf fail.bin
+llvm-objcopy -O binary control.elf control.bin

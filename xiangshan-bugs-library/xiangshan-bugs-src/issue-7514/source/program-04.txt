@@ -1,0 +1,13 @@
+--- a/src/main/scala/xiangshan/mem/lsqueue/VirtualStoreQueue.scala
++++ b/src/main/scala/xiangshan/mem/lsqueue/VirtualStoreQueue.scala
+@@ -233,7 +233,9 @@
+ 
+   enqPtrVec := enqPtrVecNext
+ 
+-  val headIsRetired = dataEntries(deqPtrHead.value).robIdx.isBeforeSlot(robHeadPtr) && ctrlEntries(deqPtrHead.value).allocated
++  // A dequeued group clears `allocated` one cycle before the head pointer moves. More retired stores can follow it.
++  val headIsRetired = retireVec.reduce(_ || _) ||
++    dataEntries(deqPtrHead.value).robIdx.isBeforeSlot(robHeadPtr) && ctrlEntries(deqPtrHead.value).allocated
+   //redirect logic
+   switch(state) {
+     is(WalkState.idle) {

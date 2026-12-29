@@ -1,0 +1,5 @@
+// Witness (uop 0 = elem 0 EX_LAF, uop 1 = elem 2 EX_LPF):
+(elem0_fault == EX_LAF && elem2_fault == EX_LPF) -> (mcause == 5 && vstart == 0)
+
+// Same-slot ExceptionGen update must compare real element index (vstart) when vstartEn == true:
+(currentValid && same_slot && current.vstartEn && s1_out.vstart >= current.vstart) -> !isVecUpdate

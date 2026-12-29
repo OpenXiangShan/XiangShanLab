@@ -1,0 +1,13 @@
+    for(paf=0; paf<INV_INFLY_NUM; paf++) begin : paf_req_gen
+        assign inv_ptwackfilter_req_valid_o[paf] = entry_valid_o[paf] & ~entry_is_fence_o[paf];
+        assign inv_ptwackfilter_req_o      [paf] = entry_content_o[paf];
+    end
+...
+// remove qdepend logic, IOFENCE.C.PR/PW should monitor transaction status but not TLB_queue
+...
+            if(inv_req_i.pid_pscid[1:0]==2'b11)             // {PW,PR}=={1,1}
+                tdepend_bits <= bh2inv_outstanding_list_i;
+            else if(inv_req_i.pid_pscid[1:0]==2'b10)        // only PW
+                tdepend_bits <= bh2inv_outstanding_list_i & bh2inv_outstanding_rw_list_i;
+            else if(inv_req_i.pid_pscid[1:0]==2'b01)        // only PR
+                tdepend_bits <= bh2inv_outstanding_list_i & (~bh2inv_outstanding_rw_list_i);

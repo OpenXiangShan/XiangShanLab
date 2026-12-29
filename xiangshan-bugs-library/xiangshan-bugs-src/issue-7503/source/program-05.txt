@@ -1,0 +1,15 @@
+unzip l2tlb-prefetch-missqueue-full-deadlock.zip -d repro && cd repro
+sh build.sh   # optional: rebuilds all three images and verifies SHA256SUMS
+mkdir -p dramsim3_out
+
+# Positive (deadlocks permanently)
+./build/emu -i l2tlb_pf_pos.bin -C 120000 --diff ./ready-to-run/riscv64-nemu-interpreter-so --stuck-check=50000 \
+  --dramsim3-ini "$DRAMSIM3_HOME/configs/XiangShan.ini" --dramsim3-outdir dramsim3_out
+./build/emu -i l2tlb_pf_pos.bin -C 120000 --no-diff \
+  --dramsim3-ini "$DRAMSIM3_HOME/configs/XiangShan.ini" --dramsim3-outdir dramsim3_out
+
+# Controls: warm Wave-2 L1 PTE (ctl_l1) or keep MissQueue <= 39 (ctl_39)
+for img in l2tlb_pf_ctl_l1.bin l2tlb_pf_ctl_39.bin; do
+  ./build/emu -i "$img" -C 120000 --diff ./ready-to-run/riscv64-nemu-interpreter-so --stuck-check=50000 \
+    --dramsim3-ini "$DRAMSIM3_HOME/configs/XiangShan.ini" --dramsim3-outdir dramsim3_out
+done

@@ -1,0 +1,18 @@
+ 1305 |     & io_write_req_bits_branches_6_bits_taken | hitMask_7
+ 1306 |     & io_write_req_bits_branches_7_bits_taken;
+ 1307 |   wire        entryOverridden = t1_entryNeedWrite & t1_entryWayMask[0];
+ 1308 |   wire        t1_counterWayMask_0 =
+ 1309 |     entryOverridden | hitMask_0 | hitMask_1 | hitMask_2 | hitMask_3 | hitMask_4
+ 1310 |     | hitMask_5 | hitMask_6 | hitMask_7;
+ 1311 |   wire [1:0]  t1_newCounters_0_value =
+ 1312 |     entryOverridden
+ 1313 |       ? 2'h2
+ 1314 |       : (&io_write_req_bits_meta_0_counter_value) & actualTaken
+ 1315 |         | io_write_req_bits_meta_0_counter_value == 2'h0 & ~actualTaken
+ 1316 |           ? io_write_req_bits_meta_0_counter_value
+ 1317 |           : actualTaken
+ 1318 |               ? 2'(io_write_req_bits_meta_0_counter_value + 2'h1)
+ 1319 |               : 2'(io_write_req_bits_meta_0_counter_value - 2'h1);
+ 1320 |   wire        _t1_actualTakenMask_hitMask_T_24 =
+ 1321 |     io_write_req_bits_meta_1_position == io_write_req_bits_branches_0_bits_cfiPosition;
+ 1322 |   wire        hitMask_0_1 =

@@ -1,0 +1,19 @@
+B26 CYC=00006528-00006834 W1=55aa55aa D2=deadbeef F=87654321 FQ=00 BUG_REPRODUCED=true
+Core 0: HIT GOOD TRAP at pc = 0x80000a80
+Core-0 instrCnt = 2,502, cycleCnt = 33,132, IPC = 0.075516
+
+=== BUG-26 FST Waveform Verification (SimTop.cpu.l_simMMIO.iommu.bb + l_memXbar) ===
+  DMA#1 SLV_AW(0x40000100)         : cyc=25954
+  DMA#1 PTW reads OLD S1_L2[1]     : cyc=26004 (total ptw_reads=16, S2_D_AW=26124)
+  CPU   MEM_AW writes NEW S1_L2[1] : cyc=26040
+  CPU   APB_W  submits CQT=2       : cyc=26074 (CQ DS_ARs=[26075, 26081])
+  CQ    IOFENCE.C AW (0x80131000)  : cyc=26121, CQH==2 @ cyc=26129
+  DMA#1 MST_AW (delayed stale PA)  : cyc=26150 (lat=196 cyc) -> PA=0x80200100
+  DMA#2 [POST-IOFENCE] SLV_AR->MST : cyc=26572->26586 (lat=14 cyc, ptw_reads=0) IOVA=0x40000000 -> PA=0x80200000
+
+=== BUG-26 Waveform Predicate Summary ===
+  step1_ptw_read_old_pde_before_cpu_update_and_cq = true
+  step2_iotinval_and_iofence_completed_before_ptw = true
+  step3_post_iofence_dma2_stale_tlb_hit_0_ptw     = true
+  BUG_REPRODUCED=true
+[run_poc.sh] PASS: BUG-26 reproduced end-to-end on full-core XiangShan WITH_IOMMU=1 emu.
