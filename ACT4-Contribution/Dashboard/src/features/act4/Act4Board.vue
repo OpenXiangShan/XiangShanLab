@@ -1,20 +1,22 @@
 <script setup>
-import {computed,ref} from 'vue'
+import {computed,onBeforeUnmount,onMounted,ref,watch} from 'vue'
 import {Search,ChevronRight,X,ExternalLink,Cpu,ClipboardList,Database} from 'lucide-vue-next'
+import Act4Pager from './Act4Pager.vue'
 
 const props=defineProps({state:{type:Object,required:true}})
 const meta=computed(()=>props.state.meta||{})
 const tests=computed(()=>props.state.tests||[])
 const summary=computed(()=>props.state.summary||{total:tests.value.length,passed:0,failed:0,timeout:0,error:0,running:0,pending:0,finished:0})
-const suites=computed(()=>[...new Set(tests.value.map(item=>item.suite))].sort((a,b)=>a.localeCompare(b,'en')))
+const compare=new Intl.Collator('en').compare
+const suites=computed(()=>[...new Set(tests.value.map(item=>item.suite))].sort(compare))
 
 const statusLabels={passed:'通过',failed:'失败',timeout:'超时',error:'异常',running:'运行中',pending:'待运行'}
 const statusRank={failed:0,timeout:1,error:2,running:3,pending:4,passed:5}
 const staticMode=import.meta.env.VITE_STATIC_DATA==='true'
-const view=ref(location.hash.startsWith('#act4-suites')?'suites':'tests')
+const view=ref('tests')
 const query=ref(''),statusFilter=ref('all'),suiteFilter=ref('all')
 const selectedId=ref(null)
-const selected=computed(()=>tests.value.find(test=>test.id===selectedId.value)||null)
+const selected=computed(()=>selectedId.value ? tests.value.find(test=>test.id===selectedId.value) : null)
 
 const suiteRows=computed(()=>{
   const map=new Map()
@@ -27,19 +29,25 @@ const suiteRows=computed(()=>{
   }
   return [...map.values()]
     .map(row=>({...row,passRate:row.total?row.passed/row.total:0}))
-    .sort((a,b)=>a.suite.localeCompare(b.suite,'en'))
+    .sort((a,b)=>compare(a.suite,b.suite))
 })
+const sortedTests=computed(()=>tests.value.slice().sort((a,b)=>
+  (statusRank[a.status]??9)-(statusRank[b.status]??9)||compare(a.path,b.path)))
 const testRows=computed(()=>{
   const q=query.value.trim().toLowerCase()
-  return tests.value
-    .filter(test=>{
-      const text=`${test.id} ${test.path} ${test.suite} ${test.message||''}`.toLowerCase()
-      return(!q||text.includes(q))
-        &&(statusFilter.value==='all'||test.status===statusFilter.value)
-        &&(suiteFilter.value==='all'||test.suite===suiteFilter.value)
-    })
-    .sort((a,b)=>(statusRank[a.status]??9)-(statusRank[b.status]??9)||a.path.localeCompare(b.path,'en'))
+  const status=statusFilter.value,suite=suiteFilter.value
+  if(!q&&status==='all'&&suite==='all')return sortedTests.value
+  return sortedTests.value.filter(test=>
+    (status==='all'||test.status===status)
+    &&(suite==='all'||test.suite===suite)
+    &&(!q||`${test.id} ${test.path} ${test.suite} ${test.message||''}`.toLowerCase().includes(q)))
 })
+const pageSize=200
+const page=ref(1),toolbar=ref(null)
+const pages=computed(()=>Math.max(1,Math.ceil(testRows.value.length/pageSize)))
+const visibleRows=computed(()=>testRows.value.slice((page.value-1)*pageSize,page.value*pageSize))
+watch([query,statusFilter,suiteFilter],()=>{page.value=1})
+watch(()=>view.value==='tests'?pages.value:null,total=>{if(total&&page.value>total)page.value=total})
 const stats=computed(()=>({
   total:summary.value.total??tests.value.length,
   passed:summary.value.passed??0,
@@ -62,18 +70,28 @@ function duration(sec){
   const m=Math.floor(sec/60),s=Math.round(sec%60)
   return s?`${m}m ${s}s`:`${m}m`
 }
-function count(value){return value==null?'—':Number(value).toLocaleString('zh-CN')}
+const numberFormat=new Intl.NumberFormat('zh-CN')
+function count(value){return value==null?'—':numberFormat.format(value)}
+const dateFormat=new Intl.DateTimeFormat('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'})
 function date(value){
   if(!value)return '—'
   const parsed=new Date(value)
-  return Number.isNaN(parsed.getTime())?'—':new Intl.DateTimeFormat('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(parsed)
+  return Number.isNaN(parsed.getTime())?'—':dateFormat.format(parsed)
 }
+function readHash(){
+  view.value=location.hash.startsWith('#act4-suites')?'suites':'tests'
+  const id=location.hash.match(/^#act4-test-(.+)$/)?.[1]
+  try{selectedId.value=id?decodeURIComponent(id):null}catch{selectedId.value=null}
+}
+readHash()
+onMounted(()=>window.addEventListener('hashchange',readHash))
+onBeforeUnmount(()=>window.removeEventListener('hashchange',readHash))
 function switchView(next){
-  view.value=next;selected.value=null
+  view.value=next;selectedId.value=null
   history.replaceState(null,'',next==='suites'?'#act4-suites':'#act4-tests')
 }
 function openSuite(name){
-  suiteFilter.value=name;statusFilter.value='all';query.value=''
+  suiteFilter.value=name;statusFilter.value='all';query.value='';page.value=1
   switchView('tests')
 }
 function open(test){
@@ -110,18 +128,19 @@ function close(){
   </section>
   <nav class="view-tabs" aria-label="ACT4 测试视图">
     <button :class="{active:view==='tests'}" @click="switchView('tests')"><ClipboardList/>测试用例 <span>{{tests.length}}</span></button>
-    <button :class="{active:view==='suites'}" @click="switchView('suites')"><Database/>套件汇总 <span>{{suiteRows.length}}</span></button>
+    <button :class="{active:view==='suites'}" @click="switchView('suites')"><Database/>套件汇总 <span>{{suites.length}}</span></button>
   </nav>
 
   <template v-if="view==='tests'">
-    <section class="toolbar act4-toolbar">
+    <section ref="toolbar" class="toolbar act4-toolbar">
       <label class="search"><Search/><input v-model="query" placeholder="搜索用例名、路径、套件或结果信息"></label>
       <select v-model="statusFilter" aria-label="测试状态"><option value="all">全部状态</option><option v-for="(label,key) in statusLabels" :key="key" :value="key">{{label}}</option></select>
       <select v-model="suiteFilter" aria-label="套件"><option value="all">全部套件</option><option v-for="name in suites" :key="name" :value="name">{{name}}</option></select>
-      <span class="count">{{testRows.length}} 项</span>
+      <span class="count"><template v-if="pages>1">{{(page-1)*pageSize+1}}–{{Math.min(page*pageSize,testRows.length)}} / </template>{{testRows.length}} 项</span>
+      <Act4Pager v-if="pages>1" v-model="page" :pages="pages"/>
     </section>
     <section v-if="testRows.length" class="table-wrap act4-test-table"><table><thead><tr><th>测试用例</th><th>状态</th><th>套件</th><th>耗时</th><th>周期</th><th>结果信息</th><th></th></tr></thead><tbody>
-      <tr v-for="test in testRows" :key="test.id" @click="open(test)">
+      <tr v-for="test in visibleRows" :key="test.id" v-memo="[test]" @click="open(test)">
         <td><strong>{{test.id.split('/').at(-1)}}</strong><small>{{test.path}}</small></td>
         <td><span :class="['tag','act4-status-'+test.status]">{{statusLabels[test.status]||test.status}}</span></td>
         <td>{{test.suite}}</td>
@@ -132,6 +151,7 @@ function close(){
       </tr>
     </tbody></table></section>
     <p v-else class="empty">{{tests.length?'没有符合条件的测试用例':'尚无 ACT4 测试结果。运行 ~/act4-xs/run_act4.py 后会在此显示。'}}</p>
+    <Act4Pager v-if="pages>1" v-model="page" :pages="pages" @update:model-value="toolbar.scrollIntoView()"/>
   </template>
 
   <template v-else>
