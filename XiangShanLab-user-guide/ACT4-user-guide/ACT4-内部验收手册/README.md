@@ -4,6 +4,18 @@
 
 [第一章 · Review 评审任务](#第一章-review-评审任务)　｜　[第二章 · TODO 实现任务](#第二章-todo-实现任务)　｜　[第三章 · Bug 分析任务](#第三章-bug-分析任务)　｜　[直接查看社区代码 PR 审核要点](#23-如何审核社区代码-pr)
 
+## 发布任务与方向标签
+
+有仓库写权限的发布人按贡献方向选择表单和标题前缀。方向标签用于区分任务类型，进度标签随任务状态变化。
+
+| 贡献方向 | 标题前缀 | 方向标签 |
+| --- | --- | --- |
+| [评审已有 PR](https://github.com/OpenXiangShan/XiangShanLab/issues/new?template=act4_review.yml) | `[ACT4 Review]` | `act4/review-task` |
+| [认领计划内的 TODO](https://github.com/OpenXiangShan/XiangShanLab/issues/new?template=act4_todo.yml) | `[ACT4 TODO]` | `act4/todo-task` |
+| Bug 分析 | `[TASK]` | `bug-task` |
+| 针对测试缺口提出新计划 | `[ACT4 Test Plan]` | `act4/test-plan-task` |
+| 改进 ACT4 依赖的上游项目 | `[ACT4 Dependency]` | `act4/dependency-task` |
+
 ## 第一章 Review 评审任务
 
 ### 1.1 Review 任务状态转换图
@@ -34,13 +46,17 @@
 
 - **提交人和目标分支**：申请验收的是已确认的当前认领人，交付 PR 由本人创建，目标为 `OpenXiangShan/XiangShanLab` 的 `master` 分支，且处于开放、非草稿状态。
 - **任务和版本**：PR 正文只有一条独立的 `Refs #任务号`，并包含任务指定的上游完整 SHA。这个 SHA 确定贡献者评审了哪个上游版本；内部审核人批准的是交付 PR 的最新提交。
-- **文件和目录**：只允许在本单目录新增或修改[规定的交付材料](../../../ACT4-Contribution/README.md#认领与交付)和 `assets/` 下的证据文件。`03-review.md` 必交，`01-rtl-analysis.md` 和 `02-test-description.md` 可选。提交的文档必须有实际新增内容。
+- **文件和目录**：只允许在本单目录新增或修改[规定的交付材料](../templates/review/00-ACT4三份交付物写作指南.md#需要交付什么)和 `assets/` 下的证据文件。`03-review.md` 必交，`01-rtl-analysis.md` 和 `02-test-description.md` 可选。提交的文档必须有实际新增内容。
 
 首次初检失败时，任务仍为「进行中」。认领人修正后重新评论 `/complete #318`。关联成功后直接更新原 PR，机器人会重新检查。
 
 ### 1.4 双人评审与复审
 
-审核人对照任务指定的上游版本，检查 [Review 报告](../templates/review/03-ACT4上游评审意见模板.md)是否覆盖本单范围。每条问题能否定位到具体改动？结论有哪些规范条款、代码或实测结果支持？报告是否区分了静态分析、作者自测和独立复现？未发现问题时，也应说明检查范围和验证局限。
+审核人按任务单指定的版本和范围检查 [Review 报告](../templates/review/03-ACT4上游评审意见模板.md)。**十个评审方向供选用，验收看本单的重点是否得到回答。**
+
+1. **范围是否完整？** 对照任务单和上游改动逐项核实。无关方向无需填写；相关但未验证的部分，应说明原因及影响。若缺少判断本单核心问题所需的证据，指出需要补查的具体内容。
+2. **依据能否复核？** 按[上游文档导读](../README.md#按任务查阅-act4-上游文档)定位章节，在指定提交核对文档、代码或实测记录。区分静态分析、作者自测和贡献者独立复现。例如，纯文档改动可对照字段解析和构建产物核实说明，无需额外要求香山实测或波形。见[文档评审示例](../templates/review/00-ACT4三份交付物写作指南.md#如何选择评审方向)。
+3. **意见能否直接反馈上游？** 英文意见应写清问题位置、依据、影响和修改建议。未发现问题时，核对结论是否限定在已检查的范围内，并说明验证局限。
 
 在 **XiangShanLab 交付 PR** 的 `Files changed` → `Review changes` 中，**两位不同的审核人**分别对最新提交选择 **Approve**，在**同一次评审的正文**中单独写下这一行，再提交评审：
 
