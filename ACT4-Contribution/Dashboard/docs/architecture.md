@@ -28,7 +28,7 @@ TODO 的社区清单、开放 Issue 和源码标记保存在 `data/todos.json`�
 
 ACT4 测试页展示 XiangShan KMHv2 运行 riscv-arch-test act4 自检 ELF 的结果。测试运行脚本增量写入 `data/act4-xs.json`，包含 `meta`（配置、模拟器版本、上游提交、运行阶段与周期上限）、`summary`（各状态计数）和 `tests`（逐用例状态、耗时、周期、结果信息、失败类型与失败日志片段）。本地服务通过 `/api/act4` 读取该文件（2 秒缓存），页面每 5 秒刷新；完整快照和 Pages 构建通过 `server/act4.mjs` 读取同一文件。
 
-分析结果与证据以静态文件保存在 `public/act4-artifacts/`：`act4-analysis.json` 保存分类分析、初步/最终结论、手册引用、波形摘要、编译配置与 `testIndex`；`tests/<slug>.json` 保存逐用例的 XS/Spike/NEMU 执行结果与产物索引；`tests/<slug>/` 保存 gzip 压缩的 `source.S.gz`、`disasm.txt.gz`、`program.elf.gz`、`program.bin.gz` 与 `repro.sh`；`wave/` 保存波形报告、脚本与 manifest；`build/` 保存构建脚本、构建日志与元数据。该目录由 `~/act4-xs/build_site_evidence.py` 生成；`publish_act4.py` 在结果语义变化时把 `data/act4-xs.json` 与该目录一并提交到官方 master。页面按需解压查看/下载，不在浏览器中触发模拟器运行。
+分析结果与证据以静态文件保存在 `public/act4-artifacts/`：`act4-analysis.json` 保存分类分析、初步/最终结论、手册引用、波形摘要、编译配置与 `testIndex`；`tests/<slug>.json` 保存逐用例的 XS/Spike/NEMU 执行结果与产物索引；`tests/<slug>/` 保存 gzip 压缩的 `source.S.gz`、`disasm.txt.gz`、`program.elf.gz`、`program.bin.gz` 与 `repro.sh`；`wave/` 保存波形报告、脚本与 manifest；`kmh-build/` 保存构建脚本、构建日志与元数据。该目录由 `~/act4-xs/build_site_evidence.py` 生成；`publish_act4.py` 在结果语义变化时把 `data/act4-xs.json` 与该目录一并提交到官方 master。页面按需解压查看/下载，不在浏览器中触发模拟器运行。
 
 ## 运行模式
 
