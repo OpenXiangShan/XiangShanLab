@@ -24,3 +24,48 @@ export async function fetchAct4(staticMode, previous, signal) {
     modified: response.headers.get('Last-Modified'),
   }
 }
+
+export function artifactUrl(path) {
+  return new URL(`./act4-artifacts/${path}`, document.baseURI).href
+}
+
+export async function fetchAct4Analysis() {
+  const response = await fetch(artifactUrl('act4-analysis.json'), {cache: 'no-store'})
+  if (!response.ok) throw new Error(`分析结果加载失败（HTTP ${response.status}）`)
+  return response.json()
+}
+
+export async function fetchArtifactJson(path) {
+  const response = await fetch(artifactUrl(path), {cache: 'no-store'})
+  if (!response.ok) throw new Error(`详情加载失败（HTTP ${response.status}）`)
+  return response.json()
+}
+
+export async function fetchArtifactText(path) {
+  const response = await fetch(artifactUrl(path), {cache: 'no-store'})
+  if (!response.ok) throw new Error(`文本加载失败（HTTP ${response.status}）`)
+  return response.text()
+}
+
+async function gunzipResponse(response) {
+  if (!response.ok) throw new Error(`资源加载失败（HTTP ${response.status}）`)
+  if (typeof DecompressionStream === 'undefined') throw new Error('当前浏览器不支持 gzip 解压，请直接下载 .gz 文件')
+  return new Response(response.body.pipeThrough(new DecompressionStream('gzip')))
+}
+
+export async function fetchGzipText(path) {
+  const response = await fetch(artifactUrl(path), {cache: 'no-store'})
+  const decoded = await gunzipResponse(response)
+  return decoded.text()
+}
+
+export async function downloadGzipFile(path, filename) {
+  const response = await fetch(artifactUrl(path))
+  const blob = await (await gunzipResponse(response)).blob()
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.click()
+  URL.revokeObjectURL(url)
+}

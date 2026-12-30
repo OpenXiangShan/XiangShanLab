@@ -32,7 +32,7 @@ git add data/ src/snapshot.json
 
 ## ACT4 测试结果
 
-XiangShan KMHv2 的 ACT4 测试由 `~/act4-xs/run_act4.py` 执行：它读取带 manifest 的 ELF 目录，调用本目录自行构建的 `~/act4-xs/bin/kmhv2-emu`（`KunminghuV2Config`，由 `~/act4-xs/build_kmhv2.sh` 每天 00:00 从 `OpenXiangShan/XiangShan` 的 `kunminghu-v2` 分支增量构建）运行每个 ELF，并增量更新 `data/act4-xs.json`。每日任务不终止仍在运行的测试；只有 `upstream/act4` 测试相关文件更新时才重新生成 ELF 并重跑；结果语义未变化时不自动 commit/push。本地服务 `/api/act4` 和页面会实时读取最新结果；生成 Pages 快照前确保该文件已更新。
+XiangShan KMHv2 的 ACT4 测试由 `~/act4-xs/run_act4.py` 执行：它读取带 manifest 的 ELF 目录，调用本目录自行构建的 `~/act4-xs/bin/kmhv2-emu`（`KunminghuV2Config`，由 `~/act4-xs/build_kmhv2.sh` 每天 00:00 从 `OpenXiangShan/XiangShan` 的 `kunminghu-v2` 分支增量构建）运行每个 ELF，并增量更新 `data/act4-xs.json`。每日任务不终止仍在运行的测试；只有 `upstream/act4` 测试相关文件更新时才重新生成 ELF 并重跑；结果语义未变化时不自动 commit/push。本地服务 `/api/act4` 和页面会实时读取最新结果；生成 Pages 快照前确保该文件已更新。失败/异常用例的分析与证据由 `~/act4-xs/build_site_evidence.py --out <Dashboard>/public/act4-artifacts --clean` 生成；`~/act4-xs/publish_act4.py` 在结果语义变化时同步 `data/act4-xs.json`、`public/act4-artifacts/` 与 `act4-analysis.json`（不要把生成的 `public/state.json` 或 `dist/` 提交到 Git）。证据数据包含 gzip 压缩的逐用例 source/disasm/ELF/BIN、复现脚本、完整日志、波形报告与 KMHv2 编译配置，页面在详情中按需加载。
 
 ## 验证
 

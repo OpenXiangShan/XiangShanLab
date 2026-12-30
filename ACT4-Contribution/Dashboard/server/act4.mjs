@@ -39,6 +39,7 @@ export function normalizeAct4(raw) {
       suite: typeof test.suite === 'string' && test.suite ? test.suite : 'root',
       path: typeof test.path === 'string' ? test.path : test.id + '.elf',
       status: STATUSES.includes(test.status) ? test.status : 'error',
+      failureType: ['selfcheck', 'difftest', 'infra'].includes(test.failureType) ? test.failureType : '',
       durationSec: Number.isFinite(test.durationSec) ? test.durationSec : null,
       cycles: Number.isFinite(test.cycles) ? test.cycles : null,
       instructions: Number.isFinite(test.instructions) ? test.instructions : null,

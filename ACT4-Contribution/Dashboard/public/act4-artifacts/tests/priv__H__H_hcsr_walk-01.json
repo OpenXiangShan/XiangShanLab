@@ -1,0 +1,85 @@
+{
+  "id": "priv/H/H_hcsr_walk-01",
+  "suite": "H",
+  "path": "priv/H/H_hcsr_walk-01.elf",
+  "categoryId": "fiom",
+  "categoryName": "envcfg.FIOM",
+  "status": "failed",
+  "statusTag": "failed（自检）",
+  "failureType": "selfcheck",
+  "responsibility": "确认 DUT",
+  "responsibilityKind": "dut",
+  "results": {
+    "xs": {
+      "status": "failed",
+      "failureType": "selfcheck",
+      "message": "RVCP-SUMMARY: TEST FAILED - Test File \"H_hcsr_walk-01.S\"",
+      "durationSec": 1114.61,
+      "cycles": 53563,
+      "instructions": 6542,
+      "returncode": 1,
+      "attempts": 0,
+      "tool": "自建 XiangShan KMHv2 emu（--diff NEMU ref）"
+    },
+    "spike": {
+      "status": "passed",
+      "rawStatus": "passed",
+      "message": "RVCP-SUMMARY: TEST PASSED - Test File \"H_hcsr_walk-01.S\"",
+      "durationSec": 0.1559,
+      "returncode": 0,
+      "note": "",
+      "commit": "7d673bdd2582a39e39d128167c80d0e068124f5d",
+      "isa": "rv64imafdcbvh_zicbom_zicboz_zicbop_zicfilp_zicfiss_zicond_zicsr_zicntr_zicclsm_ziccif_zifencei_zihintntl_zihintpause_zihpm_zimop_zabha_zacas_zawrs_zfa_zfbfmin_zfh_zcb_zcmop_zbc_zkn_zks_zkr_zkt_zvfbfmin_zvfbfwma_zvfh_zvbb_zvbc_zvkg_zvkned_zvknha_zvknhb_zvksed_zvksh_zvkt_sscofpmf_smcntrpmf_sstc_svinval_svade_svadu_svnapot_svpbmt_smstateen_smaia_ssaia_smcsrind_sscsrind_smcdeleg_ssccfg_ssqosid_ssnpm_smmpm_smnpm_smdbltrp_ssdbltrp_zama16b",
+      "mode": "官方 Spike（按官方 Spike ACT4 配置重编的同一批测试 ID ELF）"
+    },
+    "nemu": {
+      "mode": "NEMU ref（difftest 锁步参考；CONFIG_SHARE + platform 同步输入）",
+      "status": "match-dut",
+      "summary": "difftest REF 与 DUT 保持一致，未触发差异（该例为 ACT4 自检失败）",
+      "abortedAtPc": "",
+      "instructions": null,
+      "cycles": null,
+      "diffs": [],
+      "storeMismatch": [],
+      "categoryNote": ""
+    }
+  },
+  "artifacts": {
+    "source": {
+      "path": "tests/priv__H__H_hcsr_walk-01/source.S.gz",
+      "bytes": 233958,
+      "gzipBytes": 11681,
+      "sha256": "f6e94d232786f9bd158e0e2f0368c6a755651820be03f67f534d8ceced2b631d",
+      "label": "源代码 (.S)"
+    },
+    "disasm": {
+      "path": "tests/priv__H__H_hcsr_walk-01/disasm.txt.gz",
+      "bytes": 684788,
+      "gzipBytes": 87238,
+      "sha256": "e3c013f1cd7628e31436ac5ff44c647f9d355f1e4cc09cecab3e983993a81903",
+      "label": "反汇编 (objdump -d)"
+    },
+    "elf": {
+      "path": "tests/priv__H__H_hcsr_walk-01/program.elf.gz",
+      "bytes": 370080,
+      "gzipBytes": 40381,
+      "sha256": "c235e54fb23f5be99dbee9ce716e2bb51f695e18e7bc84f0654a45028c252582",
+      "label": "ELF (.elf)"
+    },
+    "bin": {
+      "path": "tests/priv__H__H_hcsr_walk-01/program.bin.gz",
+      "bytes": 211600,
+      "gzipBytes": 19477,
+      "sha256": "5572e5e17742453259237ded09f6c7f06a6a0cb9da41f2ad9932c0cedd27dcb0",
+      "label": "原始二进制 (.bin)"
+    },
+    "repro": {
+      "path": "tests/priv__H__H_hcsr_walk-01/repro.sh",
+      "bytes": 1221,
+      "sha256": "a39dcdfc4a18e6a5bea6a0c51d5b14644f10e65fd03a5892e55f5bdfd68cde9e",
+      "label": "复现脚本 (repro.sh)"
+    }
+  },
+  "wave": null,
+  "log": "emu-b9764a813920b83b3e93794ea1b592835b3adad9-85216a7841cf compiled at Dec 29 2026, 10:23:32\n[INFO] init for constantin: loaded from init.\n\nRVCP-SUMMARY: TEST FAILED - Test File \"H_hcsr_walk-01.S\"\n\nRVCP: DEBUG INFORMATION FOLLOWS\nRVCP: Test Info: \"test: 879; cg: H_hscsr_cg; cp: cp_hcsrwalk_masked; bin: henvcfg_set_bit_0\"\nRVCP: Instruction: 0x60a024f3\nRVCP: Approximate address (failure may be slightly after this): 0x0000000080004060\nRVCP: Register: x9\nRVCP: Bad Value:      0x0000000000000000\nRVCP: Expected Value: 0x0000000000000001\nRVCP: END OF DEBUG INFORMATION\n\nCore  0's Commit SHA is: b9764a8139, dirty: 0\nUsing simulated 8386560MB RAM\nThe image is /tmp/act4-xs/work/act4-5cea4c08876c1844c827a878987c8d2f8b8cd305/xiangshan-kmhv2/elfs/priv/H/H_hcsr_walk-01.elf\nELF image detected; loading segments from decoded input\nThe reference model is ~/act4-xs/bin/nemu-ref-940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401-5d4cbbdaf8b9.so\nThe first instruction of core 0 has commited. Difftest enabled. \nCore 0: HIT BAD TRAP at pc = 0x8003311c\nCore-0 instrCnt = 6,542, cycleCnt = 53,563, IPC = 0.122137\nwith_l2.l2top.inner.l2cache.slices_3.grantBuf: max_grant_grantack_period_max,                    0\nSeed=0 Guest cycle spent: 53,569 (this will be different from cycleCnt if emu loads a snapshot)\nHost time spent: 1,114,387ms"
+}
