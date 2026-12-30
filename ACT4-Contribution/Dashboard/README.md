@@ -1,6 +1,6 @@
 # ACT4 任务看板
 
-这是 ACT4 任务平台，左侧按任务类型导航，当前包含 **PR Review**、**Bug 分析**、**TODO** 和 **ACT4 测试** 四类任务。PR Review 呈现 ACT4 上游 PR、团队人工维护的拆分规划，以及 XiangShanLab 中实际发布的任务；Bug 分析关联上游 Bug 源库和 XiangShanLab 任务；TODO 展示社区 TODO、开放 Issue、代码标记和 XiangShanLab 已发布任务；ACT4 测试展示用 XiangShan KMHv2 运行 riscv-arch-test act4 自检程序的结果。TODO 参考信息由团队维护在 Git 管理的数据文件中，不会自动从上游获取；XiangShanLab 任务状态每 30 秒检查一次。ACT4 测试结果由 `data/act4-xs.json` 提供，本地服务每 2 秒读取最新文件，页面每 5 秒刷新。
+这是 ACT4 任务平台，左侧按任务类型导航，当前包含 **PR Review**、**Bug 分析**、**TODO** 和 **ACT4 测试** 四类任务。PR Review 呈现 ACT4 上游 PR、团队人工维护的拆分规划，以及 XiangShanLab 中实际发布的任务；Bug 分析关联上游 Bug 源库和 XiangShanLab 任务；TODO 展示社区 TODO、开放 Issue、代码标记和 XiangShanLab 已发布任务；ACT4 测试展示用 XiangShan KMHv2 运行 riscv-arch-test act4 自检程序的结果、失败/异常用例的分类分析、源码/反汇编/ELF/BIN、Spike/XS/NEMU 执行结果、手册引用、波形证据与 KMHv2 编译配置。TODO 参考信息由团队维护在 Git 管理的数据文件中，不会自动从上游获取；XiangShanLab 任务状态每 30 秒检查一次。ACT4 测试结果由 `data/act4-xs.json` 提供，本地服务每 2 秒读取最新文件，页面每 5 秒刷新。
 
 ## 维护文档
 
@@ -51,7 +51,7 @@ TODO 页面展示 `data/todos.json` 中团队手动维护的社区 TODO、开放
 
 ## ACT4 测试数据
 
-ACT4 测试页读取 `data/act4-xs.json`。该文件由测试运行脚本增量写入，记录 XiangShan KMHv2 对 `riscv/riscv-arch-test` 官方 `act4` 分支最新提交生成的全部 4647 个自检 ELF（89 个套件）的执行状态（通过、失败、超时、异常、运行中、待运行）、周期数、耗时和失败日志片段。运行脚本位于 `~/act4-xs/run_act4.py`，使用本目录自行构建的 `~/act4-xs/bin/emu`（由 `~/act4-xs/build_kmhv2.sh` 每天 00:00 从 `OpenXiangShan/XiangShan` 的 `kunminghu-v2` 分支增量构建，并启用本目录自建 NEMU difftest 参考库）。每日任务同时跟踪官方 `upstream/act4` 测试相关文件变化，无更新不重跑；运行期间每小时按结果变化推送快照，结果语义不变不 commit/push。本地服务通过 `/api/act4` 优先读取 `~/act4-xs/live.json`（不存在时回退到 `data/act4-xs.json`）返回最新结果；`data/act4-xs.json` 只由每小时/完成发布脚本在结果语义变化时更新，Pages 构建时将同一份数据写入快照。`data/act4-xs.json` 由 Git 管理，页面只读展示。
+ACT4 测试页读取 `data/act4-xs.json`。该文件由测试运行脚本增量写入，记录 XiangShan KMHv2 对 `riscv/riscv-arch-test` 官方 `act4` 分支最新提交生成的全部 4647 个自检 ELF（89 个套件）的执行状态（通过、失败、超时、异常、运行中、待运行）、周期数、耗时和失败日志片段。运行脚本位于 `~/act4-xs/run_act4.py`，使用本目录自行构建的 `~/act4-xs/bin/emu`（由 `~/act4-xs/build_kmhv2.sh` 每天 00:00 从 `OpenXiangShan/XiangShan` 的 `kunminghu-v2` 分支增量构建，并启用本目录自建 NEMU difftest 参考库）。每日任务同时跟踪官方 `upstream/act4` 测试相关文件变化，无更新不重跑；运行期间每小时按结果变化推送快照，结果语义不变不 commit/push。本地服务通过 `/api/act4` 优先读取 `~/act4-xs/live.json`（不存在时回退到 `data/act4-xs.json`）返回最新结果；`data/act4-xs.json` 只由每小时/完成发布脚本在结果语义变化时更新，Pages 构建时将同一份数据写入快照。`data/act4-xs.json` 由 Git 管理，页面只读展示。ACT4 测试页还读取 `public/act4-artifacts/act4-analysis.json`、逐用例 `tests/<id>.json` 与压缩产物（源代码、反汇编、ELF、BIN、复现脚本、波形报告、构建日志），页面提供“测试用例 / 套件汇总 / 分析结果 / 编译配置”四个视图，失败/异常用例详情包含分析结论、初步分析、最终结论、手册引用、波形证据、Spike/XS/NEMU 结果、源代码、反汇编、ELF、BIN 与复现脚本。这些静态证据由 `~/act4-xs/build_site_evidence.py` 生成并在发布 ACT4 结果时同步到官方 master。
 
 ## 本地检查
 

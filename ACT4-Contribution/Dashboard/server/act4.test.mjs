@@ -12,18 +12,25 @@ test('normalizes ACT4 test results and recomputes summary counts', () => {
     summary: {total: 999, passed: 999},
     tests: [
       {id: 'rv64i/I/I-addw-00', suite: 'I', path: 'rv64i/I/I-addw-00.elf', status: 'passed', cycles: 1200},
-      {id: 'priv/H/H-00', suite: 'H', path: 'priv/H/H-00.elf', status: 'failed', message: 'RVCP-SUMMARY: TEST FAILED'},
+      {id: 'priv/H/H-00', suite: 'H', path: 'priv/H/H-00.elf', status: 'failed', failureType: 'selfcheck', message: 'RVCP-SUMMARY: TEST FAILED'},
+      {id: 'priv/Sdtrig/Sdtrig-00', suite: 'Sdtrig', status: 'error', failureType: 'difftest'},
+      {id: 'bad-failure-type', status: 'failed', failureType: 'weird'},
       {id: 'priv/S/S-00', suite: 'S', status: 'timeout'},
       {id: 'bad-status', status: 'weird'},
     ],
   })
   assert.equal(state.meta.dut, 'XiangShan KMHv2')
-  assert.equal(state.tests.length, 4)
+  assert.equal(state.tests.length, 6)
   assert.equal(state.tests[0].cycles, 1200)
-  assert.equal(state.tests[3].status, 'error')
+  assert.equal(state.tests[1].failureType, 'selfcheck')
+  assert.equal(state.tests[2].failureType, 'difftest')
+  assert.equal(state.tests[3].failureType, '')
+  assert.equal(state.tests[3].status, 'failed')
+  assert.equal(state.tests[4].status, 'timeout')
+  assert.equal(state.tests[5].status, 'error')
   assert.deepEqual(state.summary, {
-    total: 4, passed: 1, failed: 1, timeout: 1, error: 1,
-    running: 0, pending: 0, finished: 4,
+    total: 6, passed: 1, failed: 2, timeout: 1, error: 2,
+    running: 0, pending: 0, finished: 6,
   })
 })
 

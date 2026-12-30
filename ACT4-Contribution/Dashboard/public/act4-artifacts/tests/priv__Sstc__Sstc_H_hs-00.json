@@ -1,0 +1,99 @@
+{
+  "id": "priv/Sstc/Sstc_H_hs-00",
+  "suite": "Sstc",
+  "path": "priv/Sstc/Sstc_H_hs-00.elf",
+  "categoryId": "vstimecmp",
+  "categoryName": "vstimecmp 权限",
+  "status": "failed",
+  "statusTag": "failed（自检）",
+  "failureType": "selfcheck",
+  "responsibility": "确认 DUT",
+  "responsibilityKind": "dut",
+  "results": {
+    "xs": {
+      "status": "failed",
+      "failureType": "selfcheck",
+      "message": "RVCP-SUMMARY: TEST FAILED - Test File \"Sstc_H_hs-00.S\"",
+      "durationSec": 521.23,
+      "cycles": 42601,
+      "instructions": 6360,
+      "returncode": 1,
+      "attempts": 0,
+      "tool": "自建 XiangShan KMHv2 emu（--diff NEMU ref）"
+    },
+    "spike": {
+      "status": "passed",
+      "rawStatus": "passed",
+      "message": "RVCP-SUMMARY: TEST PASSED - Test File \"Sstc_H_hs-00.S\"",
+      "durationSec": 0.1154,
+      "returncode": 0,
+      "note": "",
+      "commit": "7d673bdd2582a39e39d128167c80d0e068124f5d",
+      "isa": "rv64imafdcbvh_zicbom_zicboz_zicbop_zicfilp_zicfiss_zicond_zicsr_zicntr_zicclsm_ziccif_zifencei_zihintntl_zihintpause_zihpm_zimop_zabha_zacas_zawrs_zfa_zfbfmin_zfh_zcb_zcmop_zbc_zkn_zks_zkr_zkt_zvfbfmin_zvfbfwma_zvfh_zvbb_zvbc_zvkg_zvkned_zvknha_zvknhb_zvksed_zvksh_zvkt_sscofpmf_smcntrpmf_sstc_svinval_svade_svadu_svnapot_svpbmt_smstateen_smaia_ssaia_smcsrind_sscsrind_smcdeleg_ssccfg_ssqosid_ssnpm_smmpm_smnpm_smdbltrp_ssdbltrp_zama16b",
+      "mode": "官方 Spike（按官方 Spike ACT4 配置重编的同一批测试 ID ELF）"
+    },
+    "nemu": {
+      "mode": "NEMU ref（difftest 锁步参考；CONFIG_SHARE + platform 同步输入）",
+      "status": "match-dut",
+      "summary": "difftest REF 与 DUT 保持一致，未触发差异（该例为 ACT4 自检失败）",
+      "abortedAtPc": "",
+      "instructions": null,
+      "cycles": null,
+      "diffs": [],
+      "storeMismatch": [],
+      "categoryNote": "NEMU ref 的 STCE 权限检查与 DUT 同源，同样漏掉 vstimecmp；本次 difftest 未报差异，失败来自 ACT4 自检。"
+    }
+  },
+  "artifacts": {
+    "source": {
+      "path": "tests/priv__Sstc__Sstc_H_hs-00/source.S.gz",
+      "bytes": 31800,
+      "gzipBytes": 2742,
+      "sha256": "8e044817cd0d3fcd3ea4b4ac89cb003d6b6085be0f4b3c59ca9c081eb8f052c3",
+      "label": "源代码 (.S)"
+    },
+    "disasm": {
+      "path": "tests/priv__Sstc__Sstc_H_hs-00/disasm.txt.gz",
+      "bytes": 429138,
+      "gzipBytes": 63140,
+      "sha256": "aecbb9c1119c3e07acf54181b8e9f477a003ca1824c18c3bc49e6d57d7b23615",
+      "label": "反汇编 (objdump -d)"
+    },
+    "elf": {
+      "path": "tests/priv__Sstc__Sstc_H_hs-00/program.elf.gz",
+      "bytes": 238136,
+      "gzipBytes": 25817,
+      "sha256": "0fbd956b534d68d0086fc0ebd35fedf803d0f6c979513be3f5b82ba35810b20b",
+      "label": "ELF (.elf)"
+    },
+    "bin": {
+      "path": "tests/priv__Sstc__Sstc_H_hs-00/program.bin.gz",
+      "bytes": 158352,
+      "gzipBytes": 13799,
+      "sha256": "5d00e53079b46ef6a3b5aea9a319fc45cba9453bca65e5c2505e3e80c3a5c85e",
+      "label": "原始二进制 (.bin)"
+    },
+    "repro": {
+      "path": "tests/priv__Sstc__Sstc_H_hs-00/repro.sh",
+      "bytes": 1472,
+      "sha256": "8d28df6ab95223adf69beed2f5e7aac7f83f8863d116282003eec2f910ccad2b",
+      "label": "复现脚本 (repro.sh)"
+    }
+  },
+  "wave": {
+    "tag": "Sstc_H_hs-00",
+    "host": "open03",
+    "size_bytes": 33022120,
+    "wave_begin": 11004,
+    "wave_end": 14504,
+    "max_cycles": 14514,
+    "mode": "diff",
+    "elapsed_sec": 177,
+    "fst_path": "/tmp/act4-wave-Sstc_H_hs-00.fst (original capture host path sanitized)",
+    "wave_cmd": "$HOME/act4-xs/bin/emu-b9764a813920b83b3e93794ea1b592835b3adad9-85216a7841cf -i $HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Sstc/Sstc_H_hs-00.elf --diff $HOME/act4-xs/bin/nemu-ref-940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401-5d4cbbdaf8b9.so -C 14514 -b 11004 -e 14504 --dump-wave-full --wave-path=/tmp/act4-xs/wave-evidence/Sstc_H_hs-00/Sstc_H_hs-00.fst",
+    "reports": [
+      "wave/reports/Sstc_H_hs-00.txt"
+    ]
+  },
+  "log": "emu-b9764a813920b83b3e93794ea1b592835b3adad9-85216a7841cf compiled at Dec 29 2026, 10:23:32\n[INFO] init for constantin: loaded from init.\n\nRVCP-SUMMARY: TEST FAILED - Test File \"Sstc_H_hs-00.S\"\n\nRVCP: DEBUG INFORMATION FOLLOWS\nRVCP: Test Info: \"test: 5; cg: Sstc_H_cg; cp: cp_hs_vstimecmp_accessible; bin: vstimecmp_mstce0_hstce0_mtm1_htm0\"\nRVCP: Instruction: 0x24d02373\nRVCP: Approximate address (failure may be slightly after this): 0x000000008000119c\nRVCP: Register: x6\nRVCP: Bad Value:      0x5555555555555555\nRVCP: Expected Value: 0x000000000000002a\nRVCP: END OF DEBUG INFORMATION\n\nCore  0's Commit SHA is: b9764a8139, dirty: 0\nUsing simulated 8386560MB RAM\nThe image is /tmp/act4-xs/work/act4-5cea4c08876c1844c827a878987c8d2f8b8cd305/xiangshan-kmhv2/elfs/priv/Sstc/Sstc_H_hs-00.elf\nELF image detected; loading segments from decoded input\nThe reference model is ~/act4-xs/bin/nemu-ref-940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401-5d4cbbdaf8b9.so\nThe first instruction of core 0 has commited. Difftest enabled. \nCore 0: HIT BAD TRAP at pc = 0x8002611c\nCore-0 instrCnt = 6,360, cycleCnt = 42,601, IPC = 0.149292\nwith_l2.l2top.inner.l2cache.slices_3.grantBuf: max_grant_grantack_period_max,                    0\nSeed=0 Guest cycle spent: 42,607 (this will be different from cycleCnt if emu loads a snapshot)\nHost time spent: 520,937ms"
+}

@@ -1,0 +1,101 @@
+{
+  "id": "priv/Sscofpmf/Sscofpmf_Sm_overflow-00",
+  "suite": "Sscofpmf",
+  "path": "priv/Sscofpmf/Sscofpmf_Sm_overflow-00.elf",
+  "categoryId": "sscofpmf",
+  "categoryName": "Sscofpmf",
+  "status": "failed",
+  "statusTag": "failed（自检）",
+  "failureType": "selfcheck",
+  "responsibility": "确认 DUT（CSR 顺序 / HPM 可见性）",
+  "responsibilityKind": "dut",
+  "results": {
+    "xs": {
+      "status": "failed",
+      "failureType": "selfcheck",
+      "message": "RVCP-SUMMARY: TEST FAILED - Test File \"Sscofpmf_Sm_overflow-00.S\"",
+      "durationSec": 738.55,
+      "cycles": 37945,
+      "instructions": 4725,
+      "returncode": 1,
+      "attempts": 0,
+      "tool": "自建 XiangShan KMHv2 emu（--diff NEMU ref）"
+    },
+    "spike": {
+      "status": "passed",
+      "rawStatus": "passed",
+      "message": "RVCP-SUMMARY: TEST PASSED - Test File \"Sscofpmf_Sm_overflow-00.S\"",
+      "durationSec": 0.1244,
+      "returncode": 0,
+      "note": "",
+      "commit": "7d673bdd2582a39e39d128167c80d0e068124f5d",
+      "isa": "rv64imafdcbvh_zicbom_zicboz_zicbop_zicfilp_zicfiss_zicond_zicsr_zicntr_zicclsm_ziccif_zifencei_zihintntl_zihintpause_zihpm_zimop_zabha_zacas_zawrs_zfa_zfbfmin_zfh_zcb_zcmop_zbc_zkn_zks_zkr_zkt_zvfbfmin_zvfbfwma_zvfh_zvbb_zvbc_zvkg_zvkned_zvknha_zvknhb_zvksed_zvksh_zvkt_sscofpmf_smcntrpmf_sstc_svinval_svade_svadu_svnapot_svpbmt_smstateen_smaia_ssaia_smcsrind_sscsrind_smcdeleg_ssccfg_ssqosid_ssnpm_smmpm_smnpm_smdbltrp_ssdbltrp_zama16b",
+      "mode": "官方 Spike（按官方 Spike ACT4 配置重编的同一批测试 ID ELF）"
+    },
+    "nemu": {
+      "mode": "NEMU ref（difftest 锁步参考；CONFIG_SHARE + platform 同步输入）",
+      "status": "match-dut",
+      "summary": "difftest REF 与 DUT 保持一致，未触发差异（该例为 ACT4 自检失败）",
+      "abortedAtPc": "",
+      "instructions": null,
+      "cycles": null,
+      "diffs": [],
+      "storeMismatch": [],
+      "categoryNote": "NEMU ref 在 difftest 中接收 DUT 的 mhpmeventOverflow 同步事件，不能作为独立溢出时序 oracle；本次 difftest 未报差异，失败来自 ACT4 自检。"
+    }
+  },
+  "artifacts": {
+    "source": {
+      "path": "tests/priv__Sscofpmf__Sscofpmf_Sm_overflow-00/source.S.gz",
+      "bytes": 23912,
+      "gzipBytes": 2603,
+      "sha256": "9a085039754f1071611d61d6b6e14e6e5d961f013807551343f7d2068c0f734f",
+      "label": "源代码 (.S)"
+    },
+    "disasm": {
+      "path": "tests/priv__Sscofpmf__Sscofpmf_Sm_overflow-00/disasm.txt.gz",
+      "bytes": 429256,
+      "gzipBytes": 63152,
+      "sha256": "8624945c32a36887b7237108d3554494e3172d8afacf448c39cdccb9bce69d39",
+      "label": "反汇编 (objdump -d)"
+    },
+    "elf": {
+      "path": "tests/priv__Sscofpmf__Sscofpmf_Sm_overflow-00/program.elf.gz",
+      "bytes": 235472,
+      "gzipBytes": 25297,
+      "sha256": "ce90d2b1de15f1e9c72a8cb44363a2d4be1952a4b9b3ff1978a4b9180c1a6b3a",
+      "label": "ELF (.elf)"
+    },
+    "bin": {
+      "path": "tests/priv__Sscofpmf__Sscofpmf_Sm_overflow-00/program.bin.gz",
+      "bytes": 158284,
+      "gzipBytes": 13515,
+      "sha256": "62b28c4c75c7cce8e7b9a47bd9618fcd9dee5c2596fbbbf728b8ff0e1e4f7b0e",
+      "label": "原始二进制 (.bin)"
+    },
+    "repro": {
+      "path": "tests/priv__Sscofpmf__Sscofpmf_Sm_overflow-00/repro.sh",
+      "bytes": 1521,
+      "sha256": "aa05ad352e63814e88eaad7f2af42732ff4407e34e360da66af911a193eaf768",
+      "label": "复现脚本 (repro.sh)"
+    }
+  },
+  "wave": {
+    "tag": "Sscofpmf_Sm_overflow-00",
+    "host": "open10",
+    "size_bytes": 31357706,
+    "wave_begin": 6004,
+    "wave_end": 9504,
+    "max_cycles": 9514,
+    "mode": "diff",
+    "elapsed_sec": 124,
+    "fst_path": "/tmp/act4-wave-Sscofpmf_Sm_overflow-00.fst (original capture host path sanitized)",
+    "wave_cmd": "$HOME/act4-xs/bin/emu-b9764a813920b83b3e93794ea1b592835b3adad9-85216a7841cf -i $HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Sscofpmf/Sscofpmf_Sm_overflow-00.elf --diff $HOME/act4-xs/bin/nemu-ref-940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401-5d4cbbdaf8b9.so -C 9514 -b 6004 -e 9504 --dump-wave-full --wave-path=/tmp/act4-xs/wave-evidence/Sscofpmf_Sm_overflow-00/Sscofpmf_Sm_overflow-00.fst",
+    "reports": [
+      "wave/reports/Sscofpmf_Sm_overflow-00.txt",
+      "wave/reports/Sscofpmf_Sm_overflow-00_counters.txt",
+      "wave/reports/Sscofpmf_Sm_overflow-00_deep.txt"
+    ]
+  },
+  "log": "emu-b9764a813920b83b3e93794ea1b592835b3adad9-85216a7841cf compiled at Dec 29 2026, 10:23:32\n[INFO] init for constantin: loaded from init.\n\nRVCP-SUMMARY: TEST FAILED - Test File \"Sscofpmf_Sm_overflow-00.S\"\n\nRVCP: DEBUG INFORMATION FOLLOWS\nRVCP: Test Info: \"test: 51; cg: Sscofpmf_Sm_cg; cp: cp_of_set_on_overflow; bin: of_overflow_m_ei_00000\"\nRVCP: Instruction: 0x32b026f3\nRVCP: Approximate address (failure may be slightly after this): 0x0000000080001068\nRVCP: Register: x13\nRVCP: Bad Value:      0x0000000000000000\nRVCP: Expected Value: 0x8000000000000000\nRVCP: END OF DEBUG INFORMATION\n\nCore  0's Commit SHA is: b9764a8139, dirty: 0\nUsing simulated 8386560MB RAM\nThe image is /tmp/act4-xs/work/act4-5cea4c08876c1844c827a878987c8d2f8b8cd305/xiangshan-kmhv2/elfs/priv/Sscofpmf/Sscofpmf_Sm_overflow-00.elf\nELF image detected; loading segments from decoded input\nThe reference model is ~/act4-xs/bin/nemu-ref-940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401-5d4cbbdaf8b9.so\nThe first instruction of core 0 has commited. Difftest enabled. \nCore 0: HIT BAD TRAP at pc = 0x800260d8\nCore-0 instrCnt = 4,725, cycleCnt = 37,945, IPC = 0.124522\nwith_l2.l2top.inner.l2cache.slices_3.grantBuf: max_grant_grantack_period_max,                    0\nSeed=0 Guest cycle spent: 37,951 (this will be different from cycleCnt if emu loads a snapshot)\nHost time spent: 738,223ms"
+}

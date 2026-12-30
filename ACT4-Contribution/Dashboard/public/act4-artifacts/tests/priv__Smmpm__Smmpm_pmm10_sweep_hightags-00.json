@@ -1,0 +1,130 @@
+{
+  "id": "priv/Smmpm/Smmpm_pmm10_sweep_hightags-00",
+  "suite": "Smmpm",
+  "path": "priv/Smmpm/Smmpm_pmm10_sweep_hightags-00.elf",
+  "categoryId": "pmm-amo",
+  "categoryName": "PMM AMO",
+  "status": "error",
+  "statusTag": "error（difftest）",
+  "failureType": "difftest",
+  "responsibility": "确认 NEMU ref",
+  "responsibilityKind": "nemu",
+  "results": {
+    "xs": {
+      "status": "error",
+      "failureType": "difftest",
+      "message": "exit code 1 without clean ACT result",
+      "durationSec": 160.54,
+      "cycles": 8170,
+      "instructions": 958,
+      "returncode": 1,
+      "attempts": 1,
+      "tool": "自建 XiangShan KMHv2 emu（--diff NEMU ref）"
+    },
+    "spike": {
+      "status": "passed",
+      "rawStatus": "passed",
+      "message": "RVCP-SUMMARY: TEST PASSED - Test File \"Smmpm_pmm10_sweep_hightags-00.S\"",
+      "durationSec": 0.1941,
+      "returncode": 0,
+      "note": "",
+      "commit": "7d673bdd2582a39e39d128167c80d0e068124f5d",
+      "isa": "rv64imafdcbvh_zicbom_zicboz_zicbop_zicfilp_zicfiss_zicond_zicsr_zicntr_zicclsm_ziccif_zifencei_zihintntl_zihintpause_zihpm_zimop_zabha_zacas_zawrs_zfa_zfbfmin_zfh_zcb_zcmop_zbc_zkn_zks_zkr_zkt_zvfbfmin_zvfbfwma_zvfh_zvbb_zvbc_zvkg_zvkned_zvknha_zvknhb_zvksed_zvksh_zvkt_sscofpmf_smcntrpmf_sstc_svinval_svade_svadu_svnapot_svpbmt_smstateen_smaia_ssaia_smcsrind_sscsrind_smcdeleg_ssccfg_ssqosid_ssnpm_smmpm_smnpm_smdbltrp_ssdbltrp_zama16b",
+      "mode": "官方 Spike（按官方 Spike ACT4 配置重编的同一批测试 ID ELF）"
+    },
+    "nemu": {
+      "mode": "NEMU ref（difftest 锁步参考；CONFIG_SHARE + platform 同步输入）",
+      "status": "mismatch",
+      "summary": "difftest ABORT：NEMU REF 与 DUT 状态不一致",
+      "abortedAtPc": "0x8000101c",
+      "instructions": "958",
+      "cycles": "8",
+      "diffs": [
+        {
+          "field": "a3",
+          "pc": "0x008000101c",
+          "ref": "0x1bad0bad1bad0bad",
+          "dut": "0xffffffffabcd1234"
+        },
+        {
+          "field": "mstatus",
+          "pc": "0x008000101c",
+          "ref": "0x8000040a00007e00",
+          "dut": "0x8000000a00007e00"
+        },
+        {
+          "field": "mepc",
+          "pc": "0x008000101c",
+          "ref": "0x0000000080001604",
+          "dut": "0x0000000000000000"
+        },
+        {
+          "field": "mtval",
+          "pc": "0x008000101c",
+          "ref": "0x8000000080015000",
+          "dut": "0x0000000000000000"
+        },
+        {
+          "field": "mcause",
+          "pc": "0x008000101c",
+          "ref": "0x0000000000000007",
+          "dut": "0x0000000000000000"
+        }
+      ],
+      "storeMismatch": [],
+      "categoryNote": "NEMU ref 在 AMO 前置检查/异常路径未应用 PMM；difftest 报告 REF 与 DUT 差异。"
+    }
+  },
+  "artifacts": {
+    "source": {
+      "path": "tests/priv__Smmpm__Smmpm_pmm10_sweep_hightags-00/source.S.gz",
+      "bytes": 393721,
+      "gzipBytes": 24184,
+      "sha256": "0170fcd69f6d4b35fdc21895102966638599e1e03ee717cdc99263a206a37038",
+      "label": "源代码 (.S)"
+    },
+    "disasm": {
+      "path": "tests/priv__Smmpm__Smmpm_pmm10_sweep_hightags-00/disasm.txt.gz",
+      "bytes": 1066560,
+      "gzipBytes": 137941,
+      "sha256": "54c56ef3db29c36d1df86c26dd5d35c764609e61475fa8adf4ed28dbb91e776b",
+      "label": "反汇编 (objdump -d)"
+    },
+    "elf": {
+      "path": "tests/priv__Smmpm__Smmpm_pmm10_sweep_hightags-00/program.elf.gz",
+      "bytes": 441728,
+      "gzipBytes": 49879,
+      "sha256": "7751a9642e04d882e88341a81708a6e2265e721aa68decc948533ffbd4e75fab",
+      "label": "ELF (.elf)"
+    },
+    "bin": {
+      "path": "tests/priv__Smmpm__Smmpm_pmm10_sweep_hightags-00/program.bin.gz",
+      "bytes": 281164,
+      "gzipBytes": 27427,
+      "sha256": "d963c591a6334cf8a369161ec385d6c43a3701f3e8fe3284e4b8253ac5c9ed64",
+      "label": "原始二进制 (.bin)"
+    },
+    "repro": {
+      "path": "tests/priv__Smmpm__Smmpm_pmm10_sweep_hightags-00/repro.sh",
+      "bytes": 1540,
+      "sha256": "c4d53d6fa7edd0cdf248e340e727ebd261c5dc02a8f36b0ed4e81f73d951b468",
+      "label": "复现脚本 (repro.sh)"
+    }
+  },
+  "wave": {
+    "tag": "Smmpm_pmm10_sweep_hightags-00",
+    "host": "open04",
+    "size_bytes": 18415901,
+    "wave_begin": 7004,
+    "wave_end": 10504,
+    "max_cycles": 10514,
+    "mode": "diff",
+    "elapsed_sec": 80,
+    "fst_path": "/tmp/act4-wave-Smmpm_pmm10_sweep_hightags-00.fst (original capture host path sanitized)",
+    "wave_cmd": "$HOME/act4-xs/bin/emu-b9764a813920b83b3e93794ea1b592835b3adad9-85216a7841cf -i $HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Smmpm/Smmpm_pmm10_sweep_hightags-00.elf --diff $HOME/act4-xs/bin/nemu-ref-940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401-5d4cbbdaf8b9.so -C 10514 -b 7004 -e 10504 --dump-wave-full --wave-path=/tmp/act4-xs/wave-evidence/Smmpm_pmm10_sweep_hightags-00/Smmpm_pmm10_sweep_hightags-00.fst",
+    "reports": [
+      "wave/reports/Smmpm_pmm10_sweep_hightags-00.txt"
+    ]
+  },
+  "log": "emu-b9764a813920b83b3e93794ea1b592835b3adad9-85216a7841cf compiled at Dec 29 2026, 10:23:32\n[INFO] init for constantin: loaded from init.\nUsing simulated 1048576B flash\nCore  0's Commit SHA is: b9764a8139, dirty: 0\nUsing simulated 8386560MB RAM\nThe image is /tmp/act4-xs/work/act4-5cea4c08876c1844c827a878987c8d2f8b8cd305/xiangshan-kmhv2/elfs/priv/Smmpm/Smmpm_pmm10_sweep_hightags-00.elf\nELF image detected; loading segments from decoded input\nThe reference model is ~/act4-xs/bin/nemu-ref-940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401-5d4cbbdaf8b9.so\nThe first instruction of core 0 has commited. Difftest enabled. \n\n============== Commit Group Trace (Core 0) ==============\ncommit group [00]: pc 0080001528 cmtcnt 6\ncommit group [01]: pc 0080001540 cmtcnt 2\ncommit group [02]: pc 0080001548 cmtcnt 6\ncommit group [03]: pc 0080001560 cmtcnt 1\ncommit group [04]: pc 0080001564 cmtcnt 1\ncommit group [05]: pc 0080001568 cmtcnt 2\ncommit group [06]: pc 0080001570 cmtcnt 1\ncommit group [07]: pc 0080001588 cmtcnt 2\ncommit group [08]: pc 0080001590 cmtcnt 6\ncommit group [09]: pc 00800015a8 cmtcnt 6\ncommit group [10]: pc 00800015c0 cmtcnt 2\ncommit group [11]: pc 00800015c8 cmtcnt 6\ncommit group [12]: pc 00800015e0 cmtcnt 2\ncommit group [13]: pc 00800015e8 cmtcnt 6\ncommit group [14]: pc 0080001600 cmtcnt 1\ncommit group [15]: pc 0080001604 cmtcnt 1 <--\n\n============== Commit Instr Trace ==============\n[00] commit pc 00000000800014c8 inst 5a548493 wen 1 dst 09 data ffffffffa5a5a5a5 idx 070\n[01] commit pc 00000000800014e0 inst 1a548493 wen 1 dst 09 data a5a5a5a5a5a5a5a5 idx 071\n[02] commit pc 00000000800014e4 inst 00932023 wen 0 dst 00 data a5a5a5a5a5a5a5a5 idx 072 (29)\n[03] commit pc 00000000800014e8 inst 00076483 wen 1 dst 09 data 00000000a5a5a5a5 idx 073 (1c)\n[04] commit pc 00000000800014ec inst 00013203 wen 1 dst 04 data 00000000a5a5a5a5 idx 074 (1d)\n[05] commit pc 00000000800014f0 inst 00920c63 wen 0 dst 24 data 00000000a5a5a5a5 idx 075\n[06] commit pc 0000000080001508 inst 00810113 wen 1 dst 02 data 000000008002f228 idx 076\n[07] commit pc 000000008000150c inst 00014697 wen 1 dst 13 data 000000008001550c idx 077\n[08] commit pc 0000000080001510 inst af468693 wen 1 dst 13 data 0000000080015000 idx 078\n[09] commit pc 0000000080001520 inst abcd1437 wen 1 dst 08 data ffffffffabcd1234 idx 079\n[10] commit pc 0000000080001528 inst 00b41413 wen 1 dst 08 data fffffd5e6891a000 idx 07a\n[11] commit pc 0000000080001540 inst 0086b023 wen 0 dst 00 data fffffd5e6891a000 idx 07b (2a)\n[12] commit pc 0000000080001544 inst a5a5a437 wen 1 dst 08 data ffffffffa5a5a000 idx 07c\n[13] commit pc 0000000080001548 inst 5a540413 wen 1 dst 08 data ffffffffa5a5a5a5 idx 07d\n[14] commit pc 0000000080001560 inst 1a540413 wen 1 dst 08 data a5a5a5a5a5a5a5a5 idx 07e\n[15] commit pc 0000000080001564 inst 0084b023 wen 0 dst 00 data a5a5a5a5a5a5a5a5 idx 07f (2b)\n[16] commit pc 0000000080001568 inst 0006b403 wen 1 dst 08 data a5a5a5a5a5a5a5a5 idx 080 (1e)\n[17] commit pc 000000008000156c inst 00013203 wen 1 dst 04 data a5a5a5a5a5a5a5a5 idx 081 (1f)\n[18] commit pc 0000000080001570 inst 00820c63 wen 0 dst 24 data a5a5a5a5a5a5a5a5 idx 082\n[19] commit pc 0000000080001588 inst 00810113 wen 1 dst 02 data 000000008002f230 idx 083\n[20] commit pc 000000008000158c inst 00014417 wen 1 dst 08 data 000000008001558c idx 084\n[21] commit pc 0000000080001590 inst a7440413 wen 1 dst 08 data 0000000080015000 idx 085\n[22] commit pc 00000000800015a0 inst abcd17b7 wen 1 dst 15 data ffffffffabcd1234 idx 086\n[23] commit pc 00000000800015a8 inst 00b79793 wen 1 dst 15 data fffffd5e6891a000 idx 087\n[24] commit pc 00000000800015c0 inst 00f43023 wen 0 dst 00 data fffffd5e6891a000 idx 088 (2c)\n[25] commit pc 00000000800015c4 inst a5a5a7b7 wen 1 dst 15 data ffffffffa5a5a000 idx 089\n[26] commit pc 00000000800015c8 inst 5a578793 wen 1 dst 15 data ffffffffa5a5a5a5 idx 08a\n[27] commit pc 00000000800015e0 inst 1a578793 wen 1 dst 15 data a5a5a5a5a5a5a5a5 idx 08b\n[28] commit pc 00000000800015e4 inst 1bad16b7 wen 1 dst 13 data 000000001bad1000 idx 08c\n[29] commit pc 00000000800015e8 inst bad68693 wen 1 dst 13 data 000000001bad0bad idx 08d\n[30] commit pc 0000000080001600 inst 3ad68693 wen 1 dst 13 data 1bad0bad1bad0bad idx 08e\n[31] commit pc 0000000080001604 inst 08f326af wen 1 dst 13 data ffffffffabcd1234 idx 08f <--\n\n==============  REF Regs  ==============\n---------------- Intger Registers ----------------\n  $0: 0x0000000000000000   ra: 0xfeedbeadfeedbead   sp: 0x000000008002f230   gp: 0x0000000080014b90 \n  tp: 0xa5a5a5a5a5a5a5a5   t0: 0xeedbeadfeedbeadf   t1: 0x8000000080015000   t2: 0x0000000080001000 \n  s0: 0x0000000080015000   s1: 0x8000000080015000   a0: 0xfddb7d5bfddb7d5b   a1: 0xb7fbb6fab7fbb6fa \n  a2: 0xf56ff76df56ff76d   a3: 0x1bad0bad1bad0bad   a4: 0x0000000080015000   a5: 0xa5a5a5a5a5a5a5a5 \n  a6: 0x7d5bfddb7d5bfddb   a7: 0xb6fab7fbb6fab7fb   s2: 0xf76df56ff76df56f   s3: 0xdfeedbeadfeedbea \n  s4: 0xd5bfddb7d5bfddb7   s5: 0x6fab7fbb6fab7fbb   s6: 0x76df56ff76df56ff   s7: 0xfeedbeadfeedbead \n  s8: 0x5bfddb7d5bfddb7d   s9: 0xfab7fbb6fab7fbb6  s10: 0x6df56ff76df56ff7  s11: 0xeedbeadfeedbeadf \n  t3: 0xbfddb7d5bfddb7d5   t4: 0xab7fbb6fab7fbb6f   t5: 0xdf56ff76df56ff76   t6: 0xedbeadfeedbeadfe \n---------------- Float Registers ----------------\n ft0: 0xfffffffffeedbead  ft1: 0xfffffffffeedbead  ft2: 0xffffffff5bfddb7d  ft3: 0xfffffffffab7fbb6 \n ft4: 0xffffffff6df56ff7  ft5: 0xffffffffeedbeadf  ft6: 0xffffffffbfddb7d5  ft7: 0xffffffffab7fbb6f \n fs0: 0xffffffffdf56ff76  fs1: 0xffffffffedbeadfe  fa0: 0xfffffffffddb7d5b  fa1: 0xffffffffb7fbb6fa \n fa2: 0xfffffffff56ff76d  fa3: 0xffffffffdbeadfee  fa4: 0xffffffffddb7d5bf  fa5: 0xffffffff00000000 \n fa6: 0xffffffff00000000  fa7: 0xfffffffffeedbead  fs2: 0xffffffff5bfddb7d  fs3: 0xfffffffffab7fbb6 \n fs4: 0xffffffff6df56ff7  fs5: 0xffffffffeedbeadf  fs6: 0xffffffffbfddb7d5  fs7: 0xffffffffab7fbb6f \n fs8: 0xffffffffdf56ff76  fs9: 0xffffffffedbeadfe fs10: 0xfffffffffddb7d5b fs11: 0xffffffffb7fbb6fa \n ft8: 0xfffffffff56ff76d  ft9: 0xffffffffdbeadfee ft10: 0xffffffffddb7d5bf ft11: 0xffffffff00000000 \n fcsr: 0x0000000000000000 fflags: 0x0000000000000000 frm: 0x0000000000000000\n---------------- Privileged CSRs ----------------\npc: 0x000000008000d440  privilege mode: M (mode: 3  v: 0  debug: 0)\n   mstatus: 0x8000040a00007e00   sstatus: 0x8000000200006600  vsstatus: 0x8000000200006600\n   hstatus: 0x0000000200000000  mnstatus: 0x0000000000000008\n    mcause: 0x0000000000000007      mepc: 0x0000000080001604     mtval: 0x8000000080015000\n    scause: 0x0000000000000000      sepc: 0x0000000000000000     stval: 0x0000000000000000\n   vscause: 0x0000000000000000     vsepc: 0x0000000000000000    vstval: 0x0000000000000000\n   mncause: 0x0000000000000000     mnepc: 0x0000000000000000 mnscratch: 0x0000000000000000\n    mtval2: 0x0000000000000000     htval: 0x0000000000000000\n    mtinst: 0x0000000000000000    htinst: 0x0000000000000000\n  mscratch: 0x0000000080014140  sscratch: 0x00000000800144b0 vsscratch: 0x0000000080014820\n     mtvec: 0x000000008000d440     stvec: 0x000000008000f500    vstvec: 0x00000000800104c0\n       mip: 0x0000000000000000       mie: 0x0000000000000000\n   mideleg: 0x0000000000001444   medeleg: 0x0000000000000000\n   hideleg: 0x0000000000000000   hedeleg: 0x0000000000000000\n      satp: 0x0000000000000000     hgatp: 0x0000000000000000     vsatp: 0x0000000000000000\n mcounteren: 0x00000000ffffffff scounteren: 0x0000000000000000 hcounteren: 0x00000000ffffffff\n  miselect: 0x0000000000000000  siselect: 0x0000000000000000 vsiselect: 0x0000000000000000\n     mireg: 0x0000000000000000     sireg: 0x0000000000000000    vsireg: 0x0000000000000000\n     mtopi: 0x0000000000000000     stopi: 0x0000000000000000    vstopi: 0x0000000000000000\n     mvien: 0x0000000000000000     hvien: 0x0000000000000000      mvip: 0x0000000000000000\n    mtopei: 0x0000000000000000    stopei: 0x0000000000000000   vstopei: 0x0000000000000000\n    hvictl: 0x0000000000000000  hviprio1: 0x0000000000000000  hviprio2: 0x0000000000000000\n---------------- PMP CSRs ----------------\npmp: 32 entries active, details:\n 0: cfg:0x0f addr:0x00003fffffffffff| 1: cfg:0x00 addr:0x0000000000000000\n 2: cfg:0x00 addr:0x0000000000000000| 3: cfg:0x00 addr:0x0000000000000000\n 4: cfg:0x00 addr:0x0000000000000000| 5: cfg:0x00 addr:0x0000000000000000\n 6: cfg:0x00 addr:0x0000000000000000| 7: cfg:0x00 addr:0x0000000000000000\n 8: cfg:0x00 addr:0x0000000000000000| 9: cfg:0x00 addr:0x0000000000000000\n10: cfg:0x00 addr:0x0000000000000000|11: cfg:0x00 addr:0x0000000000000000\n12: cfg:0x00 addr:0x0000000000000000|13: cfg:0x00 addr:0x0000000000000000\n14: cfg:0x00 addr:0x0000000000000000|15: cfg:0x00 addr:0x0000000000000000\n16: cfg:0x00 addr:0x0000000000000000|17: cfg:0x00 addr:0x0000000000000000\n18: cfg:0x00 addr:0x0000000000000000|19: cfg:0x00 addr:0x0000000000000000\n20: cfg:0x00 addr:0x0000000000000000|21: cfg:0x00 addr:0x0000000000000000\n22: cfg:0x00 addr:0x0000000000000000|23: cfg:0x00 addr:0x0000000000000000\n24: cfg:0x00 addr:0x0000000000000000|25: cfg:0x00 addr:0x0000000000000000\n26: cfg:0x00 addr:0x0000000000000000|27: cfg:0x00 addr:0x0000000000000000\n28: cfg:0x00 addr:0x0000000000000000|29: cfg:0x00 addr:0x0000000000000000\n30: cfg:0x00 addr:0x0000000000000000|31: cfg:0x00 addr:0x0000000000000000\n32: cfg:0x00 addr:0x0000000000000000|33: cfg:0x00 addr:0x0000000000000000\n34: cfg:0x00 addr:0x0000000000000000|35: cfg:0x00 addr:0x0000000000000000\n36: cfg:0x00 addr:0x0000000000000000|37: cfg:0x00 addr:0x0000000000000000\n38: cfg:0x00 addr:0x0000000000000000|39: cfg:0x00 addr:0x0000000000000000\n40: cfg:0x00 addr:0x0000000000000000|41: cfg:0x00 addr:0x0000000000000000\n42: cfg:0x00 addr:0x0000000000000000|43: cfg:0x00 addr:0x0000000000000000\n44: cfg:0x00 addr:0x0000000000000000|45: cfg:0x00 addr:0x0000000000000000\n46: cfg:0x00 addr:0x0000000000000000|47: cfg:0x00 addr:0x0000000000000000\n48: cfg:0x00 addr:0x0000000000000000|49: cfg:0x00 addr:0x0000000000000000\n50: cfg:0x00 addr:0x0000000000000000|51: cfg:0x00 addr:0x0000000000000000\n52: cfg:0x00 addr:0x0000000000000000|53: cfg:0x00 addr:0x0000000000000000\n54: cfg:0x00 addr:0x0000000000000000|55: cfg:0x00 addr:0x0000000000000000\n56: cfg:0x00 addr:0x0000000000000000|57: cfg:0x00 addr:0x0000000000000000\n58: cfg:0x00 addr:0x0000000000000000|59: cfg:0x00 addr:0x0000000000000000\n60: cfg:0x00 addr:0x0000000000000000|61: cfg:0x00 addr:0x0000000000000000\n62: cfg:0x00 addr:0x0000000000000000|63: cfg:0x00 addr:0x0000000000000000\n---------------- PMA CSRs ----------------\npma: 32 entries active, details:\n 0: cfg:0x00 addr:0x0000000000000000| 1: cfg:0x00 addr:0x0000000000000000\n 2: cfg:0x00 addr:0x0000000000000000| 3: cfg:0x00 addr:0x0000000000000000\n 4: cfg:0x00 addr:0x0000000000000000| 5: cfg:0x00 addr:0x0000000000000000\n 6: cfg:0x00 addr:0x0000000000000000| 7: cfg:0x00 addr:0x0000000000000000\n 8: cfg:0x00 addr:0x0000000000000000| 9: cfg:0x00 addr:0x0000000000000000\n10: cfg:0x00 addr:0x0000000000000000|11: cfg:0x00 addr:0x0000000000000000\n12: cfg:0x00 addr:0x0000000000000000|13: cfg:0x00 addr:0x0000000000000000\n14: cfg:0x00 addr:0x0000000000000000|15: cfg:0x00 addr:0x0000000000000000\n16: cfg:0x00 addr:0x0000000000000000|17: cfg:0x00 addr:0x0000000000000000\n18: cfg:0x00 addr:0x0000000000000000|19: cfg:0x0b addr:0x0000000004000000\n20: cfg:0x0f addr:0x0000000008000000|21: cfg:0x0b addr:0x000000000c004000\n22: cfg:0x0b addr:0x000000000c014000|23: cfg:0x0b addr:0x000000000e008000\n24: cfg:0x0f addr:0x000000000e008400|25: cfg:0x0b addr:0x000000000e008800\n26: cfg:0x0b addr:0x000000000e400000|27: cfg:0x0b addr:0x000000000e400800\n28: cfg:0x08 addr:0x000000000e800000|29: cfg:0x0b addr:0x0000000020000000\n30: cfg:0x6f addr:0x0000020000000000|31: cfg:0x18 addr:0x00001fffffffffff\n---------------- Vector Registers ----------------\nv0 : 0xfeedbeadfeedbead_feedbeadfeedbead  v1 : 0xfeedbeadfeedbead_feedbeadfeedbead  \nv2 : 0x5bfddb7d5bfddb7d_5bfddb7d5bfddb7d  v3 : 0xfab7fbb6fab7fbb6_fab7fbb6fab7fbb6  \nv4 : 0x6df56ff76df56ff7_6df56ff76df56ff7  v5 : 0xeedbeadfeedbeadf_eedbeadfeedbeadf  \nv6 : 0xbfddb7d5bfddb7d5_bfddb7d5bfddb7d5  v7 : 0xab7fbb6fab7fbb6f_ab7fbb6fab7fbb6f  \nv8 : 0xdf56ff76df56ff76_df56ff76df56ff76  v9 : 0xedbeadfeedbeadfe_edbeadfeedbeadfe  \nv10: 0xfddb7d5bfddb7d5b_fddb7d5bfddb7d5b  v11: 0xb7fbb6fab7fbb6fa_b7fbb6fab7fbb6fa  \nv12: 0xf56ff76df56ff76d_f56ff76df56ff76d  v13: 0xdbeadfeedbeadfee_dbeadfeedbeadfee  \nv14: 0xddb7d5bfddb7d5bf_ddb7d5bfddb7d5bf  v15: 0x0000000000000000_0000000000000000  \nv16: 0x0000000000000000_0000000000000000  v17: 0xfeedbeadfeedbead_feedbeadfeedbead  \nv18: 0x5bfddb7d5bfddb7d_5bfddb7d5bfddb7d  v19: 0xfab7fbb6fab7fbb6_fab7fbb6fab7fbb6  \nv20: 0x6df56ff76df56ff7_6df56ff76df56ff7  v21: 0xeedbeadfeedbeadf_eedbeadfeedbeadf  \nv22: 0xbfddb7d5bfddb7d5_bfddb7d5bfddb7d5  v23: 0xab7fbb6fab7fbb6f_ab7fbb6fab7fbb6f  \nv24: 0xdf56ff76df56ff76_df56ff76df56ff76  v25: 0xedbeadfeedbeadfe_edbeadfeedbeadfe  \nv26: 0xfddb7d5bfddb7d5b_fddb7d5bfddb7d5b  v27: 0xb7fbb6fab7fbb6fa_b7fbb6fab7fbb6fa  \nv28: 0xf56ff76df56ff76d_f56ff76df56ff76d  v29: 0xdbeadfeedbeadfee_dbeadfeedbeadfee  \nv30: 0xddb7d5bfddb7d5bf_ddb7d5bfddb7d5bf  v31: 0x0000000000000000_0000000000000000  \n  vtype: 0x00000000000000d0 vstart: 0x0000000000000000  vxsat: 0x0000000000000000\n   vxrm: 0x0000000000000000     vl: 0x0000000000000004   vcsr: 0x0000000000000000\n---------------- Triggers ----------------\n tselect: 0x0000000000000000\n 0: tdata1: 0xf000000000000000 tdata2: 0x0000000000000000 tdata3: 0x0000000000000000\n 1: tdata1: 0xf000000000000000 tdata2: 0x0000000000000000 tdata3: 0x0000000000000000\n 2: tdata1: 0xf000000000000000 tdata2: 0x0000000000000000 tdata3: 0x0000000000000000\n 3: tdata1: 0xf000000000000000 tdata2: 0x0000000000000000 tdata3: 0x0000000000000000\n 4: tdata1: 0x0000000000000000 tdata2: 0x0000000000000000 tdata3: 0x0000000000000000\nprivilegeMode: 3\n     a3 different at pc = 0x008000101c, right = 0x1bad0bad1bad0bad, wrong = 0xffffffffabcd1234\nmstatus different at pc = 0x008000101c, right = 0x8000040a00007e00, wrong = 0x8000000a00007e00\n   mepc different at pc = 0x008000101c, right = 0x0000000080001604, wrong = 0x0000000000000000\n  mtval different at pc = 0x008000101c, right = 0x8000000080015000, wrong = 0x0000000000000000\n mcause different at pc = 0x008000101c, right = 0x0000000000000007, wrong = 0x0000000000000000\nCore 0: ABORT at pc = 0x8000101c\nCore-0 instrCnt = 958, cycleCnt = 8,170, IPC = 0.117258\nSeed=0 Guest cycle spent: 8,175 (this will be different from cycleCnt if emu loads a snapshot)\nHost time spent: 160,321ms"
+}

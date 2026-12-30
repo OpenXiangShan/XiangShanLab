@@ -1,0 +1,104 @@
+{
+  "id": "priv/Sdtrig/Sdtrig_S_vector_accesses-00",
+  "suite": "Sdtrig",
+  "path": "priv/Sdtrig/Sdtrig_S_vector_accesses-00.elf",
+  "categoryId": "vec-store-trigger",
+  "categoryName": "Sdtrig 向量 store trigger",
+  "status": "error",
+  "statusTag": "error（difftest）",
+  "failureType": "difftest",
+  "responsibility": "确认 DUT",
+  "responsibilityKind": "dut",
+  "results": {
+    "xs": {
+      "status": "error",
+      "failureType": "difftest",
+      "message": "exit code 1 without clean ACT result",
+      "durationSec": 395.82,
+      "cycles": 19346,
+      "instructions": 6438,
+      "returncode": 1,
+      "attempts": 1,
+      "tool": "自建 XiangShan KMHv2 emu（--diff NEMU ref）"
+    },
+    "spike": {
+      "status": "passed",
+      "rawStatus": "passed",
+      "message": "RVCP-SUMMARY: TEST PASSED - Test File \"Sdtrig_S_vector_accesses-00.S\"",
+      "durationSec": 0.1351,
+      "returncode": 0,
+      "note": "",
+      "commit": "7d673bdd2582a39e39d128167c80d0e068124f5d",
+      "isa": "rv64imafdcbvh_zicbom_zicboz_zicbop_zicfilp_zicfiss_zicond_zicsr_zicntr_zicclsm_ziccif_zifencei_zihintntl_zihintpause_zihpm_zimop_zabha_zacas_zawrs_zfa_zfbfmin_zfh_zcb_zcmop_zbc_zkn_zks_zkr_zkt_zvfbfmin_zvfbfwma_zvfh_zvbb_zvbc_zvkg_zvkned_zvknha_zvknhb_zvksed_zvksh_zvkt_sscofpmf_smcntrpmf_sstc_svinval_svade_svadu_svnapot_svpbmt_smstateen_smaia_ssaia_smcsrind_sscsrind_smcdeleg_ssccfg_ssqosid_ssnpm_smmpm_smnpm_smdbltrp_ssdbltrp_zama16b",
+      "mode": "官方 Spike（按官方 Spike ACT4 配置重编的同一批测试 ID ELF）"
+    },
+    "nemu": {
+      "mode": "NEMU ref（difftest 锁步参考；CONFIG_SHARE + platform 同步输入）",
+      "status": "mismatch",
+      "summary": "difftest ABORT：NEMU REF 与 DUT 状态不一致",
+      "abortedAtPc": "0x800014e8",
+      "instructions": null,
+      "cycles": null,
+      "diffs": [],
+      "storeMismatch": [
+        "REF commits addr 0x000000008000c000, data 0x00000000000000ef, mask 0x01, pc 0x00000000800014b8",
+        "DUT commits addr 0x000000008000c7b0, data 0xec00000000000000, mask 0xff, pc 0x0000000080005644, robidx 0x55",
+        "DUT origin: addr 0x000000008000c7b0, high:0xec00000000000000, low 0xec00000000000000, mask:0x00ff"
+      ],
+      "categoryNote": "NEMU ref 逐元素执行并提交了 vstart 前的元素 store；difftest 报告 REF 前缀 store 与 DUT 缺失前缀 store 的差异。"
+    }
+  },
+  "artifacts": {
+    "source": {
+      "path": "tests/priv__Sdtrig__Sdtrig_S_vector_accesses-00/source.S.gz",
+      "bytes": 534672,
+      "gzipBytes": 14800,
+      "sha256": "f24919534393a6b02148f0e94861ef7dea93af79196e0932bb59773ec3e37a42",
+      "label": "源代码 (.S)"
+    },
+    "disasm": {
+      "path": "tests/priv__Sdtrig__Sdtrig_S_vector_accesses-00/disasm.txt.gz",
+      "bytes": 503538,
+      "gzipBytes": 69750,
+      "sha256": "b8b6f5b4ffa2a976b7671a33d08079d428558574f05065a48a8e72b96bc84b3c",
+      "label": "反汇编 (objdump -d)"
+    },
+    "elf": {
+      "path": "tests/priv__Sdtrig__Sdtrig_S_vector_accesses-00/program.elf.gz",
+      "bytes": 610528,
+      "gzipBytes": 42269,
+      "sha256": "376dbdffa1b74b998bed369b948fbf1553fb85266ee29274c958374f83819aec",
+      "label": "ELF (.elf)"
+    },
+    "bin": {
+      "path": "tests/priv__Sdtrig__Sdtrig_S_vector_accesses-00/program.bin.gz",
+      "bytes": 428688,
+      "gzipBytes": 20520,
+      "sha256": "3b69ff3449300a5860549149e02677084e48a147490aee161385138123d62086",
+      "label": "原始二进制 (.bin)"
+    },
+    "repro": {
+      "path": "tests/priv__Sdtrig__Sdtrig_S_vector_accesses-00/repro.sh",
+      "bytes": 1536,
+      "sha256": "c5db577f7e1cfcb700899b2d879769c360fd9a5e6fb6c89e8cb924975cd7268f",
+      "label": "复现脚本 (repro.sh)"
+    }
+  },
+  "wave": {
+    "tag": "Sdtrig_S_vector_accesses-00",
+    "host": "open10",
+    "size_bytes": 19297486,
+    "wave_begin": 18004,
+    "wave_end": 21004,
+    "max_cycles": 21014,
+    "mode": "diff",
+    "elapsed_sec": 208,
+    "fst_path": "/tmp/act4-wave-Sdtrig_S_vector_accesses-00.fst (original capture host path sanitized)",
+    "wave_cmd": "$HOME/act4-xs/bin/emu-b9764a813920b83b3e93794ea1b592835b3adad9-85216a7841cf -i $HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Sdtrig/Sdtrig_S_vector_accesses-00.elf --diff $HOME/act4-xs/bin/nemu-ref-940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401-5d4cbbdaf8b9.so -C 21014 -b 18004 -e 21004 --dump-wave-full --wave-path=/tmp/act4-xs/wave-evidence/Sdtrig_S_vector_accesses-00/Sdtrig_S_vector_accesses-00.fst",
+    "reports": [
+      "wave/reports/Sdtrig_S_vector_accesses-00.txt",
+      "wave/reports/Sdtrig_S_vector_accesses-00_detail.txt"
+    ]
+  },
+  "log": "emu-b9764a813920b83b3e93794ea1b592835b3adad9-85216a7841cf compiled at Dec 29 2026, 10:23:32\n[INFO] init for constantin: loaded from init.\nUsing simulated 1048576B flash\nCore  0's Commit SHA is: b9764a8139, dirty: 0\nUsing simulated 8386560MB RAM\nThe image is /tmp/act4-xs/work/act4-5cea4c08876c1844c827a878987c8d2f8b8cd305/xiangshan-kmhv2/elfs/priv/Sdtrig/Sdtrig_S_vector_accesses-00.elf\nELF image detected; loading segments from decoded input\nThe reference model is ~/act4-xs/bin/nemu-ref-940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401-5d4cbbdaf8b9.so\nThe first instruction of core 0 has commited. Difftest enabled. \n\n==============  Store Commit Event (Core 0)  ==============\nMismatch for store commits \n  REF commits addr 0x000000008000c000, data 0x00000000000000ef, mask 0x01, pc 0x00000000800014b8\n  DUT commits addr 0x000000008000c7b0, data 0xec00000000000000, mask 0xff, pc 0x0000000080005644, robidx 0x55\n  DUT origin: addr 0x000000008000c7b0, high:0xec00000000000000, low 0xec00000000000000, mask:0x00ff\nCore 0: ABORT at pc = 0x800014e8\nCore-0 instrCnt = 6,438, cycleCnt = 19,346, IPC = 0.332782\nSeed=0 Guest cycle spent: 19,351 (this will be different from cycleCnt if emu loads a snapshot)\nHost time spent: 395,670ms"
+}

@@ -10,4 +10,4 @@
 
 修改既有拆分内容时应更新 Markdown；决定发布方式时应提交对应 JSON 文件。已发布子任务的编号不可删除、改变或复用；上游 PR 更新后，应重新核对内容并更新版本。XiangShanLab Issue 状态和上游 PR 状态来自 GitHub，不在这里手工修改。
 
-`public/state.json` 和 `dist/` 是 Actions 生成的部署产物，不是数据源。
+`public/act4-artifacts/` 保存由 `~/act4-xs/build_site_evidence.py` 生成的 ACT4 分析结果、证据报告与压缩产物，由发布脚本与 `data/act4-xs.json` 同步提交。`public/state.json` 和 `dist/` 是 Actions 生成的部署产物，不是数据源。

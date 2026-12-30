@@ -1,0 +1,2189 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-30T02:05:54.142946Z",
+  "act4Revision": "5cea4c08876c1844c827a878987c8d2f8b8cd305",
+  "elfManifestSha256": "83e89d435f1062aa273af9ff1d79162f0dbc50b66fab5512990558c93c0f3965",
+  "testCount": 4647,
+  "failOrErrorCount": 88,
+  "report": {
+    "title": "XiangShan KMHv2 ACT4 failed + error 详细根因与证据",
+    "overviewMarkdown": "## 总览\n\n- 官方 ACT4 提交：`5cea4c08876c1844c827a878987c8d2f8b8cd305`\n- 测试集：4647 个官方 ELF / 89 个套件\n- emu：`b9764a813920b83b3e93794ea1b592835b3adad9`，SHA256 `85216a7841cf338dae924cb8b4ae29ba16c1e5b66648da64c9757cd86635c77a`（配置 `KunminghuV2Config`，`EMU_TRACE=fst`）\n- NEMU ref：`940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401`，SHA256 `5d4cbbdaf8b923988b1481084e522b5f540bbfddd12f120eeb47a11e1faebd04`（`riscv64-xs-kmhv2-ref_defconfig`）\n- 结果：passed 4559 / failed（自检） 46 / error（difftest） 42 / timeout 0\n- 归类统计（工程口径）：确认 DUT 51（failed 45 + error 6）、确认 NEMU ref 35（error）、Difftest 同步缺陷 1、ACT4 配置错误 1，共 88 例。\n\n> 严格 ISA 口径备注：若要求 Sscofpmf 2 例的“退休类 HPM 事件架构可见性定义”进一步确认，则为 DUT 49 + NEMU 35 + Difftest 1 + ACT4 配置 1 + 待确认 2 = 88。工程报告推荐采用 51 + 35 + 1 + 1 = 88。\n",
+    "strictNote": "严格 ISA 口径：Vstimecmp 5 例按后续修订规范计入 DUT；若仅按 20260120 PDF 原文保留 STCE 文字缺口说明。Sscofpmf 2 例工程口径归 DUT，严格 ISA 保留退休类 HPM 事件架构可见性定义待确认，则 DUT 49 + NEMU 35 + Difftest 1 + ACT4 配置 1 + 待确认 2 = 88。",
+    "methodologyMarkdown": "## 分析方法与证据约定\n\n1. **结果与分类**：以官方 ACT4 自检输出（failed=自检失败）和 difftest（error=difftest abort）为原始结果；对每个失败/异常用例结合 ACT4 测试源码、XiangShan/NEMU/Difftest RTL 与源码、官方手册、ACT4 上游配置/CTP 注释及波形交叉核对。\n2. **波形证据**：使用自建 `EMU_TRACE=fst` 波形版 emu，以 `--diff NEMU_REF --dump-wave-full` 抓取 22 个目标用例的 FST（约 16–34MB/例）。原始 FST 保留在各抓波主机本地，站点同步波形分析报告、关键 cycle 时间线与复现命令；可在具备该 emu 的环境按 reCAP 命令重新生成 FST。\n3. **执行结果**：XS 结果来自全量 campaign `live.json`；Spike 结果来自官方 Spike commit `7d673bdd2582a39e39d128167c80d0e068124f5d` 按官方 Spike ACT4 配置重编的同一批测试 ID ELF 运行；NEMU 结果为 difftest 锁步参考执行结果（error 用例解析 ABORT/REF-DUT 差异，failed 用例说明 REF 与 DUT 保持一致或同源原因）。\n4. **产物**：每个失败/异常用例同步源代码、完整反汇编、ELF、objcopy 原始 BIN、复现脚本与完整运行日志（压缩存放并在浏览器按需解压查看/下载）。\n5. **初步分析与最终结论**：每个类别同时保留首轮/波形报告初步判断与后续深挖最终结论；存在修正的类别（Sscofpmf、Zawrs、向量 store trigger、vsatp）在分析中明确标注。\n",
+    "sourceNote": "站内分析由 ~/1.md（详细根因与证据）及 ~/act4-xs/wave-evidence/ 波形报告同步生成。"
+  },
+  "responsibilitySummary": {
+    "engineering": [
+      {
+        "responsibility": "确认 DUT",
+        "count": 49
+      },
+      {
+        "responsibility": "确认 DUT（CSR 顺序 / HPM 可见性）",
+        "count": 2
+      },
+      {
+        "responsibility": "确认 NEMU ref",
+        "count": 35
+      },
+      {
+        "responsibility": "Difftest 同步缺陷",
+        "count": 1
+      },
+      {
+        "responsibility": "ACT4 配置错误",
+        "count": 1
+      }
+    ],
+    "byKind": [
+      {
+        "kind": "dut",
+        "label": "确认 DUT",
+        "count": 51,
+        "failed": 45,
+        "error": 6
+      },
+      {
+        "kind": "nemu",
+        "label": "确认 NEMU ref",
+        "count": 35,
+        "failed": 0,
+        "error": 35
+      },
+      {
+        "kind": "difftest",
+        "label": "Difftest 同步缺陷",
+        "count": 1,
+        "failed": 0,
+        "error": 1
+      },
+      {
+        "kind": "act4-config",
+        "label": "ACT4 配置错误",
+        "count": 1,
+        "failed": 1,
+        "error": 0
+      }
+    ],
+    "byStatus": {
+      "failed（自检）": {
+        "确认 DUT": 43,
+        "确认 DUT（CSR 顺序 / HPM 可见性）": 2,
+        "ACT4 配置错误": 1
+      },
+      "error（difftest）": {
+        "确认 NEMU ref": 35,
+        "确认 DUT": 6,
+        "Difftest 同步缺陷": 1
+      }
+    },
+    "engineeringTotal": 88,
+    "strictNote": "严格 ISA 口径：Vstimecmp 5 例按后续修订规范计入 DUT；若仅按 20260120 PDF 原文保留 STCE 文字缺口说明。Sscofpmf 2 例工程口径归 DUT，严格 ISA 保留退休类 HPM 事件架构可见性定义待确认，则 DUT 49 + NEMU 35 + Difftest 1 + ACT4 配置 1 + 待确认 2 = 88。"
+  },
+  "categories": [
+    {
+      "id": "fiom",
+      "name": "envcfg.FIOM",
+      "status": "failed",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "confidence": "确认",
+      "summary": "FIOM 固定只读 0，写 bit0=1 后仍读 0；KMHv2 支持 S-mode 和 Sv39/Sv48，不满足只读 0 豁免条件。",
+      "phenomenon": "测试写 `henvcfg`（0x60a）、`senvcfg`（0x10a）或 `menvcfg`（0x30a）的 bit0（FIOM）=1，随后读回期望 bit0=1；DUT 返回 bit0 恒为 0（如 `0x00000003000000f0` vs 期望 `0x00000003000000f1`）。",
+      "preliminary": "首轮分析确认 DUT：写使能有效且 `wdata[0]=1`，但 `EnvCfg.FIOM` 被定义为 `RO(0)`，所有 envcfg 视图共用该字段。波形在 `H_hcsr_access-00`、`S_scsr-00`、`Sm_mcsr_walk-10` 代表用例上确认写 bit0 后 rdata bit0 保持 0。",
+      "finalAnalysis": "确认 DUT 实现违规。`XiangShan/src/main/scala/xiangshan/backend/fu/NewCSR/CSRBundles.scala:79` 将 M/S/H 共用的 `EnvCfg.FIOM` 定义为 `RO(0).withReset(0.U)`；CSR 写路径不会更新 RO 字段。Vol II §3.1.18 与 §12.1.10 只在“不支持 S-mode”或“`satp.MODE` 恒为只读零（always Bare）”时允许 FIOM 只读零；KMHv2 支持 S-mode 与 Sv39/Sv48，不满足豁免条件。§15.2.5 对 `henvcfg.FIOM` 也没有相同的只读零例外。",
+      "rootCauseKind": "rtl-bug",
+      "rtlEvidence": [
+        {
+          "file": "XiangShan/src/main/scala/xiangshan/backend/fu/NewCSR/CSRBundles.scala",
+          "lines": "79",
+          "snippet": "val FIOM = RO(0).withReset(0.U)",
+          "note": "M/S/H 三种 envcfg 共用 EnvCfg，FIOM 被固定为只读 0。"
+        }
+      ],
+      "manualCitations": [
+        {
+          "manual": "RISC-V Privileged Architecture 20260120（Vol II）",
+          "section": "§3.1.18",
+          "quote": "If S-mode is not supported, or if satp.MODE is read-only zero (always Bare), the implementation may make FIOM read-only zero.",
+          "note": "KMHv2 支持 S-mode 和 Sv39/Sv48，不满足豁免条件。"
+        },
+        {
+          "manual": "RISC-V Privileged Architecture 20260120（Vol II）",
+          "section": "§12.1.10",
+          "quote": "If satp.MODE is read-only zero (always Bare), the implementation may make FIOM read-only zero.",
+          "note": "`menvcfg.FIOM` 同样不满足豁免条件。"
+        },
+        {
+          "manual": "RISC-V Privileged Architecture 20260120（Vol II）",
+          "section": "§15.2.5",
+          "note": "定义 `henvcfg.FIOM` 行为，没有同样的只读零例外。"
+        }
+      ],
+      "waveform": {
+        "summary": "代表用例 `H_hcsr_access-00`（open13）、`S_scsr-00`（open04）、`Sm_mcsr_walk-10`（open05）均抓到 FST：`henvcfg.w_wen=1` 且 `w_wdata[0]=1` 后 `henvcfg.rdata` 保持 bit0=0；`senvcfg` 写 `0xffffffffffffffff` 后读 `0x3000000f0`；`menvcfg` 写 1 后读 0。",
+        "keyCycles": [
+          "H_hcsr_access-00: 0x800014c4 (csrrw henvcfg) commit@9553；henvcfg.w_wen=1 @9551，w_wdata=0xe0000003000000fd；henvcfg.rdata 0xf0→0x3000000f0 @9552（bit0=0）",
+          "S_scsr-00: 0x800015dc (csrrw senvcfg, x9=-1) commit@10050；senvcfg.rdata 0xf0→0x3000000f0 @10049（bit0=0）",
+          "Sm_mcsr_walk-10: 0x80002a4c (csrs menvcfg, s0=1) @14986；menvcfg.w_wen=1 @14984，w_wdata=0x1；写后 rdata 仍为 0x0"
+        ],
+        "reports": [
+          "wave/reports/H_hcsr_access-00.txt",
+          "wave/reports/H_hcsr_access-00_exact.txt",
+          "wave/reports/S_scsr-00.txt",
+          "wave/reports/S_scsr-00_exact.txt",
+          "wave/reports/Sm_mcsr_walk-10.txt",
+          "wave/reports/Sm_mcsr_walk-10_exact.txt"
+        ]
+      },
+      "act4Evidence": "ACT4 `config/cores/xiangshan/ci.yaml` 已知失败列表列有 FIOM：`menvcfg/senvcfg.FIOM read-only zero although satp.MODE not always Bare`（issue #6794）。",
+      "notes": "涉及 12 例；全部为 failed（自检）。",
+      "tests": [
+        "priv/H/H_hcsr_access-00",
+        "priv/H/H_hcsr_imm-00",
+        "priv/H/H_hcsr_oldvalue-00",
+        "priv/H/H_hcsr_walk-01",
+        "priv/H/H_vscsr_ro-02",
+        "priv/S/S_scsr-00",
+        "priv/S/S_scsr-01",
+        "priv/Sm/Sm_H_hcsr_access-00",
+        "priv/Sm/Sm_H_hcsr_oldvalue-00",
+        "priv/Sm/Sm_H_hcsr_walk-01",
+        "priv/Sm/Sm_mcsr_walk-10",
+        "priv/Sm/Sm_scsr_from_m-00"
+      ],
+      "count": 12
+    },
+    {
+      "id": "sdt",
+      "name": "mstatus.SDT",
+      "status": "failed",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "confidence": "确认",
+      "summary": "DTE=0 时 mstatus.SDT 仍可写 1 并清 SIE，违反 Ssdbltrp 未实现时 SDT 只读零的要求。",
+      "phenomenon": "`Sm_mcsr_access-00`：写 `mstatus` 后 DUT 返回 `0x800004c0017e7fa0`，期望 `0x800004c0007e7fa2`，差异为 bit24 SDT=1（期望 0）且 bit1 SIE=0（期望 1）。`Sm_mcsr_walk-00`：写 bit24 后读出 `0x01000000`，期望 0。",
+      "preliminary": "首轮分析确认 DUT：`menvcfg.DTE=0` 时 `mstatus` 直写 SDT 未被门控，且 `writeSDT` 触发 `reg.SIE := false.B`；波形确认 `regOut_SDT` 0→1 而 `sstatus_SDT` 因 DTE=0 仍为 0。",
+      "finalAnalysis": "确认 DUT 实现违规。`XiangShan/src/main/scala/xiangshan/backend/fu/NewCSR/MachineLevel.scala:589-611` 中 `writeMstatusSDT := w.wdataFields.SDT.asBool` 未受 `menvcfg.DTE` 门控，写 `reg.SDT` 并清 SIE；只有 `sstatus.SDT` 视图用 `&& menvcfg.DTE` 屏蔽。DTE=0 时 Ssdbltrp 应视为未实现，`sstatus.SDT`/`vsstatus.SDT` 只读零，且写 SDT=1 不应产生清 SIE 的副作用。",
+      "rootCauseKind": "rtl-bug",
+      "rtlEvidence": [
+        {
+          "file": "XiangShan/src/main/scala/xiangshan/backend/fu/NewCSR/MachineLevel.scala",
+          "lines": "589-611",
+          "snippet": "writeMstatusSDT := w.wdataFields.SDT.asBool\n...\nwhen (writeSDT) {\n  reg.SIE := false.B\n}\nsstatus.SDT := regOut.SDT && menvcfg.DTE",
+          "note": "直接写 mstatus.SDT 未用 DTE 门控，且触发清 SIE；仅 sstatus 视图被 DTE 屏蔽。"
+        }
+      ],
+      "manualCitations": [
+        {
+          "manual": "RISC-V Privileged Architecture 20260120（Vol II）",
+          "section": "§3.1.18",
+          "quote": "When menvcfg.DTE is zero, the implementation behaves as though Ssdbltrp is not implemented. When Ssdbltrp is not implemented sstatus.SDT, vsstatus.SDT, and henvcfg.DTE bits are read-only zero.",
+          "note": "DTE=0 时 SDT 只读零。"
+        },
+        {
+          "manual": "RISC-V Privileged Architecture 20260120（Vol II）",
+          "section": "§12.1.1.5",
+          "note": "写 SDT=1 时清 SIE；SDT 只读 0 时不应产生该副作用。"
+        }
+      ],
+      "waveform": {
+        "summary": "`Sm_mcsr_access-00`（open10）与 `Sm_mcsr_walk-00`（open12）均确认 `menvcfg.regOut_DTE=0`，写 mstatus bit24 后 `regOut_SDT` 0→1，同时 `regOut_SIE` 被清 0；`sstatus_SDT` 仍为 0。",
+        "keyCycles": [
+          "Sm_mcsr_access-00: 0x80001028 (csrw mstatus,x13) @7459；w_wdata=0x800006c081ffffaa（SDT bit24=1, SIE bit1=1）；写后 regOut_SDT=1，regOut_SIE=0",
+          "Sm_mcsr_walk-00: 0x800015c8 (csrs mstatus, bit24) @9257；mstatus.rdata 0xa00000000→0xa01000000 @9256（bit24=1）；0x800015cc (csrr mstatus) @9266 读到 bit24=1"
+        ],
+        "reports": [
+          "wave/reports/Sm_mcsr_access-00.txt",
+          "wave/reports/Sm_mcsr_access-00_exact.txt",
+          "wave/reports/Sm_mcsr_walk-00.txt",
+          "wave/reports/Sm_mcsr_walk-00_exact.txt"
+        ]
+      },
+      "act4Evidence": "ACT4 `config/cores/xiangshan/ci.yaml` 列有：`mstatus.SDT stays writable, writing 1 clears SIE, while menvcfg.DTE=0`（issue #6381）。",
+      "notes": "涉及 2 例。",
+      "tests": [
+        "priv/Sm/Sm_mcsr_access-00",
+        "priv/Sm/Sm_mcsr_walk-00"
+      ],
+      "count": 2
+    },
+    {
+      "id": "ssstrict-vectorinstr",
+      "name": "Ssstrict VectorInstr",
+      "status": "failed",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "confidence": "确认",
+      "summary": "widening MAC/FMA 中 vd 与窄源 vs2 多 EEW 重叠的保留编码未 trap，导致 sepc 后移。",
+      "phenomenon": "24 个 `Ssstrict_{H_vs,H_vu,S,U}_VectorInstr-{01,02,04,05,07,08}-00` 用例期望在较早的保留向量编码处 trap；DUT 未在该指令 trap，继续执行到后续编码才 trap，sepc 后移 4 或 16 字节。典型编码包括 `0xf0f4a757` (`vwmaccu.vv v14,v9,v15,v0.t`)、`0xf4f46757` (`vwmacc.vx v14,s0,v15,v0.t`)、`0xf2f31757` (`vfwmacc.vv v14,v6,v15`)。",
+      "preliminary": "首轮波形（S-01/02/04、H_vs-01）确认 `illegalInst=0`、`regOverlapIllegal=0`、`regNumIllegal=0`，而 `vdWideningInst=1`、`vdEew` 比 `vs2Eew` 大 1、`vdEmul=5` vs `vs2Emul=4`；目标指令被当合法指令 commit，下一条非法编码才 trap。S/U 与 VS/VU 均确认 DUT 问题。",
+      "finalAnalysis": "确认 DUT 向量解码/非法编码检测缺陷。`VecExceptionGen.scala:263-294`：widening 重叠合法性检查只覆盖普通目的/源高端重叠，未识别 `vd` 同时作为 2*SEW 源与窄源形成的多 EEW 重叠，导致 `illegalInst=0`。Vol I §31.5.2 明确同一向量寄存器不能以两个或更多不同 EEW 作为源操作数，否则为 reserved encoding；RVA23 Ssstrict 要求 reserved encoding 触发非法指令异常；ACT4 CTP `docs/ctp/src/ss.adoc:70-73` 说明即使 guest VM 不承诺 Ssstrict，hart 从 VS/VU 执行这些编码仍应 trap。",
+      "rootCauseKind": "rtl-bug",
+      "rtlEvidence": [
+        {
+          "file": "XiangShan/src/main/scala/xiangshan/backend/decode/VecExceptionGen.scala",
+          "lines": "263-294",
+          "note": "widening 重叠合法性检查未识别 vd 与窄源 vs2 的多 EEW 重叠；解码输出 illegalInst=0。"
+        }
+      ],
+      "manualCitations": [
+        {
+          "manual": "RISC-V Unprivileged ISA 20260120（Vol I）",
+          "section": "§31.5.2",
+          "quote": "A vector register cannot be used to provide source operands with more than one EEW for a single instruction... An encoding that would result in the same vector register being read with two or more different EEWs ... is reserved.",
+          "note": "多 EEW 重叠编码为 reserved。"
+        },
+        {
+          "manual": "RISC-V Unprivileged ISA 20260120（Vol I）",
+          "section": "§31.11.14 / §31.13.7",
+          "note": "widening MAC/FMA 的 vd 同时是 2*SEW 宽累加源，乘数输入为 SEW 宽。"
+        },
+        {
+          "manual": "RVA23 Profiles v1.0（Ssstrict）",
+          "section": "Ssstrict",
+          "note": "reserved encoding 应抛非法指令。"
+        },
+        {
+          "manual": "riscv-arch-test ACT4 CTP",
+          "section": "docs/ctp/src/ss.adoc:70-73",
+          "note": "RVA23 不要求 guest VM 承诺 Ssstrict，但 hart 从 VS/VU 执行这些编码仍应 trap；H suite 检查异常行为。"
+        }
+      ],
+      "waveform": {
+        "summary": "波形覆盖 `Ssstrict_S_VectorInstr-01/02/04` 与 `Ssstrict_H_vs_VectorInstr-01`：目标保留编码 `illegalInst=0`，vdWideningInst=1，vdEew 比 vs2Eew 大 1，vdEmul=5 vs vs2Emul=4；指令 commit 后下一条编码 trap，sepc 与期望相差 4/16 字节。",
+        "keyCycles": [
+          "Ssstrict_S_VectorInstr-01: 0x80001408/0c/10/14 (f0f4a757/f2d7a757/f4e4a357/f6932757) 均 illegalInst=0 并 commit@30900/30908/30915/30922；0x80001418 (f8e327d7) trap@30926 scause=2 sepc=0x80001418",
+          "Ssstrict_S_VectorInstr-02: 0x80001410 (f4f46757) illegal=0 commit@33425；0x80001414 (f69767d7) trap@33429 sepc=0x80001414（期望 0x80001410）",
+          "Ssstrict_S_VectorInstr-04: 0x800011f8 (f2f31757) illegal=0 commit@16635；0x800011fc (f4e694d7) trap@16639 sepc=0x800011fc（期望 0x800011f8）",
+          "Ssstrict_H_vs_VectorInstr-01: 0x80001420/24/28/2c decode illegal=0；0x80001430 trap@31712 sepc=0x80001430（期望 0x80001420）"
+        ],
+        "reports": [
+          "wave/reports/Ssstrict_H_vs_VectorInstr-01.txt",
+          "wave/reports/Ssstrict_H_vs_VectorInstr-01_detail.txt",
+          "wave/reports/Ssstrict_S_VectorInstr-01.txt",
+          "wave/reports/Ssstrict_S_VectorInstr-01_detail.txt",
+          "wave/reports/Ssstrict_S_VectorInstr-02.txt",
+          "wave/reports/Ssstrict_S_VectorInstr-02_detail.txt",
+          "wave/reports/Ssstrict_S_VectorInstr-04.txt",
+          "wave/reports/Ssstrict_S_VectorInstr-04_detail.txt"
+        ]
+      },
+      "act4Evidence": "KMHv2 配置 `xiangshan-kmhv2.yaml:121` 声明 Ssstrict 1.0.0；ACT4 `ci.yaml` 注明 widening multiply-add vs2 与 vd 重叠保留编码执行而未 trap（issue #7244）。",
+      "notes": "共 24 例：S/U 12 例 + VS/VU 12 例，均归 DUT。",
+      "tests": [
+        "priv/Ssstrict/Ssstrict_H_vs_VectorInstr-01",
+        "priv/Ssstrict/Ssstrict_H_vs_VectorInstr-02",
+        "priv/Ssstrict/Ssstrict_H_vs_VectorInstr-04",
+        "priv/Ssstrict/Ssstrict_H_vs_VectorInstr-05",
+        "priv/Ssstrict/Ssstrict_H_vs_VectorInstr-07",
+        "priv/Ssstrict/Ssstrict_H_vs_VectorInstr-08",
+        "priv/Ssstrict/Ssstrict_H_vu_VectorInstr-01",
+        "priv/Ssstrict/Ssstrict_H_vu_VectorInstr-02",
+        "priv/Ssstrict/Ssstrict_H_vu_VectorInstr-04",
+        "priv/Ssstrict/Ssstrict_H_vu_VectorInstr-05",
+        "priv/Ssstrict/Ssstrict_H_vu_VectorInstr-07",
+        "priv/Ssstrict/Ssstrict_H_vu_VectorInstr-08",
+        "priv/Ssstrict/Ssstrict_S_VectorInstr-01",
+        "priv/Ssstrict/Ssstrict_S_VectorInstr-02",
+        "priv/Ssstrict/Ssstrict_S_VectorInstr-04",
+        "priv/Ssstrict/Ssstrict_S_VectorInstr-05",
+        "priv/Ssstrict/Ssstrict_S_VectorInstr-07",
+        "priv/Ssstrict/Ssstrict_S_VectorInstr-08",
+        "priv/Ssstrict/Ssstrict_U_VectorInstr-01",
+        "priv/Ssstrict/Ssstrict_U_VectorInstr-02",
+        "priv/Ssstrict/Ssstrict_U_VectorInstr-04",
+        "priv/Ssstrict/Ssstrict_U_VectorInstr-05",
+        "priv/Ssstrict/Ssstrict_U_VectorInstr-07",
+        "priv/Ssstrict/Ssstrict_U_VectorInstr-08"
+      ],
+      "count": 24
+    },
+    {
+      "id": "vstimecmp",
+      "name": "vstimecmp 权限",
+      "status": "failed",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "confidence": "确认（按修订规范；20260120 PDF 存在文字版本缺口）",
+      "summary": "menvcfg.STCE=0 时 vstimecmp 权限漏检：HS 直接访问未 trap，VS/VU 抛 VI 而非 II。",
+      "phenomenon": "`menvcfg.STCE=0`、`mcounteren.TM=1` 时访问 `0x24d vstimecmp`：HS 直接读取未 trap，返回旧值 `0x5555555555555555`（`Sstc_H_hs-00`）；VS/VU 期望 II(2)，DUT 抛 VI(22)（`H_vucsr-00`、`Sstc_H_vs-00`、`Sstc_H_vu-00`）；`Ssstrict_S_CSR-05` 在 0x24d 未 trap，继续到 0x24e 才 trap。",
+      "preliminary": "首轮分析确认 DUT：`CSRPermitModule.scala:225-227` 的 `!menvcfgSTCE` 只检查 `stimecmp`，漏掉 `vstimecmp`；NEMU `priv.c:281-303` 同源同样只检查 `CSR_STIMECMP`。波形 `Sstc_H_hs-00` 显示 STCE=0/TM=1 时 `io_out_EX_II=0`、直接放行，TM=0 时 `io_out_EX_II=1` 正确 trap。",
+      "finalAnalysis": "按后续修订规范确认 DUT 权限检查缺失（NEMU 同源）。Vol II 20260120 §3.1.18 原文只写 `stimecmp`，而后续 ISA Manual 源码 `7a90b34e...` 明确写 `stimecmp or vstimecmp`；Vol II §3.1.11 与 §15.2.5/§15.6.1 也要求正确权限判断。Spike/Sail/ACT4 `norm-rules.json` 与 `coverpoints/norm/Sstc.yaml` 一致要求 `stimecmp or vstimecmp`；XiangShan issue #6464 历史记录也指向该 STCE 检查遗漏。严格只按 20260120 PDF 文字时保留版本文字缺口说明。",
+      "rootCauseKind": "rtl-bug",
+      "rtlEvidence": [
+        {
+          "file": "XiangShan/src/main/scala/xiangshan/backend/fu/NewCSR/CSRPermitModule.scala",
+          "lines": "225-227",
+          "snippet": "!mcounterenTM && (addr === CSRs.vstimecmp.U || addr === CSRs.stimecmp.U) ||\n!menvcfgSTCE && (addr === CSRs.stimecmp.U)",
+          "note": "!menvcfgSTCE 条件漏掉 vstimecmp；VS/VU 由此落入通用虚拟化权限检查抛 VI。"
+        },
+        {
+          "file": "NEMU/src/isa/riscv64/system/priv.c",
+          "lines": "281-303",
+          "note": "NEMU ref STCE 检查同样只针对 CSR_STIMECMP（同源实现）。"
+        }
+      ],
+      "manualCitations": [
+        {
+          "manual": "RISC-V Privileged Architecture 20260120（Vol II）",
+          "section": "§3.1.11",
+          "note": "TM=0 时访问 stimecmp 或 vstimecmp 应 II；TM=1 时仍需其他权限条件。"
+        },
+        {
+          "manual": "RISC-V Privileged Architecture 20260120（Vol II）",
+          "section": "§3.1.18",
+          "quote": "20260120 PDF 原文只写 stimecmp；后续 ISA Manual 源码（7a90b34e...）明确写 stimecmp or vstimecmp。",
+          "note": "版本文字缺口：修订条文明确包含 vstimecmp。"
+        },
+        {
+          "manual": "RISC-V Privileged Architecture 20260120（Vol II）",
+          "section": "§15.2.5 / §15.6.1",
+          "note": "V=1 访问权限判断依赖 HS 访问是否允许；M 级 STCE 禁止时不应 VI。"
+        }
+      ],
+      "waveform": {
+        "summary": "代表用例 `Sstc_H_hs-00`（open03）确认 `menvcfg=0xf0`（STCE=0）、`henvcfg=0xf0`（STCE=0）、`mcounteren=0xffffffff`（TM=1）：地址 0x24d 的读取 `io_out_EX_II=0`、`directPermit_illegal=0`，正常 commit 读回 0x5555...；对照 mcounteren.TM=0 时 `io_out_EX_II=1` 且正确 trap。",
+        "keyCycles": [
+          "Sstc_H_hs-00: 0x8000119c (csrr x6, vstimecmp) commit@12110；permitMod@12106: addr=0x24d, priv=S, menvcfg=0xf0(STCE=0), mcounteren=0xffffffff(TM=1), io_out_EX_II=0；无 trap",
+          "Sstc_H_hs-00: 对照 11306 cycle mcounteren.TM=0 时 io_out_EX_II=1，trap scause=2 sepc=0x80001134 stval=0x24d02373"
+        ],
+        "reports": [
+          "wave/reports/Sstc_H_hs-00.txt"
+        ]
+      },
+      "act4Evidence": "ACT4 `config/cores/xiangshan/ci.yaml` 列有：`menvcfg.STCE=0 时 HS 可访问 vstimecmp，VS/VU 抛 VI 而非 II`（issue #6464）。",
+      "notes": "共 5 例；NEMU ref 同源，本次 difftest 未报差异。",
+      "nemuNote": "NEMU ref 的 STCE 权限检查与 DUT 同源，同样漏掉 vstimecmp；本次 difftest 未报差异，失败来自 ACT4 自检。",
+      "tests": [
+        "priv/H/H_vucsr-00",
+        "priv/Ssstrict/Ssstrict_S_CSR-05",
+        "priv/Sstc/Sstc_H_hs-00",
+        "priv/Sstc/Sstc_H_vs-00",
+        "priv/Sstc/Sstc_H_vu-00"
+      ],
+      "count": 5
+    },
+    {
+      "id": "sscofpmf",
+      "name": "Sscofpmf",
+      "status": "failed",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT（CSR 顺序 / HPM 可见性）",
+      "responsibilityKind": "dut",
+      "confidence": "工程口径确认；严格 ISA 仍保留 HPM 事件架构可见性定义边界",
+      "summary": "HPM 事件经 12 cycle 流水线才更新计数器；紧跟 load 的 CSR 读看不到计数/OF，且 mhpmevent11 读取可提前 59 cycle。",
+      "phenomenon": "`inhibit_lo`：`mhpmevent11` 选 event55（`rob_commitInstrLoad`），MINH=0；`lw` 后立即读 `mhpmcounter11`，DUT 返回 0，期望非 0。`overflow`：计数器预置全 1，OF 初始 0；`lw` 后立即读 `mhpmevent11`，DUT 返回 OF=0，期望 `0x8000000000000000`。",
+      "preliminary": "首轮波形把两例判断为“采样时机/流水线延迟，非 DUT 功能 bug”：波形看到 event55→计数/OF 正确发生，只是比测试立即读取晚若干拍。6.3 high 进一步定位 event55 官方定义、完整 12 cycle 流水线、`mhpmevent11` 提前 59 cycle 读取以及 ACT4 官方 `csr_access_order` 归责，最终改为工程口径确认 DUT，并保留严格 ISA 可见性边界。",
+      "finalAnalysis": "工程口径确认 DUT CSR 访问顺序/HPM 事件可见性问题（`mhpmevent` 提前读 + 事件流水延迟）。XiangShan 官方用户手册（commit `015f7d3402cc`）明确 event 55 = `rob_commitInstrLoad`，counter11 属于后端事件组；ACT4 `rvmodel_macros.h` 与构建日志一致。RTL 12 cycle 流水线：ROB commit load → `RegEnable(commitLoadVec)` 1 → ROB `generatePerfEvent` 2 → CtrlBlock `generatePerfEvent` 2 → HPerfCounter 事件选择 1 → 组合寄存 1 → HPerfCounter `generatePerfEvent` 2 → HPerfMonitor `generatePerfEvent` 2 → mhpmcounter 更新 1，共 12 cycle；与波形 `lw` commit@7541 → event55@7546 → perf@7552 → counter 更新@7553 完全吻合。`mhpmevent11` 不在 `CSROoORead.waitForwardInOrderCsrReadList` 中，`Rename.scala:290-307` 允许其提前读取；overflow 波形中 `mhpmevent11` 实际读@7521，比 `lw` commit@7580 早 59 cycle；实际溢出时 OF/LCOFIP 在 7592 正确置位。ACT4 官方 `config/cores/xiangshan/ci.yaml:30-38` 已明确把两例列为 XiangShan 已知 `csr_access_order` 失败。严格 ISA 合规仍保留“退休类 HPM 事件架构可见性定义”边界（Vol II §3.1.10 平台定义事件语义；Vol I §6.1.1 CSR 程序序要求）。",
+      "rootCauseKind": "rtl-bug-engineer",
+      "rtlEvidence": [
+        {
+          "file": "XiangShan/utility/src/main/scala/utility/HardwarePerfMonitor.scala",
+          "lines": "35-42, 54-61, 76-101, 110-117",
+          "note": "多级 RegNext 形成 event55→perf_value 的固定流水延迟。"
+        },
+        {
+          "file": "XiangShan/src/main/scala/xiangshan/backend/fu/NewCSR/MachineLevel.scala",
+          "lines": "375-390",
+          "note": "收到 perf.value 才递增 counter 并产生 ofFromPerfCnt。"
+        },
+        {
+          "file": "XiangShan/src/main/scala/xiangshan/backend/fu/NewCSR/CSROoORead.scala",
+          "lines": "10-44",
+          "note": "waitForwardInOrderCsrReadList 包含 mhpmcounter3..31，不包含 mhpmevent3..31。"
+        },
+        {
+          "file": "XiangShan/src/main/scala/xiangshan/backend/rename/Rename.scala",
+          "lines": "290-307",
+          "note": "普通只读 CSRR 可提前执行，mhpmevent11 读取早于前序 load 59 cycle。"
+        }
+      ],
+      "manualCitations": [
+        {
+          "manual": "RISC-V Unprivileged ISA 20260120（Vol I）",
+          "section": "§6.1.1 CSR Access Ordering",
+          "quote": "Each RISC-V hart normally observes its own CSR accesses, including its implicit CSR accesses, as performed in program order... unless specified otherwise, a CSR access is performed after the execution of any prior instructions in program order whose behavior modifies or is modified by the CSR state...",
+          "note": "CSR 访问应按程序序观察前序指令对 CSR 状态的修改。"
+        },
+        {
+          "manual": "RISC-V Privileged Architecture 20260120（Vol II）",
+          "section": "§3.1.10 Hardware Performance Monitor",
+          "quote": "The meaning of these events is defined by the platform, but event 0 is defined to mean \"no event.\"",
+          "note": "event55 语义由平台定义；XiangShan 手册与配置定义为 committed load。"
+        },
+        {
+          "manual": "RISC-V Privileged Architecture 20260120（Vol II）",
+          "section": "§14.1 Count Overflow Control",
+          "quote": "The OF bit is set when the corresponding hpmcounter overflows, and remains set until written by software.",
+          "note": "OF 在硬件计数器回绕时置位；实际回绕时 DUT 正确置位，争议在于程序序可见性。"
+        }
+      ],
+      "waveform": {
+        "summary": "波形覆盖 `Sscofpmf_Sm_inhibit_lo-00`（open05）与 `Sscofpmf_Sm_overflow-00`（open10）：event55→counter/OF 的 12 cycle 流水的每个阶段均可观察；inhibit_lo 中 CSR 实际读@7547 早于 counter 更新@7553；overflow 中 mhpmevent11 读@7521 比 lw commit@7580 早 59 cycle，overflow 实际在 7592 正确发生。",
+        "keyCycles": [
+          "inhibit_lo: lw commit@7541 → event55@7546 → CSR 实际读@7547（读 0）→ CSR commit@7550 → perf_value@7552 → counter11 0→1@7553",
+          "overflow: mhpmevent11 实际读@7521（OF=0），比 lw commit@7580 早 59 cycle；lw 与 csrr mhpmevent11 同 commit group@7580；event55=2@7585 → perf=2@7591 → counter 回绕、OF 0→1、LCOFIP@7592"
+        ],
+        "reports": [
+          "wave/reports/Sscofpmf_Sm_inhibit_lo-00.txt",
+          "wave/reports/Sscofpmf_Sm_inhibit_lo-00_counters.txt",
+          "wave/reports/Sscofpmf_Sm_inhibit_lo-00_deep.txt",
+          "wave/reports/Sscofpmf_Sm_overflow-00.txt",
+          "wave/reports/Sscofpmf_Sm_overflow-00_counters.txt",
+          "wave/reports/Sscofpmf_Sm_overflow-00_deep.txt"
+        ]
+      },
+      "act4Evidence": "ACT4 `config/cores/xiangshan/ci.yaml:30-38` 注释：`HPM counter reads are not ordered after the events they count (norm:csr_access_order): mhpmcounter11 read right after the counted load is still 0 (and its overflow bit still clear).`（issue #6852）；`be0448e1ce` 已修复 instret/cycle 顺序但仍残留 HPM 流水延迟。",
+      "notes": "共 2 例。严格 ISA 口径备注：若要求退休类 HPM 事件架构可见性定义进一步确认，则这两例可列“待确认”；工程报告推荐按 ACT4 官方归责计入 DUT。",
+      "nemuNote": "NEMU ref 在 difftest 中接收 DUT 的 mhpmeventOverflow 同步事件，不能作为独立溢出时序 oracle；本次 difftest 未报差异，失败来自 ACT4 自检。",
+      "tests": [
+        "priv/Sscofpmf/Sscofpmf_Sm_inhibit_lo-00",
+        "priv/Sscofpmf/Sscofpmf_Sm_overflow-00"
+      ],
+      "count": 2
+    },
+    {
+      "id": "vsatp",
+      "name": "vsatp WARL",
+      "status": "failed",
+      "statusTag": "failed（自检）",
+      "responsibility": "ACT4 配置错误",
+      "responsibilityKind": "act4-config",
+      "confidence": "确认（DUT 行为合法）",
+      "summary": "ACT4 KMHv2 配置期望整写忽略，DUT 按规范允许的 WARL 字段更新；应把配置参数改为 false。",
+      "phenomenon": "HS、V=0，写 `vsatp` 不支持 MODE=1；DUT 读回 `0x07fff00000080018`（MODE=0、ASID=0x7fff、PPN=0x80018），测试期望 0（整次写忽略）。",
+      "preliminary": "初版归类为“ACT4 配置差异”，指出 DUT/NEMU/Spike 采用 WARL 字段更新而 ACT4 YAML 设为整写忽略。6.3 high 进一步从 XiangShan Git 历史确认这是有意选择，归为 ACT4 配置错误并给出明确修复参数。",
+      "finalAnalysis": "ACT4 XiangShan 配置与 DUT 合法 WARL 实现选择不一致，不是 DUT bug。XiangShan RTL `VirtualSupervisorLevel.scala:213-224` 在 V=0 且 MODE 非法时保留旧 MODE、更新 ASID/PPN；NEMU `priv.c:2112-2135` 与 Spike `csrs.cc:1312-1325` 同样采用字段更新策略。XiangShan 历史 commit `f56c6de4bd`（2024-07-17）明确说明 V=0 非法 MODE 时其他字段仍更新；RTL 上方“整写忽略”注释是过时注释。Vol II §15.2.18 明确允许 V=0 时整写忽略或按 WARL 字段处理两种实现。ACT4 `xiangshan-kmhv2.yaml:586` 的 `IGNORE_INVALID_VSATP_MODE_WRITES_WHEN_V_EQ_ZERO: true` 从首次引入就与实际 RTL 行为不符；Spike 官方配置为 `false`。修复建议：将 YAML 参数改为 `false`，重新生成参考签名并定向回归（无需改 DUT/NEMU/Sail 逻辑）。",
+      "rootCauseKind": "act4-config",
+      "rtlEvidence": [
+        {
+          "file": "XiangShan/src/main/scala/xiangshan/backend/fu/NewCSR/VirtualSupervisorLevel.scala",
+          "lines": "213-224",
+          "snippet": "when(wen && wdata.MODE.isLegal) {\n  reg := wdata\n  reg.PPN := wdata.PPN & effectivePPNMask\n}.elsewhen(wen && !v && !wdata.MODE.isLegal) {\n  reg.PPN := wdata.PPN & effectivePPNMask\n  reg.ASID := wdata.ASID\n}",
+          "note": "V=0 非法 MODE 时保留旧 MODE、更新 ASID/PPN；上方注释“整写忽略”为过时注释。"
+        },
+        {
+          "file": "XiangShan commit f56c6de4bd",
+          "lines": "2024-07-17",
+          "note": "NewCSR: update vsatp CSR；明确 Other fields still update when PrivState.V=0 and vsatp.MODE writes illegal value。"
+        }
+      ],
+      "manualCitations": [
+        {
+          "manual": "RISC-V Privileged Architecture 20260120（Vol II）",
+          "section": "§15.2.18",
+          "quote": "When V=0, a write to vsatp with an unsupported MODE value is either ignored as it is for satp, or the fields of vsatp are treated as WARL in the normal way. However, when V=1, a write to satp with an unsupported MODE value is ignored and no write to vsatp is effected.",
+          "note": "规范明确允许两种实现选择；DUT 属于 WARL 字段处理策略。"
+        },
+        {
+          "manual": "riscv-udb / ACT4",
+          "section": "IGNORE_INVALID_VSATP_MODE_WRITES_WHEN_V_EQ_ZERO；Sv_H.yaml:230-235",
+          "quote": "When the write is ignored, the test checks that vsatp keeps its old value; otherwise it checks only that vsatp holds a supported MODE.",
+          "note": "参数应为 false 才匹配 KMHv2 实际行为与 Spike 官方配置。"
+        }
+      ],
+      "waveform": {
+        "available": false,
+        "summary": "本例无对应原始 FST；现有失败日志、测试源码、RTL 与 Git 历史已足够确定原因。",
+        "keyCycles": [],
+        "reports": []
+      },
+      "act4Evidence": "ACT4 `xiangshan-kmhv2.yaml:586` 设置 `IGNORE_INVALID_VSATP_MODE_WRITES_WHEN_V_EQ_ZERO: true`；`Sv_H.yaml:230-235` 与生成器 `SvH.py:1666-1690` 按该参数生成“整写忽略”期望。",
+      "notes": "共 1 例；建议修复在 ACT4 配置而非 DUT。",
+      "tests": [
+        "priv/Sv/Sv_H_sv39_atp_mode-00"
+      ],
+      "count": 1
+    },
+    {
+      "id": "pmm-amo",
+      "name": "PMM AMO",
+      "status": "error",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 NEMU ref",
+      "responsibilityKind": "nemu",
+      "confidence": "确认",
+      "summary": "NEMU AMO 前置路径漏用 get_effective_address()，未应用 PMM；DUT 正确掩码地址并执行或报 masked stval。",
+      "phenomenon": "28 例：NEMU 在 AMO 前置检查时用未掩码 tagged 地址，提前报 access/page fault；DUT 按 PMM 掩码地址后成功执行 AMO 并返回正确旧值（如 `0xffffffffabcd1234`）。4 例：两边都发生 Store/AMO page fault，但 NEMU `stval` 是未掩码地址（如 `0x0100000080015000`），DUT `stval` 是 PMM 变换后的地址（如 `0xff00000080015000`）。",
+      "preliminary": "首轮分析确认 NEMU ref：DUT 侧波形显示 AMO 前已应用 PMM 掩码（dtlb req vaddr/paddr 为掩码地址）且执行/报错均符合规范；NEMU `amo.c` 普通 AMO/LR/SC 前置检查遗漏 `get_effective_address()`。",
+      "finalAnalysis": "确认 NEMU ref 缺陷，DUT 行为正确。`NEMU/src/isa/riscv64/instr/rva/amo.c:154-242` 普通 AMO/LR/SC 路径使用 `paddr_t paddr = *dsrc1; isa_amo_misalign_data_addr_check(*src1,...); vaddr_t vaddr = *dsrc1; cpu.trapInfo.tval = *src1;`，未调用 `get_effective_address()`（只有 `ssamoswap` 分支调用）；普通 load/store 在 `memory/vaddr.c` 会调用。于是带 tag 地址先在 MMU/PMP/PMA/in_pmem/tval 检查中按未掩码地址处理，导致错误 trap 或错误 stval；DUT TLB/AMO 路径按 PMM 掩码。涉及实际关联指令：28 个 `amoswap.w` + 4 个 `amoadd.d`。",
+      "rootCauseKind": "nemu-bug",
+      "rtlEvidence": [
+        {
+          "file": "NEMU/src/isa/riscv64/instr/rva/amo.c",
+          "lines": "154-242",
+          "snippet": "paddr_t paddr = *dsrc1;\nisa_amo_misalign_data_addr_check(*src1, width, type);\nvaddr_t vaddr = *dsrc1;\n...\ncpu.trapInfo.tval = *src1;",
+          "note": "普通 AMO/LR/SC 前置检查/异常路径未调用 get_effective_address()；ssamoswap 分支有调用。"
+        },
+        {
+          "file": "NEMU/src/memory/vaddr.c",
+          "lines": "普通 load/store 路径",
+          "note": "普通 load/store 会调用 get_effective_address()，AMO 前置路径遗漏。"
+        }
+      ],
+      "manualCitations": [
+        {
+          "manual": "RISC-V Privileged Architecture 20260120（Vol II）",
+          "section": "§18.2.6",
+          "quote": "Pointer masking applies to all explicit memory accesses... Atomics: All instructions in RV32A and RV64A. ... when delivering an exception, the hardware applies pointer masking to any address written into stval if pointer masking is applicable to that address.",
+          "note": "AMO 必须在地址检查/执行/stval 前应用 PMM。"
+        },
+        {
+          "manual": "RISC-V Privileged Architecture 20260120（Vol II）",
+          "section": "§18.2.2",
+          "note": "虚拟地址忽略变换为符号扩展，物理地址高位清零。"
+        }
+      ],
+      "waveform": {
+        "summary": "代表用例 `Smmpm_pmm10_sweep_hightags-00`（open04）确认 DUT 在 AMO 前已掩码 `0x8000000080015000 → 0x80015000` 且 AMO 成功返回 `0xffffffffabcd1234` 无 trap；`Smnpm_S_sv39_pmm10_sweep_lowtags-00`（open04）确认 DUT 在 TLB 请求前按 PMLEN7 符号扩展为 `0xff00000080015000` 并以 masked stval 报 page fault，而 NEMU stval 为未掩码 `0x0100000080015000`。",
+        "keyCycles": [
+          "Smmpm_pmm10_sweep_hightags-00: mseccfg.regOut_PMM=2；0x80001604 (amoswap.w) commit@8165；atomicsUnit req vaddr=0x80015000, fullva=0x8000000080015000；difftest_atomic out=0xffffffffabcd1234，exceptionVec_7=0，无 trap",
+          "Smnpm_S_sv39_pmm10_sweep_lowtags-00: menvcfg.regOut_PMM=2；0x800073bc (amoswap.w) trap@49289 scause=0xf sepc=0x800073bc stval=0xff00000080015000；dtlb resp fullva=0xff00000080015000；difftest_atomic_valid=0"
+        ],
+        "reports": [
+          "wave/reports/Smmpm_pmm10_sweep_hightags-00.txt",
+          "wave/reports/Smnpm_S_sv39_pmm10_sweep_lowtags-00.txt"
+        ]
+      },
+      "act4Evidence": "失败日志 NEMU REF (right) 与 DUT (wrong) 差异：多数用例 `right=0x1bad0bad1bad0bad`（NEMU 预置值，因提前 trap 未执行 AMO）、`wrong=0xffffffffabcd1234`（DUT 正确旧值）；lowtags 例 `stval right=0x0100000080015000` vs `wrong=0xff00000080015000`。",
+      "notes": "共 32 例；涉及 Smmpm 4 例、Smnpm 12 例、Ssnpm 16 例。",
+      "nemuNote": "NEMU ref 在 AMO 前置检查/异常路径未应用 PMM；difftest 报告 REF 与 DUT 差异。",
+      "tests": [
+        "priv/Smmpm/Smmpm_pmm10_sweep_hightags-00",
+        "priv/Smmpm/Smmpm_pmm10_sweep_lowtags-00",
+        "priv/Smmpm/Smmpm_pmm11_sweep_hightags-00",
+        "priv/Smmpm/Smmpm_pmm11_sweep_lowtags-00",
+        "priv/Smnpm/Smnpm_S_bare_pmm10_sweep_hightags-00",
+        "priv/Smnpm/Smnpm_S_bare_pmm10_sweep_lowtags-00",
+        "priv/Smnpm/Smnpm_S_bare_pmm11_sweep_hightags-00",
+        "priv/Smnpm/Smnpm_S_bare_pmm11_sweep_lowtags-00",
+        "priv/Smnpm/Smnpm_S_sv39_pmm10_sweep_hightags-00",
+        "priv/Smnpm/Smnpm_S_sv39_pmm10_sweep_lowtags-00",
+        "priv/Smnpm/Smnpm_S_sv39_pmm11_sweep_hightags-00",
+        "priv/Smnpm/Smnpm_S_sv39_pmm11_sweep_lowtags-00",
+        "priv/Smnpm/Smnpm_S_sv48_pmm10_sweep_hightags-00",
+        "priv/Smnpm/Smnpm_S_sv48_pmm10_sweep_lowtags-00",
+        "priv/Smnpm/Smnpm_S_sv48_pmm11_sweep_hightags-00",
+        "priv/Smnpm/Smnpm_S_sv48_pmm11_sweep_lowtags-00",
+        "priv/Ssnpm/Ssnpm_H_pmm10_vs_masking-00",
+        "priv/Ssnpm/Ssnpm_H_pmm10_vu_masking-00",
+        "priv/Ssnpm/Ssnpm_H_pmm11_vs_masking-00",
+        "priv/Ssnpm/Ssnpm_H_pmm11_vu_masking-00",
+        "priv/Ssnpm/Ssnpm_bare_pmm10_sweep_hightags-00",
+        "priv/Ssnpm/Ssnpm_bare_pmm10_sweep_lowtags-00",
+        "priv/Ssnpm/Ssnpm_bare_pmm11_sweep_hightags-00",
+        "priv/Ssnpm/Ssnpm_bare_pmm11_sweep_lowtags-00",
+        "priv/Ssnpm/Ssnpm_sv39_pmm10_sweep_hightags-00",
+        "priv/Ssnpm/Ssnpm_sv39_pmm10_sweep_lowtags-00",
+        "priv/Ssnpm/Ssnpm_sv39_pmm11_sweep_hightags-00",
+        "priv/Ssnpm/Ssnpm_sv39_pmm11_sweep_lowtags-00",
+        "priv/Ssnpm/Ssnpm_sv48_pmm10_sweep_hightags-00",
+        "priv/Ssnpm/Ssnpm_sv48_pmm10_sweep_lowtags-00",
+        "priv/Ssnpm/Ssnpm_sv48_pmm11_sweep_hightags-00",
+        "priv/Ssnpm/Ssnpm_sv48_pmm11_sweep_lowtags-00"
+      ],
+      "count": 32
+    },
+    {
+      "id": "fp-trigger",
+      "name": "Sdtrig mcontrol6 FP trigger",
+      "status": "error",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 NEMU ref",
+      "responsibilityKind": "nemu",
+      "confidence": "确认",
+      "summary": "NEMU 浮点 fsw 路径缺少 mcontrol6 trigger 检查，未在 fsw 上触发 breakpoint；DUT 正确 trap。",
+      "phenomenon": "触发配置 `tdata1=0x6000000000000013/43/0b`，`tdata2=0x80008000`，mcontrol6、load/store、size=0、select=0。前一条整数 `ld` trigger 返回后，下一条 `fsw 0x80001110` 访问同地址：DUT 正确 trap（scause=3、sepc=0x80001110、stval=0x80008000）；NEMU sepc 仍停在前一条 `nop` 0x8000110c，未在 `fsw` 上触发。",
+      "preliminary": "首轮分析确认 NEMU ref：DUT 波形显示 StoreUnit 在 fsw 命中 trigger 并在 13772 cycle 正确 trap；NEMU `rvf/exec.h` 的 fsw/fsw_mmu 直接 `rtl_sm`，没有整数 `ldst_trig.h` 中的 `check_triggers_mcontrol6(..., TRIG_OP_STORE, ...)`，rvd/rvzfh 同样缺少检查。",
+      "finalAnalysis": "确认 NEMU ref 缺失浮点 load/store trigger 检查，DUT 正确。`NEMU/src/isa/riscv64/instr/rvf/exec.h:21-37` 的 `def_EHelper(fsw)` 与 `def_EHelper(fsw_mmu)` 直接 `rtl_sm(...)`，未调用 mcontrol6 trigger 检查；导致 difftest abort 在 `mstatus/sstatus/sepc` 与 DUT 不一致。",
+      "rootCauseKind": "nemu-bug",
+      "rtlEvidence": [
+        {
+          "file": "NEMU/src/isa/riscv64/instr/rvf/exec.h",
+          "lines": "21-37",
+          "snippet": "def_EHelper(fsw) {\n  rtl_sm(s, ddest, dsrc1, id_src2->imm, 4, MMU_DIRECT);\n}\ndef_EHelper(fsw_mmu) {\n  rtl_sm(s, ddest, dsrc1, id_src2->imm, 4, MMU_TRANSLATE);\n}",
+          "note": "缺少整数 ldst_trig.h 中的 check_triggers_mcontrol6(..., TRIG_OP_STORE, ...)；rvd/rvzfh 同样缺少检查。"
+        }
+      ],
+      "manualCitations": [
+        {
+          "manual": "RISC-V Debug Specification 1.0（2025-02-21）",
+          "section": "§5.5 Memory Access Triggers；§5.7.12 mcontrol6",
+          "quote": "size 0 (any): The trigger will attempt to match against an access of any size. ... When set, the trigger fires on the virtual address or data of any store.",
+          "note": "fsw 是浮点 store，应匹配 store trigger。"
+        },
+        {
+          "manual": "RISC-V Unprivileged ISA 20260120（Vol I）",
+          "section": "§21.5",
+          "note": "FSW 是浮点 store 指令。"
+        }
+      ],
+      "waveform": {
+        "summary": "代表用例 `Sdtrig_S_mcontrol6_load_store_size-00`（open10）确认 DUT 在 `fsw 0x80001110` 命中 StoreUnit trigger：`StoreUnit_0/1.triggerAction=0`、`triggerVaddr=0x80008000`、`triggerMask=0x1`，13772 cycle trap scause=3 sepc=0x80001110 stval=0x80008000；前一条 nop commit@13763，fsw 无 commit。",
+        "keyCycles": [
+          "Sdtrig_S_mcontrol6_load_store_size-00: 0x8000110c (nop) commit@13763；0x80001110 (fsw) trap@13772 scause=3 sepc=0x80001110 stval=0x80008000；StoreUnit_0/1 triggerAction=0 @13762..13775"
+        ],
+        "reports": [
+          "wave/reports/Sdtrig_S_mcontrol6_load_store_size-00.txt"
+        ]
+      },
+      "act4Evidence": "失败日志差异：`sepc right=0x000000008000110c`（NEMU 前一条 nop）vs `wrong=0x0000000080001110`（DUT fsw）；同时 mstatus/sstatus 因 trap 不同不一致。",
+      "notes": "共 3 例：S/Sm/U 各 1 例。",
+      "nemuNote": "NEMU ref 的 fsw 路径缺少 mcontrol6 trigger 检查；difftest 报告 REF sepc 停在 nop，而 DUT 在 fsw 正确 trap。",
+      "tests": [
+        "priv/Sdtrig/Sdtrig_S_mcontrol6_load_store_size-00",
+        "priv/Sdtrig/Sdtrig_Sm_mcontrol6_load_store_size-00",
+        "priv/Sdtrig/Sdtrig_U_mcontrol6_load_store_size-00"
+      ],
+      "count": 3
+    },
+    {
+      "id": "vec-load-trigger",
+      "name": "Sdtrig 向量 load trigger",
+      "status": "error",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "confidence": "确认",
+      "summary": "向量 load trigger 命中与 trap 正常，但 trap 后 vstart 前有效元素结果被写坏；精确异常/前缀恢复缺陷。",
+      "phenomenon": "`vle8/16/32.v`，VL=9，LMUL=4，trigger `tdata2=scratch+8`。DUT trigger 命中、breakpoint trap 正常（scause=3、sepc=对应 vle、stval=scratch+8、架构 vstart=8/4/2 正确），但 trap 后 2 cycle 内 `v8_low` 被写成错误值：4 例为 `0xedbeadfeedbeadfe`，1 例为 `0xec00000000000000`；原预加载/应有前缀值为 `0xdead0001fffebeef`，且不恢复。",
+      "preliminary": "首轮波形 5 例全部确认 DUT：trigger 比较与 trap 正确，但异常路径 merge/writeback 未正确 squash 或前缀恢复错误，`v8_low` 被写坏（部分 v8_high 短暂异常后恢复）。",
+      "finalAnalysis": "确认 DUT 向量 load trigger 精确异常/前缀结果保存恢复缺陷。`LoadUnit.scala` / `VMergeBuffer.scala` 相关路径在 trigger 异常时未正确 squash merge buffer/写回，导致架构 `vstart` 之前元素结果被破坏。Vol I §31.18.3 要求 V 扩展 precise traps；§31.17.1 第 3 条要求 trap 指令在 vstart 之前的元素结果已提交；§31.3.7 要求从 vstart 恢复时之前元素保持正确。",
+      "rootCauseKind": "rtl-bug",
+      "rtlEvidence": [
+        {
+          "file": "XiangShan/src/main/scala/xiangshan/mem/pipeline/LoadUnit.scala",
+          "lines": "向量异常路径",
+          "note": "向量 load trigger 异常路径的写回/前缀恢复逻辑错误；5 例波形锁定 VRF v8_low 被写坏。"
+        },
+        {
+          "file": "XiangShan/src/main/scala/xiangshan/mem/vector/VMergeBuffer.scala",
+          "lines": "向量 merge buffer",
+          "note": "根因方向：merge buffer 未正确 squash 或异常前缀恢复逻辑错误。"
+        }
+      ],
+      "manualCitations": [
+        {
+          "manual": "RISC-V Unprivileged ISA 20260120（Vol I）",
+          "section": "§31.18.3",
+          "note": "V 扩展必须有 precise traps。"
+        },
+        {
+          "manual": "RISC-V Unprivileged ISA 20260120（Vol I）",
+          "section": "§31.17.1 Precise vector traps",
+          "quote": "any operations within the trapping vector instruction affecting result elements preceding the index in the vstart CSR have committed their results.",
+          "note": "vstart 之前前缀元素结果必须已提交。"
+        },
+        {
+          "manual": "RISC-V Unprivileged ISA 20260120（Vol I）",
+          "section": "§31.3.7",
+          "note": "向量指令从 vstart 恢复，之前元素应保持正确。"
+        },
+        {
+          "manual": "RISC-V Debug Specification 1.0（2025-02-21）",
+          "section": "§5.5.2 / §5.6",
+          "note": "向量访存组合访问和中间 trigger 语义。"
+        }
+      ],
+      "waveform": {
+        "summary": "5 例均抓到 FST：`LoadUnit_1.triggerAction=0`、`triggerVaddr=0x80008008/0x8000c008`、`triggerMask=0x100`、`s1_trigger_breakpoint=1`、vstart=8/4/2；trap 后 VRF `v8_low` 从 `0xdead0001fffebeef` 变为 `0xedbeadfeedbeadfe`（4 例）或 `0xec00000000000000`（1 例），且不再恢复。",
+        "keyCycles": [
+          "Sdtrig_S_vector_mask-00: vle8.v 0x8000109c trap@9714 vstart=8；v8_low 0xdead0001fffebeef→0xedbeadfeedbeadfe @9716；abort 9732",
+          "Sdtrig_Sm_vector_mask-00: vle16.v 0x80001090 trap@8548 vstart=4；v8_low→0xedbeadfeedbeadfe @8550",
+          "Sdtrig_U_vector_mask-00: vle8.v 0x80001098 trap@10764 vstart=8；v8_low→0xedbeadfeedbeadfe @10766",
+          "Sdtrig_Sm_vector_accesses-00: vle16.v 0x80001194 trap@11015 vstart=4；v8_low→0xedbeadfeedbeadfe @11017",
+          "Sdtrig_U_vector_accesses-00: vle32.v 0x800011f8 trap@15504 vstart=2；v8_low→0xec00000000000000 @15506"
+        ],
+        "reports": [
+          "wave/reports/Sdtrig_S_vector_mask-00.txt",
+          "wave/reports/Sdtrig_S_vector_mask-00_sum.txt",
+          "wave/reports/Sdtrig_Sm_vector_accesses-00.txt",
+          "wave/reports/Sdtrig_Sm_vector_accesses-00_sum.txt",
+          "wave/reports/Sdtrig_Sm_vector_mask-00.txt",
+          "wave/reports/Sdtrig_Sm_vector_mask-00_sum.txt",
+          "wave/reports/Sdtrig_U_vector_accesses-00.txt",
+          "wave/reports/Sdtrig_U_vector_accesses-00_sum.txt",
+          "wave/reports/Sdtrig_U_vector_mask-00.txt",
+          "wave/reports/Sdtrig_U_vector_mask-00_sum.txt"
+        ]
+      },
+      "act4Evidence": "失败日志差异：`v8_low right=0xdead0001fffebeef`（NEMU 保留前缀值）vs `wrong=0xedbeadfeedbeadfe` 或 `0xec00000000000000`（DUT 写坏）。",
+      "notes": "共 5 例。",
+      "nemuNote": "NEMU ref 在差分中保留了正确的 vstart 前缀值；difftest 报告 DUT v8_low 被写坏。",
+      "tests": [
+        "priv/Sdtrig/Sdtrig_S_vector_mask-00",
+        "priv/Sdtrig/Sdtrig_Sm_vector_accesses-00",
+        "priv/Sdtrig/Sdtrig_Sm_vector_mask-00",
+        "priv/Sdtrig/Sdtrig_U_vector_accesses-00",
+        "priv/Sdtrig/Sdtrig_U_vector_mask-00"
+      ],
+      "count": 5
+    },
+    {
+      "id": "vec-store-trigger",
+      "name": "Sdtrig 向量 store trigger",
+      "status": "error",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "confidence": "确认（6.3 high 复核推翻波形报告原初步结论）",
+      "summary": "向量 store trigger 异常 flow 被整笔置 vecValid=0，vstart 前前缀 store 全部被丢弃且无 DiffStore event。",
+      "phenomenon": "`vse8.v v8,(x8)`，VL=9，LMUL=4，PC=0x800014b8，trigger `tdata2=0x8000c008`，元素 8 命中 trigger，架构 `vstart=8`。DUT 正确 trap（scause=3、sepc=0x800014b8、stval=0x8000c008），但元素 0–7 的前缀 store 全部未写入内存、也无 DiffStore event；NEMU 逐元素执行，元素 0–7 已 store、元素 8 trigger，日志中 REF 提交元素 0 的 store。",
+      "preliminary": "波形报告原先把本例判为“NEMU ref bug，DUT 抑制前缀 store 正确”；6.3 high 结合架构 vstart=8 与精确异常规范复核后推翻该结论：元素 0–7 是 vstart 之前必须提交的前缀 store，DUT 将其全部丢弃，应为 DUT bug。",
+      "finalAnalysis": "确认 DUT 向量 store trigger 异常 flow 丢弃 `vstart` 前有效前缀 store 的缺陷。`StoreQueue.scala:1219-1268` 的 `toSbufferVecValid` 将包含异常元素的整个向量 store flow 置为 `vecValid=0`，`Sbuffer.scala:528-539` 与 `980-985` 的写入/DiffStore event 又都受 `vecValid` 门控，导致前缀元素 0–7 也被整笔丢弃。Vol I §31.17.1 第 3 条例外只允许幂等内存中故障元素之后的额外更新，不豁免 vstart 之前元素必须完成；§31.18.3 要求 precise traps；Debug 1.0 §5.5.2/§5.6/§5.7.12 要求组合访问按元素匹配且满足精确执行/恢复语义。",
+      "rootCauseKind": "rtl-bug",
+      "rtlEvidence": [
+        {
+          "file": "XiangShan/src/main/scala/xiangshan/mem/lsqueue/StoreQueue.scala",
+          "lines": "1219-1268",
+          "note": "toSbufferVecValid 将含异常元素的整个向量 store flow 置 vecValid=0。"
+        },
+        {
+          "file": "XiangShan/src/main/scala/xiangshan/mem/sbuffer/Sbuffer.scala",
+          "lines": "528-539, 980-985",
+          "note": "写入与 DiffStore event 均受 vecValid 门控，导致前缀元素 0–7 被丢弃。"
+        }
+      ],
+      "manualCitations": [
+        {
+          "manual": "RISC-V Unprivileged ISA 20260120（Vol I）",
+          "section": "§31.17.1 Precise vector traps",
+          "quote": "any operations within the trapping vector instruction affecting result elements preceding the index in the vstart CSR have committed their results.",
+          "note": "同节允许幂等内存中故障元素之后的额外更新，但不豁免 vstart 之前元素必须完成。"
+        },
+        {
+          "manual": "RISC-V Unprivileged ISA 20260120（Vol I）",
+          "section": "§31.18.3",
+          "note": "V 扩展必须有 precise traps。"
+        },
+        {
+          "manual": "RISC-V Debug Specification 1.0（2025-02-21）",
+          "section": "§5.5.2 / §5.6 / §5.7.12",
+          "note": "组合访问按元素匹配，trigger 可在指令中间生效，但需满足精确执行/恢复语义。"
+        }
+      ],
+      "waveform": {
+        "summary": "代表用例 `Sdtrig_S_vector_accesses-00`（open10）确认 `vse8.v` 元素 8 命中 trigger：`StoreUnit_1@19283` 目标 triggerAction=0、vecstout@19286 的 vstart=8；SQ entry 17 hasException=1，toSbufferVecValid 条件导致 vecValid=0；SBuffer@19295 `mask=0x1ff, vecValid=0` → `writeReq.valid=0`，无写入、无 DiffStore event；trap@19299 scause=3 sepc=0x800014b8。",
+        "keyCycles": [
+          "Sdtrig_S_vector_accesses-00: StoreUnit_1@19283 triggerAction=0；vecstout@19286 exceptionVec_3=1, mask=0x1ff, vecTriggerMask=0x100, vstart=8",
+          "Sdtrig_S_vector_accesses-00: SBuffer@19295 valid=1, ready=1, mask=0x1ff, vecValid=0 → writeReq.valid=0；CSR trap@19299 vstart.reg=8, sepc=0x800014b8, scause=3"
+        ],
+        "reports": [
+          "wave/reports/Sdtrig_S_vector_accesses-00.txt",
+          "wave/reports/Sdtrig_S_vector_accesses-00_detail.txt"
+        ]
+      },
+      "act4Evidence": "失败日志 Store Commit Event mismatch：`REF commits addr 0x8000c000, data 0xef, mask 0x01, pc 0x800014b8`（NEMU 逐元素提交前缀 store）vs DUT 无对应前缀 store event，随后 DUT 在 0x80005644 的 trap handler sd 事件导致首条 mismatch。",
+      "notes": "共 1 例。6.3 复核修正：旧波形报告误判为 NEMU bug，最终分类归 DUT。",
+      "nemuNote": "NEMU ref 逐元素执行并提交了 vstart 前的元素 store；difftest 报告 REF 前缀 store 与 DUT 缺失前缀 store 的差异。",
+      "tests": [
+        "priv/Sdtrig/Sdtrig_S_vector_accesses-00"
+      ],
+      "count": 1
+    },
+    {
+      "id": "zawrs",
+      "name": "Zawrs_S STIP 时序",
+      "status": "error",
+      "statusTag": "error（difftest）",
+      "responsibility": "Difftest 同步缺陷",
+      "responsibilityKind": "difftest",
+      "confidence": "确认",
+      "summary": "STIP 更新事件先于对应 CSR 指令到达 REF，difftest 同步时序错误；DUT 与 NEMU 各自基于同步输入行为合法。",
+      "phenomenon": "等待循环轮询 `sip.STIP`；DUT `csrr sip` 读到 0，NEMU REF 读到 `0x20`，difftest abort（`s1 different at pc=0x0080001414, right=0x20, wrong=0x0`）。",
+      "preliminary": "首轮波形判断为“规范允许的差分时序差异”：DUT STIP 在 time 达到比较值后延迟 2 cycle 置位，csrr 恰在边界早 2 cycle 读到 0，符合 Vol II §12.1.12 eventually reflected。6.3 high 补查原始 FST endpoint 与 RTL/Difftest 源码后定位为 Difftest 同步缺陷。",
+      "finalAnalysis": "确认 Difftest 同步缺陷，不是 DUT 或 NEMU ISA bug。DUT 侧：`stimecmp=0x12a`；`csrr sip` 实际 CSR 读在 30100（commit 30103），此时 time 尚未达到比较值（30103 才到）；STIP 在 30105 置位，符合 Vol II §12.1.12 eventually reflected。NEMU 共享 REF 的 `get_mip()` 在 `CONFIG_SHARE` 下使用 DUT 同步的 `cpu.non_reg_interrupt_pending.platform_irp_stip`（`priv.c:1182-1203`），不是独立 timer。DUT `NewCSR.scala:1686,1707` 用 STIP 变化生成 `DiffNonRegInterruptPendingEvent`（默认 `delay=0`），而 `Rob.scala:1588-1595` 的 `DiffInstrCommit` 设置 `delay=3`；endpoint 波形显示 STIP 同步事件在 30106 到达 REF（`platformIRPStip=1`），而对应 `csrr sip`（PC=0x8000141c）的 commit 事件在 30107 才到达 REF；REF 先用新 STIP 执行更早的 CSR 指令，读到 0x20，DUT 实际读 0，造成 difftest 误报。",
+      "rootCauseKind": "difftest-sync-bug",
+      "rtlEvidence": [
+        {
+          "file": "XiangShan/src/main/scala/xiangshan/backend/fu/NewCSR/SstcInterruptGen.scala",
+          "lines": "33-35",
+          "snippet": "o.STIP := RegEnable(i.stime.bits >= i.stimecmp.rdata && i.menvcfg.STCE, false.B, i.stime.valid || i.stimecmp.wen || i.menvcfg.wen)",
+          "note": "STIP 为寄存器输出，time 到比较值后延迟 2 cycle 置位，符合 eventually reflected。"
+        },
+        {
+          "file": "XiangShan/src/main/scala/xiangshan/backend/fu/NewCSR/NewCSR.scala",
+          "lines": "1686, 1707",
+          "note": "STIP 变化生成 DiffNonRegInterruptPendingEvent，未设置 delay（默认 0）。"
+        },
+        {
+          "file": "XiangShan/difftest/src/main/scala/Difftest.scala",
+          "lines": "686-690",
+          "note": "DifftestModule 默认 delay = 0。"
+        },
+        {
+          "file": "XiangShan/src/main/scala/xiangshan/backend/rob/Rob.scala",
+          "lines": "1588-1595",
+          "note": "DiffInstrCommit 显式设置 delay = 3，与中断 pending 事件相对顺序失配。"
+        },
+        {
+          "file": "NEMU/src/isa/riscv64/system/priv.c",
+          "lines": "1182-1203, 1252-1261",
+          "note": "CONFIG_SHARE 下 get_mip() 使用同步的 platform_irp_stip，get_sip() 再按委托位并入。"
+        }
+      ],
+      "manualCitations": [
+        {
+          "manual": "RISC-V Privileged Architecture 20260120（Vol II）",
+          "section": "§12.1.12 Supervisor Timer (stimecmp) Register",
+          "quote": "If the result of this comparison changes, it is guaranteed to be reflected in STIP eventually, but not necessarily immediately.",
+          "note": "DUT 2 cycle 延迟满足 eventually reflected，不构成 DUT 违规。"
+        }
+      ],
+      "waveform": {
+        "summary": "`Zawrs_S-00`（open08）波形确认：csrr sip 实际读@30100（commit@30103）时 time 尚未到 stimecmp；`i_stime_valid`@30104，`o_STIP`/`mip.STIP`/`sip.STIP`/`diffCSRState_csr_mip=0x20`@30105；endpoint STIP 同步 30106 到 REF，而 csrr commit 事件 30107 才到 REF，REF 读到 0x20 导致 abort@30108。",
+        "keyCycles": [
+          "Zawrs_S-00: csrr sip 0x8000141c 实际 CSR 读@30100 rdata=0；commit@30103；i_stime_bits 0x129→0x12a @30103",
+          "Zawrs_S-00: i_stime_valid=1 @30104；o_STIP/mip.regOut_STIP/sip.regOut_STIP/diffCSRState_csr_mip=0x20 @30105",
+          "Zawrs_S-00: endpoint non_reg_interrupt_pending valid=1, platformIRPStip=1 @30106；endpoint commit pc=0x8000141c instr=0x144024f3 skip=0 @30107；abort@30108 right=0x20 wrong=0x0"
+        ],
+        "reports": [
+          "wave/reports/Zawrs_S-00.txt",
+          "wave/reports/Zawrs_S-00_detail.txt"
+        ]
+      },
+      "act4Evidence": "ACT4 测试 `Zawrs_S-00.S:424-434` 是正常等待循环轮询 `sip.STIP`，没有要求 STIP 在指定 cycle 生效；本次 abort 来自 difftest 锁步，不是 ACT4 自检失败。",
+      "notes": "共 1 例；归 Difftest 同步缺陷，不并入 NEMU ISA 实现缺陷。",
+      "nemuNote": "NEMU ref 在 CONFIG_SHARE 下使用 DUT 同步的 platform_irp_stip，get_mip/get_sip 按其输入计算正确；本次差异来自 Difftest 事件顺序而非 NEMU ISA 实现。",
+      "tests": [
+        "priv/Zawrs/Zawrs_S-00"
+      ],
+      "count": 1
+    }
+  ],
+  "testIndex": {
+    "priv/H/H_hcsr_access-00": {
+      "categoryId": "fiom",
+      "categoryName": "envcfg.FIOM",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__H__H_hcsr_access-00.json",
+      "hasWave": true
+    },
+    "priv/H/H_hcsr_imm-00": {
+      "categoryId": "fiom",
+      "categoryName": "envcfg.FIOM",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__H__H_hcsr_imm-00.json",
+      "hasWave": false
+    },
+    "priv/H/H_hcsr_oldvalue-00": {
+      "categoryId": "fiom",
+      "categoryName": "envcfg.FIOM",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__H__H_hcsr_oldvalue-00.json",
+      "hasWave": false
+    },
+    "priv/H/H_hcsr_walk-01": {
+      "categoryId": "fiom",
+      "categoryName": "envcfg.FIOM",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__H__H_hcsr_walk-01.json",
+      "hasWave": false
+    },
+    "priv/H/H_vscsr_ro-02": {
+      "categoryId": "fiom",
+      "categoryName": "envcfg.FIOM",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__H__H_vscsr_ro-02.json",
+      "hasWave": false
+    },
+    "priv/H/H_vucsr-00": {
+      "categoryId": "vstimecmp",
+      "categoryName": "vstimecmp 权限",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__H__H_vucsr-00.json",
+      "hasWave": false
+    },
+    "priv/S/S_scsr-00": {
+      "categoryId": "fiom",
+      "categoryName": "envcfg.FIOM",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__S__S_scsr-00.json",
+      "hasWave": true
+    },
+    "priv/S/S_scsr-01": {
+      "categoryId": "fiom",
+      "categoryName": "envcfg.FIOM",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__S__S_scsr-01.json",
+      "hasWave": false
+    },
+    "priv/Sdtrig/Sdtrig_S_mcontrol6_load_store_size-00": {
+      "categoryId": "fp-trigger",
+      "categoryName": "Sdtrig mcontrol6 FP trigger",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 NEMU ref",
+      "responsibilityKind": "nemu",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Sdtrig__Sdtrig_S_mcontrol6_load_store_size-00.json",
+      "hasWave": true
+    },
+    "priv/Sdtrig/Sdtrig_S_vector_accesses-00": {
+      "categoryId": "vec-store-trigger",
+      "categoryName": "Sdtrig 向量 store trigger",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Sdtrig__Sdtrig_S_vector_accesses-00.json",
+      "hasWave": true
+    },
+    "priv/Sdtrig/Sdtrig_S_vector_mask-00": {
+      "categoryId": "vec-load-trigger",
+      "categoryName": "Sdtrig 向量 load trigger",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Sdtrig__Sdtrig_S_vector_mask-00.json",
+      "hasWave": true
+    },
+    "priv/Sdtrig/Sdtrig_Sm_mcontrol6_load_store_size-00": {
+      "categoryId": "fp-trigger",
+      "categoryName": "Sdtrig mcontrol6 FP trigger",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 NEMU ref",
+      "responsibilityKind": "nemu",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Sdtrig__Sdtrig_Sm_mcontrol6_load_store_size-00.json",
+      "hasWave": false
+    },
+    "priv/Sdtrig/Sdtrig_Sm_vector_accesses-00": {
+      "categoryId": "vec-load-trigger",
+      "categoryName": "Sdtrig 向量 load trigger",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Sdtrig__Sdtrig_Sm_vector_accesses-00.json",
+      "hasWave": true
+    },
+    "priv/Sdtrig/Sdtrig_Sm_vector_mask-00": {
+      "categoryId": "vec-load-trigger",
+      "categoryName": "Sdtrig 向量 load trigger",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Sdtrig__Sdtrig_Sm_vector_mask-00.json",
+      "hasWave": true
+    },
+    "priv/Sdtrig/Sdtrig_U_mcontrol6_load_store_size-00": {
+      "categoryId": "fp-trigger",
+      "categoryName": "Sdtrig mcontrol6 FP trigger",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 NEMU ref",
+      "responsibilityKind": "nemu",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Sdtrig__Sdtrig_U_mcontrol6_load_store_size-00.json",
+      "hasWave": false
+    },
+    "priv/Sdtrig/Sdtrig_U_vector_accesses-00": {
+      "categoryId": "vec-load-trigger",
+      "categoryName": "Sdtrig 向量 load trigger",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Sdtrig__Sdtrig_U_vector_accesses-00.json",
+      "hasWave": true
+    },
+    "priv/Sdtrig/Sdtrig_U_vector_mask-00": {
+      "categoryId": "vec-load-trigger",
+      "categoryName": "Sdtrig 向量 load trigger",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Sdtrig__Sdtrig_U_vector_mask-00.json",
+      "hasWave": true
+    },
+    "priv/Sm/Sm_H_hcsr_access-00": {
+      "categoryId": "fiom",
+      "categoryName": "envcfg.FIOM",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Sm__Sm_H_hcsr_access-00.json",
+      "hasWave": false
+    },
+    "priv/Sm/Sm_H_hcsr_oldvalue-00": {
+      "categoryId": "fiom",
+      "categoryName": "envcfg.FIOM",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Sm__Sm_H_hcsr_oldvalue-00.json",
+      "hasWave": false
+    },
+    "priv/Sm/Sm_H_hcsr_walk-01": {
+      "categoryId": "fiom",
+      "categoryName": "envcfg.FIOM",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Sm__Sm_H_hcsr_walk-01.json",
+      "hasWave": false
+    },
+    "priv/Sm/Sm_mcsr_access-00": {
+      "categoryId": "sdt",
+      "categoryName": "mstatus.SDT",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Sm__Sm_mcsr_access-00.json",
+      "hasWave": true
+    },
+    "priv/Sm/Sm_mcsr_walk-00": {
+      "categoryId": "sdt",
+      "categoryName": "mstatus.SDT",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Sm__Sm_mcsr_walk-00.json",
+      "hasWave": true
+    },
+    "priv/Sm/Sm_mcsr_walk-10": {
+      "categoryId": "fiom",
+      "categoryName": "envcfg.FIOM",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Sm__Sm_mcsr_walk-10.json",
+      "hasWave": true
+    },
+    "priv/Sm/Sm_scsr_from_m-00": {
+      "categoryId": "fiom",
+      "categoryName": "envcfg.FIOM",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Sm__Sm_scsr_from_m-00.json",
+      "hasWave": false
+    },
+    "priv/Smmpm/Smmpm_pmm10_sweep_hightags-00": {
+      "categoryId": "pmm-amo",
+      "categoryName": "PMM AMO",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 NEMU ref",
+      "responsibilityKind": "nemu",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Smmpm__Smmpm_pmm10_sweep_hightags-00.json",
+      "hasWave": true
+    },
+    "priv/Smmpm/Smmpm_pmm10_sweep_lowtags-00": {
+      "categoryId": "pmm-amo",
+      "categoryName": "PMM AMO",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 NEMU ref",
+      "responsibilityKind": "nemu",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Smmpm__Smmpm_pmm10_sweep_lowtags-00.json",
+      "hasWave": false
+    },
+    "priv/Smmpm/Smmpm_pmm11_sweep_hightags-00": {
+      "categoryId": "pmm-amo",
+      "categoryName": "PMM AMO",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 NEMU ref",
+      "responsibilityKind": "nemu",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Smmpm__Smmpm_pmm11_sweep_hightags-00.json",
+      "hasWave": false
+    },
+    "priv/Smmpm/Smmpm_pmm11_sweep_lowtags-00": {
+      "categoryId": "pmm-amo",
+      "categoryName": "PMM AMO",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 NEMU ref",
+      "responsibilityKind": "nemu",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Smmpm__Smmpm_pmm11_sweep_lowtags-00.json",
+      "hasWave": false
+    },
+    "priv/Smnpm/Smnpm_S_bare_pmm10_sweep_hightags-00": {
+      "categoryId": "pmm-amo",
+      "categoryName": "PMM AMO",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 NEMU ref",
+      "responsibilityKind": "nemu",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Smnpm__Smnpm_S_bare_pmm10_sweep_hightags-00.json",
+      "hasWave": false
+    },
+    "priv/Smnpm/Smnpm_S_bare_pmm10_sweep_lowtags-00": {
+      "categoryId": "pmm-amo",
+      "categoryName": "PMM AMO",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 NEMU ref",
+      "responsibilityKind": "nemu",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Smnpm__Smnpm_S_bare_pmm10_sweep_lowtags-00.json",
+      "hasWave": false
+    },
+    "priv/Smnpm/Smnpm_S_bare_pmm11_sweep_hightags-00": {
+      "categoryId": "pmm-amo",
+      "categoryName": "PMM AMO",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 NEMU ref",
+      "responsibilityKind": "nemu",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Smnpm__Smnpm_S_bare_pmm11_sweep_hightags-00.json",
+      "hasWave": false
+    },
+    "priv/Smnpm/Smnpm_S_bare_pmm11_sweep_lowtags-00": {
+      "categoryId": "pmm-amo",
+      "categoryName": "PMM AMO",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 NEMU ref",
+      "responsibilityKind": "nemu",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Smnpm__Smnpm_S_bare_pmm11_sweep_lowtags-00.json",
+      "hasWave": false
+    },
+    "priv/Smnpm/Smnpm_S_sv39_pmm10_sweep_hightags-00": {
+      "categoryId": "pmm-amo",
+      "categoryName": "PMM AMO",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 NEMU ref",
+      "responsibilityKind": "nemu",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Smnpm__Smnpm_S_sv39_pmm10_sweep_hightags-00.json",
+      "hasWave": false
+    },
+    "priv/Smnpm/Smnpm_S_sv39_pmm10_sweep_lowtags-00": {
+      "categoryId": "pmm-amo",
+      "categoryName": "PMM AMO",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 NEMU ref",
+      "responsibilityKind": "nemu",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Smnpm__Smnpm_S_sv39_pmm10_sweep_lowtags-00.json",
+      "hasWave": true
+    },
+    "priv/Smnpm/Smnpm_S_sv39_pmm11_sweep_hightags-00": {
+      "categoryId": "pmm-amo",
+      "categoryName": "PMM AMO",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 NEMU ref",
+      "responsibilityKind": "nemu",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Smnpm__Smnpm_S_sv39_pmm11_sweep_hightags-00.json",
+      "hasWave": false
+    },
+    "priv/Smnpm/Smnpm_S_sv39_pmm11_sweep_lowtags-00": {
+      "categoryId": "pmm-amo",
+      "categoryName": "PMM AMO",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 NEMU ref",
+      "responsibilityKind": "nemu",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Smnpm__Smnpm_S_sv39_pmm11_sweep_lowtags-00.json",
+      "hasWave": false
+    },
+    "priv/Smnpm/Smnpm_S_sv48_pmm10_sweep_hightags-00": {
+      "categoryId": "pmm-amo",
+      "categoryName": "PMM AMO",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 NEMU ref",
+      "responsibilityKind": "nemu",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Smnpm__Smnpm_S_sv48_pmm10_sweep_hightags-00.json",
+      "hasWave": false
+    },
+    "priv/Smnpm/Smnpm_S_sv48_pmm10_sweep_lowtags-00": {
+      "categoryId": "pmm-amo",
+      "categoryName": "PMM AMO",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 NEMU ref",
+      "responsibilityKind": "nemu",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Smnpm__Smnpm_S_sv48_pmm10_sweep_lowtags-00.json",
+      "hasWave": false
+    },
+    "priv/Smnpm/Smnpm_S_sv48_pmm11_sweep_hightags-00": {
+      "categoryId": "pmm-amo",
+      "categoryName": "PMM AMO",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 NEMU ref",
+      "responsibilityKind": "nemu",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Smnpm__Smnpm_S_sv48_pmm11_sweep_hightags-00.json",
+      "hasWave": false
+    },
+    "priv/Smnpm/Smnpm_S_sv48_pmm11_sweep_lowtags-00": {
+      "categoryId": "pmm-amo",
+      "categoryName": "PMM AMO",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 NEMU ref",
+      "responsibilityKind": "nemu",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Smnpm__Smnpm_S_sv48_pmm11_sweep_lowtags-00.json",
+      "hasWave": false
+    },
+    "priv/Sscofpmf/Sscofpmf_Sm_inhibit_lo-00": {
+      "categoryId": "sscofpmf",
+      "categoryName": "Sscofpmf",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT（CSR 顺序 / HPM 可见性）",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Sscofpmf__Sscofpmf_Sm_inhibit_lo-00.json",
+      "hasWave": true
+    },
+    "priv/Sscofpmf/Sscofpmf_Sm_overflow-00": {
+      "categoryId": "sscofpmf",
+      "categoryName": "Sscofpmf",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT（CSR 顺序 / HPM 可见性）",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Sscofpmf__Sscofpmf_Sm_overflow-00.json",
+      "hasWave": true
+    },
+    "priv/Ssnpm/Ssnpm_H_pmm10_vs_masking-00": {
+      "categoryId": "pmm-amo",
+      "categoryName": "PMM AMO",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 NEMU ref",
+      "responsibilityKind": "nemu",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Ssnpm__Ssnpm_H_pmm10_vs_masking-00.json",
+      "hasWave": false
+    },
+    "priv/Ssnpm/Ssnpm_H_pmm10_vu_masking-00": {
+      "categoryId": "pmm-amo",
+      "categoryName": "PMM AMO",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 NEMU ref",
+      "responsibilityKind": "nemu",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Ssnpm__Ssnpm_H_pmm10_vu_masking-00.json",
+      "hasWave": false
+    },
+    "priv/Ssnpm/Ssnpm_H_pmm11_vs_masking-00": {
+      "categoryId": "pmm-amo",
+      "categoryName": "PMM AMO",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 NEMU ref",
+      "responsibilityKind": "nemu",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Ssnpm__Ssnpm_H_pmm11_vs_masking-00.json",
+      "hasWave": false
+    },
+    "priv/Ssnpm/Ssnpm_H_pmm11_vu_masking-00": {
+      "categoryId": "pmm-amo",
+      "categoryName": "PMM AMO",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 NEMU ref",
+      "responsibilityKind": "nemu",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Ssnpm__Ssnpm_H_pmm11_vu_masking-00.json",
+      "hasWave": false
+    },
+    "priv/Ssnpm/Ssnpm_bare_pmm10_sweep_hightags-00": {
+      "categoryId": "pmm-amo",
+      "categoryName": "PMM AMO",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 NEMU ref",
+      "responsibilityKind": "nemu",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Ssnpm__Ssnpm_bare_pmm10_sweep_hightags-00.json",
+      "hasWave": false
+    },
+    "priv/Ssnpm/Ssnpm_bare_pmm10_sweep_lowtags-00": {
+      "categoryId": "pmm-amo",
+      "categoryName": "PMM AMO",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 NEMU ref",
+      "responsibilityKind": "nemu",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Ssnpm__Ssnpm_bare_pmm10_sweep_lowtags-00.json",
+      "hasWave": false
+    },
+    "priv/Ssnpm/Ssnpm_bare_pmm11_sweep_hightags-00": {
+      "categoryId": "pmm-amo",
+      "categoryName": "PMM AMO",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 NEMU ref",
+      "responsibilityKind": "nemu",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Ssnpm__Ssnpm_bare_pmm11_sweep_hightags-00.json",
+      "hasWave": false
+    },
+    "priv/Ssnpm/Ssnpm_bare_pmm11_sweep_lowtags-00": {
+      "categoryId": "pmm-amo",
+      "categoryName": "PMM AMO",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 NEMU ref",
+      "responsibilityKind": "nemu",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Ssnpm__Ssnpm_bare_pmm11_sweep_lowtags-00.json",
+      "hasWave": false
+    },
+    "priv/Ssnpm/Ssnpm_sv39_pmm10_sweep_hightags-00": {
+      "categoryId": "pmm-amo",
+      "categoryName": "PMM AMO",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 NEMU ref",
+      "responsibilityKind": "nemu",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Ssnpm__Ssnpm_sv39_pmm10_sweep_hightags-00.json",
+      "hasWave": false
+    },
+    "priv/Ssnpm/Ssnpm_sv39_pmm10_sweep_lowtags-00": {
+      "categoryId": "pmm-amo",
+      "categoryName": "PMM AMO",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 NEMU ref",
+      "responsibilityKind": "nemu",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Ssnpm__Ssnpm_sv39_pmm10_sweep_lowtags-00.json",
+      "hasWave": false
+    },
+    "priv/Ssnpm/Ssnpm_sv39_pmm11_sweep_hightags-00": {
+      "categoryId": "pmm-amo",
+      "categoryName": "PMM AMO",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 NEMU ref",
+      "responsibilityKind": "nemu",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Ssnpm__Ssnpm_sv39_pmm11_sweep_hightags-00.json",
+      "hasWave": false
+    },
+    "priv/Ssnpm/Ssnpm_sv39_pmm11_sweep_lowtags-00": {
+      "categoryId": "pmm-amo",
+      "categoryName": "PMM AMO",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 NEMU ref",
+      "responsibilityKind": "nemu",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Ssnpm__Ssnpm_sv39_pmm11_sweep_lowtags-00.json",
+      "hasWave": false
+    },
+    "priv/Ssnpm/Ssnpm_sv48_pmm10_sweep_hightags-00": {
+      "categoryId": "pmm-amo",
+      "categoryName": "PMM AMO",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 NEMU ref",
+      "responsibilityKind": "nemu",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Ssnpm__Ssnpm_sv48_pmm10_sweep_hightags-00.json",
+      "hasWave": false
+    },
+    "priv/Ssnpm/Ssnpm_sv48_pmm10_sweep_lowtags-00": {
+      "categoryId": "pmm-amo",
+      "categoryName": "PMM AMO",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 NEMU ref",
+      "responsibilityKind": "nemu",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Ssnpm__Ssnpm_sv48_pmm10_sweep_lowtags-00.json",
+      "hasWave": false
+    },
+    "priv/Ssnpm/Ssnpm_sv48_pmm11_sweep_hightags-00": {
+      "categoryId": "pmm-amo",
+      "categoryName": "PMM AMO",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 NEMU ref",
+      "responsibilityKind": "nemu",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Ssnpm__Ssnpm_sv48_pmm11_sweep_hightags-00.json",
+      "hasWave": false
+    },
+    "priv/Ssnpm/Ssnpm_sv48_pmm11_sweep_lowtags-00": {
+      "categoryId": "pmm-amo",
+      "categoryName": "PMM AMO",
+      "statusTag": "error（difftest）",
+      "responsibility": "确认 NEMU ref",
+      "responsibilityKind": "nemu",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Ssnpm__Ssnpm_sv48_pmm11_sweep_lowtags-00.json",
+      "hasWave": false
+    },
+    "priv/Ssstrict/Ssstrict_H_vs_VectorInstr-01": {
+      "categoryId": "ssstrict-vectorinstr",
+      "categoryName": "Ssstrict VectorInstr",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Ssstrict__Ssstrict_H_vs_VectorInstr-01.json",
+      "hasWave": true
+    },
+    "priv/Ssstrict/Ssstrict_H_vs_VectorInstr-02": {
+      "categoryId": "ssstrict-vectorinstr",
+      "categoryName": "Ssstrict VectorInstr",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Ssstrict__Ssstrict_H_vs_VectorInstr-02.json",
+      "hasWave": false
+    },
+    "priv/Ssstrict/Ssstrict_H_vs_VectorInstr-04": {
+      "categoryId": "ssstrict-vectorinstr",
+      "categoryName": "Ssstrict VectorInstr",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Ssstrict__Ssstrict_H_vs_VectorInstr-04.json",
+      "hasWave": false
+    },
+    "priv/Ssstrict/Ssstrict_H_vs_VectorInstr-05": {
+      "categoryId": "ssstrict-vectorinstr",
+      "categoryName": "Ssstrict VectorInstr",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Ssstrict__Ssstrict_H_vs_VectorInstr-05.json",
+      "hasWave": false
+    },
+    "priv/Ssstrict/Ssstrict_H_vs_VectorInstr-07": {
+      "categoryId": "ssstrict-vectorinstr",
+      "categoryName": "Ssstrict VectorInstr",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Ssstrict__Ssstrict_H_vs_VectorInstr-07.json",
+      "hasWave": false
+    },
+    "priv/Ssstrict/Ssstrict_H_vs_VectorInstr-08": {
+      "categoryId": "ssstrict-vectorinstr",
+      "categoryName": "Ssstrict VectorInstr",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Ssstrict__Ssstrict_H_vs_VectorInstr-08.json",
+      "hasWave": false
+    },
+    "priv/Ssstrict/Ssstrict_H_vu_VectorInstr-01": {
+      "categoryId": "ssstrict-vectorinstr",
+      "categoryName": "Ssstrict VectorInstr",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Ssstrict__Ssstrict_H_vu_VectorInstr-01.json",
+      "hasWave": false
+    },
+    "priv/Ssstrict/Ssstrict_H_vu_VectorInstr-02": {
+      "categoryId": "ssstrict-vectorinstr",
+      "categoryName": "Ssstrict VectorInstr",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Ssstrict__Ssstrict_H_vu_VectorInstr-02.json",
+      "hasWave": false
+    },
+    "priv/Ssstrict/Ssstrict_H_vu_VectorInstr-04": {
+      "categoryId": "ssstrict-vectorinstr",
+      "categoryName": "Ssstrict VectorInstr",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Ssstrict__Ssstrict_H_vu_VectorInstr-04.json",
+      "hasWave": false
+    },
+    "priv/Ssstrict/Ssstrict_H_vu_VectorInstr-05": {
+      "categoryId": "ssstrict-vectorinstr",
+      "categoryName": "Ssstrict VectorInstr",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Ssstrict__Ssstrict_H_vu_VectorInstr-05.json",
+      "hasWave": false
+    },
+    "priv/Ssstrict/Ssstrict_H_vu_VectorInstr-07": {
+      "categoryId": "ssstrict-vectorinstr",
+      "categoryName": "Ssstrict VectorInstr",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Ssstrict__Ssstrict_H_vu_VectorInstr-07.json",
+      "hasWave": false
+    },
+    "priv/Ssstrict/Ssstrict_H_vu_VectorInstr-08": {
+      "categoryId": "ssstrict-vectorinstr",
+      "categoryName": "Ssstrict VectorInstr",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Ssstrict__Ssstrict_H_vu_VectorInstr-08.json",
+      "hasWave": false
+    },
+    "priv/Ssstrict/Ssstrict_S_CSR-05": {
+      "categoryId": "vstimecmp",
+      "categoryName": "vstimecmp 权限",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Ssstrict__Ssstrict_S_CSR-05.json",
+      "hasWave": false
+    },
+    "priv/Ssstrict/Ssstrict_S_VectorInstr-01": {
+      "categoryId": "ssstrict-vectorinstr",
+      "categoryName": "Ssstrict VectorInstr",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Ssstrict__Ssstrict_S_VectorInstr-01.json",
+      "hasWave": true
+    },
+    "priv/Ssstrict/Ssstrict_S_VectorInstr-02": {
+      "categoryId": "ssstrict-vectorinstr",
+      "categoryName": "Ssstrict VectorInstr",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Ssstrict__Ssstrict_S_VectorInstr-02.json",
+      "hasWave": true
+    },
+    "priv/Ssstrict/Ssstrict_S_VectorInstr-04": {
+      "categoryId": "ssstrict-vectorinstr",
+      "categoryName": "Ssstrict VectorInstr",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Ssstrict__Ssstrict_S_VectorInstr-04.json",
+      "hasWave": true
+    },
+    "priv/Ssstrict/Ssstrict_S_VectorInstr-05": {
+      "categoryId": "ssstrict-vectorinstr",
+      "categoryName": "Ssstrict VectorInstr",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Ssstrict__Ssstrict_S_VectorInstr-05.json",
+      "hasWave": false
+    },
+    "priv/Ssstrict/Ssstrict_S_VectorInstr-07": {
+      "categoryId": "ssstrict-vectorinstr",
+      "categoryName": "Ssstrict VectorInstr",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Ssstrict__Ssstrict_S_VectorInstr-07.json",
+      "hasWave": false
+    },
+    "priv/Ssstrict/Ssstrict_S_VectorInstr-08": {
+      "categoryId": "ssstrict-vectorinstr",
+      "categoryName": "Ssstrict VectorInstr",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Ssstrict__Ssstrict_S_VectorInstr-08.json",
+      "hasWave": false
+    },
+    "priv/Ssstrict/Ssstrict_U_VectorInstr-01": {
+      "categoryId": "ssstrict-vectorinstr",
+      "categoryName": "Ssstrict VectorInstr",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Ssstrict__Ssstrict_U_VectorInstr-01.json",
+      "hasWave": false
+    },
+    "priv/Ssstrict/Ssstrict_U_VectorInstr-02": {
+      "categoryId": "ssstrict-vectorinstr",
+      "categoryName": "Ssstrict VectorInstr",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Ssstrict__Ssstrict_U_VectorInstr-02.json",
+      "hasWave": false
+    },
+    "priv/Ssstrict/Ssstrict_U_VectorInstr-04": {
+      "categoryId": "ssstrict-vectorinstr",
+      "categoryName": "Ssstrict VectorInstr",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Ssstrict__Ssstrict_U_VectorInstr-04.json",
+      "hasWave": false
+    },
+    "priv/Ssstrict/Ssstrict_U_VectorInstr-05": {
+      "categoryId": "ssstrict-vectorinstr",
+      "categoryName": "Ssstrict VectorInstr",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Ssstrict__Ssstrict_U_VectorInstr-05.json",
+      "hasWave": false
+    },
+    "priv/Ssstrict/Ssstrict_U_VectorInstr-07": {
+      "categoryId": "ssstrict-vectorinstr",
+      "categoryName": "Ssstrict VectorInstr",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Ssstrict__Ssstrict_U_VectorInstr-07.json",
+      "hasWave": false
+    },
+    "priv/Ssstrict/Ssstrict_U_VectorInstr-08": {
+      "categoryId": "ssstrict-vectorinstr",
+      "categoryName": "Ssstrict VectorInstr",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Ssstrict__Ssstrict_U_VectorInstr-08.json",
+      "hasWave": false
+    },
+    "priv/Sstc/Sstc_H_hs-00": {
+      "categoryId": "vstimecmp",
+      "categoryName": "vstimecmp 权限",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Sstc__Sstc_H_hs-00.json",
+      "hasWave": true
+    },
+    "priv/Sstc/Sstc_H_vs-00": {
+      "categoryId": "vstimecmp",
+      "categoryName": "vstimecmp 权限",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Sstc__Sstc_H_vs-00.json",
+      "hasWave": false
+    },
+    "priv/Sstc/Sstc_H_vu-00": {
+      "categoryId": "vstimecmp",
+      "categoryName": "vstimecmp 权限",
+      "statusTag": "failed（自检）",
+      "responsibility": "确认 DUT",
+      "responsibilityKind": "dut",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Sstc__Sstc_H_vu-00.json",
+      "hasWave": false
+    },
+    "priv/Sv/Sv_H_sv39_atp_mode-00": {
+      "categoryId": "vsatp",
+      "categoryName": "vsatp WARL",
+      "statusTag": "failed（自检）",
+      "responsibility": "ACT4 配置错误",
+      "responsibilityKind": "act4-config",
+      "failureType": "selfcheck",
+      "detailPath": "tests/priv__Sv__Sv_H_sv39_atp_mode-00.json",
+      "hasWave": false
+    },
+    "priv/Zawrs/Zawrs_S-00": {
+      "categoryId": "zawrs",
+      "categoryName": "Zawrs_S STIP 时序",
+      "statusTag": "error（difftest）",
+      "responsibility": "Difftest 同步缺陷",
+      "responsibilityKind": "difftest",
+      "failureType": "difftest",
+      "detailPath": "tests/priv__Zawrs__Zawrs_S-00.json",
+      "hasWave": true
+    }
+  },
+  "build": {
+    "emulator": {
+      "path": "~/act4-xs/bin/emu-b9764a813920b83b3e93794ea1b592835b3adad9-85216a7841cf",
+      "symlink": "~/act4-xs/bin/emu",
+      "commit": "b9764a813920b83b3e93794ea1b592835b3adad9",
+      "branch": "kunminghu-v2",
+      "config": "KunminghuV2Config",
+      "sha256": "85216a7841cf338dae924cb8b4ae29ba16c1e5b66648da64c9757cd86635c77a",
+      "builtAt": "2026-12-29T02:25:36.419866Z",
+      "checkedAt": "2026-12-29T16:00:08.933803Z",
+      "reused": true,
+      "waveform": true,
+      "trace": "fst",
+      "difftestCommit": "9c8bd2b004ffeb1dd914fd204191ad11bf132a08",
+      "nemuRefCommit": "940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401",
+      "nemuRefSha256": "5d4cbbdaf8b923988b1481084e522b5f540bbfddd12f120eeb47a11e1faebd04",
+      "readyToRunCommit": "d7c4ecac0f460be2d7800f42699ede7dad95db7f"
+    },
+    "nemuRef": {
+      "path": "~/act4-xs/bin/nemu-ref-940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401-5d4cbbdaf8b9.so",
+      "symlink": "~/act4-xs/bin/riscv64-nemu-interpreter-so",
+      "commit": "940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401",
+      "config": "riscv64-xs-kmhv2-ref_defconfig",
+      "sha256": "5d4cbbdaf8b923988b1481084e522b5f540bbfddd12f120eeb47a11e1faebd04",
+      "builtAt": "2026-12-28T09:51:59.382141Z"
+    },
+    "config": {
+      "dut": "XiangShan KMHv2",
+      "act4Config": "xiangshan-kmhv2",
+      "emulatorConfig": "KunminghuV2Config",
+      "branch": "kunminghu-v2",
+      "commit": "b9764a813920b83b3e93794ea1b592835b3adad9",
+      "sha256": "85216a7841cf338dae924cb8b4ae29ba16c1e5b66648da64c9757cd86635c77a",
+      "builtAt": "2026-12-29T02:25:36.419866Z",
+      "waveform": true,
+      "trace": "fst",
+      "emuThreads": 0,
+      "buildJobs": 128,
+      "cxx": "clang++",
+      "link": "clang++",
+      "difftestCommit": "9c8bd2b004ffeb1dd914fd204191ad11bf132a08",
+      "nemuRefCommit": "940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401",
+      "nemuRefSha256": "5d4cbbdaf8b923988b1481084e522b5f540bbfddd12f120eeb47a11e1faebd04",
+      "nemuRefConfig": "riscv64-xs-kmhv2-ref_defconfig",
+      "readyToRunCommit": "d7c4ecac0f460be2d7800f42699ede7dad95db7f",
+      "act4Commit": "5cea4c08876c1844c827a878987c8d2f8b8cd305",
+      "cycleLimit": 20000000,
+      "timeoutSeconds": 21600,
+      "difftestEnabled": true
+    },
+    "command": "NOOP_HOME=$ACT4_XS_ROOT/src/XiangShan make emu CONFIG=KunminghuV2Config EMU_THREADS=0 EMU_TRACE=fst CXX=clang++ LINK=clang++ -j128",
+    "scriptInvocation": "bash ~/act4-xs/build_kmhv2.sh  # EMU_TRACE=fst, BUILD_JOBS=128",
+    "millCommand": "time -avp -o ./build/time.log mill -i -Djvm-xmx=40G -Djvm-xss=256m xiangshan.test.runMain top.XiangShanSim    \\\n--target-dir build/rtl --config KunminghuV2Config --issue E.b --firtool-opt \"--repl-seq-mem --repl-seq-mem-file=SimTop.sv.conf\"\t\t\\\n--num-cores 1 --target systemverilog --firtool-opt \"-O=release --disable-annotation-unknown --lowering-options=explicitBitcast,disallowLocalVariables,disallowPortDeclSharing,locationInfoStyle=none\" --split-verilog --dump-fir  --enable-difftest --full-stacktrace",
+    "verilatorCommand": "/usr/bin/time -av -o /tmp/act4-xs/src/XiangShan/build/time.log verilator --exe -O3 --cc --top-module SimTop +define+VERILATOR=1 +define+PRINTF_COND=1 +define+RANDOMIZE_REG_INIT +define+RANDOMIZE_MEM_INIT +define+RANDOMIZE_GARBAGE_ASSIGN +define+RANDOMIZE_DELAY=0 -Wno-STMTDLY -Wno-WIDTH -Wno-UNSIGNED --max-num-width 150000 --assert --x-assign unique --output-split 30000 --output-split-cfuncs 30000 -I/tmp/act4-xs/src/XiangShan/build/rtl -I/tmp/act4-xs/src/XiangShan/build/generated-src -CFLAGS \"-I/tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common -I/tmp/act4-xs/src/XiangShan/difftest/config -DNOOP_HOME=\\\\\\\"/tmp/act4-xs/src/XiangShan\\\\\\\" -I/tmp/act4-xs/src/XiangShan/build/generated-src -I/tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/plugin/include -DNUM_CORES=1 -I/tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest -I/tmp/act4-xs/src/XiangShan/build -DENABLE_CHISEL_DB -I/tmp/act4-xs/src/XiangShan/build -DENABLE_CONSTANTIN -DREF_PROXY=NemuProxy -I/tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/plugin/spikedasm -DCONFIG_DIFF_MMA_BATCH_SIZE=512 -DCONFIG_DIFF_MMA_BACKPRESSURE_FACTOR=4 -I/tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/emu -I/tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/verilator -DVERILATOR --std=c++17 -DVERILATOR_4_210\" -LDFLAGS \"-lsqlite3 -lz -lzstd -ldl\" -CFLAGS \"\\$(PGO_CFLAGS)\" -LDFLAGS \"\\$(PGO_LDFLAGS)\" -o /tmp/act4-xs/src/XiangShan/build/verilator-compile/emu +define+DIFFTEST --instr-count-dpi 1 --no-timing +define+VERILATOR_5 --quiet-stats --Mdir /tmp/act4-xs/src/XiangShan/build/verilator-compile /tmp/act4-xs/src/XiangShan/build/rtl/SimTop.sv /tmp/act4-xs/src/XiangShan/difftest/src/test/vsrc/common/ref.v /tmp/act4-xs/src/XiangShan/difftest/src/test/vsrc/common/SimJTAG.v /tmp/act4-xs/src/XiangShan/difftest/src/test/vsrc/common/assert.v /tmp/act4-xs/src/XiangShan/difftest/src/test/vsrc/common/DifftestClockGate.v /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/SimJTAG.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/lightsss.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/uart.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/common.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/flash.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/mpool.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/elfloader.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/stopwatch.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/dut.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/perf.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/coverage.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/splitview.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/golden.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/compress.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/remote_bitbang.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/input.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/device.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/sdcard.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/ram.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/vga.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/query.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/args.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/keyboard.cpp /tmp/act4-xs/src/XiangShan/difftest/config/config.cpp /tmp/act4-xs/src/XiangShan/build/generated-src/difftest-dpic.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/plugin/topdown/topdown_rob_info.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/plugin/topdown/topdown_iq_info.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/goldenmem.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/checkers/matrix.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/checkers/refill.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/checkers/instructions.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/checkers/load.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/checkers/store.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/checkers/globalmem.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/checkers/traps.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/checkers/tlb.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/checkers/sync_states.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/mma/mma_verifier.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/mma/mma_batch.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/mma/backend/client/mma_backend_connection.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/mma/backend/client/mma_backend_client.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/mma/backend/mma_backend_cpu.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/mma/backend/mma_backend_cuda.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/mma/backend/mma_backend.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/mma/backend/mma_backend_cuda_impl.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/reftrace/refdrive_trace.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/diffstate.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/difftest.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/fork_ref/fast_ref.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/fork_ref/ref_drive.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/fork_ref/fork_ref.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/refproxy.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/difftrace.cpp /tmp/act4-xs/src/XiangShan/build/chisel_db.cpp /tmp/act4-xs/src/XiangShan/build/perfCCT.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/plugin/constantin/constantin_static.cpp /tmp/act4-xs/src/XiangShan/build/constantin.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/plugin/spikedasm/spikedasm.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/emu/emu.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/emu/main.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/verilator/waveform.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/verilator/snapshot.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/verilator/verilator.cpp",
+    "verilatorTrace": {
+      "VM_TRACE": "1",
+      "VM_TRACE_FST": "1",
+      "VM_TRACE_SAIF": "0",
+      "VM_TRACE_VCD": "0"
+    },
+    "submodules": {
+      "ChiselAIA": "b24aa023aa44632dbfb12c46100b91dceb085b24",
+      "ChiselIOPMP": "09def1a7efa4707a74b7f31fe0a1c254b0940b78",
+      "coupledL2": "88c39b9e3e4a6bc2c725013216c4da96fb89f3ec",
+      "difftest": "9c8bd2b004ffeb1dd914fd204191ad11bf132a08",
+      "fudian": "e1bd4695ca7beb36a5ce7357e9527ad9e95b9ec1",
+      "huancun": "65ef077373ecf398b4cecdea06b65ef9b8d79044",
+      "openLLC": "9e6f78209b2f215fb9f6a8f0de250995ff3ab63d",
+      "ready-to-run": "d7c4ecac0f460be2d7800f42699ede7dad95db7f",
+      "rocket-chip": "46f1efefa1ff431bffe3262e4830bc50316842f4",
+      "utility": "75c95e28e59273ebac487daab0878a84f5de68d6",
+      "yunsuan": "955921186e34bb8915806582a238181a6dc3435c",
+      "cde": "52768c97a27b254c0cc0ac9401feb55b29e18c28",
+      "hardfloat": "d93aa570806013dea479a92ba9bb33d1f2d4f69f",
+      "openNCB": "5073e2c2efe19d71d11003df00425492067c4934"
+    },
+    "artifacts": {
+      "buildScript": {
+        "path": "build/build_kmhv2.sh"
+      },
+      "buildLog": {
+        "path": "build/build-kmhv2.log.gz",
+        "bytes": 217597,
+        "gzipBytes": 25251,
+        "sha256": "fd4e0105a45a5034455ecda7f7933ea8a9bb8f937518103ebe62eb503fe9da68"
+      },
+      "emulatorJson": {
+        "path": "build/emulator.json"
+      },
+      "nemuRefJson": {
+        "path": "build/nemu-ref.json"
+      }
+    },
+    "notes": [
+      "emu 由 ~/act4-xs/build_kmhv2.sh 从 OpenXiangShan/XiangShan 的 kunminghu-v2 分支增量构建，配置 KunminghuV2Config，EMU_TRACE=fst（Verilator VM_TRACE=1 / VM_TRACE_FST=1），运行时可用 --dump-wave-full 导出 FST。",
+      "NEMU ref 由 ~/act4-xs/build_nemu_ref.sh 从 OpenXiangShan/NEMU 对应 commit 以 riscv64-xs-kmhv2-ref_defconfig 构建，每日随 emu 检查/重建，并以 --diff 方式作为 difftest 参考库。",
+      "测试使用 4647 个官方 ACT4 ELF / 89 个套件，逐用例运行 emu --diff NEMU_REF -C 20000000。"
+    ]
+  },
+  "spike": {
+    "commit": "7d673bdd2582a39e39d128167c80d0e068124f5d",
+    "sha256": "5ef1839f7ded93ebda3280f5e9721f4f2f34f53067ea59cd1c74c04e1080b613",
+    "isa": "rv64imafdcbvh_zicbom_zicboz_zicbop_zicfilp_zicfiss_zicond_zicsr_zicntr_zicclsm_ziccif_zifencei_zihintntl_zihintpause_zihpm_zimop_zabha_zacas_zawrs_zfa_zfbfmin_zfh_zcb_zcmop_zbc_zkn_zks_zkr_zkt_zvfbfmin_zvfbfwma_zvfh_zvbb_zvbc_zvkg_zvkned_zvknha_zvknhb_zvksed_zvksh_zvkt_sscofpmf_smcntrpmf_sstc_svinval_svade_svadu_svnapot_svpbmt_smstateen_smaia_ssaia_smcsrind_sscsrind_smcdeleg_ssccfg_ssqosid_ssnpm_smmpm_smnpm_smdbltrp_ssdbltrp_zama16b",
+    "commandTemplate": "/tmp/act4-xs/spike-latest-install/bin/spike --instructions=100000000 --isa=<official-spike-rv64-max> <elf>",
+    "summary": {
+      "total": 4647,
+      "passed": 4623,
+      "failed": 0,
+      "timeout": 0,
+      "error": 0,
+      "unsupported": 24,
+      "finished": 4647,
+      "elapsedSec": 17.45,
+      "rawCounts": {
+        "passed": 4623,
+        "failed": 24
+      }
+    },
+    "note": "Spike 结果使用官方 Spike 配置重编后的同一批测试 ID ELF；XiangShan 配置 ELF 与官方 Spike 配置在 env 宏和 ELF 布局上存在差异，24 个 Ssstrict 用例在官方 Spike 中为 unsupported。"
+  },
+  "nemu": {
+    "commit": "940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401",
+    "sha256": "5d4cbbdaf8b923988b1481084e522b5f540bbfddd12f120eeb47a11e1faebd04",
+    "config": "riscv64-xs-kmhv2-ref_defconfig",
+    "modeNote": "本页 NEMU 结果为 difftest 锁步参考执行结果（CONFIG_SHARE + platform 同步输入），不是独立 standalone NEMU 运行；error 用例解析 difftest REF/DUT 差异，failed 用例说明 REF 与 DUT 一致或同源原因。"
+  },
+  "waveform": {
+    "capturedCases": 22,
+    "manifest": {
+      "emu": "~/act4-xs/bin/emu-b9764a813920b83b3e93794ea1b592835b3adad9-85216a7841cf",
+      "emu_sha256": "85216a7841cf338dae924cb8b4ae29ba16c1e5b66648da64c9757cd86635c77a",
+      "nemu_ref": "~/act4-xs/bin/nemu-ref-940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401-5d4cbbdaf8b9.so",
+      "fst_base_remote": "/tmp/act4-xs/wave-evidence/<tag>/<tag>.fst",
+      "probe_cmd_template": "$HOME/act4-xs/bin/emu-b976...-85216a7841cf -i ELF --diff NEMU_REF -C MAXC -D 1000 --dump-commit-trace",
+      "waves": {
+        "Sdtrig_Sm_vector_accesses-00": {
+          "tag": "Sdtrig_Sm_vector_accesses-00",
+          "host": "open03",
+          "rc": 1,
+          "elapsed_sec": 78,
+          "size_bytes": 16065779,
+          "wave_begin": 10004,
+          "wave_end": 13504,
+          "max_cycles": 13514,
+          "mode": "diff",
+          "fst_path": "/tmp/act4-xs/wave-evidence/Sdtrig_Sm_vector_accesses-00/Sdtrig_Sm_vector_accesses-00.fst",
+          "elf": "$HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Sdtrig/Sdtrig_Sm_vector_accesses-00.elf",
+          "wave_cmd": "$HOME/act4-xs/bin/emu-b9764a813920b83b3e93794ea1b592835b3adad9-85216a7841cf -i $HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Sdtrig/Sdtrig_Sm_vector_accesses-00.elf --diff $HOME/act4-xs/bin/nemu-ref-940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401-5d4cbbdaf8b9.so -C 13514 -b 10004 -e 13504 --dump-wave-full --wave-path=/tmp/act4-xs/wave-evidence/Sdtrig_Sm_vector_accesses-00/Sdtrig_Sm_vector_accesses-00.fst"
+        },
+        "Ssstrict_H_vs_VectorInstr-01": {
+          "tag": "Ssstrict_H_vs_VectorInstr-01",
+          "host": "open03",
+          "rc": 0,
+          "elapsed_sec": 339,
+          "size_bytes": 33359008,
+          "wave_begin": 30004,
+          "wave_end": 33504,
+          "max_cycles": 33514,
+          "mode": "diff",
+          "fst_path": "/tmp/act4-xs/wave-evidence/Ssstrict_H_vs_VectorInstr-01/Ssstrict_H_vs_VectorInstr-01.fst",
+          "elf": "$HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Ssstrict/Ssstrict_H_vs_VectorInstr-01.elf",
+          "wave_cmd": "$HOME/act4-xs/bin/emu-b9764a813920b83b3e93794ea1b592835b3adad9-85216a7841cf -i $HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Ssstrict/Ssstrict_H_vs_VectorInstr-01.elf --diff $HOME/act4-xs/bin/nemu-ref-940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401-5d4cbbdaf8b9.so -C 33514 -b 30004 -e 33504 --dump-wave-full --wave-path=/tmp/act4-xs/wave-evidence/Ssstrict_H_vs_VectorInstr-01/Ssstrict_H_vs_VectorInstr-01.fst"
+        },
+        "Ssstrict_S_VectorInstr-01": {
+          "tag": "Ssstrict_S_VectorInstr-01",
+          "host": "open03",
+          "rc": 0,
+          "elapsed_sec": 228,
+          "size_bytes": 34468158,
+          "wave_begin": 29004,
+          "wave_end": 32504,
+          "max_cycles": 32514,
+          "mode": "diff",
+          "fst_path": "/tmp/act4-xs/wave-evidence/Ssstrict_S_VectorInstr-01/Ssstrict_S_VectorInstr-01.fst",
+          "elf": "$HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Ssstrict/Ssstrict_S_VectorInstr-01.elf",
+          "wave_cmd": "$HOME/act4-xs/bin/emu-b9764a813920b83b3e93794ea1b592835b3adad9-85216a7841cf -i $HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Ssstrict/Ssstrict_S_VectorInstr-01.elf --diff $HOME/act4-xs/bin/nemu-ref-940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401-5d4cbbdaf8b9.so -C 32514 -b 29004 -e 32504 --dump-wave-full --wave-path=/tmp/act4-xs/wave-evidence/Ssstrict_S_VectorInstr-01/Ssstrict_S_VectorInstr-01.fst"
+        },
+        "Sstc_H_hs-00": {
+          "tag": "Sstc_H_hs-00",
+          "host": "open03",
+          "rc": 0,
+          "elapsed_sec": 177,
+          "size_bytes": 33022120,
+          "wave_begin": 11004,
+          "wave_end": 14504,
+          "max_cycles": 14514,
+          "mode": "diff",
+          "fst_path": "/tmp/act4-xs/wave-evidence/Sstc_H_hs-00/Sstc_H_hs-00.fst",
+          "elf": "$HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Sstc/Sstc_H_hs-00.elf",
+          "wave_cmd": "$HOME/act4-xs/bin/emu-b9764a813920b83b3e93794ea1b592835b3adad9-85216a7841cf -i $HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Sstc/Sstc_H_hs-00.elf --diff $HOME/act4-xs/bin/nemu-ref-940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401-5d4cbbdaf8b9.so -C 14514 -b 11004 -e 14504 --dump-wave-full --wave-path=/tmp/act4-xs/wave-evidence/Sstc_H_hs-00/Sstc_H_hs-00.fst"
+        },
+        "Smmpm_pmm10_sweep_hightags-00": {
+          "tag": "Smmpm_pmm10_sweep_hightags-00",
+          "host": "open04",
+          "rc": 1,
+          "elapsed_sec": 80,
+          "size_bytes": 18415901,
+          "wave_begin": 7004,
+          "wave_end": 10504,
+          "max_cycles": 10514,
+          "mode": "diff",
+          "fst_path": "/tmp/act4-xs/wave-evidence/Smmpm_pmm10_sweep_hightags-00/Smmpm_pmm10_sweep_hightags-00.fst",
+          "elf": "$HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Smmpm/Smmpm_pmm10_sweep_hightags-00.elf",
+          "wave_cmd": "$HOME/act4-xs/bin/emu-b9764a813920b83b3e93794ea1b592835b3adad9-85216a7841cf -i $HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Smmpm/Smmpm_pmm10_sweep_hightags-00.elf --diff $HOME/act4-xs/bin/nemu-ref-940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401-5d4cbbdaf8b9.so -C 10514 -b 7004 -e 10504 --dump-wave-full --wave-path=/tmp/act4-xs/wave-evidence/Smmpm_pmm10_sweep_hightags-00/Smmpm_pmm10_sweep_hightags-00.fst"
+        },
+        "Smnpm_S_sv39_pmm10_sweep_lowtags-00": {
+          "tag": "Smnpm_S_sv39_pmm10_sweep_lowtags-00",
+          "host": "open04",
+          "rc": 1,
+          "elapsed_sec": 441,
+          "size_bytes": 18431292,
+          "wave_begin": 48004,
+          "wave_end": 51504,
+          "max_cycles": 51514,
+          "mode": "diff",
+          "fst_path": "/tmp/act4-xs/wave-evidence/Smnpm_S_sv39_pmm10_sweep_lowtags-00/Smnpm_S_sv39_pmm10_sweep_lowtags-00.fst",
+          "elf": "$HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Smnpm/Smnpm_S_sv39_pmm10_sweep_lowtags-00.elf",
+          "wave_cmd": "$HOME/act4-xs/bin/emu-b9764a813920b83b3e93794ea1b592835b3adad9-85216a7841cf -i $HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Smnpm/Smnpm_S_sv39_pmm10_sweep_lowtags-00.elf --diff $HOME/act4-xs/bin/nemu-ref-940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401-5d4cbbdaf8b9.so -C 51514 -b 48004 -e 51504 --dump-wave-full --wave-path=/tmp/act4-xs/wave-evidence/Smnpm_S_sv39_pmm10_sweep_lowtags-00/Smnpm_S_sv39_pmm10_sweep_lowtags-00.fst"
+        },
+        "S_scsr-00": {
+          "tag": "S_scsr-00",
+          "host": "open04",
+          "rc": 0,
+          "elapsed_sec": 146,
+          "size_bytes": 31853517,
+          "wave_begin": 9004,
+          "wave_end": 12504,
+          "max_cycles": 12514,
+          "mode": "diff",
+          "fst_path": "/tmp/act4-xs/wave-evidence/S_scsr-00/S_scsr-00.fst",
+          "elf": "$HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/S/S_scsr-00.elf",
+          "wave_cmd": "$HOME/act4-xs/bin/emu-b9764a813920b83b3e93794ea1b592835b3adad9-85216a7841cf -i $HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/S/S_scsr-00.elf --diff $HOME/act4-xs/bin/nemu-ref-940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401-5d4cbbdaf8b9.so -C 12514 -b 9004 -e 12504 --dump-wave-full --wave-path=/tmp/act4-xs/wave-evidence/S_scsr-00/S_scsr-00.fst"
+        },
+        "Sdtrig_Sm_vector_mask-00": {
+          "tag": "Sdtrig_Sm_vector_mask-00",
+          "host": "open05",
+          "rc": 1,
+          "elapsed_sec": 72,
+          "size_bytes": 21339372,
+          "wave_begin": 7004,
+          "wave_end": 10504,
+          "max_cycles": 10514,
+          "mode": "diff",
+          "fst_path": "/tmp/act4-xs/wave-evidence/Sdtrig_Sm_vector_mask-00/Sdtrig_Sm_vector_mask-00.fst",
+          "elf": "$HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Sdtrig/Sdtrig_Sm_vector_mask-00.elf",
+          "wave_cmd": "$HOME/act4-xs/bin/emu-b9764a813920b83b3e93794ea1b592835b3adad9-85216a7841cf -i $HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Sdtrig/Sdtrig_Sm_vector_mask-00.elf --diff $HOME/act4-xs/bin/nemu-ref-940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401-5d4cbbdaf8b9.so -C 10514 -b 7004 -e 10504 --dump-wave-full --wave-path=/tmp/act4-xs/wave-evidence/Sdtrig_Sm_vector_mask-00/Sdtrig_Sm_vector_mask-00.fst"
+        },
+        "Sdtrig_U_vector_mask-00": {
+          "tag": "Sdtrig_U_vector_mask-00",
+          "host": "open05",
+          "rc": 1,
+          "elapsed_sec": 89,
+          "size_bytes": 24116640,
+          "wave_begin": 9004,
+          "wave_end": 12504,
+          "max_cycles": 12514,
+          "mode": "diff",
+          "fst_path": "/tmp/act4-xs/wave-evidence/Sdtrig_U_vector_mask-00/Sdtrig_U_vector_mask-00.fst",
+          "elf": "$HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Sdtrig/Sdtrig_U_vector_mask-00.elf",
+          "wave_cmd": "$HOME/act4-xs/bin/emu-b9764a813920b83b3e93794ea1b592835b3adad9-85216a7841cf -i $HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Sdtrig/Sdtrig_U_vector_mask-00.elf --diff $HOME/act4-xs/bin/nemu-ref-940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401-5d4cbbdaf8b9.so -C 12514 -b 9004 -e 12504 --dump-wave-full --wave-path=/tmp/act4-xs/wave-evidence/Sdtrig_U_vector_mask-00/Sdtrig_U_vector_mask-00.fst"
+        },
+        "Sm_mcsr_walk-10": {
+          "tag": "Sm_mcsr_walk-10",
+          "host": "open05",
+          "rc": 0,
+          "elapsed_sec": 121,
+          "size_bytes": 28546376,
+          "wave_begin": 12500,
+          "wave_end": 15000,
+          "max_cycles": 15010,
+          "mode": "diff",
+          "fst_path": "/tmp/act4-xs/wave-evidence/Sm_mcsr_walk-10/Sm_mcsr_walk-10.fst",
+          "elf": "$HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Sm/Sm_mcsr_walk-10.elf",
+          "wave_cmd": "$HOME/act4-xs/bin/emu-b9764a813920b83b3e93794ea1b592835b3adad9-85216a7841cf -i $HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Sm/Sm_mcsr_walk-10.elf --diff $HOME/act4-xs/bin/nemu-ref-940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401-5d4cbbdaf8b9.so -C 15010 -b 12500 -e 15000 --dump-wave-full --wave-path=/tmp/act4-xs/wave-evidence/Sm_mcsr_walk-10/Sm_mcsr_walk-10.fst"
+        },
+        "Sscofpmf_Sm_inhibit_lo-00": {
+          "tag": "Sscofpmf_Sm_inhibit_lo-00",
+          "host": "open05",
+          "rc": 0,
+          "elapsed_sec": 97,
+          "size_bytes": 31315606,
+          "wave_begin": 6004,
+          "wave_end": 9504,
+          "max_cycles": 9514,
+          "mode": "diff",
+          "fst_path": "/tmp/act4-xs/wave-evidence/Sscofpmf_Sm_inhibit_lo-00/Sscofpmf_Sm_inhibit_lo-00.fst",
+          "elf": "$HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Sscofpmf/Sscofpmf_Sm_inhibit_lo-00.elf",
+          "wave_cmd": "$HOME/act4-xs/bin/emu-b9764a813920b83b3e93794ea1b592835b3adad9-85216a7841cf -i $HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Sscofpmf/Sscofpmf_Sm_inhibit_lo-00.elf --diff $HOME/act4-xs/bin/nemu-ref-940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401-5d4cbbdaf8b9.so -C 9514 -b 6004 -e 9504 --dump-wave-full --wave-path=/tmp/act4-xs/wave-evidence/Sscofpmf_Sm_inhibit_lo-00/Sscofpmf_Sm_inhibit_lo-00.fst"
+        },
+        "Zawrs_S-00": {
+          "tag": "Zawrs_S-00",
+          "host": "open08",
+          "rc": 1,
+          "elapsed_sec": 189,
+          "size_bytes": 18540099,
+          "wave_begin": 28000,
+          "wave_end": 30200,
+          "max_cycles": 30200,
+          "mode": "diff",
+          "fst_path": "/tmp/act4-xs/wave-evidence/Zawrs_S-00/Zawrs_S-00.fst",
+          "elf": "$HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Zawrs/Zawrs_S-00.elf",
+          "wave_cmd": "$HOME/act4-xs/bin/emu-b9764a813920b83b3e93794ea1b592835b3adad9-85216a7841cf -i $HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Zawrs/Zawrs_S-00.elf --diff $HOME/act4-xs/bin/nemu-ref-940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401-5d4cbbdaf8b9.so -C 30200 -b 28000 -e 30200 --dump-wave-full --wave-path=/tmp/act4-xs/wave-evidence/Zawrs_S-00/Zawrs_S-00.fst"
+        },
+        "Sdtrig_S_mcontrol6_load_store_size-00": {
+          "tag": "Sdtrig_S_mcontrol6_load_store_size-00",
+          "host": "open10",
+          "rc": 1,
+          "elapsed_sec": 162,
+          "size_bytes": 22237345,
+          "wave_begin": 12004,
+          "wave_end": 15504,
+          "max_cycles": 15514,
+          "mode": "diff",
+          "fst_path": "/tmp/act4-xs/wave-evidence/Sdtrig_S_mcontrol6_load_store_size-00/Sdtrig_S_mcontrol6_load_store_size-00.fst",
+          "elf": "$HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Sdtrig/Sdtrig_S_mcontrol6_load_store_size-00.elf",
+          "wave_cmd": "$HOME/act4-xs/bin/emu-b9764a813920b83b3e93794ea1b592835b3adad9-85216a7841cf -i $HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Sdtrig/Sdtrig_S_mcontrol6_load_store_size-00.elf --diff $HOME/act4-xs/bin/nemu-ref-940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401-5d4cbbdaf8b9.so -C 15514 -b 12004 -e 15504 --dump-wave-full --wave-path=/tmp/act4-xs/wave-evidence/Sdtrig_S_mcontrol6_load_store_size-00/Sdtrig_S_mcontrol6_load_store_size-00.fst"
+        },
+        "Sdtrig_S_vector_accesses-00": {
+          "tag": "Sdtrig_S_vector_accesses-00",
+          "host": "open10",
+          "rc": 1,
+          "elapsed_sec": 208,
+          "size_bytes": 19297486,
+          "wave_begin": 18004,
+          "wave_end": 21004,
+          "max_cycles": 21014,
+          "mode": "diff",
+          "fst_path": "/tmp/act4-xs/wave-evidence/Sdtrig_S_vector_accesses-00/Sdtrig_S_vector_accesses-00.fst",
+          "elf": "$HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Sdtrig/Sdtrig_S_vector_accesses-00.elf",
+          "wave_cmd": "$HOME/act4-xs/bin/emu-b9764a813920b83b3e93794ea1b592835b3adad9-85216a7841cf -i $HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Sdtrig/Sdtrig_S_vector_accesses-00.elf --diff $HOME/act4-xs/bin/nemu-ref-940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401-5d4cbbdaf8b9.so -C 21014 -b 18004 -e 21004 --dump-wave-full --wave-path=/tmp/act4-xs/wave-evidence/Sdtrig_S_vector_accesses-00/Sdtrig_S_vector_accesses-00.fst"
+        },
+        "Sm_mcsr_access-00": {
+          "tag": "Sm_mcsr_access-00",
+          "host": "open10",
+          "rc": 0,
+          "elapsed_sec": 128,
+          "size_bytes": 31236981,
+          "wave_begin": 6004,
+          "wave_end": 9504,
+          "max_cycles": 9514,
+          "mode": "diff",
+          "fst_path": "/tmp/act4-xs/wave-evidence/Sm_mcsr_access-00/Sm_mcsr_access-00.fst",
+          "elf": "$HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Sm/Sm_mcsr_access-00.elf",
+          "wave_cmd": "$HOME/act4-xs/bin/emu-b9764a813920b83b3e93794ea1b592835b3adad9-85216a7841cf -i $HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Sm/Sm_mcsr_access-00.elf --diff $HOME/act4-xs/bin/nemu-ref-940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401-5d4cbbdaf8b9.so -C 9514 -b 6004 -e 9504 --dump-wave-full --wave-path=/tmp/act4-xs/wave-evidence/Sm_mcsr_access-00/Sm_mcsr_access-00.fst"
+        },
+        "Sscofpmf_Sm_overflow-00": {
+          "tag": "Sscofpmf_Sm_overflow-00",
+          "host": "open10",
+          "rc": 0,
+          "elapsed_sec": 124,
+          "size_bytes": 31357706,
+          "wave_begin": 6004,
+          "wave_end": 9504,
+          "max_cycles": 9514,
+          "mode": "diff",
+          "fst_path": "/tmp/act4-xs/wave-evidence/Sscofpmf_Sm_overflow-00/Sscofpmf_Sm_overflow-00.fst",
+          "elf": "$HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Sscofpmf/Sscofpmf_Sm_overflow-00.elf",
+          "wave_cmd": "$HOME/act4-xs/bin/emu-b9764a813920b83b3e93794ea1b592835b3adad9-85216a7841cf -i $HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Sscofpmf/Sscofpmf_Sm_overflow-00.elf --diff $HOME/act4-xs/bin/nemu-ref-940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401-5d4cbbdaf8b9.so -C 9514 -b 6004 -e 9504 --dump-wave-full --wave-path=/tmp/act4-xs/wave-evidence/Sscofpmf_Sm_overflow-00/Sscofpmf_Sm_overflow-00.fst"
+        },
+        "Sdtrig_S_vector_mask-00": {
+          "tag": "Sdtrig_S_vector_mask-00",
+          "host": "open12",
+          "rc": 1,
+          "elapsed_sec": 115,
+          "size_bytes": 19272677,
+          "wave_begin": 8500,
+          "wave_end": 10000,
+          "max_cycles": 10000,
+          "mode": "diff",
+          "fst_path": "/tmp/act4-xs/wave-evidence/Sdtrig_S_vector_mask-00/Sdtrig_S_vector_mask-00.fst",
+          "elf": "$HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Sdtrig/Sdtrig_S_vector_mask-00.elf",
+          "wave_cmd": "$HOME/act4-xs/bin/emu-b9764a813920b83b3e93794ea1b592835b3adad9-85216a7841cf -i $HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Sdtrig/Sdtrig_S_vector_mask-00.elf --diff $HOME/act4-xs/bin/nemu-ref-940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401-5d4cbbdaf8b9.so -C 10000 -b 8500 -e 10000 --dump-wave-full --wave-path=/tmp/act4-xs/wave-evidence/Sdtrig_S_vector_mask-00/Sdtrig_S_vector_mask-00.fst"
+        },
+        "Sm_mcsr_walk-00": {
+          "tag": "Sm_mcsr_walk-00",
+          "host": "open12",
+          "rc": 0,
+          "elapsed_sec": 135,
+          "size_bytes": 31055584,
+          "wave_begin": 8004,
+          "wave_end": 11504,
+          "max_cycles": 11514,
+          "mode": "diff",
+          "fst_path": "/tmp/act4-xs/wave-evidence/Sm_mcsr_walk-00/Sm_mcsr_walk-00.fst",
+          "elf": "$HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Sm/Sm_mcsr_walk-00.elf",
+          "wave_cmd": "$HOME/act4-xs/bin/emu-b9764a813920b83b3e93794ea1b592835b3adad9-85216a7841cf -i $HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Sm/Sm_mcsr_walk-00.elf --diff $HOME/act4-xs/bin/nemu-ref-940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401-5d4cbbdaf8b9.so -C 11514 -b 8004 -e 11504 --dump-wave-full --wave-path=/tmp/act4-xs/wave-evidence/Sm_mcsr_walk-00/Sm_mcsr_walk-00.fst"
+        },
+        "H_hcsr_access-00": {
+          "tag": "H_hcsr_access-00",
+          "host": "open13",
+          "rc": 0,
+          "elapsed_sec": 141,
+          "size_bytes": 33386155,
+          "wave_begin": 8004,
+          "wave_end": 11504,
+          "max_cycles": 11514,
+          "mode": "diff",
+          "fst_path": "/tmp/act4-xs/wave-evidence/H_hcsr_access-00/H_hcsr_access-00.fst",
+          "elf": "$HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/H/H_hcsr_access-00.elf",
+          "wave_cmd": "$HOME/act4-xs/bin/emu-b9764a813920b83b3e93794ea1b592835b3adad9-85216a7841cf -i $HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/H/H_hcsr_access-00.elf --diff $HOME/act4-xs/bin/nemu-ref-940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401-5d4cbbdaf8b9.so -C 11514 -b 8004 -e 11504 --dump-wave-full --wave-path=/tmp/act4-xs/wave-evidence/H_hcsr_access-00/H_hcsr_access-00.fst"
+        },
+        "Sdtrig_U_vector_accesses-00": {
+          "tag": "Sdtrig_U_vector_accesses-00",
+          "host": "open13",
+          "rc": 1,
+          "elapsed_sec": 207,
+          "size_bytes": 20945847,
+          "wave_begin": 14004,
+          "wave_end": 17504,
+          "max_cycles": 17514,
+          "mode": "diff",
+          "fst_path": "/tmp/act4-xs/wave-evidence/Sdtrig_U_vector_accesses-00/Sdtrig_U_vector_accesses-00.fst",
+          "elf": "$HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Sdtrig/Sdtrig_U_vector_accesses-00.elf",
+          "wave_cmd": "$HOME/act4-xs/bin/emu-b9764a813920b83b3e93794ea1b592835b3adad9-85216a7841cf -i $HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Sdtrig/Sdtrig_U_vector_accesses-00.elf --diff $HOME/act4-xs/bin/nemu-ref-940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401-5d4cbbdaf8b9.so -C 17514 -b 14004 -e 17504 --dump-wave-full --wave-path=/tmp/act4-xs/wave-evidence/Sdtrig_U_vector_accesses-00/Sdtrig_U_vector_accesses-00.fst"
+        },
+        "Ssstrict_S_VectorInstr-02": {
+          "tag": "Ssstrict_S_VectorInstr-02",
+          "host": "open13",
+          "rc": 0,
+          "elapsed_sec": 459,
+          "size_bytes": 33793098,
+          "wave_begin": 32004,
+          "wave_end": 35504,
+          "max_cycles": 35514,
+          "mode": "diff",
+          "fst_path": "/tmp/act4-xs/wave-evidence/Ssstrict_S_VectorInstr-02/Ssstrict_S_VectorInstr-02.fst",
+          "elf": "$HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Ssstrict/Ssstrict_S_VectorInstr-02.elf",
+          "wave_cmd": "$HOME/act4-xs/bin/emu-b9764a813920b83b3e93794ea1b592835b3adad9-85216a7841cf -i $HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Ssstrict/Ssstrict_S_VectorInstr-02.elf --diff $HOME/act4-xs/bin/nemu-ref-940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401-5d4cbbdaf8b9.so -C 35514 -b 32004 -e 35504 --dump-wave-full --wave-path=/tmp/act4-xs/wave-evidence/Ssstrict_S_VectorInstr-02/Ssstrict_S_VectorInstr-02.fst"
+        },
+        "Ssstrict_S_VectorInstr-04": {
+          "tag": "Ssstrict_S_VectorInstr-04",
+          "host": "open13",
+          "rc": 0,
+          "elapsed_sec": 266,
+          "size_bytes": 33573456,
+          "wave_begin": 15004,
+          "wave_end": 18504,
+          "max_cycles": 18514,
+          "mode": "diff",
+          "fst_path": "/tmp/act4-xs/wave-evidence/Ssstrict_S_VectorInstr-04/Ssstrict_S_VectorInstr-04.fst",
+          "elf": "$HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Ssstrict/Ssstrict_S_VectorInstr-04.elf",
+          "wave_cmd": "$HOME/act4-xs/bin/emu-b9764a813920b83b3e93794ea1b592835b3adad9-85216a7841cf -i $HOME/act4-xs/shared-work/act4-ff048d2af0f435591255c37d2cd07a2f4b2b7c26/xiangshan-kmhv2/elfs/priv/Ssstrict/Ssstrict_S_VectorInstr-04.elf --diff $HOME/act4-xs/bin/nemu-ref-940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401-5d4cbbdaf8b9.so -C 18514 -b 15004 -e 18504 --dump-wave-full --wave-path=/tmp/act4-xs/wave-evidence/Ssstrict_S_VectorInstr-04/Ssstrict_S_VectorInstr-04.fst"
+        }
+      }
+    },
+    "fstNote": "原始 FST 约 16–34MB/例（22 例合计约 500MB），保留在各抓波主机本地，不提交 Git；站点包含报告文本、关键 cycle 时间线、manifest 与复现命令。"
+  },
+  "warnings": []
+}

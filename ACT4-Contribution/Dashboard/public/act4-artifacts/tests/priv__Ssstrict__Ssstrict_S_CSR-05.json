@@ -1,0 +1,85 @@
+{
+  "id": "priv/Ssstrict/Ssstrict_S_CSR-05",
+  "suite": "Ssstrict",
+  "path": "priv/Ssstrict/Ssstrict_S_CSR-05.elf",
+  "categoryId": "vstimecmp",
+  "categoryName": "vstimecmp 权限",
+  "status": "failed",
+  "statusTag": "failed（自检）",
+  "failureType": "selfcheck",
+  "responsibility": "确认 DUT",
+  "responsibilityKind": "dut",
+  "results": {
+    "xs": {
+      "status": "failed",
+      "failureType": "selfcheck",
+      "message": "RVCP-SUMMARY: TEST FAILED - Test File \"Ssstrict_S_CSR-05.S\"",
+      "durationSec": 1496.74,
+      "cycles": 125834,
+      "instructions": 25405,
+      "returncode": 1,
+      "attempts": 0,
+      "tool": "自建 XiangShan KMHv2 emu（--diff NEMU ref）"
+    },
+    "spike": {
+      "status": "passed",
+      "rawStatus": "passed",
+      "message": "RVCP-SUMMARY: TEST PASSED - Test File \"Ssstrict_S_CSR-05.S\"",
+      "durationSec": 0.2698,
+      "returncode": 0,
+      "note": "",
+      "commit": "7d673bdd2582a39e39d128167c80d0e068124f5d",
+      "isa": "rv64imafdcbvh_zicbom_zicboz_zicbop_zicfilp_zicfiss_zicond_zicsr_zicntr_zicclsm_ziccif_zifencei_zihintntl_zihintpause_zihpm_zimop_zabha_zacas_zawrs_zfa_zfbfmin_zfh_zcb_zcmop_zbc_zkn_zks_zkr_zkt_zvfbfmin_zvfbfwma_zvfh_zvbb_zvbc_zvkg_zvkned_zvknha_zvknhb_zvksed_zvksh_zvkt_sscofpmf_smcntrpmf_sstc_svinval_svade_svadu_svnapot_svpbmt_smstateen_smaia_ssaia_smcsrind_sscsrind_smcdeleg_ssccfg_ssqosid_ssnpm_smmpm_smnpm_smdbltrp_ssdbltrp_zama16b",
+      "mode": "官方 Spike（按官方 Spike ACT4 配置重编的同一批测试 ID ELF）"
+    },
+    "nemu": {
+      "mode": "NEMU ref（difftest 锁步参考；CONFIG_SHARE + platform 同步输入）",
+      "status": "match-dut",
+      "summary": "difftest REF 与 DUT 保持一致，未触发差异（该例为 ACT4 自检失败）",
+      "abortedAtPc": "",
+      "instructions": null,
+      "cycles": null,
+      "diffs": [],
+      "storeMismatch": [],
+      "categoryNote": "NEMU ref 的 STCE 权限检查与 DUT 同源，同样漏掉 vstimecmp；本次 difftest 未报差异，失败来自 ACT4 自检。"
+    }
+  },
+  "artifacts": {
+    "source": {
+      "path": "tests/priv__Ssstrict__Ssstrict_S_CSR-05/source.S.gz",
+      "bytes": 105876,
+      "gzipBytes": 9069,
+      "sha256": "e60306b3cd6fa18c0473f5ac3e39018a23e7d97ac6c3fd2bf3d0cb34350ab17f",
+      "label": "源代码 (.S)"
+    },
+    "disasm": {
+      "path": "tests/priv__Ssstrict__Ssstrict_S_CSR-05/disasm.txt.gz",
+      "bytes": 465895,
+      "gzipBytes": 69927,
+      "sha256": "e9298c8dde83de4cc6a646a8ab312eeff7394c9faa9a8c1c2b8862763dc8f6fe",
+      "label": "反汇编 (objdump -d)"
+    },
+    "elf": {
+      "path": "tests/priv__Ssstrict__Ssstrict_S_CSR-05/program.elf.gz",
+      "bytes": 356016,
+      "gzipBytes": 40664,
+      "sha256": "4e07eab6a82ebbe71757ab6619eeff1d0be332c3d68b3edf22f4079d7a2785d2",
+      "label": "ELF (.elf)"
+    },
+    "bin": {
+      "path": "tests/priv__Ssstrict__Ssstrict_S_CSR-05/program.bin.gz",
+      "bytes": 207520,
+      "gzipBytes": 20574,
+      "sha256": "541700a19fa8a3a7edc8697a399d654a6c6bb6167bc84b3f67b95a09ef95a36e",
+      "label": "原始二进制 (.bin)"
+    },
+    "repro": {
+      "path": "tests/priv__Ssstrict__Ssstrict_S_CSR-05/repro.sh",
+      "bytes": 1241,
+      "sha256": "5f4f5494c69d3df980a2077dd707b366f538c0266398994ed8ab269a82cb7533",
+      "label": "复现脚本 (repro.sh)"
+    }
+  },
+  "wave": null,
+  "log": "emu-b9764a813920b83b3e93794ea1b592835b3adad9-85216a7841cf compiled at Dec 29 2026, 10:23:32\n[INFO] init for constantin: loaded from init.\n\nRVCP-SUMMARY: TEST FAILED - Test File \"Ssstrict_S_CSR-05.S\"\n\nRVCP: DEBUG INFORMATION FOLLOWS\nRVCP: Test Info: \"Mismatch in sepc value! Trap was being handled in S-Mode.\"\nRVCP: ===== TRAP FAILURE DIAGNOSTICS =====\nRVCP: Failure: \"Mismatch in sepc value! Trap was being handled in S-Mode.\"\nRVCP: Trap handler mode: S-mode\nRVCP: Mismatching field: XEPC (trap signature word 2)\nRVCP: Expected value: 0x0000000080001968\nRVCP: Actual value:   0x0000000080001984\nRVCP: XEPC:    0x0000000080001984\nRVCP: XCAUSE:  0x0000000000000002\nRVCP: XTVAL:   0x0000000024e026f3\nRVCP: XSTATUS: 0x8000000200006700\nRVCP: HINT: XEPC mismatch means the trap occurred at a different instruction.\nRVCP:       This could indicate: different code layout (linker issue), instruction\nRVCP:       alignment difference, or a preceding instruction causing an unexpected trap.\nRVCP: END OF DEBUG INFORMATION\n\nCore  0's Commit SHA is: b9764a8139, dirty: 0\nUsing simulated 8386560MB RAM\nThe image is /tmp/act4-xs/work/act4-5cea4c08876c1844c827a878987c8d2f8b8cd305/xiangshan-kmhv2/elfs/priv/Ssstrict/Ssstrict_S_CSR-05.elf\nELF image detected; loading segments from decoded input\nThe reference model is ~/act4-xs/bin/nemu-ref-940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401-5d4cbbdaf8b9.so\nThe first instruction of core 0 has commited. Difftest enabled. \nCore 0: HIT BAD TRAP at pc = 0x8003212c\nCore-0 instrCnt = 25,405, cycleCnt = 125,834, IPC = 0.201893\nwith_l2.l2top.inner.l2cache.slices_3.grantBuf: max_grant_grantack_period_max,                    0\nSeed=0 Guest cycle spent: 125,840 (this will be different from cycleCnt if emu loads a snapshot)\nHost time spent: 1,496,427ms"
+}
