@@ -1,0 +1,6 @@
+  [Test1 cyc=11] LoadQueueUncache 128b bypass data: lo=0x1122334455667788 hi=0x1122334455667788 (UPPER 64b DUPLICATED!)
+  [Test2 cyc=03] NewLoadUnit lqWrite(vle8 miss): need_rep=1 mask=0xffff isvec=0 (LoadQueueReplay falls back to 1B genVWmask!)
+  [Test3a vecWen=1 cyc=03] vldout_toRob_valid=1 PF=1 ldout_toRob_valid=0 io_exceptionInfo_valid=0 (OMITTED!)
+  [Test4a cyc=04] NewStoreUnit S4 stout_toRob: valid=1 exceptionVec[AF=7]=0 (NewStoreQueue drops upper 8B!)
+  [Test4b cyc=02] NewStoreUnit staNukeQueryReq[1] (TAIL): paddr=0x80000010 mask=0x0000  <-- ZERO TAIL MASK BUG (expected 0x00ff)!
+BUG_REPRODUCED=true

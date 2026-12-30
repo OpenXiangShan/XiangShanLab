@@ -1,0 +1,8 @@
+        S_TRANSLATE  : begin
+            if(ptw_ack_valid) begin                         // get ptw_ack
+                if(dirty_check_fail_ff)                     // internal invalid not finish 
+                    ns = S_TRANSLATE;
+...
+    assign ptw_ack_valid        = ptw_ack_valid_i;
+...
+                update_req_o.PBMT               <= (cs==S_TRANSLATE) ? ptw_ack_i.PBMT       : ptw_ack_ff.PBMT       ;

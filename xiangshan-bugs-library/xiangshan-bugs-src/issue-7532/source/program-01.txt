@@ -1,0 +1,22 @@
+B30 CYC=00009677-0000adaf S2=aaa11111 G1=ccc33333 G0=fff66666 FQ=00 BUG_REPRODUCED=true
+Core 0: HIT GOOD TRAP at pc = 0x80000a54
+Core-0 instrCnt = 3,228, cycleCnt = 50,934, IPC = 0.063376
+
+=== BUG-30 FST Waveform Verification (SimTop.cpu.l_simMMIO.iommu.bb) ===
+  Phase transitions: CQT=3 @ cyc=40297, CQT=6 @ cyc=42138
+  Defect1[S2-only] W#1    : cyc=38911->38975 (lat=64 cyc, ptw_reads=1): W IOVA=0x40200100 -> PA=0xc0200100
+  Defect1[S2-only] R#2    : cyc=39259->39266 (lat= 7 cyc, ptw_reads=0): R IOVA=0x40200000 -> PA=0x80200000
+  Defect1[S2-only] W#2    : cyc=39630->39687 (lat=57 cyc, ptw_reads=1): W IOVA=0x40200100 -> PA=0xc0200100
+  Defect2[G=1 S1 ] W#1    : cyc=42579->42671 (lat=92 cyc, ptw_reads=3): W IOVA=0x00210100 -> PA=0x80220100
+  Defect2[G=1 S1 ] R#2    : cyc=43284->43291 (lat= 7 cyc, ptw_reads=0): R IOVA=0x00210000 -> PA=0x80210000
+  Defect2[G=1 S1 ] W#2    : cyc=44012->44091 (lat=79 cyc, ptw_reads=2): W IOVA=0x00210100 -> PA=0x80220100
+  Control[G=0 S1 ] W#1    : cyc=42939->43033 (lat=94 cyc, ptw_reads=3): W IOVA=0x00410100 -> PA=0x80240100
+  Control[G=0 S1 ] R#2    : cyc=43643->43657 (lat=14 cyc, ptw_reads=0): R IOVA=0x00410000 -> PA=0x80240000
+  Control[G=0 S1 ] W#2    : cyc=44370->44378 (lat= 8 cyc, ptw_reads=0): W IOVA=0x00410100 -> PA=0x80240100
+
+=== BUG-30 Waveform Predicate Summary ===
+  defect1_s2_only_stale_d0_persists_and_rewalks = true
+  defect2_global_s1_stale_d0_persists_and_rewalks = true
+  control_nonglobal_s1_evicts_and_caches_d1     = true
+  BUG_REPRODUCED=true
+[run_poc.sh] PASS: BUG-30 (Defects 1 & 2 + Control) reproduced end-to-end on full-core XiangShan WITH_IOMMU=1 emu.

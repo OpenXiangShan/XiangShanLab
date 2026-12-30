@@ -1,0 +1,6 @@
+    assign pscid_inv_hit      =  ~inv_pscv_i
+                               | (~content_G & ~s1_bare & (inv_pscid_i == inv_tag_PSCID));
+...
+    assign inv_hit      = inv_req_valid_i & (
+                              (vma_i       & gscid_inv_hit     & pscid_inv_hit & addr_inv_hit & ~s1_bare)
+                            | (gvma_i      & gscid_inv_hit                     & addr_inv_hit & ~s2_bare)

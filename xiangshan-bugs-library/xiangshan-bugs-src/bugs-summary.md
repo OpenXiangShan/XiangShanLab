@@ -2,8 +2,8 @@
 
 - Repository: `OpenXiangShan/XiangShan`
 - Issue state filter: `all`
-- Generated at: `2026-12-29T03:30:39.020796+00:00`
-- Bug issues: **1394** (open: **340**, closed: **1054**)
+- Generated at: `2026-12-30T03:30:22.632145+00:00`
+- Bug issues: **1402** (open: **345**, closed: **1057**)
 - Bug PRs: **874** (open: **0**, closed: **874**)
 
 ## Category Counts
@@ -13,7 +13,7 @@
 | Frontend | 0 | 0 | 0 | 0 | 0 | 0 |
 | Backend | 0 | 0 | 0 | 0 | 0 | 0 |
 | Mem/Cache | 1 | 0 | 1 | 0 | 0 | 0 |
-| Uncategorized | 1393 | 340 | 1053 | 874 | 0 | 874 |
+| Uncategorized | 1401 | 345 | 1056 | 874 | 0 | 874 |
 
 ## Frontend Bugs
 
@@ -63,6 +63,14 @@
 
 | Issue | Title | Author | Submitted at | Branch | RTL commit | Reproducer files |
 |---:|---|---|---|---|---|---:|
+| [#7539](https://github.com/OpenXiangShan/XiangShan/issues/7539) | [Bug] DiffTest non-register interrupt pending event arrives before older csrr commit, causing false sip.STIP mismatch (Zawrs_S-00) | syhhyl | 2026-12-30 | kunminghu-v2` (tested on `b9764a813920b83b3e93794ea1b592835b3adad9`, 2026-12-25). | `b9764a813920b83b3e93794ea1b592835b3adad9` | 1 |
+| [#7538](https://github.com/OpenXiangShan/XiangShan/issues/7538) | [Bug] HPM event counters are not ordered with counted instructions (mhpmevent read can precede overflow, counter/OF update 12 cycles late) | syhhyl | 2026-12-30 | kunminghu-v2` (tested on `b9764a813920b83b3e93794ea1b592835b3adad9`, 2026-12-25). | `b9764a813920b83b3e93794ea1b592835b3adad9` | 1 |
+| [#7536](https://github.com/OpenXiangShan/XiangShan/issues/7536) | [Bug] Nanhu-V2 JumpCSRExeUnit / Fence: non-serial SINVAL.VMA completion can be dropped under writeback contention, causing deterministic no-commit deadlock | happy-lzq | 2026-12-29 | nanhu | `-` | 4 |
+| [#7535](https://github.com/OpenXiangShan/XiangShan/issues/7535) | [Bug] Nanhu-V2 StoreQueue: in-flight non-zeroing CBO instructions (cbo.clean/flush/inval) forward spurious bytes to younger loads | happy-lzq | 2026-12-29 | nanhu | `-` | 2 |
+| [#7533](https://github.com/OpenXiangShan/XiangShan/issues/7533) | CoupledL2: CHI snoop responses deadlock under TXREQ backpressure | DFPMTS | 2026-12-29 | kunminghu-v3 | `-` | 6 |
+| [#7532](https://github.com/OpenXiangShan/XiangShan/issues/7532) | `OpenIOMMU` dirty-hit self-invalidation misses S2-only and Global (`G=1`) S1 entries, and `S_TRANSLATE` deadlocks when `ptw_ack` arrives before or coincident with `inv_ack` | kfcv114514 | 2026-12-29 | kunminghu-v3 | `-` | 7 |
+| [#7531](https://github.com/OpenXiangShan/XiangShan/issues/7531) | `NewLoadUnit` / `NewStoreUnit` Tag Continuous Vector Memory Operations as `InstrType.scalar`, Bypassing `afVectorUncache`, Corrupting 16B Uncached Transfers, Dropping Replay/Tail Masks, and Omitting Fault `ExceptionInfo` (`mtval=0`) | kfcv114514 | 2026-12-29 | kunminghu-v3 | `-` | 9 |
+| [#7521](https://github.com/OpenXiangShan/XiangShan/issues/7521) | Interrupts can drop the fetch fault of a jump to a malformed address | flaviens | 2026-12-29 | kunminghu-v3 | `58266cbd75ad1287145a816de571d09cfafc95ae` | 6 |
 | [#7515](https://github.com/OpenXiangShan/XiangShan/issues/7515) | [Bug] `NewLoadUnit` / `NewStoreUnit`: `unalignTail` evaluates `MemTrigger` against the internal 16-byte split boundary address, causing inconsistent `mcontrol6` breakpoints and DiffTest ABORTs on `kunminghu-v3` | BrainLyh | 2026-12-29 | kunminghu-v3 | `206f5c4dfee1c3b14eae5285952a686af4b2d1ef` | 7 |
 | [#7514](https://github.com/OpenXiangShan/XiangShan/issues/7514) | Mispredicted branches can cancel retired stores in VirtualStoreQueue and stop the hart | flaviens | 2026-12-28 | kunminghu-v3 | `25153ef7cf40b346292b4be9d2916f034fa33206` | 4 |
 | [#7512](https://github.com/OpenXiangShan/XiangShan/issues/7512) | [Bug report] MMU/Bitmap: `PtwCache.l0BitmapReg` is never cleared on `mbmc.BCLEAR`, returning stale cached bitmap-pass results after bitmap updates | maplejty814 | 2026-12-28 | kunminghu-v3 | `b16357d26a84653693ac83de5ba4e061e71f192e` | 4 |

@@ -1,0 +1,22 @@
+emu compiled at Dec 25 2026, 00:51:29
+[INFO] init for constantin: loaded from init.
+=== BUG-28 E2E ===
+[T1 vle8.v PBMT=NC]
+  scalar lo=0x1122334455667788 hi=0x99aabbccddeeff00
+  vle8   traps=0 lo=0x1122334455667788 hi=0x1122334455667788
+[T2 vse8.v PBMT=NC]
+  vse8   traps=0 lo=0x0123456789abcdef hi=0xdeadbeefdeadbeef
+[T3 Fault vle8.v mtval]
+  scalar@0xC0002230 cause=13 mtval=0x00000000c0002230
+  vle8@0xC0003670   cause=13 mtval=0x0000000000000000
+[Summary]
+test1_vle8_nc_bypasses_af_and_duplicates_lo64 = true
+test2_vse8_nc_bypasses_af_and_drops_hi64      = true
+test3_faulting_vle8_omits_exceptionInfo_mtval = true
+BUG_REPRODUCED=true
+Core  0's Commit SHA is: 015c647a02, dirty: 0
+Using simulated 8386560MB RAM
+The image is ./poc/build/poc.bin
+Core 0: HIT GOOD TRAP at pc = 0x8000067a
+Core-0 instrCnt = 6,955, cycleCnt = 49,000, IPC = 0.141939
+[run_poc.sh] PASS: BUG-28 reproduced end-to-end on full-core XiangShan emu.

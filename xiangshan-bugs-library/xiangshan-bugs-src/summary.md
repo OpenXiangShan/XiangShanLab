@@ -2,8 +2,8 @@
 
 - Repository: `OpenXiangShan/XiangShan`
 - Issue state filter: `all`
-- Generated at: `2026-12-29T03:30:39.000281+00:00`
-- Bug issues: **1394** (open: **340**, closed: **1054**)
+- Generated at: `2026-12-30T03:30:22.615063+00:00`
+- Bug issues: **1402** (open: **345**, closed: **1057**)
 - Bug PRs: **874** (open: **0**, closed: **874**)
 - Fix-bug commits from bug PRs: **1972**
 

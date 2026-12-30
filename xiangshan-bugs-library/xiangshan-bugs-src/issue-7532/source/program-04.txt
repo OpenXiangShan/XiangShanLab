@@ -1,0 +1,17 @@
+    assign dirty_check_fail =   (cs == S_LOOKUP) &
+                                lookup_ack_valid_i &
+                                ((lookup_ack_i.S1MODE!='d0 & ~lookup_ack_i_S1_D & wr & lookup_ack_i.SADE) |
+                                 (lookup_ack_i.S2MODE!='d0 & ~lookup_ack_i_S2_D & wr & lookup_ack_i.GADE)) &
+                                 1'b1;
+...
+            else if(dirty_check_fail) begin
+                    dirty_check_fail_ff     <= 1'b1;
+                    invalid_req_o.idx       <= {1'b1, (INTERNAL_INV_IDX_WIDTH)'(idx)};
+                    invalid_req_o.itype     <= 2'b10;   // vma with av
+                    invalid_req_o.dv_gv     <= (lookup_ack_i.S2MODE != 'd0) ? 1'b1 : 1'b0;
+                    invalid_req_o.did_gscid <= {8'd0, lookup_ack_i.GSCID};
+                    invalid_req_o.pscv      <= (lookup_ack_i.S1MODE != 'd0) ? 1'b1 : 1'b0;
+                    invalid_req_o.pid_pscid <= lookup_ack_i.PSCID;
+                    invalid_req_o.av        <= 1'b1;
+                    invalid_req_o.addr      <= va;
+            end
