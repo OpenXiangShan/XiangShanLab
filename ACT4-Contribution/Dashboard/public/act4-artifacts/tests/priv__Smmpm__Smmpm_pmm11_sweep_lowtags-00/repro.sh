@@ -5,7 +5,7 @@
 set -euo pipefail
 ROOT="${ACT4_XS_ROOT:-$HOME/act4-xs}"
 REV="5cea4c08876c1844c827a878987c8d2f8b8cd305"
-ELF="$ROOT/work/act4-${REV}/xiangshan-kmhv2/elfs/priv/Smmpm/Smmpm_pmm11_sweep_lowtags-00.elf"
+ELF="$ROOT/generated/act4-${REV}/xiangshan-kmhv2/elfs/priv/Smmpm/Smmpm_pmm11_sweep_lowtags-00.elf"
 if [ ! -f "$ELF" ]; then echo "missing ELF: $ELF" >&2; exit 1; fi
 EXPECTED_SHA256="21b601ad81a542dee8b29613a5a83d51508e857c78cceb5c795ac7cd4ed15e1a"
 ACTUAL_SHA256="$(sha256sum "$ELF" | awk '{print $1}')"

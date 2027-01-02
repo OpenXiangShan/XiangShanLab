@@ -5,7 +5,7 @@
 set -euo pipefail
 ROOT="${ACT4_XS_ROOT:-$HOME/act4-xs}"
 REV="5cea4c08876c1844c827a878987c8d2f8b8cd305"
-ELF="$ROOT/work/act4-${REV}/xiangshan-kmhv2/elfs/priv/Ssstrict/Ssstrict_U_VectorInstr-07.elf"
+ELF="$ROOT/generated/act4-${REV}/xiangshan-kmhv2/elfs/priv/Ssstrict/Ssstrict_U_VectorInstr-07.elf"
 if [ ! -f "$ELF" ]; then echo "missing ELF: $ELF" >&2; exit 1; fi
 EXPECTED_SHA256="1ce02ffabf2bdf0f5a2d5d6e64d3daa5477f3954c02c71409d2fa688bc1028ed"
 ACTUAL_SHA256="$(sha256sum "$ELF" | awk '{print $1}')"

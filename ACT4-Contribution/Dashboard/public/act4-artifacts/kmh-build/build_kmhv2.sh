@@ -1,29 +1,32 @@
 #!/usr/bin/env bash
 # Update and incrementally rebuild our own XiangShan KMHv2 emulator.
-# Source: /tmp/act4-xs/src/XiangShan (symlink ~/act4-xs/src/XiangShan)
+# Source: an independent worktree of ~/XiangShan.
 # Binary: ~/act4-xs/bin/emu-<commit>-<sha12> + symlink ~/act4-xs/bin/emu
 set -euo pipefail
-export PATH="~/.local/bin:~/.local/opt/graalvm-community-openjdk-21.0.2+13.1/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:${PATH:-}"
+export PATH="$HOME/.local/bin:$HOME/.local/opt/graalvm-community-openjdk-21.0.2+13.1/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:${PATH:-}"
 
-ROOT="${ACT4_XS_ROOT:-$HOME/act4-xs}"
-SRC="${XIANGSHAN_SRC:-/tmp/act4-xs/src/XiangShan}"
+source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/paths.sh"
+SRC="${XIANGSHAN_SRC:-$WORK/src/XiangShan}"
 BRANCH="${XIANGSHAN_BRANCH:-kunminghu-v2}"
 CONFIG="${XIANGSHAN_CONFIG:-KunminghuV2Config}"
 TRACE="${EMU_TRACE:-fst}"
 JOBS="${BUILD_JOBS:-128}"
 BIN_DIR="$ROOT/bin"
 EMU="$BIN_DIR/emu"
-META="$ROOT/emulator.json"
+META="$RUNTIME/emulator.json"
 
 echo "[$(date -Is)] build start: branch=$BRANCH config=$CONFIG trace=$TRACE jobs=$JOBS"
 mkdir -p "$BIN_DIR" "$(dirname "$SRC")"
 
-if [ ! -d "$SRC/.git" ]; then
-  git clone --depth 1 --branch "$BRANCH" https://github.com/OpenXiangShan/XiangShan.git "$SRC"
+if [ -e "$SRC/.git" ]; then
+  check_worktree "$XS_REPO" "$SRC"
+fi
+TARGET_REF="refs/act4-xs/$BRANCH"
+git -C "$XS_REPO" fetch --no-tags https://github.com/OpenXiangShan/XiangShan.git "+refs/heads/$BRANCH:$TARGET_REF"
+if [ ! -e "$SRC/.git" ]; then
+  git -C "$XS_REPO" worktree add --detach "$SRC" "$TARGET_REF"
 else
-  cd "$SRC"
-  git fetch --depth 1 origin "$BRANCH"
-  git checkout --detach FETCH_HEAD
+  git -C "$SRC" checkout --detach "$TARGET_REF"
 fi
 
 cd "$SRC"
@@ -53,10 +56,8 @@ NOOP_HOME="$SRC" make emu \
 DIFFTEST_COMMIT="$(git -C "$SRC/difftest" rev-parse HEAD 2>/dev/null || true)"
 READY_TO_RUN_COMMIT="$(git -C "$SRC/ready-to-run" rev-parse HEAD 2>/dev/null || true)"
 NEMU_REF_COMMIT="$(grep -oE 'NEMU/commit/[0-9a-f]{40}' "$SRC/ready-to-run/README.md" 2>/dev/null | head -1 | sed 's#.*/##' || true)"
-if [ -n "$NEMU_REF_COMMIT" ] && [ -x "$ROOT/build_nemu_ref.sh" ]; then
-  bash "$ROOT/build_nemu_ref.sh" "$NEMU_REF_COMMIT" >> "$ROOT/build-nemu-ref.log" 2>&1
-fi
-NEMU_REF_SHA256="$(python3 -c "import json; print(json.load(open('$ROOT/nemu-ref.json')).get('sha256',''))" 2>/dev/null || true)"
+XIANGSHAN_SRC="$SRC" bash "$SCRIPT_DIR/build_nemu_ref.sh" "$NEMU_REF_COMMIT" >> "$LOGS/build-nemu-ref.process.log" 2>&1
+NEMU_REF_SHA256="$(python3 -c 'import json, sys; print(json.load(sys.stdin).get("sha256", ""))' 2>/dev/null < "$RUNTIME/nemu-ref.json" || true)"
 
 BUILT="$SRC/build/verilator-compile/emu"
 if [ ! -x "$BUILT" ]; then
@@ -68,7 +69,7 @@ COMMIT="$(git -C "$SRC" rev-parse HEAD)"
 SHA256="$(sha256sum "$BUILT" | awk '{print $1}')"
 VERSIONED="$BIN_DIR/emu-$COMMIT-${SHA256:0:12}"
 REUSED=false
-if [ -f "$VERSIONED" ]; then
+if [ -f "$VERSIONED" ] && cmp -s "$BUILT" "$VERSIONED"; then
   REUSED=true
 else
   cp -L "$BUILT" "$VERSIONED.new"

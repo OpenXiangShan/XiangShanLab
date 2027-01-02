@@ -8,18 +8,20 @@ B="$3"
 E="$4"
 C="$5"
 MODE="$6"
-DIR="/tmp/act4-xs/wave-evidence/$TAG"
-mkdir -p "$DIR"
+DIR="${ACT4_XS_WORK:-/var/tmp/${HOME##*/}/act4-xs}/wave-evidence/$TAG"
+LOGS="$(realpath -m "${ACT4_XS_ROOT:-$HOME/act4-xs}")/logs"
+mkdir -p "$DIR" "$LOGS" || exit 1
+LOG="$LOGS/wave-${TAG##*/}.process.log"
 cd "$DIR"
 WAVE="$DIR/$TAG.fst"
-rm -f "$WAVE" "$DIR/wave.log" "$DIR/wave.time"
+rm -f "$WAVE" "$DIR/wave.time"
 if [ "$MODE" = "diff" ]; then
   DIFF="--diff $REF"
 else
   DIFF="--no-diff"
 fi
 START=$(date +%s)
-/usr/bin/time -f "TIME elapsed=%e user=%U sys=%S maxrss=%M" "$EMU" -i "$ELF" $DIFF -C "$C" -b "$B" -e "$E" --dump-wave-full --wave-path="$WAVE" > "$DIR/wave.log" 2>&1
+/usr/bin/time -f "TIME elapsed=%e user=%U sys=%S maxrss=%M" "$EMU" -i "$ELF" $DIFF -C "$C" -b "$B" -e "$E" --dump-wave-full --wave-path="$WAVE" > "$LOG" 2>&1
 RC=$?
 END=$(date +%s)
 SIZE=$(stat -c %s "$WAVE" 2>/dev/null || echo 0)

@@ -1,5 +1,4 @@
-import sys, os
-sys.path.insert(0, os.path.expanduser("~/act4-xs/wave-evidence/scripts"))
+import sys
 from wavelib import *
 
 path=sys.argv[1]; B=int(sys.argv[2])

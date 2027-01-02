@@ -7,12 +7,14 @@ PAT="$2"
 MAXC="$3"
 TAG="$4"
 HOST=$(hostname)
-DIR="/tmp/act4-xs/wave-evidence/$TAG"
-mkdir -p "$DIR"
+DIR="${ACT4_XS_WORK:-/var/tmp/${HOME##*/}/act4-xs}/wave-evidence/$TAG"
+LOGS="$(realpath -m "${ACT4_XS_ROOT:-$HOME/act4-xs}")/logs"
+mkdir -p "$DIR" "$LOGS" || exit 1
+LOG="$LOGS/probe-${TAG##*/}.process.log"
 cd "$DIR"
 START=$(date +%s)
 "$EMU" -i "$ELF" --diff "$REF" -C "$MAXC" -D 1000 --dump-commit-trace 2>&1 | \
-awk -v pat="$PAT" -v out="$DIR/probe.res" -v filt="$DIR/probe.noperf.log" '
+awk -v pat="$PAT" -v out="$DIR/probe.res" -v filt="$LOG" '
 BEGIN{prev=-1; matched=0}
 /\[PERF \]/ { if (match($0, /time= *([0-9]+)/, m)) { t=m[1]+0; if (t!=prev) prev=t } ; next }
 { print > filt }

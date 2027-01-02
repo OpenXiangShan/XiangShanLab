@@ -1,16 +1,30 @@
 {
+  "qualityDashboard": "quality/index.html",
   "schemaVersion": 1,
-  "generatedAt": "2026-12-30T02:12:57.342215Z",
+  "generatedAt": "2027-01-02T16:59:15.824400Z",
   "act4Revision": "5cea4c08876c1844c827a878987c8d2f8b8cd305",
+  "startedAt": "2026-12-31T08:02:05.735517Z",
+  "completedAt": "2026-12-31T15:40:32.490772Z",
+  "analysisSourceStartedAt": "2026-12-29T16:03:17.581249Z",
   "elfManifestSha256": "83e89d435f1062aa273af9ff1d79162f0dbc50b66fab5512990558c93c0f3965",
   "testCount": 4647,
   "failOrErrorCount": 88,
   "report": {
     "title": "XiangShan KMHv2 ACT4 failed + error 详细根因与证据",
-    "overviewMarkdown": "## 总览\n\n- 官方 ACT4 提交：`5cea4c08876c1844c827a878987c8d2f8b8cd305`\n- 测试集：4647 个官方 ELF / 89 个套件\n- emu：`b9764a813920b83b3e93794ea1b592835b3adad9`，SHA256 `85216a7841cf338dae924cb8b4ae29ba16c1e5b66648da64c9757cd86635c77a`（配置 `KunminghuV2Config`，`EMU_TRACE=fst`）\n- NEMU ref：`940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401`，SHA256 `5d4cbbdaf8b923988b1481084e522b5f540bbfddd12f120eeb47a11e1faebd04`（`riscv64-xs-kmhv2-ref_defconfig`）\n- 结果：passed 4559 / failed（自检） 46 / error（difftest） 42 / timeout 0\n- 归类统计（工程口径）：确认 DUT 51（failed 45 + error 6）、确认 NEMU ref 35（error）、Difftest 同步缺陷 1、ACT4 配置错误 1，共 88 例。\n\n> 严格 ISA 口径备注：若要求 Sscofpmf 2 例的“退休类 HPM 事件架构可见性定义”进一步确认，则为 DUT 49 + NEMU 35 + Difftest 1 + ACT4 配置 1 + 待确认 2 = 88。工程报告推荐采用 51 + 35 + 1 + 1 = 88。\n",
-    "strictNote": "严格 ISA 口径：Vstimecmp 5 例按后续修订规范计入 DUT；若仅按 20260120 PDF 原文保留 STCE 文字缺口说明。Sscofpmf 2 例工程口径归 DUT，严格 ISA 保留退休类 HPM 事件架构可见性定义待确认，则 DUT 49 + NEMU 35 + Difftest 1 + ACT4 配置 1 + 待确认 2 = 88。",
+    "overviewMarkdown": "[打开 KMHv2 质量跟踪、版本对比与定向复测](https://openxiangshan.github.io/XiangShanLab/act4-artifacts/quality/index.html)\n\n`priv/S/S_Zicntr-00` 在完整批次中达到墙钟时间上限。相同输入下的最近一次定向复测通过，完整批次仍按超时统计。\n\n## 总览\n\n- 官方 ACT4 提交：`5cea4c08876c1844c827a878987c8d2f8b8cd305`\n- 测试集：4647 个官方 ELF / 89 个套件\n- emu：`b9764a813920b83b3e93794ea1b592835b3adad9`，SHA256 `85216a7841cf338dae924cb8b4ae29ba16c1e5b66648da64c9757cd86635c77a`（配置 `KunminghuV2Config`，`EMU_TRACE=fst`）\n- NEMU ref：`940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401`，SHA256 `5d4cbbdaf8b923988b1481084e522b5f540bbfddd12f120eeb47a11e1faebd04`（`riscv64-xs-kmhv2-ref_defconfig`）\n- 结果：passed 4558 / failed（自检） 46 / error（difftest） 42 / timeout 1\n- 工程归类（按用例） 确认 DUT 51、确认 NEMU ref 35、Difftest 同步缺陷 1、ACT4 配置错误 1\n\n**KMHv2 上游跟踪** · 2026-12-31 人工核对 · [ACT4 已知问题清单](https://github.com/riscv/riscv-arch-test/blob/5cea4c08876c1844c827a878987c8d2f8b8cd305/config/cores/xiangshan/ci.yaml)\n\n按 KMHv2 异常用例统计，**53 例现象与上游记录相符，34 例仅有相关线索，1 例待核对**。共关联 9 条不同的 Issue。ACT4 清单覆盖其中 45 例，包含仅有相关 Issue 的现象。用例数不能直接换算成新增缺陷数。所有异常均保留原始判定。\n\n| 现象 | 用例 | 上游 | 处置进展 | 下一步 |\n|---|---:|---|---|---|\n| envcfg.FIOM | 12 | [XS #6794](https://github.com/OpenXiangShan/XiangShan/issues/6794) | 已提报，KMHv2 修复待核实 | 跟踪 KMHv2 的 FIOM 写权限，修复后复测读回值 |\n| mstatus.SDT | 2 | [XS #6381](https://github.com/OpenXiangShan/XiangShan/issues/6381) | 上游已确认，KMHv2 修复待核实 | 分别复核 mstatus 和 sstatus 写入时的 DTE 门控 |\n| Ssstrict VectorInstr | 24 | [XS #7244](https://github.com/OpenXiangShan/XiangShan/issues/7244) | KMHv2 暂不修复 | 保留失败记录，跟踪 KMHv2 保留编码行为是否变化 |\n| vstimecmp 权限 | 5 | [XS #6464](https://github.com/OpenXiangShan/XiangShan/issues/6464) | 按产品规范版本关闭，不计划修复 | 核对产品采用的 Sstc 规范版本 |\n| Sscofpmf | 2 | 相关 [XS #6852](https://github.com/OpenXiangShan/XiangShan/issues/6852) · [PR #6856](https://github.com/OpenXiangShan/XiangShan/pull/6856) | 相关 PR 已合入 KMHv2，HPM 仍失败 | 单独追踪 HPM 事件可见性，与 instret 和 cycle 修复区分 |\n| vsatp WARL | 1 | [ACT4 #3530](https://github.com/riscv/riscv-arch-test/issues/3530) · [PR #3531](https://github.com/riscv/riscv-arch-test/pull/3531) | ACT4 配置修正已合入，旧批次仍保留原判定 | 查看 Sv_H_sv39_atp_mode-00 的独立复测记录，核对对应 ACT4 版本 |\n| PMM AMO | 32 | 相关 [NEMU #1314](https://github.com/OpenXiangShan/NEMU/issues/1314) | 仅确认相关，记录涉及非对齐 AMO 的 stval | 将地址掩码、异常地址和访存结果分开核对，不能把整组判为重复 |\n| Sdtrig mcontrol6 FP trigger | 3 | [NEMU #1353](https://github.com/OpenXiangShan/NEMU/issues/1353) | 已提报，尚未关闭 | 参考库更新后复测浮点访存触发器 |\n| Sdtrig 向量 load trigger | 5 | [XS #7234](https://github.com/OpenXiangShan/XiangShan/issues/7234) | 已重新打开，与另一组向量访存共用同一 Issue | 检查触发异常时 vstart 前元素是否正确提交，核对寻址模式 |\n| Sdtrig 向量 store trigger | 1 | [XS #7234](https://github.com/OpenXiangShan/XiangShan/issues/7234) | 已重新打开，与另一组向量访存共用同一 Issue | 检查触发异常时 vstart 前元素是否正确提交，核对寻址模式 |\n\n**待核对上游记录** · Zawrs_S STIP 时序 1 例。先比对触发条件和目标版本，再决定是否提报。\n\n本轮实跑 4647 条用例。88 条失败和异常用例的输入、判定、周期、指令数和失败特征与 2026-12-29T16:03:17.581249Z 开始的已核对批次一致。沿用该批次的分类、波形和上游关联，本轮未重新抓波。",
+    "strictNote": "HPM 退休事件的可见性仍需核对平台定义。vstimecmp 权限判断取决于采用的规范版本。",
     "methodologyMarkdown": "## 分析方法与证据约定\n\n1. **结果与分类**：以官方 ACT4 自检输出（failed=自检失败）和 difftest（error=difftest abort）为原始结果；对每个失败/异常用例结合 ACT4 测试源码、XiangShan/NEMU/Difftest RTL 与源码、官方手册、ACT4 上游配置/CTP 注释及波形交叉核对。\n2. **波形证据**：使用自建 `EMU_TRACE=fst` 波形版 emu，以 `--diff NEMU_REF --dump-wave-full` 抓取 22 个目标用例的 FST（约 16–34MB/例）。原始 FST 保留在各抓波主机本地，站点同步波形分析报告、关键 cycle 时间线与复现命令；可在具备该 emu 的环境按 reCAP 命令重新生成 FST。\n3. **执行结果**：XS 结果来自全量 campaign `live.json`；Spike 结果来自官方 Spike commit `7d673bdd2582a39e39d128167c80d0e068124f5d` 按官方 Spike ACT4 配置重编的同一批测试 ID ELF 运行；NEMU 结果为 difftest 锁步参考执行结果（error 用例解析 ABORT/REF-DUT 差异，failed 用例说明 REF 与 DUT 保持一致或同源原因）。\n4. **产物**：每个失败/异常用例同步源代码、完整反汇编、ELF、objcopy 原始 BIN、复现脚本与完整运行日志（压缩存放并在浏览器按需解压查看/下载）。\n5. **初步分析与最终结论**：每个类别同时保留首轮/波形报告初步判断与后续深挖最终结论；存在修正的类别（Sscofpmf、Zawrs、向量 store trigger、vsatp）在分析中明确标注。\n",
-    "sourceNote": "站内分析由 ~/1.md（详细根因与证据）及 ~/act4-xs/wave-evidence/ 波形报告同步生成。"
+    "sourceNote": "本轮实跑 4647 条用例。88 条失败和异常用例的输入、判定、周期、指令数和失败特征与 2026-12-29T16:03:17.581249Z 开始的已核对批次一致。沿用该批次的分类、波形和上游关联，本轮未重新抓波。"
+  },
+  "upstreamSummary": {
+    "documentedCases": 53,
+    "relatedOnlyCases": 34,
+    "unverifiedCases": 1,
+    "linkedGroups": 10,
+    "distinctIssues": 9,
+    "ciDocumentedCases": 45,
+    "reviewedAt": "2026-12-31",
+    "source": "https://github.com/riscv/riscv-arch-test/blob/5cea4c08876c1844c827a878987c8d2f8b8cd305/config/cores/xiangshan/ci.yaml"
   },
   "responsibilitySummary": {
     "engineering": [
@@ -78,7 +92,7 @@
       }
     },
     "engineeringTotal": 88,
-    "strictNote": "严格 ISA 口径：Vstimecmp 5 例按后续修订规范计入 DUT；若仅按 20260120 PDF 原文保留 STCE 文字缺口说明。Sscofpmf 2 例工程口径归 DUT，严格 ISA 保留退休类 HPM 事件架构可见性定义待确认，则 DUT 49 + NEMU 35 + Difftest 1 + ACT4 配置 1 + 待确认 2 = 88。"
+    "strictNote": "HPM 退休事件的可见性仍需核对平台定义。vstimecmp 权限判断取决于采用的规范版本。"
   },
   "categories": [
     {
@@ -89,10 +103,10 @@
       "responsibility": "确认 DUT",
       "responsibilityKind": "dut",
       "confidence": "确认",
-      "summary": "FIOM 固定只读 0，写 bit0=1 后仍读 0；KMHv2 支持 S-mode 和 Sv39/Sv48，不满足只读 0 豁免条件。",
+      "summary": "【XS 已记录 · #6794】已提报，KMHv2 修复待核实。FIOM 固定只读 0，写 bit0=1 后仍读 0；KMHv2 支持 S-mode 和 Sv39/Sv48，不满足只读 0 豁免条件。",
       "phenomenon": "测试写 `henvcfg`（0x60a）、`senvcfg`（0x10a）或 `menvcfg`（0x30a）的 bit0（FIOM）=1，随后读回期望 bit0=1；DUT 返回 bit0 恒为 0（如 `0x00000003000000f0` vs 期望 `0x00000003000000f1`）。",
       "preliminary": "首轮分析确认 DUT：写使能有效且 `wdata[0]=1`，但 `EnvCfg.FIOM` 被定义为 `RO(0)`，所有 envcfg 视图共用该字段。波形在 `H_hcsr_access-00`、`S_scsr-00`、`Sm_mcsr_walk-10` 代表用例上确认写 bit0 后 rdata bit0 保持 0。",
-      "finalAnalysis": "确认 DUT 实现违规。`XiangShan/src/main/scala/xiangshan/backend/fu/NewCSR/CSRBundles.scala:79` 将 M/S/H 共用的 `EnvCfg.FIOM` 定义为 `RO(0).withReset(0.U)`；CSR 写路径不会更新 RO 字段。Vol II §3.1.18 与 §12.1.10 只在“不支持 S-mode”或“`satp.MODE` 恒为只读零（always Bare）”时允许 FIOM 只读零；KMHv2 支持 S-mode 与 Sv39/Sv48，不满足豁免条件。§15.2.5 对 `henvcfg.FIOM` 也没有相同的只读零例外。",
+      "finalAnalysis": "**KMHv2 上游跟踪** [XS #6794](https://github.com/OpenXiangShan/XiangShan/issues/6794) · 已提报，KMHv2 修复待核实。跟踪 KMHv2 的 FIOM 写权限，修复后复测读回值。\n\n确认 DUT 实现违规。`XiangShan/src/main/scala/xiangshan/backend/fu/NewCSR/CSRBundles.scala:79` 将 M/S/H 共用的 `EnvCfg.FIOM` 定义为 `RO(0).withReset(0.U)`；CSR 写路径不会更新 RO 字段。Vol II §3.1.18 与 §12.1.10 只在“不支持 S-mode”或“`satp.MODE` 恒为只读零（always Bare）”时允许 FIOM 只读零；KMHv2 支持 S-mode 与 Sv39/Sv48，不满足豁免条件。§15.2.5 对 `henvcfg.FIOM` 也没有相同的只读零例外。",
       "rootCauseKind": "rtl-bug",
       "rtlEvidence": [
         {
@@ -153,7 +167,15 @@
         "priv/Sm/Sm_mcsr_walk-10",
         "priv/Sm/Sm_scsr_from_m-00"
       ],
-      "count": 12
+      "count": 12,
+      "upstream": {
+        "issue": 6794,
+        "progress": "已提报，KMHv2 修复待核实",
+        "action": "跟踪 KMHv2 的 FIOM 写权限，修复后复测读回值",
+        "ciKnown": true,
+        "repository": "OpenXiangShan/XiangShan",
+        "reviewedAt": "2026-12-31"
+      }
     },
     {
       "id": "sdt",
@@ -163,10 +185,10 @@
       "responsibility": "确认 DUT",
       "responsibilityKind": "dut",
       "confidence": "确认",
-      "summary": "DTE=0 时 mstatus.SDT 仍可写 1 并清 SIE，违反 Ssdbltrp 未实现时 SDT 只读零的要求。",
+      "summary": "【XS 已记录 · #6381】上游已确认，KMHv2 修复待核实。DTE=0 时 mstatus.SDT 仍可写 1 并清 SIE，违反 Ssdbltrp 未实现时 SDT 只读零的要求。",
       "phenomenon": "`Sm_mcsr_access-00`：写 `mstatus` 后 DUT 返回 `0x800004c0017e7fa0`，期望 `0x800004c0007e7fa2`，差异为 bit24 SDT=1（期望 0）且 bit1 SIE=0（期望 1）。`Sm_mcsr_walk-00`：写 bit24 后读出 `0x01000000`，期望 0。",
       "preliminary": "首轮分析确认 DUT：`menvcfg.DTE=0` 时 `mstatus` 直写 SDT 未被门控，且 `writeSDT` 触发 `reg.SIE := false.B`；波形确认 `regOut_SDT` 0→1 而 `sstatus_SDT` 因 DTE=0 仍为 0。",
-      "finalAnalysis": "确认 DUT 实现违规。`XiangShan/src/main/scala/xiangshan/backend/fu/NewCSR/MachineLevel.scala:589-611` 中 `writeMstatusSDT := w.wdataFields.SDT.asBool` 未受 `menvcfg.DTE` 门控，写 `reg.SDT` 并清 SIE；只有 `sstatus.SDT` 视图用 `&& menvcfg.DTE` 屏蔽。DTE=0 时 Ssdbltrp 应视为未实现，`sstatus.SDT`/`vsstatus.SDT` 只读零，且写 SDT=1 不应产生清 SIE 的副作用。",
+      "finalAnalysis": "**KMHv2 上游跟踪** [XS #6381](https://github.com/OpenXiangShan/XiangShan/issues/6381) · 上游已确认，KMHv2 修复待核实。分别复核 mstatus 和 sstatus 写入时的 DTE 门控。\n\n确认 DUT 实现违规。`XiangShan/src/main/scala/xiangshan/backend/fu/NewCSR/MachineLevel.scala:589-611` 中 `writeMstatusSDT := w.wdataFields.SDT.asBool` 未受 `menvcfg.DTE` 门控，写 `reg.SDT` 并清 SIE；只有 `sstatus.SDT` 视图用 `&& menvcfg.DTE` 屏蔽。DTE=0 时 Ssdbltrp 应视为未实现，`sstatus.SDT`/`vsstatus.SDT` 只读零，且写 SDT=1 不应产生清 SIE 的副作用。",
       "rootCauseKind": "rtl-bug",
       "rtlEvidence": [
         {
@@ -208,7 +230,15 @@
         "priv/Sm/Sm_mcsr_access-00",
         "priv/Sm/Sm_mcsr_walk-00"
       ],
-      "count": 2
+      "count": 2,
+      "upstream": {
+        "issue": 6381,
+        "progress": "上游已确认，KMHv2 修复待核实",
+        "action": "分别复核 mstatus 和 sstatus 写入时的 DTE 门控",
+        "ciKnown": true,
+        "repository": "OpenXiangShan/XiangShan",
+        "reviewedAt": "2026-12-31"
+      }
     },
     {
       "id": "ssstrict-vectorinstr",
@@ -218,10 +248,10 @@
       "responsibility": "确认 DUT",
       "responsibilityKind": "dut",
       "confidence": "确认",
-      "summary": "widening MAC/FMA 中 vd 与窄源 vs2 多 EEW 重叠的保留编码未 trap，导致 sepc 后移。",
+      "summary": "【XS 已记录 · #7244】KMHv2 暂不修复。widening MAC/FMA 中 vd 与窄源 vs2 多 EEW 重叠的保留编码未 trap，导致 sepc 后移。",
       "phenomenon": "24 个 `Ssstrict_{H_vs,H_vu,S,U}_VectorInstr-{01,02,04,05,07,08}-00` 用例期望在较早的保留向量编码处 trap；DUT 未在该指令 trap，继续执行到后续编码才 trap，sepc 后移 4 或 16 字节。典型编码包括 `0xf0f4a757` (`vwmaccu.vv v14,v9,v15,v0.t`)、`0xf4f46757` (`vwmacc.vx v14,s0,v15,v0.t`)、`0xf2f31757` (`vfwmacc.vv v14,v6,v15`)。",
       "preliminary": "首轮波形（S-01/02/04、H_vs-01）确认 `illegalInst=0`、`regOverlapIllegal=0`、`regNumIllegal=0`，而 `vdWideningInst=1`、`vdEew` 比 `vs2Eew` 大 1、`vdEmul=5` vs `vs2Emul=4`；目标指令被当合法指令 commit，下一条非法编码才 trap。S/U 与 VS/VU 均确认 DUT 问题。",
-      "finalAnalysis": "确认 DUT 向量解码/非法编码检测缺陷。`VecExceptionGen.scala:263-294`：widening 重叠合法性检查只覆盖普通目的/源高端重叠，未识别 `vd` 同时作为 2*SEW 源与窄源形成的多 EEW 重叠，导致 `illegalInst=0`。Vol I §31.5.2 明确同一向量寄存器不能以两个或更多不同 EEW 作为源操作数，否则为 reserved encoding；RVA23 Ssstrict 要求 reserved encoding 触发非法指令异常；ACT4 CTP `docs/ctp/src/ss.adoc:70-73` 说明即使 guest VM 不承诺 Ssstrict，hart 从 VS/VU 执行这些编码仍应 trap。",
+      "finalAnalysis": "**KMHv2 上游跟踪** [XS #7244](https://github.com/OpenXiangShan/XiangShan/issues/7244) · KMHv2 暂不修复。保留失败记录，跟踪 KMHv2 保留编码行为是否变化。\n\n确认 DUT 向量解码/非法编码检测缺陷。`VecExceptionGen.scala:263-294`：widening 重叠合法性检查只覆盖普通目的/源高端重叠，未识别 `vd` 同时作为 2*SEW 源与窄源形成的多 EEW 重叠，导致 `illegalInst=0`。Vol I §31.5.2 明确同一向量寄存器不能以两个或更多不同 EEW 作为源操作数，否则为 reserved encoding；RVA23 Ssstrict 要求 reserved encoding 触发非法指令异常；ACT4 CTP `docs/ctp/src/ss.adoc:70-73` 说明即使 guest VM 不承诺 Ssstrict，hart 从 VS/VU 执行这些编码仍应 trap。",
       "rootCauseKind": "rtl-bug",
       "rtlEvidence": [
         {
@@ -300,7 +330,15 @@
         "priv/Ssstrict/Ssstrict_U_VectorInstr-07",
         "priv/Ssstrict/Ssstrict_U_VectorInstr-08"
       ],
-      "count": 24
+      "count": 24,
+      "upstream": {
+        "issue": 7244,
+        "progress": "KMHv2 暂不修复",
+        "action": "保留失败记录，跟踪 KMHv2 保留编码行为是否变化",
+        "ciKnown": true,
+        "repository": "OpenXiangShan/XiangShan",
+        "reviewedAt": "2026-12-31"
+      }
     },
     {
       "id": "vstimecmp",
@@ -310,10 +348,10 @@
       "responsibility": "确认 DUT",
       "responsibilityKind": "dut",
       "confidence": "确认（按修订规范；20260120 PDF 存在文字版本缺口）",
-      "summary": "menvcfg.STCE=0 时 vstimecmp 权限漏检：HS 直接访问未 trap，VS/VU 抛 VI 而非 II。",
+      "summary": "【XS 已记录 · #6464】按产品规范版本关闭，不计划修复。menvcfg.STCE=0 时 vstimecmp 权限漏检：HS 直接访问未 trap，VS/VU 抛 VI 而非 II。",
       "phenomenon": "`menvcfg.STCE=0`、`mcounteren.TM=1` 时访问 `0x24d vstimecmp`：HS 直接读取未 trap，返回旧值 `0x5555555555555555`（`Sstc_H_hs-00`）；VS/VU 期望 II(2)，DUT 抛 VI(22)（`H_vucsr-00`、`Sstc_H_vs-00`、`Sstc_H_vu-00`）；`Ssstrict_S_CSR-05` 在 0x24d 未 trap，继续到 0x24e 才 trap。",
       "preliminary": "首轮分析确认 DUT：`CSRPermitModule.scala:225-227` 的 `!menvcfgSTCE` 只检查 `stimecmp`，漏掉 `vstimecmp`；NEMU `priv.c:281-303` 同源同样只检查 `CSR_STIMECMP`。波形 `Sstc_H_hs-00` 显示 STCE=0/TM=1 时 `io_out_EX_II=0`、直接放行，TM=0 时 `io_out_EX_II=1` 正确 trap。",
-      "finalAnalysis": "按后续修订规范确认 DUT 权限检查缺失（NEMU 同源）。Vol II 20260120 §3.1.18 原文只写 `stimecmp`，而后续 ISA Manual 源码 `7a90b34e...` 明确写 `stimecmp or vstimecmp`；Vol II §3.1.11 与 §15.2.5/§15.6.1 也要求正确权限判断。Spike/Sail/ACT4 `norm-rules.json` 与 `coverpoints/norm/Sstc.yaml` 一致要求 `stimecmp or vstimecmp`；XiangShan issue #6464 历史记录也指向该 STCE 检查遗漏。严格只按 20260120 PDF 文字时保留版本文字缺口说明。",
+      "finalAnalysis": "**KMHv2 上游跟踪** [XS #6464](https://github.com/OpenXiangShan/XiangShan/issues/6464) · 按产品规范版本关闭，不计划修复。核对产品采用的 Sstc 规范版本。\n\n按后续修订规范确认 DUT 权限检查缺失（NEMU 同源）。Vol II 20260120 §3.1.18 原文只写 `stimecmp`，而后续 ISA Manual 源码 `7a90b34e...` 明确写 `stimecmp or vstimecmp`；Vol II §3.1.11 与 §15.2.5/§15.6.1 也要求正确权限判断。Spike/Sail/ACT4 `norm-rules.json` 与 `coverpoints/norm/Sstc.yaml` 一致要求 `stimecmp or vstimecmp`；XiangShan issue #6464 历史记录也指向该 STCE 检查遗漏。严格只按 20260120 PDF 文字时保留版本文字缺口说明。",
       "rootCauseKind": "rtl-bug",
       "rtlEvidence": [
         {
@@ -366,7 +404,15 @@
         "priv/Sstc/Sstc_H_vs-00",
         "priv/Sstc/Sstc_H_vu-00"
       ],
-      "count": 5
+      "count": 5,
+      "upstream": {
+        "issue": 6464,
+        "progress": "按产品规范版本关闭，不计划修复",
+        "action": "核对产品采用的 Sstc 规范版本",
+        "ciKnown": true,
+        "repository": "OpenXiangShan/XiangShan",
+        "reviewedAt": "2026-12-31"
+      }
     },
     {
       "id": "sscofpmf",
@@ -376,10 +422,10 @@
       "responsibility": "确认 DUT（CSR 顺序 / HPM 可见性）",
       "responsibilityKind": "dut",
       "confidence": "工程口径确认；严格 ISA 仍保留 HPM 事件架构可见性定义边界",
-      "summary": "HPM 事件经 12 cycle 流水线才更新计数器；紧跟 load 的 CSR 读看不到计数/OF，且 mhpmevent11 读取可提前 59 cycle。",
+      "summary": "【XS 仅相关 · #6852】相关 PR 已合入 KMHv2，HPM 仍失败。HPM 事件经 12 cycle 流水线才更新计数器；紧跟 load 的 CSR 读看不到计数/OF，且 mhpmevent11 读取可提前 59 cycle。",
       "phenomenon": "`inhibit_lo`：`mhpmevent11` 选 event55（`rob_commitInstrLoad`），MINH=0；`lw` 后立即读 `mhpmcounter11`，DUT 返回 0，期望非 0。`overflow`：计数器预置全 1，OF 初始 0；`lw` 后立即读 `mhpmevent11`，DUT 返回 OF=0，期望 `0x8000000000000000`。",
       "preliminary": "首轮波形把两例判断为“采样时机/流水线延迟，非 DUT 功能 bug”：波形看到 event55→计数/OF 正确发生，只是比测试立即读取晚若干拍。6.3 high 进一步定位 event55 官方定义、完整 12 cycle 流水线、`mhpmevent11` 提前 59 cycle 读取以及 ACT4 官方 `csr_access_order` 归责，最终改为工程口径确认 DUT，并保留严格 ISA 可见性边界。",
-      "finalAnalysis": "工程口径确认 DUT CSR 访问顺序/HPM 事件可见性问题（`mhpmevent` 提前读 + 事件流水延迟）。XiangShan 官方用户手册（commit `015f7d3402cc`）明确 event 55 = `rob_commitInstrLoad`，counter11 属于后端事件组；ACT4 `rvmodel_macros.h` 与构建日志一致。RTL 12 cycle 流水线：ROB commit load → `RegEnable(commitLoadVec)` 1 → ROB `generatePerfEvent` 2 → CtrlBlock `generatePerfEvent` 2 → HPerfCounter 事件选择 1 → 组合寄存 1 → HPerfCounter `generatePerfEvent` 2 → HPerfMonitor `generatePerfEvent` 2 → mhpmcounter 更新 1，共 12 cycle；与波形 `lw` commit@7541 → event55@7546 → perf@7552 → counter 更新@7553 完全吻合。`mhpmevent11` 不在 `CSROoORead.waitForwardInOrderCsrReadList` 中，`Rename.scala:290-307` 允许其提前读取；overflow 波形中 `mhpmevent11` 实际读@7521，比 `lw` commit@7580 早 59 cycle；实际溢出时 OF/LCOFIP 在 7592 正确置位。ACT4 官方 `config/cores/xiangshan/ci.yaml:30-38` 已明确把两例列为 XiangShan 已知 `csr_access_order` 失败。严格 ISA 合规仍保留“退休类 HPM 事件架构可见性定义”边界（Vol II §3.1.10 平台定义事件语义；Vol I §6.1.1 CSR 程序序要求）。",
+      "finalAnalysis": "**KMHv2 上游跟踪** 相关 [XS #6852](https://github.com/OpenXiangShan/XiangShan/issues/6852) · [PR #6856](https://github.com/OpenXiangShan/XiangShan/pull/6856) · 相关 PR 已合入 KMHv2，HPM 仍失败。单独追踪 HPM 事件可见性，与 instret 和 cycle 修复区分。\n\n工程口径确认 DUT CSR 访问顺序/HPM 事件可见性问题（`mhpmevent` 提前读 + 事件流水延迟）。XiangShan 官方用户手册（commit `015f7d3402cc`）明确 event 55 = `rob_commitInstrLoad`，counter11 属于后端事件组；ACT4 `rvmodel_macros.h` 与构建日志一致。RTL 12 cycle 流水线：ROB commit load → `RegEnable(commitLoadVec)` 1 → ROB `generatePerfEvent` 2 → CtrlBlock `generatePerfEvent` 2 → HPerfCounter 事件选择 1 → 组合寄存 1 → HPerfCounter `generatePerfEvent` 2 → HPerfMonitor `generatePerfEvent` 2 → mhpmcounter 更新 1，共 12 cycle；与波形 `lw` commit@7541 → event55@7546 → perf@7552 → counter 更新@7553 完全吻合。`mhpmevent11` 不在 `CSROoORead.waitForwardInOrderCsrReadList` 中，`Rename.scala:290-307` 允许其提前读取；overflow 波形中 `mhpmevent11` 实际读@7521，比 `lw` commit@7580 早 59 cycle；实际溢出时 OF/LCOFIP 在 7592 正确置位。ACT4 官方 `config/cores/xiangshan/ci.yaml:30-38` 已明确把两例列为 XiangShan 已知 `csr_access_order` 失败。严格 ISA 合规仍保留“退休类 HPM 事件架构可见性定义”边界（Vol II §3.1.10 平台定义事件语义；Vol I §6.1.1 CSR 程序序要求）。",
       "rootCauseKind": "rtl-bug-engineer",
       "rtlEvidence": [
         {
@@ -445,7 +491,18 @@
         "priv/Sscofpmf/Sscofpmf_Sm_inhibit_lo-00",
         "priv/Sscofpmf/Sscofpmf_Sm_overflow-00"
       ],
-      "count": 2
+      "count": 2,
+      "upstream": {
+        "issue": 6852,
+        "pr": 6856,
+        "target": "kunminghu-v2",
+        "relatedOnly": true,
+        "progress": "相关 PR 已合入 KMHv2，HPM 仍失败",
+        "action": "单独追踪 HPM 事件可见性，与 instret 和 cycle 修复区分",
+        "ciKnown": true,
+        "repository": "OpenXiangShan/XiangShan",
+        "reviewedAt": "2026-12-31"
+      }
     },
     {
       "id": "vsatp",
@@ -455,10 +512,10 @@
       "responsibility": "ACT4 配置错误",
       "responsibilityKind": "act4-config",
       "confidence": "确认（DUT 行为合法）",
-      "summary": "ACT4 KMHv2 配置期望整写忽略，DUT 按规范允许的 WARL 字段更新；应把配置参数改为 false。",
+      "summary": "【ACT4 已记录 · #3530】ACT4 配置修正已合入，旧批次仍保留原判定。ACT4 KMHv2 配置期望整写忽略，DUT 按规范允许的 WARL 字段更新；应把配置参数改为 false。",
       "phenomenon": "HS、V=0，写 `vsatp` 不支持 MODE=1；DUT 读回 `0x07fff00000080018`（MODE=0、ASID=0x7fff、PPN=0x80018），测试期望 0（整次写忽略）。",
       "preliminary": "初版归类为“ACT4 配置差异”，指出 DUT/NEMU/Spike 采用 WARL 字段更新而 ACT4 YAML 设为整写忽略。6.3 high 进一步从 XiangShan Git 历史确认这是有意选择，归为 ACT4 配置错误并给出明确修复参数。",
-      "finalAnalysis": "ACT4 XiangShan 配置与 DUT 合法 WARL 实现选择不一致，不是 DUT bug。XiangShan RTL `VirtualSupervisorLevel.scala:213-224` 在 V=0 且 MODE 非法时保留旧 MODE、更新 ASID/PPN；NEMU `priv.c:2112-2135` 与 Spike `csrs.cc:1312-1325` 同样采用字段更新策略。XiangShan 历史 commit `f56c6de4bd`（2024-07-17）明确说明 V=0 非法 MODE 时其他字段仍更新；RTL 上方“整写忽略”注释是过时注释。Vol II §15.2.18 明确允许 V=0 时整写忽略或按 WARL 字段处理两种实现。ACT4 `xiangshan-kmhv2.yaml:586` 的 `IGNORE_INVALID_VSATP_MODE_WRITES_WHEN_V_EQ_ZERO: true` 从首次引入就与实际 RTL 行为不符；Spike 官方配置为 `false`。修复建议：将 YAML 参数改为 `false`，重新生成参考签名并定向回归（无需改 DUT/NEMU/Sail 逻辑）。",
+      "finalAnalysis": "**KMHv2 上游跟踪** [ACT4 #3530](https://github.com/riscv/riscv-arch-test/issues/3530) · [PR #3531](https://github.com/riscv/riscv-arch-test/pull/3531) · ACT4 配置修正已合入，旧批次仍保留原判定。查看 Sv_H_sv39_atp_mode-00 的独立复测记录，核对对应 ACT4 版本。\n\nACT4 XiangShan 配置与 DUT 合法 WARL 实现选择不一致，不是 DUT bug。XiangShan RTL `VirtualSupervisorLevel.scala:213-224` 在 V=0 且 MODE 非法时保留旧 MODE、更新 ASID/PPN；NEMU `priv.c:2112-2135` 与 Spike `csrs.cc:1312-1325` 同样采用字段更新策略。XiangShan 历史 commit `f56c6de4bd`（2024-07-17）明确说明 V=0 非法 MODE 时其他字段仍更新；RTL 上方“整写忽略”注释是过时注释。Vol II §15.2.18 明确允许 V=0 时整写忽略或按 WARL 字段处理两种实现。ACT4 `xiangshan-kmhv2.yaml:586` 的 `IGNORE_INVALID_VSATP_MODE_WRITES_WHEN_V_EQ_ZERO: true` 从首次引入就与实际 RTL 行为不符；Spike 官方配置为 `false`。修复建议：将 YAML 参数改为 `false`，重新生成参考签名并定向回归（无需改 DUT/NEMU/Sail 逻辑）。",
       "rootCauseKind": "act4-config",
       "rtlEvidence": [
         {
@@ -498,7 +555,16 @@
       "tests": [
         "priv/Sv/Sv_H_sv39_atp_mode-00"
       ],
-      "count": 1
+      "count": 1,
+      "upstream": {
+        "repository": "riscv/riscv-arch-test",
+        "issue": 3530,
+        "pr": 3531,
+        "target": "act4",
+        "progress": "ACT4 配置修正已合入，旧批次仍保留原判定",
+        "action": "查看 Sv_H_sv39_atp_mode-00 的独立复测记录，核对对应 ACT4 版本",
+        "reviewedAt": "2026-12-31"
+      }
     },
     {
       "id": "pmm-amo",
@@ -508,10 +574,10 @@
       "responsibility": "确认 NEMU ref",
       "responsibilityKind": "nemu",
       "confidence": "确认",
-      "summary": "NEMU AMO 前置路径漏用 get_effective_address()，未应用 PMM；DUT 正确掩码地址并执行或报 masked stval。",
+      "summary": "【NEMU 仅相关 · #1314】仅确认相关，记录涉及非对齐 AMO 的 stval。NEMU AMO 前置路径漏用 get_effective_address()，未应用 PMM；DUT 正确掩码地址并执行或报 masked stval。",
       "phenomenon": "28 例：NEMU 在 AMO 前置检查时用未掩码 tagged 地址，提前报 access/page fault；DUT 按 PMM 掩码地址后成功执行 AMO 并返回正确旧值（如 `0xffffffffabcd1234`）。4 例：两边都发生 Store/AMO page fault，但 NEMU `stval` 是未掩码地址（如 `0x0100000080015000`），DUT `stval` 是 PMM 变换后的地址（如 `0xff00000080015000`）。",
       "preliminary": "首轮分析确认 NEMU ref：DUT 侧波形显示 AMO 前已应用 PMM 掩码（dtlb req vaddr/paddr 为掩码地址）且执行/报错均符合规范；NEMU `amo.c` 普通 AMO/LR/SC 前置检查遗漏 `get_effective_address()`。",
-      "finalAnalysis": "确认 NEMU ref 缺陷，DUT 行为正确。`NEMU/src/isa/riscv64/instr/rva/amo.c:154-242` 普通 AMO/LR/SC 路径使用 `paddr_t paddr = *dsrc1; isa_amo_misalign_data_addr_check(*src1,...); vaddr_t vaddr = *dsrc1; cpu.trapInfo.tval = *src1;`，未调用 `get_effective_address()`（只有 `ssamoswap` 分支调用）；普通 load/store 在 `memory/vaddr.c` 会调用。于是带 tag 地址先在 MMU/PMP/PMA/in_pmem/tval 检查中按未掩码地址处理，导致错误 trap 或错误 stval；DUT TLB/AMO 路径按 PMM 掩码。涉及实际关联指令：28 个 `amoswap.w` + 4 个 `amoadd.d`。",
+      "finalAnalysis": "**KMHv2 上游跟踪** 相关 [NEMU #1314](https://github.com/OpenXiangShan/NEMU/issues/1314) · 仅确认相关，记录涉及非对齐 AMO 的 stval。将地址掩码、异常地址和访存结果分开核对，不能把整组判为重复。\n\n确认 NEMU ref 缺陷，DUT 行为正确。`NEMU/src/isa/riscv64/instr/rva/amo.c:154-242` 普通 AMO/LR/SC 路径使用 `paddr_t paddr = *dsrc1; isa_amo_misalign_data_addr_check(*src1,...); vaddr_t vaddr = *dsrc1; cpu.trapInfo.tval = *src1;`，未调用 `get_effective_address()`（只有 `ssamoswap` 分支调用）；普通 load/store 在 `memory/vaddr.c` 会调用。于是带 tag 地址先在 MMU/PMP/PMA/in_pmem/tval 检查中按未掩码地址处理，导致错误 trap 或错误 stval；DUT TLB/AMO 路径按 PMM 掩码。涉及实际关联指令：28 个 `amoswap.w` + 4 个 `amoadd.d`。",
       "rootCauseKind": "nemu-bug",
       "rtlEvidence": [
         {
@@ -587,7 +653,15 @@
         "priv/Ssnpm/Ssnpm_sv48_pmm11_sweep_hightags-00",
         "priv/Ssnpm/Ssnpm_sv48_pmm11_sweep_lowtags-00"
       ],
-      "count": 32
+      "count": 32,
+      "upstream": {
+        "repository": "OpenXiangShan/NEMU",
+        "issue": 1314,
+        "relatedOnly": true,
+        "progress": "仅确认相关，记录涉及非对齐 AMO 的 stval",
+        "action": "将地址掩码、异常地址和访存结果分开核对，不能把整组判为重复",
+        "reviewedAt": "2026-12-31"
+      }
     },
     {
       "id": "fp-trigger",
@@ -597,10 +671,10 @@
       "responsibility": "确认 NEMU ref",
       "responsibilityKind": "nemu",
       "confidence": "确认",
-      "summary": "NEMU 浮点 fsw 路径缺少 mcontrol6 trigger 检查，未在 fsw 上触发 breakpoint；DUT 正确 trap。",
+      "summary": "【NEMU 已记录 · #1353】已提报，尚未关闭。NEMU 浮点 fsw 路径缺少 mcontrol6 trigger 检查，未在 fsw 上触发 breakpoint；DUT 正确 trap。",
       "phenomenon": "触发配置 `tdata1=0x6000000000000013/43/0b`，`tdata2=0x80008000`，mcontrol6、load/store、size=0、select=0。前一条整数 `ld` trigger 返回后，下一条 `fsw 0x80001110` 访问同地址：DUT 正确 trap（scause=3、sepc=0x80001110、stval=0x80008000）；NEMU sepc 仍停在前一条 `nop` 0x8000110c，未在 `fsw` 上触发。",
       "preliminary": "首轮分析确认 NEMU ref：DUT 波形显示 StoreUnit 在 fsw 命中 trigger 并在 13772 cycle 正确 trap；NEMU `rvf/exec.h` 的 fsw/fsw_mmu 直接 `rtl_sm`，没有整数 `ldst_trig.h` 中的 `check_triggers_mcontrol6(..., TRIG_OP_STORE, ...)`，rvd/rvzfh 同样缺少检查。",
-      "finalAnalysis": "确认 NEMU ref 缺失浮点 load/store trigger 检查，DUT 正确。`NEMU/src/isa/riscv64/instr/rvf/exec.h:21-37` 的 `def_EHelper(fsw)` 与 `def_EHelper(fsw_mmu)` 直接 `rtl_sm(...)`，未调用 mcontrol6 trigger 检查；导致 difftest abort 在 `mstatus/sstatus/sepc` 与 DUT 不一致。",
+      "finalAnalysis": "**KMHv2 上游跟踪** [NEMU #1353](https://github.com/OpenXiangShan/NEMU/issues/1353) · 已提报，尚未关闭。参考库更新后复测浮点访存触发器。\n\n确认 NEMU ref 缺失浮点 load/store trigger 检查，DUT 正确。`NEMU/src/isa/riscv64/instr/rvf/exec.h:21-37` 的 `def_EHelper(fsw)` 与 `def_EHelper(fsw_mmu)` 直接 `rtl_sm(...)`，未调用 mcontrol6 trigger 检查；导致 difftest abort 在 `mstatus/sstatus/sepc` 与 DUT 不一致。",
       "rootCauseKind": "nemu-bug",
       "rtlEvidence": [
         {
@@ -640,7 +714,14 @@
         "priv/Sdtrig/Sdtrig_Sm_mcontrol6_load_store_size-00",
         "priv/Sdtrig/Sdtrig_U_mcontrol6_load_store_size-00"
       ],
-      "count": 3
+      "count": 3,
+      "upstream": {
+        "repository": "OpenXiangShan/NEMU",
+        "issue": 1353,
+        "progress": "已提报，尚未关闭",
+        "action": "参考库更新后复测浮点访存触发器",
+        "reviewedAt": "2026-12-31"
+      }
     },
     {
       "id": "vec-load-trigger",
@@ -650,10 +731,10 @@
       "responsibility": "确认 DUT",
       "responsibilityKind": "dut",
       "confidence": "确认",
-      "summary": "向量 load trigger 命中与 trap 正常，但 trap 后 vstart 前有效元素结果被写坏；精确异常/前缀恢复缺陷。",
+      "summary": "【XS 已记录 · #7234】已重新打开，与另一组向量访存共用同一 Issue。向量 load trigger 命中与 trap 正常，但 trap 后 vstart 前有效元素结果被写坏；精确异常/前缀恢复缺陷。",
       "phenomenon": "`vle8/16/32.v`，VL=9，LMUL=4，trigger `tdata2=scratch+8`。DUT trigger 命中、breakpoint trap 正常（scause=3、sepc=对应 vle、stval=scratch+8、架构 vstart=8/4/2 正确），但 trap 后 2 cycle 内 `v8_low` 被写成错误值：4 例为 `0xedbeadfeedbeadfe`，1 例为 `0xec00000000000000`；原预加载/应有前缀值为 `0xdead0001fffebeef`，且不恢复。",
       "preliminary": "首轮波形 5 例全部确认 DUT：trigger 比较与 trap 正确，但异常路径 merge/writeback 未正确 squash 或前缀恢复错误，`v8_low` 被写坏（部分 v8_high 短暂异常后恢复）。",
-      "finalAnalysis": "确认 DUT 向量 load trigger 精确异常/前缀结果保存恢复缺陷。`LoadUnit.scala` / `VMergeBuffer.scala` 相关路径在 trigger 异常时未正确 squash merge buffer/写回，导致架构 `vstart` 之前元素结果被破坏。Vol I §31.18.3 要求 V 扩展 precise traps；§31.17.1 第 3 条要求 trap 指令在 vstart 之前的元素结果已提交；§31.3.7 要求从 vstart 恢复时之前元素保持正确。",
+      "finalAnalysis": "**KMHv2 上游跟踪** [XS #7234](https://github.com/OpenXiangShan/XiangShan/issues/7234) · 已重新打开，与另一组向量访存共用同一 Issue。检查触发异常时 vstart 前元素是否正确提交，核对寻址模式。\n\n确认 DUT 向量 load trigger 精确异常/前缀结果保存恢复缺陷。`LoadUnit.scala` / `VMergeBuffer.scala` 相关路径在 trigger 异常时未正确 squash merge buffer/写回，导致架构 `vstart` 之前元素结果被破坏。Vol I §31.18.3 要求 V 扩展 precise traps；§31.17.1 第 3 条要求 trap 指令在 vstart 之前的元素结果已提交；§31.3.7 要求从 vstart 恢复时之前元素保持正确。",
       "rootCauseKind": "rtl-bug",
       "rtlEvidence": [
         {
@@ -722,7 +803,14 @@
         "priv/Sdtrig/Sdtrig_U_vector_accesses-00",
         "priv/Sdtrig/Sdtrig_U_vector_mask-00"
       ],
-      "count": 5
+      "count": 5,
+      "upstream": {
+        "issue": 7234,
+        "progress": "已重新打开，与另一组向量访存共用同一 Issue",
+        "action": "检查触发异常时 vstart 前元素是否正确提交，核对寻址模式",
+        "repository": "OpenXiangShan/XiangShan",
+        "reviewedAt": "2026-12-31"
+      }
     },
     {
       "id": "vec-store-trigger",
@@ -732,10 +820,10 @@
       "responsibility": "确认 DUT",
       "responsibilityKind": "dut",
       "confidence": "确认（6.3 high 复核推翻波形报告原初步结论）",
-      "summary": "向量 store trigger 异常 flow 被整笔置 vecValid=0，vstart 前前缀 store 全部被丢弃且无 DiffStore event。",
+      "summary": "【XS 已记录 · #7234】已重新打开，与另一组向量访存共用同一 Issue。向量 store trigger 异常 flow 被整笔置 vecValid=0，vstart 前前缀 store 全部被丢弃且无 DiffStore event。",
       "phenomenon": "`vse8.v v8,(x8)`，VL=9，LMUL=4，PC=0x800014b8，trigger `tdata2=0x8000c008`，元素 8 命中 trigger，架构 `vstart=8`。DUT 正确 trap（scause=3、sepc=0x800014b8、stval=0x8000c008），但元素 0–7 的前缀 store 全部未写入内存、也无 DiffStore event；NEMU 逐元素执行，元素 0–7 已 store、元素 8 trigger，日志中 REF 提交元素 0 的 store。",
       "preliminary": "波形报告原先把本例判为“NEMU ref bug，DUT 抑制前缀 store 正确”；6.3 high 结合架构 vstart=8 与精确异常规范复核后推翻该结论：元素 0–7 是 vstart 之前必须提交的前缀 store，DUT 将其全部丢弃，应为 DUT bug。",
-      "finalAnalysis": "确认 DUT 向量 store trigger 异常 flow 丢弃 `vstart` 前有效前缀 store 的缺陷。`StoreQueue.scala:1219-1268` 的 `toSbufferVecValid` 将包含异常元素的整个向量 store flow 置为 `vecValid=0`，`Sbuffer.scala:528-539` 与 `980-985` 的写入/DiffStore event 又都受 `vecValid` 门控，导致前缀元素 0–7 也被整笔丢弃。Vol I §31.17.1 第 3 条例外只允许幂等内存中故障元素之后的额外更新，不豁免 vstart 之前元素必须完成；§31.18.3 要求 precise traps；Debug 1.0 §5.5.2/§5.6/§5.7.12 要求组合访问按元素匹配且满足精确执行/恢复语义。",
+      "finalAnalysis": "**KMHv2 上游跟踪** [XS #7234](https://github.com/OpenXiangShan/XiangShan/issues/7234) · 已重新打开，与另一组向量访存共用同一 Issue。检查触发异常时 vstart 前元素是否正确提交，核对寻址模式。\n\n确认 DUT 向量 store trigger 异常 flow 丢弃 `vstart` 前有效前缀 store 的缺陷。`StoreQueue.scala:1219-1268` 的 `toSbufferVecValid` 将包含异常元素的整个向量 store flow 置为 `vecValid=0`，`Sbuffer.scala:528-539` 与 `980-985` 的写入/DiffStore event 又都受 `vecValid` 门控，导致前缀元素 0–7 也被整笔丢弃。Vol I §31.17.1 第 3 条例外只允许幂等内存中故障元素之后的额外更新，不豁免 vstart 之前元素必须完成；§31.18.3 要求 precise traps；Debug 1.0 §5.5.2/§5.6/§5.7.12 要求组合访问按元素匹配且满足精确执行/恢复语义。",
       "rootCauseKind": "rtl-bug",
       "rtlEvidence": [
         {
@@ -784,7 +872,14 @@
       "tests": [
         "priv/Sdtrig/Sdtrig_S_vector_accesses-00"
       ],
-      "count": 1
+      "count": 1,
+      "upstream": {
+        "issue": 7234,
+        "progress": "已重新打开，与另一组向量访存共用同一 Issue",
+        "action": "检查触发异常时 vstart 前元素是否正确提交，核对寻址模式",
+        "repository": "OpenXiangShan/XiangShan",
+        "reviewedAt": "2026-12-31"
+      }
     },
     {
       "id": "zawrs",
@@ -794,7 +889,7 @@
       "responsibility": "Difftest 同步缺陷",
       "responsibilityKind": "difftest",
       "confidence": "确认",
-      "summary": "STIP 更新事件先于对应 CSR 指令到达 REF，difftest 同步时序错误；DUT 与 NEMU 各自基于同步输入行为合法。",
+      "summary": "【上游待核对】STIP 更新事件先于对应 CSR 指令到达 REF，difftest 同步时序错误；DUT 与 NEMU 各自基于同步输入行为合法。",
       "phenomenon": "等待循环轮询 `sip.STIP`；DUT `csrr sip` 读到 0，NEMU REF 读到 `0x20`，difftest abort（`s1 different at pc=0x0080001414, right=0x20, wrong=0x0`）。",
       "preliminary": "首轮波形判断为“规范允许的差分时序差异”：DUT STIP 在 time 达到比较值后延迟 2 cycle 置位，csrr 恰在边界早 2 cycle 读到 0，符合 Vol II §12.1.12 eventually reflected。6.3 high 补查原始 FST endpoint 与 RTL/Difftest 源码后定位为 Difftest 同步缺陷。",
       "finalAnalysis": "确认 Difftest 同步缺陷，不是 DUT 或 NEMU ISA bug。DUT 侧：`stimecmp=0x12a`；`csrr sip` 实际 CSR 读在 30100（commit 30103），此时 time 尚未达到比较值（30103 才到）；STIP 在 30105 置位，符合 Vol II §12.1.12 eventually reflected。NEMU 共享 REF 的 `get_mip()` 在 `CONFIG_SHARE` 下使用 DUT 同步的 `cpu.non_reg_interrupt_pending.platform_irp_stip`（`priv.c:1182-1203`），不是独立 timer。DUT `NewCSR.scala:1686,1707` 用 STIP 变化生成 `DiffNonRegInterruptPendingEvent`（默认 `delay=0`），而 `Rob.scala:1588-1595` 的 `DiffInstrCommit` 设置 `delay=3`；endpoint 波形显示 STIP 同步事件在 30106 到达 REF（`platformIRPStip=1`），而对应 `csrr sip`（PC=0x8000141c）的 commit 事件在 30107 才到达 REF；REF 先用新 STIP 执行更早的 CSR 指令，读到 0x20，DUT 实际读 0，造成 difftest 误报。",
@@ -1788,16 +1883,11 @@
       "timeoutSeconds": 21600,
       "difftestEnabled": true
     },
-    "command": "NOOP_HOME=$ACT4_XS_ROOT/src/XiangShan make emu CONFIG=KunminghuV2Config EMU_THREADS=0 EMU_TRACE=fst CXX=clang++ LINK=clang++ -j128",
-    "scriptInvocation": "bash ~/act4-xs/build_kmhv2.sh  # EMU_TRACE=fst, BUILD_JOBS=128",
+    "command": "NOOP_HOME=~/act4-xs/src/XiangShan make emu CONFIG=KunminghuV2Config EMU_THREADS=0 EMU_TRACE=fst CXX=clang++ LINK=clang++ -j128",
+    "scriptInvocation": "bash ~/act4-xs/scripts/build_kmhv2.sh  # EMU_TRACE=fst, BUILD_JOBS=128",
     "millCommand": "time -avp -o ./build/time.log mill -i -Djvm-xmx=40G -Djvm-xss=256m xiangshan.test.runMain top.XiangShanSim    \\\n--target-dir build/rtl --config KunminghuV2Config --issue E.b --firtool-opt \"--repl-seq-mem --repl-seq-mem-file=SimTop.sv.conf\"\t\t\\\n--num-cores 1 --target systemverilog --firtool-opt \"-O=release --disable-annotation-unknown --lowering-options=explicitBitcast,disallowLocalVariables,disallowPortDeclSharing,locationInfoStyle=none\" --split-verilog --dump-fir  --enable-difftest --full-stacktrace",
     "verilatorCommand": "/usr/bin/time -av -o /tmp/act4-xs/src/XiangShan/build/time.log verilator --exe -O3 --cc --top-module SimTop +define+VERILATOR=1 +define+PRINTF_COND=1 +define+RANDOMIZE_REG_INIT +define+RANDOMIZE_MEM_INIT +define+RANDOMIZE_GARBAGE_ASSIGN +define+RANDOMIZE_DELAY=0 -Wno-STMTDLY -Wno-WIDTH -Wno-UNSIGNED --max-num-width 150000 --assert --x-assign unique --output-split 30000 --output-split-cfuncs 30000 -I/tmp/act4-xs/src/XiangShan/build/rtl -I/tmp/act4-xs/src/XiangShan/build/generated-src -CFLAGS \"-I/tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common -I/tmp/act4-xs/src/XiangShan/difftest/config -DNOOP_HOME=\\\\\\\"/tmp/act4-xs/src/XiangShan\\\\\\\" -I/tmp/act4-xs/src/XiangShan/build/generated-src -I/tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/plugin/include -DNUM_CORES=1 -I/tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest -I/tmp/act4-xs/src/XiangShan/build -DENABLE_CHISEL_DB -I/tmp/act4-xs/src/XiangShan/build -DENABLE_CONSTANTIN -DREF_PROXY=NemuProxy -I/tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/plugin/spikedasm -DCONFIG_DIFF_MMA_BATCH_SIZE=512 -DCONFIG_DIFF_MMA_BACKPRESSURE_FACTOR=4 -I/tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/emu -I/tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/verilator -DVERILATOR --std=c++17 -DVERILATOR_4_210\" -LDFLAGS \"-lsqlite3 -lz -lzstd -ldl\" -CFLAGS \"\\$(PGO_CFLAGS)\" -LDFLAGS \"\\$(PGO_LDFLAGS)\" -o /tmp/act4-xs/src/XiangShan/build/verilator-compile/emu +define+DIFFTEST --instr-count-dpi 1 --no-timing +define+VERILATOR_5 --quiet-stats --Mdir /tmp/act4-xs/src/XiangShan/build/verilator-compile /tmp/act4-xs/src/XiangShan/build/rtl/SimTop.sv /tmp/act4-xs/src/XiangShan/difftest/src/test/vsrc/common/ref.v /tmp/act4-xs/src/XiangShan/difftest/src/test/vsrc/common/SimJTAG.v /tmp/act4-xs/src/XiangShan/difftest/src/test/vsrc/common/assert.v /tmp/act4-xs/src/XiangShan/difftest/src/test/vsrc/common/DifftestClockGate.v /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/SimJTAG.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/lightsss.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/uart.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/common.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/flash.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/mpool.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/elfloader.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/stopwatch.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/dut.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/perf.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/coverage.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/splitview.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/golden.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/compress.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/remote_bitbang.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/input.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/device.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/sdcard.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/ram.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/vga.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/query.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/args.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/common/keyboard.cpp /tmp/act4-xs/src/XiangShan/difftest/config/config.cpp /tmp/act4-xs/src/XiangShan/build/generated-src/difftest-dpic.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/plugin/topdown/topdown_rob_info.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/plugin/topdown/topdown_iq_info.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/goldenmem.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/checkers/matrix.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/checkers/refill.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/checkers/instructions.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/checkers/load.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/checkers/store.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/checkers/globalmem.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/checkers/traps.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/checkers/tlb.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/checkers/sync_states.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/mma/mma_verifier.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/mma/mma_batch.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/mma/backend/client/mma_backend_connection.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/mma/backend/client/mma_backend_client.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/mma/backend/mma_backend_cpu.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/mma/backend/mma_backend_cuda.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/mma/backend/mma_backend.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/mma/backend/mma_backend_cuda_impl.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/reftrace/refdrive_trace.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/diffstate.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/difftest.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/fork_ref/fast_ref.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/fork_ref/ref_drive.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/fork_ref/fork_ref.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/refproxy.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/difftest/difftrace.cpp /tmp/act4-xs/src/XiangShan/build/chisel_db.cpp /tmp/act4-xs/src/XiangShan/build/perfCCT.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/plugin/constantin/constantin_static.cpp /tmp/act4-xs/src/XiangShan/build/constantin.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/plugin/spikedasm/spikedasm.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/emu/emu.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/emu/main.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/verilator/waveform.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/verilator/snapshot.cpp /tmp/act4-xs/src/XiangShan/difftest/src/test/csrc/verilator/verilator.cpp",
-    "verilatorTrace": {
-      "VM_TRACE": "1",
-      "VM_TRACE_FST": "1",
-      "VM_TRACE_SAIF": "0",
-      "VM_TRACE_VCD": "0"
-    },
+    "verilatorTrace": {},
     "submodules": {
       "ChiselAIA": "b24aa023aa44632dbfb12c46100b91dceb085b24",
       "ChiselIOPMP": "09def1a7efa4707a74b7f31fe0a1c254b0940b78",
@@ -1818,6 +1908,12 @@
       "buildScript": {
         "path": "kmh-build/build_kmhv2.sh"
       },
+      "buildPaths": {
+        "path": "kmh-build/paths.sh"
+      },
+      "nemuBuildScript": {
+        "path": "kmh-build/build_nemu_ref.sh"
+      },
       "buildLog": {
         "path": "kmh-build/build-kmhv2.log.gz",
         "bytes": 217597,
@@ -1832,16 +1928,17 @@
       }
     },
     "notes": [
-      "emu 由 ~/act4-xs/build_kmhv2.sh 从 OpenXiangShan/XiangShan 的 kunminghu-v2 分支增量构建，配置 KunminghuV2Config，EMU_TRACE=fst（Verilator VM_TRACE=1 / VM_TRACE_FST=1），运行时可用 --dump-wave-full 导出 FST。",
-      "NEMU ref 由 ~/act4-xs/build_nemu_ref.sh 从 OpenXiangShan/NEMU 对应 commit 以 riscv64-xs-kmhv2-ref_defconfig 构建，每日随 emu 检查/重建，并以 --diff 方式作为 difftest 参考库。",
-      "测试使用 4647 个官方 ACT4 ELF / 89 个套件，逐用例运行 emu --diff NEMU_REF -C 20000000。"
+      "emu 由 ~/act4-xs/scripts/build_kmhv2.sh 从 OpenXiangShan/XiangShan 的 kunminghu-v2 分支增量构建，配置 KunminghuV2Config，EMU_TRACE=fst（Verilator VM_TRACE=1 / VM_TRACE_FST=1），运行时可用 --dump-wave-full 导出 FST。",
+      "NEMU ref 使用 riscv64-xs-kmhv2-ref_defconfig。新构建从 XiangShan 固定的 ready-to-run 子模块安装参考库，以 --diff 方式运行；历史参考库的来源和哈希以 nemu-ref.json 为准。",
+      "测试使用 4647 个官方 ACT4 ELF / 89 个套件，逐用例运行 emu --diff NEMU_REF -C 20000000。",
+      "构建日志为 ~/act4-xs/logs/build-kmhv2.process.log 的追加日志，包含最近多次增量构建记录；当前生效版本以 emulator.json 与 SHA256 为准。"
     ]
   },
   "spike": {
     "commit": "7d673bdd2582a39e39d128167c80d0e068124f5d",
-    "sha256": "5ef1839f7ded93ebda3280f5e9721f4f2f34f53067ea59cd1c74c04e1080b613",
+    "sha256": "db56da9731b3825a13891158a09ea6d6904dc89af3d2f9d6251ec50415075641",
     "isa": "rv64imafdcbvh_zicbom_zicboz_zicbop_zicfilp_zicfiss_zicond_zicsr_zicntr_zicclsm_ziccif_zifencei_zihintntl_zihintpause_zihpm_zimop_zabha_zacas_zawrs_zfa_zfbfmin_zfh_zcb_zcmop_zbc_zkn_zks_zkr_zkt_zvfbfmin_zvfbfwma_zvfh_zvbb_zvbc_zvkg_zvkned_zvknha_zvknhb_zvksed_zvksh_zvkt_sscofpmf_smcntrpmf_sstc_svinval_svade_svadu_svnapot_svpbmt_smstateen_smaia_ssaia_smcsrind_sscsrind_smcdeleg_ssccfg_ssqosid_ssnpm_smmpm_smnpm_smdbltrp_ssdbltrp_zama16b",
-    "commandTemplate": "/tmp/act4-xs/spike-latest-install/bin/spike --instructions=100000000 --isa=<official-spike-rv64-max> <elf>",
+    "commandTemplate": "~/act4-xs/bin/spike --instructions=100000000 --isa=<official-spike-rv64-max> <elf>",
     "summary": {
       "total": 4647,
       "passed": 4623,
@@ -1850,13 +1947,15 @@
       "error": 0,
       "unsupported": 24,
       "finished": 4647,
-      "elapsedSec": 17.45,
+      "elapsedSec": 5.21,
       "rawCounts": {
         "passed": 4623,
-        "failed": 24
+        "failed": 24,
+        "timeout": 0,
+        "error": 0
       }
     },
-    "note": "Spike 结果使用官方 Spike 配置重编后的同一批测试 ID ELF；XiangShan 配置 ELF 与官方 Spike 配置在 env 宏和 ELF 布局上存在差异，24 个 Ssstrict 用例在官方 Spike 中为 unsupported。"
+    "note": "Spike 是同一 ACT4 版本的独立参考，不计入 KMHv2 用例统计。"
   },
   "nemu": {
     "commit": "940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401",
@@ -1867,15 +1966,15 @@
   "waveform": {
     "capturedCases": 22,
     "manifest": {
-      "emu": "~/act4-xs/bin/emu-b9764a813920b83b3e93794ea1b592835b3adad9-85216a7841cf",
+      "emu": "$HOME/act4-xs/bin/emu-b9764a813920b83b3e93794ea1b592835b3adad9-85216a7841cf",
       "emu_sha256": "85216a7841cf338dae924cb8b4ae29ba16c1e5b66648da64c9757cd86635c77a",
-      "nemu_ref": "~/act4-xs/bin/nemu-ref-940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401-5d4cbbdaf8b9.so",
+      "nemu_ref": "$HOME/act4-xs/bin/nemu-ref-940bf3a2398c1d6e3ad3fc8aaf4b8f5717b3e401-5d4cbbdaf8b9.so",
       "fst_base_remote": "/tmp/act4-xs/wave-evidence/<tag>/<tag>.fst",
       "probe_cmd_template": "$HOME/act4-xs/bin/emu-b976...-85216a7841cf -i ELF --diff NEMU_REF -C MAXC -D 1000 --dump-commit-trace",
       "waves": {
         "Sdtrig_Sm_vector_accesses-00": {
           "tag": "Sdtrig_Sm_vector_accesses-00",
-          "host": "open03",
+          "host": "capture-01",
           "rc": 1,
           "elapsed_sec": 78,
           "size_bytes": 16065779,
@@ -1889,7 +1988,7 @@
         },
         "Ssstrict_H_vs_VectorInstr-01": {
           "tag": "Ssstrict_H_vs_VectorInstr-01",
-          "host": "open03",
+          "host": "capture-01",
           "rc": 0,
           "elapsed_sec": 339,
           "size_bytes": 33359008,
@@ -1903,7 +2002,7 @@
         },
         "Ssstrict_S_VectorInstr-01": {
           "tag": "Ssstrict_S_VectorInstr-01",
-          "host": "open03",
+          "host": "capture-01",
           "rc": 0,
           "elapsed_sec": 228,
           "size_bytes": 34468158,
@@ -1917,7 +2016,7 @@
         },
         "Sstc_H_hs-00": {
           "tag": "Sstc_H_hs-00",
-          "host": "open03",
+          "host": "capture-01",
           "rc": 0,
           "elapsed_sec": 177,
           "size_bytes": 33022120,
@@ -1931,7 +2030,7 @@
         },
         "Smmpm_pmm10_sweep_hightags-00": {
           "tag": "Smmpm_pmm10_sweep_hightags-00",
-          "host": "open04",
+          "host": "capture-02",
           "rc": 1,
           "elapsed_sec": 80,
           "size_bytes": 18415901,
@@ -1945,7 +2044,7 @@
         },
         "Smnpm_S_sv39_pmm10_sweep_lowtags-00": {
           "tag": "Smnpm_S_sv39_pmm10_sweep_lowtags-00",
-          "host": "open04",
+          "host": "capture-02",
           "rc": 1,
           "elapsed_sec": 441,
           "size_bytes": 18431292,
@@ -1959,7 +2058,7 @@
         },
         "S_scsr-00": {
           "tag": "S_scsr-00",
-          "host": "open04",
+          "host": "capture-02",
           "rc": 0,
           "elapsed_sec": 146,
           "size_bytes": 31853517,
@@ -1973,7 +2072,7 @@
         },
         "Sdtrig_Sm_vector_mask-00": {
           "tag": "Sdtrig_Sm_vector_mask-00",
-          "host": "open05",
+          "host": "capture-03",
           "rc": 1,
           "elapsed_sec": 72,
           "size_bytes": 21339372,
@@ -1987,7 +2086,7 @@
         },
         "Sdtrig_U_vector_mask-00": {
           "tag": "Sdtrig_U_vector_mask-00",
-          "host": "open05",
+          "host": "capture-03",
           "rc": 1,
           "elapsed_sec": 89,
           "size_bytes": 24116640,
@@ -2001,7 +2100,7 @@
         },
         "Sm_mcsr_walk-10": {
           "tag": "Sm_mcsr_walk-10",
-          "host": "open05",
+          "host": "capture-03",
           "rc": 0,
           "elapsed_sec": 121,
           "size_bytes": 28546376,
@@ -2015,7 +2114,7 @@
         },
         "Sscofpmf_Sm_inhibit_lo-00": {
           "tag": "Sscofpmf_Sm_inhibit_lo-00",
-          "host": "open05",
+          "host": "capture-03",
           "rc": 0,
           "elapsed_sec": 97,
           "size_bytes": 31315606,
@@ -2029,7 +2128,7 @@
         },
         "Zawrs_S-00": {
           "tag": "Zawrs_S-00",
-          "host": "open08",
+          "host": "capture-05",
           "rc": 1,
           "elapsed_sec": 189,
           "size_bytes": 18540099,
@@ -2043,7 +2142,7 @@
         },
         "Sdtrig_S_mcontrol6_load_store_size-00": {
           "tag": "Sdtrig_S_mcontrol6_load_store_size-00",
-          "host": "open10",
+          "host": "capture-06",
           "rc": 1,
           "elapsed_sec": 162,
           "size_bytes": 22237345,
@@ -2057,7 +2156,7 @@
         },
         "Sdtrig_S_vector_accesses-00": {
           "tag": "Sdtrig_S_vector_accesses-00",
-          "host": "open10",
+          "host": "capture-06",
           "rc": 1,
           "elapsed_sec": 208,
           "size_bytes": 19297486,
@@ -2071,7 +2170,7 @@
         },
         "Sm_mcsr_access-00": {
           "tag": "Sm_mcsr_access-00",
-          "host": "open10",
+          "host": "capture-06",
           "rc": 0,
           "elapsed_sec": 128,
           "size_bytes": 31236981,
@@ -2085,7 +2184,7 @@
         },
         "Sscofpmf_Sm_overflow-00": {
           "tag": "Sscofpmf_Sm_overflow-00",
-          "host": "open10",
+          "host": "capture-06",
           "rc": 0,
           "elapsed_sec": 124,
           "size_bytes": 31357706,
@@ -2099,7 +2198,7 @@
         },
         "Sdtrig_S_vector_mask-00": {
           "tag": "Sdtrig_S_vector_mask-00",
-          "host": "open12",
+          "host": "capture-07",
           "rc": 1,
           "elapsed_sec": 115,
           "size_bytes": 19272677,
@@ -2113,7 +2212,7 @@
         },
         "Sm_mcsr_walk-00": {
           "tag": "Sm_mcsr_walk-00",
-          "host": "open12",
+          "host": "capture-07",
           "rc": 0,
           "elapsed_sec": 135,
           "size_bytes": 31055584,
@@ -2127,7 +2226,7 @@
         },
         "H_hcsr_access-00": {
           "tag": "H_hcsr_access-00",
-          "host": "open13",
+          "host": "capture-08",
           "rc": 0,
           "elapsed_sec": 141,
           "size_bytes": 33386155,
@@ -2141,7 +2240,7 @@
         },
         "Sdtrig_U_vector_accesses-00": {
           "tag": "Sdtrig_U_vector_accesses-00",
-          "host": "open13",
+          "host": "capture-08",
           "rc": 1,
           "elapsed_sec": 207,
           "size_bytes": 20945847,
@@ -2155,7 +2254,7 @@
         },
         "Ssstrict_S_VectorInstr-02": {
           "tag": "Ssstrict_S_VectorInstr-02",
-          "host": "open13",
+          "host": "capture-08",
           "rc": 0,
           "elapsed_sec": 459,
           "size_bytes": 33793098,
@@ -2169,7 +2268,7 @@
         },
         "Ssstrict_S_VectorInstr-04": {
           "tag": "Ssstrict_S_VectorInstr-04",
-          "host": "open13",
+          "host": "capture-08",
           "rc": 0,
           "elapsed_sec": 266,
           "size_bytes": 33573456,

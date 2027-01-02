@@ -1,5 +1,4 @@
-import sys, os
-sys.path.insert(0, os.path.expanduser("~/act4-xs/wave-evidence/scripts"))
+import sys
 from wavelib import *
 tag=sys.argv[1]; path=sys.argv[2]; B=int(sys.argv[3]); specs=sys.argv[4:]
 ctx=WaveCtx(path,B)
